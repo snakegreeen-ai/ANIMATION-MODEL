@@ -1,0 +1,729 @@
+/**
+ * ZRM V3 リアル工場ビジュアル・PBR質感マテリアル＆細部ディテールヘルパー
+ * ・オフライン完結プロシージャルPBRテクスチャ（アルベド＋roughnessMap＋bumpMap）
+ * ・HDR風工場環境反射マップ（PMREM）
+ * ・重厚な実工場メタリック・カラーパレット
+ * ・接地影デカール、配管フランジ継手、安全手すりビルダー
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+
+    /**
+     * 工場建屋全体を模擬した高コントラストPMREM環境反射マップ生成
+     */
+    function buildProceduralEnvMap(renderer) {
+        if (!renderer || !THREE.PMREMGenerator) return null;
+        try {
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            pmrem.compileEquirectangularShader();
+            const envScene = new THREE.Scene();
+
+            // 工場天球グラデーションドーム
+            const domeCanvas = document.createElement('canvas');
+            domeCanvas.width = 512;
+            domeCanvas.height = 256;
+            const dCtx = domeCanvas.getContext('2d');
+            const grad = dCtx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, '#1e293b'); // 天井鉄骨
+            grad.addColorStop(0.45, '#17202e'); // 中層壁
+            grad.addColorStop(0.55, '#0b1018'); // 地平線
+            grad.addColorStop(1.0, '#070a10'); // 床面反射
+            dCtx.fillStyle = grad;
+            dCtx.fillRect(0, 0, 512, 256);
+            const domeTex = new THREE.CanvasTexture(domeCanvas);
+            const domeMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(40, 24, 16),
+                new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide })
+            );
+            envScene.add(domeMesh);
+
+            // 高輝度ハイベイLED灯具群（金属曲面にシャープな鏡面ハイライトを作る）
+            const brightLed = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const coolLed = new THREE.MeshBasicMaterial({ color: 0xdbeafe });
+            const warmBounce = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+
+            for (let x = -18; x <= 18; x += 6) {
+                const bay1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 0.85), brightLed);
+                bay1.position.set(x, 14, -4);
+                const bay2 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 0.85), coolLed);
+                bay2.position.set(x, 14, 4);
+                envScene.add(bay1, bay2);
+            }
+            const sideBay = new THREE.Mesh(new THREE.BoxGeometry(24, 1.4, 0.3), warmBounce);
+            sideBay.position.set(0, 5, 18);
+            envScene.add(sideBay);
+
+            const rt = pmrem.fromScene(envScene, 0.02);
+            pmrem.dispose();
+            return rt.texture;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * コンクリート＆オイル艶ムラ工場床テクスチャ群（アルベド・粗さ・凹凸バンプ）
+     */
+    function createConcreteFloorTextures() {
+        const size = 512;
+        const cDiff = document.createElement('canvas');
+        const cRough = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cDiff.width = cRough.width = cBump.width = size;
+        cDiff.height = cRough.height = cBump.height = size;
+
+        const ctxD = cDiff.getContext('2d');
+        const ctxR = cRough.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+
+        ctxD.fillStyle = '#252b35';
+        ctxD.fillRect(0, 0, size, size);
+        ctxR.fillStyle = '#d4d4d4'; // 基本はマット(粗さ高め)
+        ctxR.fillRect(0, 0, size, size);
+        ctxB.fillStyle = '#808080';
+        ctxB.fillRect(0, 0, size, size);
+
+        // 骨材粒子・微妙なムラ（決定的疑似乱数）
+        let seed = 1337;
+        function rand() {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        }
+
+        for (let i = 0; i < 6500; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const r = 1 + rand() * 3.5;
+            const shade = Math.floor(30 + rand() * 24);
+            ctxD.fillStyle = 'rgba(' + shade + ',' + (shade + 5) + ',' + (shade + 12) + ',0.35)';
+            ctxD.fillRect(x, y, r, r);
+
+            const b = Math.floor(110 + rand() * 36);
+            ctxB.fillStyle = 'rgb(' + b + ',' + b + ',' + b + ')';
+            ctxB.fillRect(x, y, r, r);
+        }
+
+        // オイル滲み・タイヤ摩擦による艶ムラパッチ
+        for (let p = 0; p < 14; p++) {
+            const px = rand() * size;
+            const py = rand() * size;
+            const rad = 28 + rand() * 65;
+            const gD = ctxD.createRadialGradient(px, py, 2, px, py, rad);
+            gD.addColorStop(0, 'rgba(15, 19, 26, 0.38)');
+            gD.addColorStop(1, 'rgba(15, 19, 26, 0)');
+            ctxD.fillStyle = gD;
+            ctxD.beginPath();
+            ctxD.arc(px, py, rad, 0, Math.PI * 2);
+            ctxD.fill();
+
+            const gR = ctxR.createRadialGradient(px, py, 2, px, py, rad);
+            gR.addColorStop(0, 'rgba(95, 95, 95, 0.75)'); // オイル箇所は艶が出る
+            gR.addColorStop(1, 'rgba(95, 95, 95, 0)');
+            ctxR.fillStyle = gR;
+            ctxR.beginPath();
+            ctxR.arc(px, py, rad, 0, Math.PI * 2);
+            ctxR.fill();
+        }
+
+        // コンクリート打設目地ライン（2x2スラブ分割）
+        ctxD.strokeStyle = '#14181f';
+        ctxD.lineWidth = 3;
+        ctxB.strokeStyle = '#383838';
+        ctxB.lineWidth = 4;
+        [0, size / 2].forEach(function (pos) {
+            ctxD.beginPath(); ctxD.moveTo(pos, 0); ctxD.lineTo(pos, size); ctxD.stroke();
+            ctxD.beginPath(); ctxD.moveTo(0, pos); ctxD.lineTo(size, pos); ctxD.stroke();
+            ctxB.beginPath(); ctxB.moveTo(pos, 0); ctxB.lineTo(pos, size); ctxB.stroke();
+            ctxB.beginPath(); ctxB.moveTo(0, pos); ctxB.lineTo(size, pos); ctxB.stroke();
+        });
+
+        function wrapTex(canvas) {
+            const t = new THREE.CanvasTexture(canvas);
+            t.wrapS = THREE.RepeatWrapping;
+            t.wrapT = THREE.RepeatWrapping;
+            t.repeat.set(14, 10);
+            return t;
+        }
+        return {
+            map: wrapTex(cDiff),
+            roughnessMap: wrapTex(cRough),
+            bumpMap: wrapTex(cBump)
+        };
+    }
+
+    /**
+     * 鋳鋼・重機械塗装テクスチャ（ゆず肌微凹凸・継ぎ目・ボルト表現）
+     */
+    function createCastMetalTextures() {
+        const size = 256;
+        const cRough = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cRough.width = cBump.width = size;
+        cRough.height = cBump.height = size;
+        const ctxR = cRough.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+
+        ctxR.fillStyle = '#a8a8a8';
+        ctxR.fillRect(0, 0, size, size);
+        ctxB.fillStyle = '#808080';
+        ctxB.fillRect(0, 0, size, size);
+
+        let seed = 4242;
+        function rand() {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        }
+        for (let i = 0; i < 3200; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const b = Math.floor(112 + rand() * 34);
+            ctxB.fillStyle = 'rgb(' + b + ',' + b + ',' + b + ')';
+            ctxB.fillRect(x, y, 2.5, 2.5);
+            const r = Math.floor(135 + rand() * 65);
+            ctxR.fillStyle = 'rgb(' + r + ',' + r + ',' + r + ')';
+            ctxR.fillRect(x, y, 3, 3);
+        }
+
+        // パネル継ぎ目と周囲リベットボルト
+        ctxB.strokeStyle = '#505050';
+        ctxB.lineWidth = 2;
+        ctxB.strokeRect(4, 4, size - 8, size - 8);
+        ctxB.fillStyle = '#b4b4b4';
+        for (let p = 16; p < size - 12; p += 24) {
+            ctxB.beginPath(); ctxB.arc(p, 12, 2.2, 0, Math.PI * 2); ctxB.fill();
+            ctxB.beginPath(); ctxB.arc(p, size - 12, 2.2, 0, Math.PI * 2); ctxB.fill();
+        }
+
+        function wrapTex(canvas) {
+            const t = new THREE.CanvasTexture(canvas);
+            t.wrapS = THREE.RepeatWrapping;
+            t.wrapT = THREE.RepeatWrapping;
+            return t;
+        }
+        return { roughnessMap: wrapTex(cRough), bumpMap: wrapTex(cBump) };
+    }
+
+    /**
+     * 異方性ヘアラインステンレス＆圧延鋼帯テクスチャ
+     */
+    function createBrushedMetalTextures() {
+        const size = 256;
+        const cDiff = document.createElement('canvas');
+        const cRough = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cDiff.width = cRough.width = cBump.width = size;
+        cDiff.height = cRough.height = cBump.height = size;
+
+        const ctxD = cDiff.getContext('2d');
+        const ctxR = cRough.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+
+        ctxD.fillStyle = '#c8d0da';
+        ctxD.fillRect(0, 0, size, size);
+        ctxR.fillStyle = '#484848';
+        ctxR.fillRect(0, 0, size, size);
+        ctxB.fillStyle = '#808080';
+        ctxB.fillRect(0, 0, size, size);
+
+        for (let y = 0; y < size; y++) {
+            const wave = Math.sin(y * 1.9) * 0.5 + Math.cos(y * 0.7) * 0.5;
+            const dVal = Math.floor(195 + wave * 18);
+            ctxD.fillStyle = 'rgb(' + dVal + ',' + (dVal + 4) + ',' + (dVal + 9) + ')';
+            ctxD.fillRect(0, y, size, 1);
+
+            const rVal = Math.floor(55 + (wave + 1) * 26);
+            ctxR.fillStyle = 'rgb(' + rVal + ',' + rVal + ',' + rVal + ')';
+            ctxR.fillRect(0, y, size, 1);
+
+            const bVal = Math.floor(124 + wave * 10);
+            ctxB.fillStyle = 'rgb(' + bVal + ',' + bVal + ',' + bVal + ')';
+            ctxB.fillRect(0, y, size, 1);
+        }
+
+        function wrapTex(canvas) {
+            const t = new THREE.CanvasTexture(canvas);
+            t.wrapS = THREE.RepeatWrapping;
+            t.wrapT = THREE.RepeatWrapping;
+            return t;
+        }
+        return { map: wrapTex(cDiff), roughnessMap: wrapTex(cRough), bumpMap: wrapTex(cBump) };
+    }
+
+    /**
+     * 電気室盤面フロントグラフィック（ドア線・通気ルーバー・注意銘板）
+     */
+    function createCabinetFaceTexture(baseHex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex || '#535e6b';
+        ctx.fillRect(0, 0, 256, 512);
+
+        // 扉枠と隙間影
+        ctx.strokeStyle = '#1e242b';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 14, 236, 484);
+
+        // 下部吸気ルーバー
+        ctx.fillStyle = '#252c35';
+        for (let y = 370; y < 460; y += 12) {
+            ctx.fillRect(36, y, 184, 6);
+        }
+        // 上部銘板＋高圧危険マーク
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(48, 34, 160, 26);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(58, 44, 140, 6);
+
+        ctx.fillStyle = '#a8741a';
+        ctx.fillRect(174, 80, 44, 34);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(182, 88, 28, 18);
+
+        // ドアハンドル
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(204, 240, 14, 48);
+
+        const t = new THREE.CanvasTexture(c);
+        return t;
+    }
+
+    function createHazardStripeTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#9a6b19'; // 落ち着いた産業用オーカー
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#14171c';
+        for (let i = -128; i < 256; i += 32) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i + 16, 0);
+            ctx.lineTo(i + 144, 128);
+            ctx.lineTo(i + 128, 128);
+            ctx.closePath();
+            ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    function createContactShadowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+        g.addColorStop(0.55, 'rgba(0, 0, 0, 0.36)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+    }
+
+    function createMaterials() {
+        const floorTex = createConcreteFloorTextures();
+        const castTex = createCastMetalTextures();
+        const brushTex = createBrushedMetalTextures();
+        const hazardTex = createHazardStripeTexture();
+        const cabFaceTex = createCabinetFaceTexture('#535d68');
+        const hvFaceTex = createCabinetFaceTexture('#3d4650');
+        const contactShadowTex = createContactShadowTexture();
+
+        return {
+            floorTex: floorTex,
+            contactShadowMat: new THREE.MeshBasicMaterial({
+                map: contactShadowTex,
+                transparent: true,
+                depthWrite: false,
+                opacity: 0.85
+            }),
+            // 重厚鋳鋼ガンメタル
+            housingSolid: new THREE.MeshStandardMaterial({
+                color: 0x444c56,
+                metalness: 0.78,
+                roughness: 0.44,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.012
+            }),
+            housingSplitUpper: new THREE.MeshStandardMaterial({
+                color: 0x4d5661,
+                metalness: 0.78,
+                roughness: 0.42,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.012
+            }),
+            housingSplitLower: new THREE.MeshStandardMaterial({
+                color: 0x373e47,
+                metalness: 0.80,
+                roughness: 0.46,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.012
+            }),
+            housingTransparent: new THREE.MeshPhysicalMaterial({
+                color: 0x64748b,
+                metalness: 0.25,
+                roughness: 0.18,
+                transparent: true,
+                opacity: 0.14,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            }),
+            housingWireframe: new THREE.LineBasicMaterial({
+                color: 0x94a3b8,
+                transparent: true,
+                opacity: 0.45
+            }),
+            darkSteel: new THREE.MeshStandardMaterial({
+                color: 0x20262e,
+                metalness: 0.82,
+                roughness: 0.48,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.008
+            }),
+            // 落ち着いた工業塗装ネイビーグレー
+            frameBlue: new THREE.MeshStandardMaterial({
+                color: 0x273b4f,
+                metalness: 0.52,
+                roughness: 0.46,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.008
+            }),
+            // 落ち着いた工業スレートティール
+            frameTeal: new THREE.MeshStandardMaterial({
+                color: 0x24474a,
+                metalness: 0.50,
+                roughness: 0.48,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.008
+            }),
+            // 産業オーカー（くすんだ安全黄）
+            safetyYellow: new THREE.MeshStandardMaterial({
+                color: 0xa6741c,
+                metalness: 0.30,
+                roughness: 0.52,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.006
+            }),
+            hazardStripe: new THREE.MeshStandardMaterial({
+                map: hazardTex,
+                metalness: 0.28,
+                roughness: 0.54
+            }),
+            // 工業朱赤・渋オレンジ
+            safetyOrange: new THREE.MeshStandardMaterial({
+                color: 0x9e3f1a,
+                metalness: 0.42,
+                roughness: 0.44,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.007
+            }),
+            // ヘアラインステンレス／鏡面ロール
+            chromeRoll: new THREE.MeshStandardMaterial({
+                map: brushTex.map,
+                color: 0xd0d7e0,
+                metalness: 0.96,
+                roughness: 0.22,
+                roughnessMap: brushTex.roughnessMap,
+                bumpMap: brushTex.bumpMap,
+                bumpScale: 0.004
+            }),
+            workRoll: new THREE.MeshStandardMaterial({
+                color: 0xe6ecf2,
+                metalness: 0.98,
+                roughness: 0.09,
+                bumpMap: brushTex.bumpMap,
+                bumpScale: 0.002
+            }),
+            imr1Roll: new THREE.MeshStandardMaterial({
+                color: 0x9eb2c7,
+                metalness: 0.92,
+                roughness: 0.16,
+                roughnessMap: brushTex.roughnessMap
+            }),
+            imr2Roll: new THREE.MeshStandardMaterial({
+                color: 0xb5a482,
+                metalness: 0.88,
+                roughness: 0.22,
+                roughnessMap: brushTex.roughnessMap
+            }),
+            bubRoll: new THREE.MeshStandardMaterial({
+                color: 0x7b8694,
+                metalness: 0.85,
+                roughness: 0.30,
+                roughnessMap: castTex.roughnessMap
+            }),
+            bubSaddle: new THREE.MeshStandardMaterial({
+                color: 0x3b424c,
+                metalness: 0.78,
+                roughness: 0.42,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.008
+            }),
+            brass: new THREE.MeshStandardMaterial({
+                color: 0x966d38,
+                metalness: 0.86,
+                roughness: 0.28
+            }),
+            stripSteel: new THREE.MeshStandardMaterial({
+                map: brushTex.map,
+                color: 0xcbd5e1,
+                metalness: 0.95,
+                roughness: 0.16,
+                roughnessMap: brushTex.roughnessMap,
+                bumpMap: brushTex.bumpMap,
+                bumpScale: 0.003,
+                side: THREE.DoubleSide
+            }),
+            coilSteel: new THREE.MeshStandardMaterial({
+                color: 0xb0bac5,
+                metalness: 0.90,
+                roughness: 0.22
+            }),
+            motorBody: new THREE.MeshStandardMaterial({
+                color: 0x2a4054,
+                metalness: 0.62,
+                roughness: 0.44,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.009
+            }),
+            panelCabinet: new THREE.MeshStandardMaterial({
+                map: cabFaceTex,
+                color: 0xaab4c0,
+                metalness: 0.42,
+                roughness: 0.52
+            }),
+            hvCabinet: new THREE.MeshStandardMaterial({
+                map: hvFaceTex,
+                color: 0x8e98a4,
+                metalness: 0.48,
+                roughness: 0.48
+            }),
+            pipeHydraulic: new THREE.MeshStandardMaterial({
+                color: 0x94421d,
+                metalness: 0.65,
+                roughness: 0.36
+            }),
+            pipeReturn: new THREE.MeshStandardMaterial({
+                color: 0x7a2130,
+                metalness: 0.60,
+                roughness: 0.40
+            }),
+            pipeCoolantSupply: new THREE.MeshStandardMaterial({
+                color: 0x27626e,
+                metalness: 0.66,
+                roughness: 0.32
+            }),
+            pipeCoolantDrain: new THREE.MeshStandardMaterial({
+                color: 0x1d4745,
+                metalness: 0.58,
+                roughness: 0.42
+            }),
+            exhaustDuct: new THREE.MeshStandardMaterial({
+                map: brushTex.map,
+                color: 0x737d87,
+                metalness: 0.72,
+                roughness: 0.36,
+                roughnessMap: brushTex.roughnessMap
+            }),
+            rubberBelt: new THREE.MeshStandardMaterial({
+                color: 0x16181c,
+                metalness: 0.06,
+                roughness: 0.88
+            }),
+            ledGreen: new THREE.MeshStandardMaterial({
+                color: 0x16a34a,
+                emissive: 0x15803d,
+                emissiveIntensity: 0.85
+            }),
+            ledAmber: new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.85
+            }),
+            ledRed: new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                emissive: 0xb91c1c,
+                emissiveIntensity: 0.85
+            }),
+            glassPanel: new THREE.MeshPhysicalMaterial({
+                color: 0x93c5fd,
+                metalness: 0.08,
+                roughness: 0.12,
+                transparent: true,
+                opacity: 0.18,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            }),
+            arrowEmissive: new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0ea5e9,
+                emissiveIntensity: 0.95,
+                transparent: true,
+                opacity: 0.85
+            }),
+            sprayStrip: new THREE.MeshBasicMaterial({
+                color: 0xbae6fd,
+                transparent: true,
+                opacity: 0.24,
+                depthWrite: false
+            }),
+            sprayWr: new THREE.MeshBasicMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.26,
+                depthWrite: false
+            }),
+            sprayImr: new THREE.MeshBasicMaterial({
+                color: 0xdbeafe,
+                transparent: true,
+                opacity: 0.22,
+                depthWrite: false
+            })
+        };
+    }
+
+    function tagEquipment(rootObj, equipmentId) {
+        rootObj.userData.equipmentId = equipmentId;
+        rootObj.traverse(function (child) {
+            child.userData.equipmentId = equipmentId;
+            if (child.isMesh && !child.userData.noShadow) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
+        return rootObj;
+    }
+
+    function makeBox(w, h, d, mat, x, y, z) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, mat);
+        if (x !== undefined) mesh.position.set(x, y, z);
+        return mesh;
+    }
+
+    function makeZRoll(radius, length, mat, x, y, z, radialSegs) {
+        const geo = new THREE.CylinderGeometry(radius, radius, length, radialSegs || 28);
+        geo.rotateX(Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, mat);
+        if (x !== undefined) mesh.position.set(x, y, z);
+        return mesh;
+    }
+
+    function makeCylinderBetween(p1, p2, radius, mat, radialSegs) {
+        const v1 = new THREE.Vector3(p1[0], p1[1], p1[2]);
+        const v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
+        const dir = new THREE.Vector3().subVectors(v2, v1);
+        const len = Math.max(0.001, dir.length());
+        const geo = new THREE.CylinderGeometry(radius, radius, len, radialSegs || 14);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        return mesh;
+    }
+
+    /**
+     * ボルトフランジ継手付きのリアル工業配管ラン生成
+     */
+    function makePipeRun(points, radius, mat) {
+        const group = new THREE.Group();
+        const flangeMat = new THREE.MeshStandardMaterial({ color: 0x2c333b, metalness: 0.8, roughness: 0.4 });
+        for (let i = 0; i < points.length - 1; i++) {
+            const p1 = points[i];
+            const p2 = points[i + 1];
+            const seg = makeCylinderBetween(p1, p2, radius, mat, 14);
+            group.add(seg);
+
+            // 中間エルボ＆フランジリング
+            const v1 = new THREE.Vector3(p1[0], p1[1], p1[2]);
+            const v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
+            const dir = new THREE.Vector3().subVectors(v2, v1);
+            if (dir.length() > 0.35) {
+                const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+                const flange = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.55, radius * 1.55, radius * 0.55, 14), flangeMat);
+                flange.position.copy(v1).addScaledVector(dir, 0.12);
+                flange.quaternion.copy(quat);
+                group.add(flange);
+            }
+            if (i > 0) {
+                const elbow = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.18, 12, 12), mat);
+                elbow.position.set(p1[0], p1[1], p1[2]);
+                group.add(elbow);
+            }
+        }
+        return group;
+    }
+
+    function addRollRotationMark(rollMesh, radius, zEnd, mat) {
+        const markGeo = new THREE.BoxGeometry(radius * 1.75, radius * 0.16, 0.015);
+        const mark1 = new THREE.Mesh(markGeo, mat);
+        mark1.position.set(0, 0, zEnd);
+        rollMesh.add(mark1);
+        const mark2 = new THREE.Mesh(markGeo, mat);
+        mark2.position.set(0, 0, -zEnd);
+        rollMesh.add(mark2);
+    }
+
+    /**
+     * 重量機器の床接地面にソフトな接地影（AOデカール）を配置
+     */
+    function addContactShadow(scene, mats, x, y, z, w, d) {
+        if (!mats || !mats.contactShadowMat) return null;
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mats.contactShadowMat);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(x, y + 0.012, z);
+        plane.userData.noShadow = true;
+        scene.add(plane);
+        return plane;
+    }
+
+    /**
+     * 安全手すり（支柱＋上桟・中桟）生成
+     */
+    function makeHandrail(p1, p2, height, mat) {
+        const g = new THREE.Group();
+        const h = height || 0.95;
+        const v1 = new THREE.Vector3(p1[0], p1[1], p1[2]);
+        const v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
+        const len = v1.distanceTo(v2);
+        const postCount = Math.max(2, Math.ceil(len / 1.2) + 1);
+
+        for (let i = 0; i < postCount; i++) {
+            const t = i / (postCount - 1);
+            const px = v1.x + (v2.x - v1.x) * t;
+            const py = v1.y + (v2.y - v1.y) * t;
+            const pz = v1.z + (v2.z - v1.z) * t;
+            g.add(makeCylinderBetween([px, py, pz], [px, py + h, pz], 0.024, mat, 8));
+        }
+        g.add(makeCylinderBetween([v1.x, v1.y + h, v1.z], [v2.x, v2.y + h, v2.z], 0.026, mat, 8));
+        g.add(makeCylinderBetween([v1.x, v1.y + h * 0.52, v1.z], [v2.x, v2.y + h * 0.52, v2.z], 0.020, mat, 8));
+        return g;
+    }
+
+    global.ZRM.buildProceduralEnvMap = buildProceduralEnvMap;
+    global.ZRM.createMaterials = createMaterials;
+    global.ZRM.tagEquipment = tagEquipment;
+    global.ZRM.makeBox = makeBox;
+    global.ZRM.makeZRoll = makeZRoll;
+    global.ZRM.makeCylinderBetween = makeCylinderBetween;
+    global.ZRM.makePipeRun = makePipeRun;
+    global.ZRM.addRollRotationMark = addRollRotationMark;
+    global.ZRM.addContactShadow = addContactShadow;
+    global.ZRM.makeHandrail = makeHandrail;
+})(window);

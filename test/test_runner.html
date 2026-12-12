@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ZRM Simulator 自動テストランナー</title>
+    <style>
+        body { font-family: "Yu Gothic UI", sans-serif; background: #0f172a; color: #f1f5f9; padding: 20px; }
+        h1 { font-size: 18px; margin-bottom: 10px; }
+        .summary-pass { padding: 10px 14px; background: #064e3b; border: 1px solid #10b981; border-radius: 6px; font-weight: bold; margin-bottom: 14px; }
+        .summary-fail { padding: 10px 14px; background: #7f1d1d; border: 1px solid #ef4444; border-radius: 6px; font-weight: bold; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+        th, td { border: 1px solid #334155; padding: 7px 10px; text-align: left; }
+        th { background: #1e293b; }
+        .st-pass { color: #34d399; font-weight: bold; }
+        .st-fail { color: #f87171; font-weight: bold; }
+        pre { background: #020617; padding: 12px; border-radius: 6px; font-size: 12px; overflow: auto; }
+        #app-frame { width: 1280px; height: 720px; border: 1px solid #334155; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>20段リバースミル（ZRM）3Dシミュレーター 自動テストランナー</h1>
+    <div id="summary">テスト準備中...</div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>区分</th>
+                <th>テスト項目</th>
+                <th>結果</th>
+                <th>所要時間</th>
+                <th>詳細</th>
+            </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+    </table>
+    <pre id="json-output"></pre>
+
+    <!-- 実アプリの統合テスト用フレーム -->
+    <iframe id="app-frame" src="../src/index.html"></iframe>
+
+    <script src="../src/lib/three.min.js"></script>
+    <script src="../src/lib/OrbitControls.js"></script>
+    <script src="../src/data/equipmentData.js"></script>
+    <script src="../src/data/processData.js"></script>
+    <script src="../src/js/sceneManager.js"></script>
+    <script src="../src/js/simulationEngine.js"></script>
+    <script src="test_suite.js"></script>
+</body>
+</html>

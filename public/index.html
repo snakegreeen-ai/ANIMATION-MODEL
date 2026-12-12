@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>20段リバースミル（ZRM）V2 実設備準拠 3Dシミュレーター</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- トップヘッダー：タイトル・パネル切替・カメラプリセット・階層/表示オプション -->
+    <header class="top-bar">
+        <div class="brand">
+            <span class="brand-badge">ZRM 20-HIGH V2</span>
+            <h1>冷間圧延 20段リバースミル 3Dシミュレーター</h1>
+        </div>
+
+        <div class="panel-toggles">
+            <button type="button" id="btn-toggle-left" class="btn-preset is-active" title="左側の機械名称パネルを表示/収納">☰ 機器一覧</button>
+            <button type="button" id="btn-toggle-right" class="btn-preset is-active" title="右側の運転モニタ・詳細パネルを表示/収納">📊 運転・詳細</button>
+        </div>
+
+        <div class="camera-presets-wrap">
+            <span class="toolbar-label">視点:</span>
+            <div id="camera-presets" class="camera-presets"></div>
+        </div>
+
+        <div class="view-toggles">
+            <label class="toggle-chip" title="ミルハウジングを透過し20段ロール内部を表示">
+                <input type="checkbox" id="toggle-xray">
+                <span>ハウジング透過</span>
+            </label>
+            <label class="toggle-chip" title="分割ハウジング型へ切替（モノブロック ↔ 分割）">
+                <input type="checkbox" id="toggle-split-housing">
+                <span>分割ハウジング</span>
+            </label>
+            <label class="toggle-chip" title="1F床スラブを透過し地下B1F（油圧・クーラント）を表示">
+                <input type="checkbox" id="toggle-floor1">
+                <span>1F床透過</span>
+            </label>
+            <label class="toggle-chip" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
+                <input type="checkbox" id="toggle-elec">
+                <span>電気室透過</span>
+            </label>
+            <label class="toggle-chip" title="機器選択時に他の機器を半透明化">
+                <input type="checkbox" id="toggle-dim" checked>
+                <span>選択強調</span>
+            </label>
+            <label class="toggle-chip" title="3D空間上に各機器の名称ラベルを表示">
+                <input type="checkbox" id="toggle-labels">
+                <span>3Dラベル</span>
+            </label>
+        </div>
+    </header>
+
+    <!-- メイン3ペイン構成 -->
+    <main class="workspace">
+        <!-- 左サイドパネル：機械名称エクスプローラー -->
+        <aside id="panel-left" class="panel panel-left">
+            <div class="panel-header">
+                <h2>機械名称一覧（69機器）</h2>
+                <button type="button" id="btn-clear-selection" class="btn-ghost-sm">選択解除</button>
+            </div>
+            <div class="search-box">
+                <input type="search" id="equipment-search" placeholder="機器名・英名・キーワード検索..." autocomplete="off">
+            </div>
+            <div id="equipment-tree" class="equipment-tree"></div>
+        </aside>
+
+        <!-- 中央：3Dビューポート -->
+        <section class="viewport-section">
+            <div id="viewport-container" class="viewport-container"></div>
+            <div id="label-3d-layer" class="label-3d-layer"></div>
+
+            <div class="viewport-hint">
+                <span>左ドラッグ: 回転</span>
+                <span>右ドラッグ: 平行移動</span>
+                <span>ホイール: ズーム</span>
+                <span>クリック: 機器選択</span>
+            </div>
+        </section>
+
+        <!-- 右サイドパネル：運転モニタ＆機器詳細 -->
+        <aside id="panel-right" class="panel panel-right">
+            <div class="tab-header">
+                <button type="button" id="tab-btn-monitor" class="tab-btn is-active">運転モニタ</button>
+                <button type="button" id="tab-btn-detail" class="tab-btn">機器詳細・単独動作</button>
+            </div>
+
+            <!-- 運転モニタタブ -->
+            <div id="tab-monitor" class="tab-body is-active">
+                <div class="monitor-grid">
+                    <div class="metric-card metric-wide">
+                        <span class="metric-label">現在工程 / 方向</span>
+                        <strong id="mon-dir" class="metric-value accent-cyan">待機中</strong>
+                        <span id="mon-stage" class="metric-sub">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">パス数</span>
+                        <strong id="mon-pass" class="metric-value">-</strong>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">ライン速度</span>
+                        <strong id="mon-speed" class="metric-value accent-amber">0 m/min</strong>
+                    </div>
+                    <div class="metric-card metric-wide">
+                        <span class="metric-label">板厚変化（入側 → 出側） / 圧下率</span>
+                        <div class="metric-inline">
+                            <strong id="mon-thickness" class="metric-value">3.00 → 3.00 mm</strong>
+                            <span id="mon-reduction" class="metric-badge">0.0 %</span>
+                        </div>
+                    </div>
+                    <div class="metric-card metric-wide">
+                        <span class="metric-label">帯鋼張力</span>
+                        <strong id="mon-tension" class="metric-value">入 0 / 出 0 kN</strong>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">圧延荷重</span>
+                        <strong id="mon-force" class="metric-value">0 kN</strong>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">地下HPU油圧</span>
+                        <strong id="mon-hydraulic" class="metric-value">14.0 MPa</strong>
+                    </div>
+                    <div class="metric-card metric-wide">
+                        <span class="metric-label">クーラント供給流量（B1F→分離噴射）</span>
+                        <strong id="mon-coolant" class="metric-value accent-teal">0 L/min</strong>
+                    </div>
+                </div>
+
+                <div class="section-subtitle">
+                    板形状（フラットネス）プロファイル：<span id="mon-flatness" class="accent-cyan">平坦 (±0 I)</span>
+                </div>
+                <div class="shape-chart-wrap">
+                    <canvas id="shape-profile-canvas" width="286" height="82"></canvas>
+                </div>
+
+                <div class="section-subtitle">リール別コイル外径（実寸 φ508〜1,760mm）</div>
+                <div class="coil-diameter-grid">
+                    <div class="coil-box">
+                        <span>POR</span>
+                        <strong id="mon-coil-por">空</strong>
+                    </div>
+                    <div class="coil-box">
+                        <span>LTR</span>
+                        <strong id="mon-coil-ltr">空</strong>
+                    </div>
+                    <div class="coil-box">
+                        <span>RTR</span>
+                        <strong id="mon-coil-rtr">空</strong>
+                    </div>
+                </div>
+
+                <div class="section-subtitle">現在稼働中の機器（クリックでフォーカス）</div>
+                <div id="mon-active-equipment" class="active-chips-wrap"></div>
+            </div>
+
+            <!-- 機器詳細・単独動作タブ -->
+            <div id="tab-detail" class="tab-body">
+                <div id="detail-content" class="detail-content"></div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 下部フロー制御ドック -->
+    <footer class="bottom-dock">
+        <div class="dock-row dock-controls">
+            <div class="playback-group">
+                <button type="button" id="btn-play-pause" class="btn-primary is-playing">⏸ 一時停止</button>
+                <button type="button" id="btn-reset" class="btn-secondary">↺ リセット</button>
+                <button type="button" id="btn-roll-change" class="btn-accent">🔧 ロール組替実行</button>
+            </div>
+
+            <div class="stage-status-wrap">
+                <div id="stage-label" class="stage-label">待機中</div>
+                <div class="progress-track">
+                    <div id="stage-progress-bar" class="progress-bar"></div>
+                </div>
+            </div>
+
+            <div class="param-group">
+                <label class="select-wrap">
+                    <span>速度</span>
+                    <select id="speed-select">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1" selected>1.0x</option>
+                        <option value="2">2.0x</option>
+                        <option value="4">4.0x</option>
+                    </select>
+                </label>
+                <label class="select-wrap">
+                    <span>パス数</span>
+                    <select id="pass-count-select">
+                        <option value="3">3パス</option>
+                        <option value="5" selected>5パス</option>
+                        <option value="7">7パス</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <div class="dock-row dock-timeline">
+            <span class="timeline-caption">工程ステップ:</span>
+            <div id="step-pills" class="step-pills"></div>
+        </div>
+    </footer>
+
+    <!-- 完全オフライン同梱スクリプト（外部通信ゼロ） -->
+    <script src="lib/three.min.js"></script>
+    <script src="lib/OrbitControls.js"></script>
+    <script src="data/equipmentData.js"></script>
+    <script src="data/processData.js"></script>
+    <script src="js/materials.js"></script>
+    <script src="js/sceneManager.js"></script>
+    <script src="js/models/buildingBuilder.js"></script>
+    <script src="js/models/millStandBuilder.js"></script>
+    <script src="js/models/entryAndReelsBuilder.js"></script>
+    <script src="js/models/rollChangerBuilder.js"></script>
+    <script src="js/models/driveSystemBuilder.js"></script>
+    <script src="js/models/utilitySystemsBuilder.js"></script>
+    <script src="js/models/coilAndStripBuilder.js"></script>
+    <script src="js/simulationEngine.js"></script>
+    <script src="js/interactionManager.js"></script>
+    <script src="js/uiController.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

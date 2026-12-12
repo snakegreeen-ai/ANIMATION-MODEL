@@ -1,0 +1,7 @@
+# OS / エディタ一時ファイル
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+node_modules/
