@@ -31,7 +31,9 @@
 
     function lerp(a, b, t) {
         const c = Math.max(0, Math.min(1, t));
-        return a + (b - a) * c;
+        // S字加減速クッション補間（油圧・機械動作の現実感向上）
+        const s = c * c * (3 - 2 * c);
+        return a + (b - a) * s;
     }
 
     /**
@@ -64,7 +66,7 @@
             stepIndex: 0,
             stepElapsed: 0,
             rollChangeElapsed: 0,
-            rollChangeDuration: 16.0,
+            rollChangeDuration: 36.0,
             rollChangeCompletedCount: 0,
             cycleCount: 0,
             housingType: 0, // 0: モノブロック, 1: 分割ハウジング
@@ -116,7 +118,7 @@
 
         function setSpeedMultiplier(val) {
             if (typeof val !== 'number' || !isFinite(val) || val <= 0) return false;
-            state.speedMultiplier = Math.max(0.25, Math.min(4.0, val));
+            state.speedMultiplier = Math.max(0.25, Math.min(10.0, val));
             emitChange();
             return true;
         }
@@ -461,10 +463,11 @@
                     er.rtrReel.setExpand(t > 0.78 ? 1 : 0.4);
                     er.leftSideUnits.setWiperGap(0);
                     er.rightSideUnits.setWiperGap(0);
-                    er.rotateLineRolls(simDt, 0.8, 1);
+                    // 低速通板 30 m/min = 0.50 m/s（実周速準拠）
+                    er.rotateLineRolls(simDt, 0.50, 1);
                 }
-                if (mill) mill.rotateRolls(simDt, 0.8, 1);
-                if (drv) drv.rotateDrives(simDt, 0.8, 1);
+                if (mill) mill.rotateRolls(simDt, 0.50, 1);
+                if (drv) drv.rotateDrives(simDt, 0.50, 1);
 
                 if (cs) {
                     cs.entryTransferCoil.setRadius(0);
@@ -581,7 +584,8 @@
                     porFrac = 0;
                 }
 
-                const visualSpeed = (liveSpeed / 60) * 0.42;
+                // 実設備準拠の実周速（m/min → m/s）でロール・コイルを駆動
+                const visualSpeed = liveSpeed / 60;
                 if (mill) {
                     mill.setCoolantSpraysVisible(speedFactor > 0.25);
                     mill.setImrShift(autoShift);

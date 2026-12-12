@@ -19,25 +19,25 @@
     function buildPassSchedules(passCount) {
         const schedules = {
             3: [
-                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 1.65, speedMpm: 240, tensionInKn: 85, tensionOutKn: 145, forceKn: 4200, durationSec: 8.5, rawFlatness: 18 },
-                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 1.65, hOut: 0.85, speedMpm: 360, tensionInKn: 135, tensionOutKn: 165, forceKn: 4850, durationSec: 9.0, rawFlatness: -14 },
-                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.85, hOut: 0.40, speedMpm: 480, tensionInKn: 140, tensionOutKn: 120, forceKn: 4400, durationSec: 9.5, rawFlatness: 6 }
+                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 1.65, speedMpm: 240, tensionInKn: 85, tensionOutKn: 145, forceKn: 4200, durationSec: 22.0, rawFlatness: 18 },
+                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 1.65, hOut: 0.85, speedMpm: 360, tensionInKn: 135, tensionOutKn: 165, forceKn: 4850, durationSec: 24.0, rawFlatness: -14 },
+                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.85, hOut: 0.40, speedMpm: 480, tensionInKn: 140, tensionOutKn: 120, forceKn: 4400, durationSec: 26.0, rawFlatness: 6 }
             ],
             5: [
-                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 2.05, speedMpm: 220, tensionInKn: 85, tensionOutKn: 140, forceKn: 3800, durationSec: 7.0, rawFlatness: 16 },
-                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 2.05, hOut: 1.38, speedMpm: 320, tensionInKn: 135, tensionOutKn: 165, forceKn: 4300, durationSec: 7.5, rawFlatness: -15 },
-                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 1.38, hOut: 0.90, speedMpm: 420, tensionInKn: 145, tensionOutKn: 170, forceKn: 4700, durationSec: 8.0, rawFlatness: 12 },
-                { pass: 4, dir: -1, from: 'rtr', to: 'ltr', hIn: 0.90, hOut: 0.58, speedMpm: 500, tensionInKn: 150, tensionOutKn: 155, forceKn: 4550, durationSec: 8.0, rawFlatness: -8 },
-                { pass: 5, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.58, hOut: 0.40, speedMpm: 560, tensionInKn: 130, tensionOutKn: 115, forceKn: 4100, durationSec: 8.5, rawFlatness: 4 }
+                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 2.05, speedMpm: 220, tensionInKn: 85, tensionOutKn: 140, forceKn: 3800, durationSec: 20.0, rawFlatness: 16 },
+                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 2.05, hOut: 1.38, speedMpm: 320, tensionInKn: 135, tensionOutKn: 165, forceKn: 4300, durationSec: 22.0, rawFlatness: -15 },
+                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 1.38, hOut: 0.90, speedMpm: 420, tensionInKn: 145, tensionOutKn: 170, forceKn: 4700, durationSec: 24.0, rawFlatness: 12 },
+                { pass: 4, dir: -1, from: 'rtr', to: 'ltr', hIn: 0.90, hOut: 0.58, speedMpm: 500, tensionInKn: 150, tensionOutKn: 155, forceKn: 4550, durationSec: 25.0, rawFlatness: -8 },
+                { pass: 5, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.58, hOut: 0.40, speedMpm: 560, tensionInKn: 130, tensionOutKn: 115, forceKn: 4100, durationSec: 27.0, rawFlatness: 4 }
             ],
             7: [
-                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 2.25, speedMpm: 200, tensionInKn: 80, tensionOutKn: 135, forceKn: 3600, durationSec: 5.5, rawFlatness: 15 },
-                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 2.25, hOut: 1.68, speedMpm: 290, tensionInKn: 130, tensionOutKn: 155, forceKn: 4050, durationSec: 6.0, rawFlatness: -14 },
-                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 1.68, hOut: 1.24, speedMpm: 370, tensionInKn: 140, tensionOutKn: 165, forceKn: 4450, durationSec: 6.0, rawFlatness: 11 },
-                { pass: 4, dir: -1, from: 'rtr', to: 'ltr', hIn: 1.24, hOut: 0.90, speedMpm: 440, tensionInKn: 145, tensionOutKn: 168, forceKn: 4700, durationSec: 6.5, rawFlatness: -10 },
-                { pass: 5, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.90, hOut: 0.65, speedMpm: 510, tensionInKn: 145, tensionOutKn: 155, forceKn: 4500, durationSec: 6.5, rawFlatness: 7 },
-                { pass: 6, dir: -1, from: 'rtr', to: 'ltr', hIn: 0.65, hOut: 0.49, speedMpm: 560, tensionInKn: 135, tensionOutKn: 135, forceKn: 4250, durationSec: 6.5, rawFlatness: -5 },
-                { pass: 7, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.49, hOut: 0.40, speedMpm: 600, tensionInKn: 120, tensionOutKn: 110, forceKn: 3900, durationSec: 7.0, rawFlatness: 3 }
+                { pass: 1, dir: 1, from: 'por', to: 'rtr', hIn: 3.00, hOut: 2.25, speedMpm: 200, tensionInKn: 80, tensionOutKn: 135, forceKn: 3600, durationSec: 18.0, rawFlatness: 15 },
+                { pass: 2, dir: -1, from: 'rtr', to: 'ltr', hIn: 2.25, hOut: 1.68, speedMpm: 290, tensionInKn: 130, tensionOutKn: 155, forceKn: 4050, durationSec: 20.0, rawFlatness: -14 },
+                { pass: 3, dir: 1, from: 'ltr', to: 'rtr', hIn: 1.68, hOut: 1.24, speedMpm: 370, tensionInKn: 140, tensionOutKn: 165, forceKn: 4450, durationSec: 21.0, rawFlatness: 11 },
+                { pass: 4, dir: -1, from: 'rtr', to: 'ltr', hIn: 1.24, hOut: 0.90, speedMpm: 440, tensionInKn: 145, tensionOutKn: 168, forceKn: 4700, durationSec: 22.0, rawFlatness: -10 },
+                { pass: 5, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.90, hOut: 0.65, speedMpm: 510, tensionInKn: 145, tensionOutKn: 155, forceKn: 4500, durationSec: 23.0, rawFlatness: 7 },
+                { pass: 6, dir: -1, from: 'rtr', to: 'ltr', hIn: 0.65, hOut: 0.49, speedMpm: 560, tensionInKn: 135, tensionOutKn: 135, forceKn: 4250, durationSec: 24.0, rawFlatness: -5 },
+                { pass: 7, dir: 1, from: 'ltr', to: 'rtr', hIn: 0.49, hOut: 0.40, speedMpm: 600, tensionInKn: 120, tensionOutKn: 110, forceKn: 3900, durationSec: 25.0, rawFlatness: 3 }
             ]
         };
         return schedules[passCount] || null;
@@ -53,7 +53,7 @@
                 type: 'loading',
                 label: '1. スリーブ装着＆正面コイル搬入（計量スキッド → 正面コイルカー → POR）',
                 shortLabel: 'スリーブ/正面搬入',
-                durationSec: 7.0,
+                durationSec: 24.0,
                 activeEquipment: [
                     'entry_skid_scale', 'entry_coil_car', 'por', 'por_outboard', 'por_snubber',
                     'rtr_sleeve_inserter', 'rtr_outboard', 'aux_valve_stand', 'hpu_unit', 'elec_mcc_panel'
@@ -64,7 +64,7 @@
                 type: 'threading',
                 label: '2. ピーラー口出し＆通板（POR口出し → ピンチ → ミル → 右ベルトラッパー → RTR）',
                 shortLabel: '口出し・通板',
-                durationSec: 7.0,
+                durationSec: 22.0,
                 activeEquipment: [
                     'por', 'por_drive', 'por_snubber', 'por_peeler', 'pinch_roll', 'line_sensors',
                     'left_deflector', 'mill_housing', 'wr_rolls', 'right_deflector',
@@ -113,7 +113,7 @@
                     type: 'tail_transfer',
                     label: (steps.length + 1) + '. LTRスリーブ＆尻端巻付（左ベルトラッパー抱込 → LTRグリッパー把持）',
                     shortLabel: 'LTR巻付',
-                    durationSec: 5.0,
+                    durationSec: 16.0,
                     activeEquipment: ['por', 'pinch_roll', 'left_deflector', 'left_belt_wrapper', 'ltr', 'ltr_drive', 'ltr_sleeve_inserter', 'aux_valve_stand']
                 });
             }
@@ -124,7 +124,7 @@
             type: 'unloading',
             label: (steps.length + 1) + '. ストリッパー押出＆正面搬出（RTR → 右正面コイルカー → 出側重量計スキッド）',
             shortLabel: '正面搬出・計量',
-            durationSec: 7.0,
+            durationSec: 24.0,
             activeEquipment: ['rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'aux_valve_stand', 'hpu_unit']
         });
 

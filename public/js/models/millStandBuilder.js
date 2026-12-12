@@ -13,6 +13,8 @@
     function buildMillStand(scene, mats) {
         const makeBox = global.ZRM.makeBox;
         const makeZRoll = global.ZRM.makeZRoll;
+        const makeBoltedFlange = global.ZRM.makeBoltedFlange;
+        const makePressureGauge = global.ZRM.makePressureGauge;
         const tag = global.ZRM.tagEquipment;
         const addMark = global.ZRM.addRollRotationMark;
 
@@ -91,6 +93,16 @@
         splitGroup.add(splitLowerGroup, splitUpperGroup);
         splitGroup.visible = false;
 
+        // ZRM型式銘板（ハウジング上部前面）＋ボルト締め側面点検カバー
+        const nameplateMesh = makeBox(1.4, 0.42, 0.04, mats.nameplateMat, 0, 2.95, 1.35);
+        housingGroup.add(nameplateMesh);
+        [-1.62, 1.62].forEach(function (sx) {
+            const cov = makeBoltedFlange(0.32, 0.06, 8, mats.darkSteel, mats.chromeRoll);
+            cov.rotation.y = Math.PI / 2;
+            cov.position.set(sx, 1.72, 0);
+            housingGroup.add(cov);
+        });
+
         housingGroup.add(monoGroup, splitGroup);
         tag(housingGroup, 'mill_housing');
         millRoot.add(housingGroup);
@@ -124,10 +136,21 @@
         doorPivot.add(makeBox(2.28, 1.84, 0.18, mats.frameBlue, 1.14, 0, 0.09));
         doorPivot.add(makeBox(2.08, 0.14, 0.24, mats.darkSteel, 1.14, 0.66, 0.12));
         doorPivot.add(makeBox(2.08, 0.14, 0.24, mats.darkSteel, 1.14, -0.66, 0.12));
+        // 覗き窓＋フランジ枠ボルト
         doorPivot.add(makeBox(0.96, 0.78, 0.20, mats.glassPanel, 1.14, 0, 0.09));
+        doorPivot.add(makeBox(1.08, 0.07, 0.23, mats.darkSteel, 1.14, 0.41, 0.10));
+        doorPivot.add(makeBox(1.08, 0.07, 0.23, mats.darkSteel, 1.14, -0.41, 0.10));
+        // 4点油圧ドッグラッチクランプ爪
+        [[0.22, 0.65], [2.06, 0.65], [0.22, -0.65], [2.06, -0.65]].forEach(function (dp) {
+            doorPivot.add(makeBox(0.22, 0.18, 0.28, mats.safetyOrange, dp[0], dp[1], 0.14));
+        });
         doorPivot.add(makeBox(0.16, 0.45, 0.14, mats.safetyYellow, 2.14, 0, 0.22));
         doorPivot.add(makeBox(0.16, 0.32, 0.24, mats.darkSteel, 0, 0.65, 0.05));
         doorPivot.add(makeBox(0.16, 0.32, 0.24, mats.darkSteel, 0, -0.65, 0.05));
+        // 圧力計
+        const doorGauge = makePressureGauge(0.085, mats);
+        doorGauge.position.set(1.85, 0.35, 0.22);
+        doorPivot.add(doorGauge);
 
         tag(doorPivot, 'mill_front_door');
         millRoot.add(doorPivot);

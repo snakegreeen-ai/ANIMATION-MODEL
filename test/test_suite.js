@@ -104,7 +104,7 @@
             const seenStages = new Set();
             eng.startRollChange();
             assert(eng.state.mode === 'roll_change', 'ロール組替モードへ遷移していません');
-            for (let i = 0; i < 300; i++) {
+            for (let i = 0; i < 600; i++) {
                 eng.update(0.08);
                 seenStages.add(eng.state.telemetry.stageLabel);
                 if (!eng.state.isPlaying) break;
@@ -229,7 +229,7 @@
             [0, -1.5, NaN, Infinity, -Infinity, 'fast'].forEach(function (badSpd) {
                 assert(eng.setSpeedMultiplier(badSpd) === false, '不正速度を受理してしまいました: ' + badSpd);
             });
-            assert(eng.setSpeedMultiplier(100) === true && eng.state.speedMultiplier === 4.0, '上限クランプ(4.0)失敗');
+            assert(eng.setSpeedMultiplier(100) === true && eng.state.speedMultiplier === 10.0, '上限クランプ(10.0)失敗');
             assert(eng.setSpeedMultiplier(0.01) === true && eng.state.speedMultiplier === 0.25, '下限クランプ(0.25)失敗');
         });
 

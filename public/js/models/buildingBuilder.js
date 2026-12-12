@@ -10,6 +10,8 @@
     function buildBuildingAndFloors(scene, mats) {
         const makeBox = global.ZRM.makeBox;
         const makeHandrail = global.ZRM.makeHandrail;
+        const makeIBeam = global.ZRM.makeIBeam;
+        const makeCylinderBetween = global.ZRM.makeCylinderBetween;
         const addContactShadow = global.ZRM.addContactShadow;
         const tag = global.ZRM.tagEquipment;
 
@@ -92,20 +94,53 @@
         scene.add(floor1Group);
 
         // ============================================================
-        // 3. 工場建屋鉄骨柱・天井クレーンガーダー
+        // 3. 工場建屋H形鋼柱・屋根トラス・天井クレーンガーダー・高天井LED灯具
         // ============================================================
         const frameGroup = new THREE.Group();
         [-16, -8, 0, 8, 16].forEach(function (x) {
-            frameGroup.add(makeBox(0.38, 10.5, 0.38, mats.frameBlue, x, 5.25, 11.8));
-            frameGroup.add(makeBox(0.38, 10.5, 0.38, mats.frameBlue, x, 5.25, -14.8));
+            const colF = makeIBeam(10.5, 0.44, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
+            colF.position.set(x, 5.25, 11.8);
+            const colB = makeIBeam(10.5, 0.44, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
+            colB.position.set(x, 5.25, -14.8);
+            // 柱脚ベースプレート
+            frameGroup.add(makeBox(0.62, 0.08, 0.62, mats.darkSteel, x, 0.04, 11.8));
+            frameGroup.add(makeBox(0.62, 0.08, 0.62, mats.darkSteel, x, 0.04, -14.8));
+            // クレーン受けブラケット＆屋根梁トラス
+            frameGroup.add(makeBox(0.32, 0.45, 0.72, mats.frameBlue, x, 7.95, 11.4));
+            frameGroup.add(makeBox(0.32, 0.45, 0.72, mats.frameBlue, x, 7.95, -14.4));
+            const rafter = makeIBeam(26.6, 0.36, 0.24, 0.03, 0.025, mats.darkSteel, 'z');
+            rafter.position.set(x, 10.35, -1.5);
+            frameGroup.add(colF, colB, rafter);
         });
-        // 天井クレーンガーダーレール (Y = 8.4)
-        frameGroup.add(makeBox(36, 0.55, 0.45, mats.safetyYellow, 0, 8.4, 11.4));
-        frameGroup.add(makeBox(36, 0.55, 0.45, mats.safetyYellow, 0, 8.4, -14.4));
-        // 天井クレーンブリッジ (X = -3.0)
-        const craneBridge = makeBox(1.1, 0.52, 26.2, mats.safetyOrange, -3.5, 8.95, -1.5);
+        // 天井クレーンガーダー（I形鋼レール Y = 8.4）
+        const railF = makeIBeam(36, 0.56, 0.36, 0.045, 0.03, mats.safetyYellow, 'x');
+        railF.position.set(0, 8.4, 11.4);
+        const railB = makeIBeam(36, 0.56, 0.36, 0.045, 0.03, mats.safetyYellow, 'x');
+        railB.position.set(0, 8.4, -14.4);
+        frameGroup.add(railF, railB);
+        // 天井クレーンブリッジ＆トロリーホイスト
+        const craneBridge = makeIBeam(26.0, 0.52, 0.42, 0.04, 0.03, mats.safetyOrange, 'z');
+        craneBridge.position.set(-3.5, 8.95, -1.5);
         const craneHoist = makeBox(1.4, 0.65, 1.5, mats.darkSteel, -3.5, 8.35, 0);
-        frameGroup.add(craneBridge, craneHoist);
+        const hookCable = makeCylinderBetween([-3.5, 8.0, 0], [-3.5, 6.9, 0], 0.02, mats.chromeRoll, 8);
+        const hookBlock = makeBox(0.32, 0.36, 0.24, mats.hazardStripe, -3.5, 6.75, 0);
+        frameGroup.add(craneBridge, craneHoist, hookCable, hookBlock);
+
+        // 高天井LED灯具（発光面付き吊り下げ照明）
+        const ledFixtureMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        [-12, -4, 4, 12].forEach(function (lx) {
+            [-4, 4].forEach(function (lz) {
+                frameGroup.add(makeBox(1.1, 0.14, 0.48, mats.darkSteel, lx, 9.75, lz));
+                frameGroup.add(makeBox(0.95, 0.04, 0.38, ledFixtureMat, lx, 9.67, lz));
+            });
+        });
+
+        // 1F床上の安全ボラード（設備保護ポール）
+        [[-12.6, 1.2], [-10.4, 1.2], [-7.7, 1.2], [-5.5, 1.2], [5.5, 1.2], [7.7, 1.2], [-1.8, 1.8], [1.8, 1.8]].forEach(function (bp) {
+            const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.92, 12), mats.hazardStripe);
+            bollard.position.set(bp[0], 0.46, bp[1]);
+            frameGroup.add(bollard);
+        });
         scene.add(frameGroup);
 
         // ============================================================
@@ -150,26 +185,43 @@
         const pulpitGroup = new THREE.Group();
         pulpitGroup.position.set(2.0, 0, 9.5);
 
-        // 高架支持鉄骨柱（組替レールと干渉しないX=+2.0側配置）
+        // 高架支持H形鋼柱（組替レールと干渉しないX=+2.0側配置）
         [[-2.1, -1.1], [2.1, -1.1], [-2.1, 1.1], [2.1, 1.1]].forEach(function (p) {
-            pulpitGroup.add(makeBox(0.24, 3.5, 0.24, mats.frameBlue, p[0], 1.75, p[1]));
+            const leg = makeIBeam(3.5, 0.26, 0.24, 0.03, 0.025, mats.frameBlue, 'y');
+            leg.position.set(p[0], 1.75, p[1]);
+            pulpitGroup.add(leg);
+            pulpitGroup.add(makeBox(0.38, 0.06, 0.38, mats.darkSteel, p[0], 0.03, p[1]));
         });
-        // 2Fフロアデッキ（Y = 3.55）
+        // 2Fフロアデッキ（Y = 3.55）＋斜め筋交い
         pulpitGroup.add(makeBox(4.8, 0.22, 2.9, mats.darkSteel, 0, 3.55, 0));
-        // キャビン腰壁＆屋根
-        pulpitGroup.add(makeBox(4.6, 0.95, 0.16, mats.panelCabinet, 0, 4.12, -1.35)); // 前腰壁
-        pulpitGroup.add(makeBox(4.6, 2.35, 0.16, mats.panelCabinet, 0, 4.82, 1.35));  // 後壁
-        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, -2.25, 4.82, 0)); // 左壁
-        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, 2.25, 4.82, 0));  // 右壁
-        pulpitGroup.add(makeBox(4.8, 0.18, 3.1, mats.frameBlue, 0, 6.08, 0));         // 屋根
+        // キャビン腰壁＆屋根（軒庇ひさし付）
+        pulpitGroup.add(makeBox(4.6, 0.95, 0.16, mats.panelCabinet, 0, 4.12, -1.35));
+        pulpitGroup.add(makeBox(4.6, 2.35, 0.16, mats.panelCabinet, 0, 4.82, 1.35));
+        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, -2.25, 4.82, 0));
+        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, 2.25, 4.82, 0));
+        pulpitGroup.add(makeBox(5.1, 0.18, 3.5, mats.frameBlue, 0, 6.08, -0.15)); // ひさし付屋根
+        // 窓サッシマリオン（縦桟）
+        [-1.4, 0, 1.4].forEach(function (mx) {
+            const mul = makeBox(0.07, 1.48, 0.09, mats.darkSteel, mx, 5.25, -1.25);
+            mul.rotation.x = 0.14;
+            pulpitGroup.add(mul);
+        });
+        // 背面エアコン室外機
+        pulpitGroup.add(makeBox(0.85, 0.65, 0.35, mats.panelCabinet, -1.2, 4.35, 1.62));
+        pulpitGroup.add(makeBox(0.38, 0.38, 0.04, mats.darkSteel, -1.35, 4.35, 1.80));
 
         // ラインを見下ろす大型傾斜フロントガラス窓
         const frontGlass = makeBox(4.3, 1.45, 0.06, mats.glassPanel, 0, 5.25, -1.25);
         frontGlass.rotation.x = 0.14;
         pulpitGroup.add(frontGlass);
 
-        // 運転室内部：操作デスク・多連HMIモニター・運転椅子
+        // 運転室内部：操作デスク・操縦レバー・多連HMIモニター・運転椅子
         pulpitGroup.add(makeBox(3.4, 0.88, 0.65, mats.darkSteel, 0, 4.08, -0.78));
+        [-1.1, 1.1].forEach(function (lx) {
+            pulpitGroup.add(makeCylinderBetween([lx, 4.52, -0.72], [lx, 4.72, -0.78], 0.018, mats.chromeRoll, 8));
+            pulpitGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), mats.safetyOrange));
+            pulpitGroup.children[pulpitGroup.children.length - 1].position.set(lx, 4.73, -0.78);
+        });
         const hmiScreenMat = new THREE.MeshStandardMaterial({
             color: 0x0ea5e9,
             emissive: 0x0284c7,

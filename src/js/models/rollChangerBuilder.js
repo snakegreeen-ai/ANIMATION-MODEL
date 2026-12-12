@@ -21,6 +21,8 @@
         railsGroup.add(makeBox(3.6, 0.05, 0.14, mats.darkSteel, 0.95, 0.025, 5.1));
         railsGroup.add(makeBox(3.6, 0.05, 0.14, mats.darkSteel, 0.95, 0.025, 6.1));
         railsGroup.add(makeBox(1.7, 0.16, 0.14, mats.safetyYellow, 0, 0.08, 7.68));
+        // ケーブルベア（可動電線管トラフ）
+        railsGroup.add(makeBox(0.14, 0.10, 5.8, mats.hazardStripe, -0.96, 0.05, 4.5));
         tag(railsGroup, 'roll_change_rails');
         scene.add(railsGroup);
 

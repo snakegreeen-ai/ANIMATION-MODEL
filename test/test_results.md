@@ -1,7 +1,7 @@
 # ZRM Simulator V2 テスト結果・不具合対策記録 (`test/test_results.md`)
 
-- **実施日時**: 2026-12-12
-- **対象**: `src/`（V2 実設備準拠 20段リバースミル 3Dシミュレーター）
+- **実施日時**: 2026-12-12（V4 精密CAD造形＋現実速度チューニング対応）
+- **対象**: `src/` および `public/`（V4 20段リバースミル 3Dシミュレーター）
 - **テストプログラム**: [test_runner.html](file:///c:/Antigravity_work/ZRM_Simulator/test/test_runner.html)、[test_suite.js](file:///c:/Antigravity_work/ZRM_Simulator/test/test_suite.js)、[run_tests.ps1](file:///c:/Antigravity_work/ZRM_Simulator/test/run_tests.ps1)
 
 ---
@@ -29,7 +29,7 @@
 | `N-11` | 正常系(V2新機能) | 地下B1F/電気室機器選択時の自動フロア透過連動 | PASS |
 | `E-01` | 想定外(異常系) | 不正なパス数指定 (`0`, `-3`, `99`, 文字列, `null`, `NaN`) の防御 | PASS |
 | `E-02` | 想定外(異常系) | 範囲外・非整数・不正型 (`null`/`boolean`/空文字) での工程ステップジャンプ防御 | PASS |
-| `E-03` | 想定外(境界値) | 再生速度倍率の異常値拒否および上下限クランプ | PASS |
+| `E-03` | 想定外(境界値) | 再生速度倍率の異常値拒否および上下限クランプ (`0.25`〜`10.0`) | PASS |
 | `E-04` | 想定外(境界値) | 極端なΔt入力 (`9999`秒, 負値, `NaN`, `Infinity`) でのフレーム飛び越し防止 | PASS |
 | `E-05` | 想定外(異常系) | 未定義機器ID・空文字の選択要求に対する安全拒否 | PASS |
 | `E-06` | 想定外(境界値) | コイル外径計算への負値・過大値・`NaN`・逆転半径入力の防御 | PASS |

@@ -14,6 +14,9 @@
     function buildEntryAndReels(scene, mats) {
         const makeBox = global.ZRM.makeBox;
         const makeZRoll = global.ZRM.makeZRoll;
+        const makeBoltedFlange = global.ZRM.makeBoltedFlange;
+        const makePillowBlock = global.ZRM.makePillowBlock;
+        const makeCoolingMotor = global.ZRM.makeCoolingMotor;
         const tag = global.ZRM.tagEquipment;
         const addMark = global.ZRM.addRollRotationMark;
 
@@ -43,10 +46,10 @@
             const s2 = makeBox(0.65, 0.24, 1.32, mats.safetyYellow, 0.45, 0.52, 0);
             s2.rotation.z = 0.36;
             g.add(s1, s2);
-            // 重量指示計ポスト（ロードセル表示盤）
+            // 重量指示計ポスト（デジタル電光重量表示器付）
             g.add(makeBox(0.08, 1.25, 0.08, mats.darkSteel, 1.05, 0.625, 0.55));
-            g.add(makeBox(0.36, 0.26, 0.12, mats.panelCabinet, 1.05, 1.32, 0.55));
-            g.add(makeBox(0.28, 0.12, 0.13, mats.ledGreen, 1.05, 1.34, 0.55));
+            g.add(makeBox(0.42, 0.28, 0.12, mats.darkSteel, 1.05, 1.32, 0.55));
+            g.add(makeBox(0.36, 0.20, 0.13, mats.scaleReadoutMat, 1.05, 1.32, 0.56));
 
             if (eqId) tag(g, eqId);
             scene.add(g);
@@ -64,6 +67,8 @@
             const railMidZ = (zSkid + zReel) * 0.5;
             root.add(makeBox(0.08, 0.07, railLen, mats.darkSteel, xPos - 0.62, 0.035, railMidZ));
             root.add(makeBox(0.08, 0.07, railLen, mats.darkSteel, xPos + 0.62, 0.035, railMidZ));
+            // 可動ケーブルベア（エナジーチェーン）レール側ガイド
+            root.add(makeBox(0.10, 0.09, railLen * 0.85, mats.hazardStripe, xPos - 0.84, 0.05, railMidZ));
 
             // 走行台車本体
             const carBody = new THREE.Group();
@@ -128,11 +133,21 @@
             reelGroup.position.set(xPos, 0, 0);
             reelGroup.add(makeBox(1.50, 1.75, 0.96, mats.frameBlue, 0, 0.875, -1.30));
             reelGroup.add(makeBox(1.70, 0.22, 1.28, mats.darkSteel, 0, 0.11, -1.30));
+            // 減速ハウジング側面ボルト点検蓋＆後端ロータリー油圧シリンダー
+            const reelCov = makeBoltedFlange(0.34, 0.06, 8, mats.darkSteel, mats.chromeRoll);
+            reelCov.rotation.y = Math.PI / 2;
+            reelCov.position.set(0.76, REEL_Y, -1.30);
+            const rotHyd = makeZRoll(0.20, 0.36, mats.safetyOrange, 0, REEL_Y, -1.94, 18);
+            reelGroup.add(reelCov, rotHyd);
 
             const drumGroup = new THREE.Group();
             drumGroup.position.set(0, REEL_Y, 0);
-            // 中心マンドレルシャフト
+            // 中心マンドレルシャフト＋先端テーパーノーズコーン
             drumGroup.add(makeZRoll(0.14, ROLL_LEN + 0.36, mats.darkSteel, 0, 0, -0.05, 20));
+            const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 20), mats.chromeRoll);
+            noseCone.rotation.x = Math.PI / 2;
+            noseCone.position.set(0, 0, ROLL_LEN * 0.5 + 0.18);
+            drumGroup.add(noseCone);
 
             // 4分割拡縮ウェッジセグメント
             const segments = [];
@@ -409,18 +424,31 @@
             }
             shapeG.add(shapeRoll);
             rotatingRolls.push({ mesh: shapeRoll, radius: 0.145 });
-            // 駆動側小型補助ギアードモーター＆カップリング
-            shapeG.add(makeZRoll(0.06, 0.24, mats.brass, 0, PASSLINE_Y - 0.145, -1.08, 12));
-            shapeG.add(makeZRoll(0.15, 0.42, mats.motorBody, 0, PASSLINE_Y - 0.145, -1.38, 16));
-            shapeG.add(makeBox(0.34, 0.95, 0.34, mats.darkSteel, 0, 0.475, -1.38));
+            // 形状計ロール両端ピローブロック軸受＋冷却フィン付小型補助駆動モーター
+            const pbS1 = makePillowBlock(0.08, mats.darkSteel, mats.brass);
+            pbS1.position.set(0, PASSLINE_Y - 0.145, 0.88);
+            const pbS2 = makePillowBlock(0.08, mats.darkSteel, mats.brass);
+            pbS2.position.set(0, PASSLINE_Y - 0.145, -0.88);
+            shapeG.add(pbS1, pbS2);
+            shapeG.add(makeBoltedFlange(0.09, 0.22, 6, mats.brass, mats.darkSteel));
+            shapeG.children[shapeG.children.length - 1].position.set(0, PASSLINE_Y - 0.145, -1.08);
+            const sMot = makeCoolingMotor(0.15, 0.44, mats.motorBody, mats.darkSteel);
+            sMot.position.set(0, PASSLINE_Y - 0.145, -1.40);
+            shapeG.add(sMot);
+            shapeG.add(makeBox(0.34, 0.95, 0.34, mats.darkSteel, 0, 0.475, -1.40));
             tag(shapeG, prefix + 'shape_roll');
             scene.add(shapeG);
 
-            // 7-5. デフレクターロール＆ビリーロール（小型補助駆動モーター付: X = ±4.20）
+            // 7-5. デフレクターロール＆ビリーロール（ピローブロック軸受＋冷却フィン付小型駆動モーター: X = ±4.20）
             const defG = new THREE.Group();
             defG.position.set(sideSign * 4.20, 0, 0);
             defG.add(makeBox(0.68, 1.58, 0.26, mats.frameBlue, 0, 0.79, 0.90));
             defG.add(makeBox(0.68, 1.58, 0.26, mats.frameBlue, 0, 0.79, -0.90));
+            const pbD1 = makePillowBlock(0.11, mats.darkSteel, mats.brass);
+            pbD1.position.set(0, PASSLINE_Y - 0.28, 0.90);
+            const pbD2 = makePillowBlock(0.11, mats.darkSteel, mats.brass);
+            pbD2.position.set(0, PASSLINE_Y - 0.28, -0.90);
+            defG.add(pbD1, pbD2);
             const defRoll = makeZRoll(0.28, ROLL_LEN, mats.chromeRoll, 0, PASSLINE_Y - 0.28, 0, 26);
             addMark(defRoll, 0.27, ROLL_LEN * 0.505, mats.darkSteel);
             defG.add(defRoll);
@@ -428,10 +456,12 @@
             const billyRoll = makeZRoll(0.11, ROLL_LEN * 0.94, mats.imr1Roll, -sideSign * 0.18, PASSLINE_Y + 0.13, 0, 18);
             defG.add(billyRoll);
             rotatingRolls.push({ mesh: billyRoll, radius: 0.11, inverted: true });
-            // 駆動側小型駆動モーター＆減速機
-            defG.add(makeZRoll(0.08, 0.28, mats.brass, 0, PASSLINE_Y - 0.28, -1.14, 14));
-            defG.add(makeZRoll(0.20, 0.52, mats.motorBody, 0, PASSLINE_Y - 0.28, -1.52, 18));
-            defG.add(makeBox(0.42, 0.92, 0.48, mats.darkSteel, 0, 0.46, -1.52));
+            const dCoup = makeBoltedFlange(0.11, 0.26, 6, mats.brass, mats.darkSteel);
+            dCoup.position.set(0, PASSLINE_Y - 0.28, -1.14);
+            const dMot = makeCoolingMotor(0.20, 0.54, mats.motorBody, mats.darkSteel);
+            dMot.position.set(0, PASSLINE_Y - 0.28, -1.54);
+            defG.add(dCoup, dMot);
+            defG.add(makeBox(0.42, 0.92, 0.48, mats.darkSteel, 0, 0.46, -1.54));
             tag(defG, prefix + 'deflector');
             scene.add(defG);
 

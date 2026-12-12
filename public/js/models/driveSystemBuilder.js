@@ -10,6 +10,8 @@
     function buildDriveSystem(scene, mats) {
         const makeBox = global.ZRM.makeBox;
         const makeZRoll = global.ZRM.makeZRoll;
+        const makeBoltedFlange = global.ZRM.makeBoltedFlange;
+        const makeCoolingMotor = global.ZRM.makeCoolingMotor;
         const tag = global.ZRM.tagEquipment;
         const addMark = global.ZRM.addRollRotationMark;
 
@@ -35,6 +37,9 @@
             shaftG.add(makeZRoll(0.115, 0.24, mats.brass, 0, 0, -1.45, 16));
             shaftG.add(makeBox(0.17, 0.03, 2.7, mats.safetyOrange, 0, 0, 0));
             spindlesGroup.add(shaftG);
+            // スピンドル両端ヨーク型ユニバーサルジョイントクロス
+            shaftG.add(makeBox(0.24, 0.08, 0.26, mats.darkSteel, 0, 0, 1.45));
+            shaftG.add(makeBox(0.08, 0.24, 0.26, mats.darkSteel, 0, 0, -1.45));
             rotatingSpindles.push({ mesh: shaftG, sign: c.sign });
         });
         spindlesGroup.add(makeBox(1.15, 1.3, 0.22, mats.darkSteel, 0, 0.65, -2.55));
@@ -47,32 +52,48 @@
         pinionGroup.add(makeBox(1.9, 0.3, 1.65, mats.darkSteel, 0, 0.15, 0));
         pinionGroup.add(makeBox(1.65, 2.15, 1.35, mats.frameBlue, 0, 1.35, 0));
         pinionGroup.add(makeBox(1.45, 0.25, 1.15, mats.darkSteel, 0, 2.52, 0));
-        const mainCoupling = makeZRoll(0.28, 0.65, mats.brass, 0, 1.35, -0.95, 22);
+        // ピニオン側ボルト点検カバー＋給油ブリーザー
+        const pCov = makeBoltedFlange(0.42, 0.08, 10, mats.darkSteel, mats.chromeRoll);
+        pCov.rotation.y = Math.PI / 2;
+        pCov.position.set(0.84, 1.35, 0);
+        pinionGroup.add(pCov);
+        const mainCoupling = makeBoltedFlange(0.32, 0.62, 10, mats.brass, mats.darkSteel);
+        mainCoupling.position.set(0, 1.35, -0.95);
         pinionGroup.add(mainCoupling);
         tag(pinionGroup, 'pinion_stand');
         scene.add(pinionGroup);
 
-        // 3. ミル主電動機 (X = 0, Z = -7.0)
+        // 3. ミル主電動機（冷却フィン付タンデムモーター: X = 0, Z = -7.0）
         const mainMotorGroup = new THREE.Group();
         mainMotorGroup.position.set(0, 0, -7.0);
         mainMotorGroup.add(makeBox(2.3, 0.36, 3.3, mats.darkSteel, 0, 0.18, 0));
-        mainMotorGroup.add(makeZRoll(0.90, 1.35, mats.motorBody, 0, 1.35, 0.78, 28));
-        mainMotorGroup.add(makeZRoll(0.90, 1.35, mats.motorBody, 0, 1.35, -0.78, 28));
+        const m1 = makeCoolingMotor(0.90, 1.32, mats.motorBody, mats.darkSteel);
+        m1.position.set(0, 1.35, 0.78);
+        const m2 = makeCoolingMotor(0.90, 1.32, mats.motorBody, mats.darkSteel);
+        m2.position.set(0, 1.35, -0.78);
+        mainMotorGroup.add(m1, m2);
         mainMotorGroup.add(makeBox(1.45, 0.70, 2.9, mats.frameTeal, 0, 2.45, 0));
         mainMotorGroup.add(makeBox(0.32, 0.65, 0.85, mats.safetyYellow, 1.05, 1.4, 0.4));
         tag(mainMotorGroup, 'main_motor');
         scene.add(mainMotorGroup);
 
-        // 4. リール駆動装置 (POR / LTR / RTR)
+        // 4. リール駆動装置（冷却フィン付モーター＋ボルト減速機: POR / LTR / RTR）
         function createReelDrive(xPos, zPos, eqId, scale) {
             const s = scale || 1.0;
             const g = new THREE.Group();
             g.position.set(xPos, 0, zPos);
             g.add(makeBox(1.5 * s, 0.25, 2.4 * s, mats.darkSteel, 0, 0.125, 0));
             g.add(makeBox(1.25 * s, 1.35 * s, 0.95 * s, mats.frameBlue, 0, 0.82 * s, 0.72 * s));
-            const shaft = makeZRoll(0.18 * s, 0.95, mats.chromeRoll, 0, REEL_Y, 1.42, 18);
+            const gbCov = makeBoltedFlange(0.32 * s, 0.06, 8, mats.darkSteel, mats.chromeRoll);
+            gbCov.rotation.y = Math.PI / 2;
+            gbCov.position.set(0.64 * s, 0.82 * s, 0.72 * s);
+            g.add(gbCov);
+            const shaft = makeBoltedFlange(0.22 * s, 0.95, 8, mats.chromeRoll, mats.darkSteel);
+            shaft.position.set(0, REEL_Y, 1.42);
             g.add(shaft);
-            g.add(makeZRoll(0.58 * s, 1.32 * s, mats.motorBody, 0, 0.95 * s, -0.55 * s, 22));
+            const rm = makeCoolingMotor(0.56 * s, 1.30 * s, mats.motorBody, mats.darkSteel);
+            rm.position.set(0, 0.95 * s, -0.55 * s);
+            g.add(rm);
             g.add(makeBox(0.75 * s, 0.42 * s, 0.95 * s, mats.frameTeal, 0, 1.68 * s, -0.55 * s));
             tag(g, eqId);
             scene.add(g);

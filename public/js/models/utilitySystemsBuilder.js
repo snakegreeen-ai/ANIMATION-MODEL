@@ -10,6 +10,10 @@
     function buildUtilitySystems(scene, mats) {
         const makeBox = global.ZRM.makeBox;
         const makePipeRun = global.ZRM.makePipeRun;
+        const makeBoltedFlange = global.ZRM.makeBoltedFlange;
+        const makeValveAssembly = global.ZRM.makeValveAssembly;
+        const makePressureGauge = global.ZRM.makePressureGauge;
+        const makeCoolingMotor = global.ZRM.makeCoolingMotor;
         const tag = global.ZRM.tagEquipment;
 
         const B1F_Y = -4.0;
@@ -24,11 +28,14 @@
         hpuGroup.add(makeBox(2.2, 1.35, 1.65, mats.safetyOrange, -0.45, 0.84, 0));
         hpuGroup.add(makeBox(0.18, 0.8, 0.06, mats.chromeRoll, -0.45, 0.85, 0.85));
         [-0.45, 0.45].forEach(function (zOff) {
-            const pMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.65, 18), mats.motorBody);
-            pMotor.rotation.z = Math.PI / 2;
+            const pMotor = makeCoolingMotor(0.24, 0.65, mats.motorBody, mats.darkSteel);
+            pMotor.rotation.y = Math.PI / 2;
             pMotor.position.set(1.05, 0.52, zOff);
             hpuGroup.add(pMotor);
             hpuGroup.add(makeBox(0.32, 0.36, 0.32, mats.darkSteel, 0.55, 0.52, zOff));
+            const hpuVal = makeValveAssembly(0.85, mats.darkSteel, mats.safetyOrange);
+            hpuVal.position.set(0.55, 0.85, zOff);
+            hpuGroup.add(hpuVal);
         });
         for (let i = 0; i < 4; i++) {
             const xOff = -1.2 + i * 0.48;
@@ -38,7 +45,15 @@
             cap.position.set(xOff, 2.68, -0.42);
             hpuGroup.add(acc, cap);
         }
+        // HPU 圧力計パネル＋縦型液面計ガラス管
         hpuGroup.add(makeBox(0.75, 0.42, 0.15, mats.panelCabinet, 0.2, 1.82, 0.68));
+        const g1 = makePressureGauge(0.09, mats);
+        g1.position.set(0.02, 1.84, 0.77);
+        const g2 = makePressureGauge(0.09, mats);
+        g2.position.set(0.36, 1.84, 0.77);
+        const sightGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.75, 10), mats.glassPanel);
+        sightGlass.position.set(-0.85, 0.88, 0.86);
+        hpuGroup.add(g1, g2, sightGlass);
         tag(hpuGroup, 'hpu_unit');
         scene.add(hpuGroup);
 
@@ -131,13 +146,15 @@
         cPumpGroup.position.set(4.0, B1F_Y, -5.8);
         cPumpGroup.add(makeBox(1.85, 0.16, 2.2, mats.darkSteel, 0, 0.08, 0));
         [-0.65, 0, 0.65].forEach(function (zOff) {
-            const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.68, 18), mats.motorBody);
-            motor.rotation.z = Math.PI / 2;
+            const motor = makeCoolingMotor(0.24, 0.68, mats.motorBody, mats.darkSteel);
+            motor.rotation.y = Math.PI / 2;
             motor.position.set(-0.35, 0.52, zOff);
             const volute = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 18), mats.pipeCoolantSupply);
             volute.rotation.z = Math.PI / 2;
             volute.position.set(0.32, 0.52, zOff);
-            cPumpGroup.add(motor, volute);
+            const pValve = makeValveAssembly(0.8, mats.pipeCoolantSupply, mats.safetyYellow);
+            pValve.position.set(0.32, 0.90, zOff);
+            cPumpGroup.add(motor, volute, pValve);
         });
         cPumpGroup.add(makeBox(0.22, 0.22, 1.9, mats.pipeCoolantSupply, 0.32, 1.05, 0));
         tag(cPumpGroup, 'coolant_pump');
@@ -152,9 +169,12 @@
             vessel.position.set(xOff, 1.02, 0);
             const dome = new THREE.Mesh(new THREE.SphereGeometry(0.44, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), mats.chromeRoll);
             dome.position.set(xOff, 1.84, 0);
-            const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.08, 22), mats.frameTeal);
+            const flange = makeBoltedFlange(0.52, 0.09, 12, mats.frameTeal, mats.chromeRoll);
+            flange.rotation.x = Math.PI / 2;
             flange.position.set(xOff, 1.82, 0);
-            cFilterGroup.add(vessel, dome, flange);
+            const fGauge = makePressureGauge(0.08, mats);
+            fGauge.position.set(xOff, 2.02, 0.42);
+            cFilterGroup.add(vessel, dome, flange, fGauge);
         });
         cFilterGroup.add(makeBox(0.85, 0.65, 0.55, mats.safetyYellow, 0, 0.5, 0.45));
         tag(cFilterGroup, 'coolant_filter');

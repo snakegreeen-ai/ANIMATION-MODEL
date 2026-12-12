@@ -328,6 +328,73 @@
         return new THREE.CanvasTexture(c);
     }
 
+    function createNameplateTexture(title, sub) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#181e26';
+        ctx.fillRect(0, 0, 256, 96);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, 248, 88);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title || 'ZRM 20-HIGH', 128, 44);
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(sub || '20-HIGH REVERSING MILL', 128, 74);
+        return new THREE.CanvasTexture(c);
+    }
+
+    function createGaugeDialTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(64, 64, 60, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        for (let i = 0; i <= 10; i++) {
+            const ang = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+            ctx.beginPath();
+            ctx.moveTo(64 + Math.cos(ang) * 40, 64 + Math.sin(ang) * 40);
+            ctx.lineTo(64 + Math.cos(ang) * 52, 64 + Math.sin(ang) * 52);
+            ctx.strokeStyle = i >= 8 ? '#dc2626' : '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(64, 64);
+        ctx.lineTo(96, 36);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        return new THREE.CanvasTexture(c);
+    }
+
+    function createScaleReadoutTexture() {
+        const c = document.createElement('canvas');
+        c.width = 160;
+        c.height = 80;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#090d14';
+        ctx.fillRect(0, 0, 160, 80);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 156, 76);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 28px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('18.00 t', 80, 50);
+        return new THREE.CanvasTexture(c);
+    }
+
     function createMaterials() {
         const floorTex = createConcreteFloorTextures();
         const castTex = createCastMetalTextures();
@@ -336,9 +403,15 @@
         const cabFaceTex = createCabinetFaceTexture('#535d68');
         const hvFaceTex = createCabinetFaceTexture('#3d4650');
         const contactShadowTex = createContactShadowTexture();
+        const nameplateTex = createNameplateTexture('ZRM 20-HIGH', 'SENDZIMIR COLD MILL');
+        const gaugeDialTex = createGaugeDialTexture();
+        const scaleReadoutTex = createScaleReadoutTexture();
 
         return {
             floorTex: floorTex,
+            nameplateMat: new THREE.MeshStandardMaterial({ map: nameplateTex, metalness: 0.4, roughness: 0.35 }),
+            gaugeDialMat: new THREE.MeshBasicMaterial({ map: gaugeDialTex }),
+            scaleReadoutMat: new THREE.MeshBasicMaterial({ map: scaleReadoutTex }),
             contactShadowMat: new THREE.MeshBasicMaterial({
                 map: contactShadowTex,
                 transparent: true,
@@ -716,6 +789,111 @@
         return g;
     }
 
+    /**
+     * H形 / I形鋼構造材生成（軸: 'x' | 'y' | 'z'）
+     */
+    function makeIBeam(length, h, w, flangeT, webT, mat, axis) {
+        const g = new THREE.Group();
+        const fl1 = makeBox(w, flangeT, length, mat, 0, (h - flangeT) * 0.5, 0);
+        const fl2 = makeBox(w, flangeT, length, mat, 0, -(h - flangeT) * 0.5, 0);
+        const web = makeBox(webT, h - flangeT * 2, length, mat, 0, 0, 0);
+        g.add(fl1, fl2, web);
+        if (axis === 'x') {
+            g.rotation.y = Math.PI / 2;
+        } else if (axis === 'y') {
+            g.rotation.x = Math.PI / 2;
+        }
+        return g;
+    }
+
+    /**
+     * ボルト締め円形フランジ蓋 / 継手生成（Z軸向き）
+     */
+    function makeBoltedFlange(radius, thickness, boltCount, mat, boltMat) {
+        const g = new THREE.Group();
+        g.add(makeZRoll(radius, thickness, mat, 0, 0, 0, 24));
+        const bMat = boltMat || mat;
+        const cnt = boltCount || 8;
+        const bRad = radius * 0.78;
+        for (let i = 0; i < cnt; i++) {
+            const ang = (Math.PI * 2 / cnt) * i;
+            const bolt = makeZRoll(radius * 0.08, thickness + 0.03, bMat, Math.cos(ang) * bRad, Math.sin(ang) * bRad, 0, 6);
+            g.add(bolt);
+        }
+        return g;
+    }
+
+    /**
+     * ピローブロック軸受（ロール軸端支持）生成
+     */
+    function makePillowBlock(shaftRadius, housingMat, capMat) {
+        const g = new THREE.Group();
+        const r = Math.max(0.06, shaftRadius);
+        g.add(makeBox(r * 3.2, r * 0.5, r * 1.4, housingMat, 0, -r * 1.15, 0));
+        g.add(makeBox(r * 2.3, r * 2.1, r * 1.2, housingMat, 0, 0, 0));
+        g.add(makeZRoll(r * 1.05, r * 1.45, capMat || housingMat, 0, 0, 0, 16));
+        // 上部グリースニップル
+        g.add(makeBox(r * 0.25, r * 0.35, r * 0.25, capMat || housingMat, 0, r * 1.2, 0));
+        return g;
+    }
+
+    /**
+     * 丸形ハンドル付き工業バルブ生成
+     */
+    function makeValveAssembly(scale, bodyMat, wheelMat) {
+        const g = new THREE.Group();
+        const s = scale || 1.0;
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 12, 10), bodyMat));
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.024 * s, 0.024 * s, 0.22 * s, 10), bodyMat);
+        stem.position.y = 0.14 * s;
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.11 * s, 0.018 * s, 8, 18), wheelMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.y = 0.25 * s;
+        const spoke = makeBox(0.22 * s, 0.018 * s, 0.02 * s, wheelMat, 0, 0.25 * s, 0);
+        g.add(stem, wheel, spoke);
+        return g;
+    }
+
+    /**
+     * ブルドン管式圧力計生成
+     */
+    function makePressureGauge(radius, mats) {
+        const g = new THREE.Group();
+        const r = radius || 0.08;
+        g.add(makeZRoll(r, 0.04, mats.darkSteel, 0, 0, 0, 18));
+        const dial = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 18), mats.gaugeDialMat);
+        dial.position.z = 0.022;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, r * 0.9, 8), mats.brass);
+        stem.position.y = -r * 1.2;
+        g.add(dial, stem);
+        return g;
+    }
+
+    /**
+     * 放射冷却フィン＋端子箱＋吊りアイボルト付き実機電動機生成（Z軸向き）
+     */
+    function makeCoolingMotor(radius, length, bodyMat, accentMat) {
+        const g = new THREE.Group();
+        g.add(makeZRoll(radius, length, bodyMat, 0, 0, 0, 24));
+        // 軸方向冷却フィン（12本）
+        for (let i = 0; i < 12; i++) {
+            const ang = (Math.PI * 2 / 12) * i;
+            const fin = makeBox(0.022, radius * 0.12, length * 0.86, bodyMat, 0, 0, 0);
+            fin.position.set(Math.cos(ang) * radius * 1.01, Math.sin(ang) * radius * 1.01, 0);
+            fin.rotation.z = ang - Math.PI / 2;
+            g.add(fin);
+        }
+        // 前後エンドベル＆フランジ
+        g.add(makeZRoll(radius * 0.92, 0.08, accentMat, 0, 0, length * 0.52, 20));
+        g.add(makeZRoll(radius * 0.92, 0.08, accentMat, 0, 0, -length * 0.52, 20));
+        // 上部端子箱＆吊りラグ
+        g.add(makeBox(radius * 0.55, radius * 0.42, radius * 0.6, accentMat, radius * 0.85, radius * 0.35, 0));
+        const lug = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.14, radius * 0.035, 8, 14), accentMat);
+        lug.position.set(0, radius * 1.12, 0);
+        g.add(lug);
+        return g;
+    }
+
     global.ZRM.buildProceduralEnvMap = buildProceduralEnvMap;
     global.ZRM.createMaterials = createMaterials;
     global.ZRM.tagEquipment = tagEquipment;
@@ -726,4 +904,10 @@
     global.ZRM.addRollRotationMark = addRollRotationMark;
     global.ZRM.addContactShadow = addContactShadow;
     global.ZRM.makeHandrail = makeHandrail;
+    global.ZRM.makeIBeam = makeIBeam;
+    global.ZRM.makeBoltedFlange = makeBoltedFlange;
+    global.ZRM.makePillowBlock = makePillowBlock;
+    global.ZRM.makeValveAssembly = makeValveAssembly;
+    global.ZRM.makePressureGauge = makePressureGauge;
+    global.ZRM.makeCoolingMotor = makeCoolingMotor;
 })(window);
