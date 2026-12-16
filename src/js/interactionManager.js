@@ -48,12 +48,17 @@
         indexSceneEquipment();
 
         let selectedEquipmentId = null;
+        let pltcmModel = null;
         let isHousingTransparent = false;
         let isFloor1Transparent = false;
         let isElecWallTransparent = false;
         let isDimOthers = true;
         let showLabels = false;
         const selectListeners = [];
+
+        function setPltcmModel(m) {
+            pltcmModel = m;
+        }
 
         function onSelect(fn) {
             if (typeof fn === 'function') selectListeners.push(fn);
@@ -64,6 +69,9 @@
             if (millModel && millModel.setHousingTransparent) {
                 millModel.setHousingTransparent(isHousingTransparent);
             }
+            if (pltcmModel && pltcmModel.setHousingTransparent) {
+                pltcmModel.setHousingTransparent(isHousingTransparent);
+            }
         }
 
         function setFloor1Transparent(flag) {
@@ -71,12 +79,18 @@
             if (buildingModel && buildingModel.setFloor1Transparent) {
                 buildingModel.setFloor1Transparent(isFloor1Transparent);
             }
+            if (pltcmModel && pltcmModel.setFloor1Transparent) {
+                pltcmModel.setFloor1Transparent(isFloor1Transparent);
+            }
         }
 
         function setElecWallTransparent(flag) {
             isElecWallTransparent = Boolean(flag);
             if (buildingModel && buildingModel.setElecWallTransparent) {
                 buildingModel.setElecWallTransparent(isElecWallTransparent);
+            }
+            if (pltcmModel && pltcmModel.setElecWallTransparent) {
+                pltcmModel.setElecWallTransparent(isElecWallTransparent);
             }
         }
 
@@ -280,6 +294,7 @@
         return {
             selectEquipment: selectEquipment,
             setLineCatalog: setLineCatalog,
+            setPltcmModel: setPltcmModel,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,

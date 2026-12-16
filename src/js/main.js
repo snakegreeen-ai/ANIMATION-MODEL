@@ -56,6 +56,7 @@
         const simEngine = global.ZRM.createSimulationEngine(models);
         const pltcmEngine = global.ZRM.createPltcmEngine(pltcmModel);
         const interactionMgr = global.ZRM.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
+        interactionMgr.setPltcmModel(pltcmModel);
         const uiCtrl = global.ZRM.createUIController(sceneMgr, simEngine, interactionMgr);
 
         let activeLineId = 'zrm';
@@ -91,9 +92,7 @@
                     cameraPresets: global.ZRM.PLTCM_CAMERA_PRESETS,
                     engine: pltcmEngine
                 });
-                if (global.ZRM.PLTCM_CAMERA_PRESETS && global.ZRM.PLTCM_CAMERA_PRESETS.length > 0) {
-                    sceneMgr.applyCameraPreset(global.ZRM.PLTCM_CAMERA_PRESETS[0]);
-                }
+                pltcmEngine.setPlaying(true);
             } else {
                 if (mainTitleEl) mainTitleEl.textContent = '冷間圧延 20段リバースミル（ZRM）3Dシミュレーター';
                 document.title = '20段リバースミル（ZRM）V2 実設備準拠 3Dシミュレーター';
@@ -107,9 +106,6 @@
                     cameraPresets: global.ZRM.CAMERA_PRESETS,
                     engine: simEngine
                 });
-                if (global.ZRM.CAMERA_PRESETS && global.ZRM.CAMERA_PRESETS.length > 0) {
-                    sceneMgr.applyCameraPreset(global.ZRM.CAMERA_PRESETS[0]);
-                }
             }
             uiCtrl.updateUI();
         }

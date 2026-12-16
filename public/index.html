@@ -30,7 +30,7 @@
         </div>
 
         <div class="view-toggles">
-            <label class="toggle-chip zrm-only-toggle" title="ミルハウジングを透過し20段ロール内部を表示">
+            <label class="toggle-chip" title="ミルハウジングを透過しロール内部を表示">
                 <input type="checkbox" id="toggle-xray">
                 <span>ハウジング透過</span>
             </label>
@@ -38,11 +38,11 @@
                 <input type="checkbox" id="toggle-split-housing">
                 <span>分割ハウジング</span>
             </label>
-            <label class="toggle-chip zrm-only-toggle" title="1F床スラブを透過し地下B1F（油圧・クーラント）を表示">
+            <label class="toggle-chip" title="1F床スラブを透過し地下B1F（ルーパー・油圧・クーラント）を表示">
                 <input type="checkbox" id="toggle-floor1">
                 <span>1F床透過</span>
             </label>
-            <label class="toggle-chip zrm-only-toggle" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
+            <label class="toggle-chip" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
                 <input type="checkbox" id="toggle-elec">
                 <span>電気室透過</span>
             </label>
@@ -193,6 +193,10 @@
                         <option value="10">10.0x</option>
                     </select>
                 </label>
+                <label class="toggle-chip" id="pltcm-repeat-wrap" style="display:none;" title="PLTCM連続圧延サイクルをシームレスに繰り返し運転">
+                    <input type="checkbox" id="toggle-pltcm-repeat" checked>
+                    <span>連続圧延リピート</span>
+                </label>
                 <label class="select-wrap" id="pass-count-wrap">
                     <span>パス数</span>
                     <select id="pass-count-select">
@@ -226,6 +230,8 @@
     <script src="js/models/driveSystemBuilder.js"></script>
     <script src="js/models/utilitySystemsBuilder.js"></script>
     <script src="js/models/coilAndStripBuilder.js"></script>
+    <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
+    <script src="js/models/pltcmMillAndDeliveryBuilder.js"></script>
     <script src="js/models/pltcmBuilder.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/pltcmEngine.js"></script>

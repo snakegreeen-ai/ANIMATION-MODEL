@@ -203,9 +203,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 23機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 23,
-                'PLTCM機器数が23ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 45機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 45,
+                'PLTCM機器数が45ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
 
@@ -234,7 +234,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('23機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('45機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
 
@@ -243,6 +243,35 @@
             assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
             assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
             assert(leftTitle && leftTitle.textContent.indexOf('69機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+        });
+
+        runCase('N-14', '正常系(PLTCM高度機能)', '連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証', function () {
+            const eng = global.ZRM.createPltcmEngine(null);
+            eng.setContinuousRepeat(true);
+            eng.setSpeedMultiplier(10.0);
+            eng.jumpToStep(6); // Step 7
+            eng.setPlaying(true);
+            for (let i = 0; i < 20; i++) eng.update(0.1); // 20秒相当進行 → Step 7完走
+            assert(eng.state.cycleCount >= 1 && eng.state.stepIndex === 2,
+                '連続リピートで定常サイクル(Step3)へ循環しませんでした: idx=' + eng.state.stepIndex);
+
+            eng.setContinuousRepeat(false);
+            eng.jumpToStep(6);
+            eng.setPlaying(true);
+            for (let i = 0; i < 20; i++) eng.update(0.1);
+            assert(eng.state.isPlaying === false, '単発モードでStep 7完了後に停止しませんでした');
+
+            const iframe = document.getElementById('app-frame');
+            const app = iframe.contentWindow.ZRM.app;
+            app.switchLine('pltcm');
+            app.interactionMgr.setHousingTransparent(true);
+            app.interactionMgr.setFloor1Transparent(true);
+            app.interactionMgr.selectEquipment('pltcm_tcm', false);
+            assert(app.interactionMgr.getHousingTransparent() === true, 'PLTCM TCM選択時にハウジング透過が維持されません');
+            app.switchLine('zrm');
+            app.interactionMgr.setHousingTransparent(false);
+            app.interactionMgr.setFloor1Transparent(false);
+            app.interactionMgr.selectEquipment(null, false);
         });
 
         // ============================================================
@@ -386,6 +415,22 @@
             assert(eng.setManualOverride('', 1) === false, 'PLTCM空オーバーライドキーを受理しました');
             assert(eng.setManualOverride('looperEntryFill', NaN) === false, 'PLTCM NaNオーバーライドを受理しました');
             assert(eng.setManualOverride('carouselAngleDeg', Infinity) === false, 'PLTCM Infinityオーバーライドを受理しました');
+        });
+
+        runCase('E-14', '想定外(PLTCM新規機構防御)', 'PLTCM 6Hiアクチュエータ・ロール交換・昇降カー等へのNaN/範囲外境界入力防御', function () {
+            const iframe = document.getElementById('app-frame');
+            const app = iframe.contentWindow.ZRM.app;
+            const pm = app.pltcmModel;
+            pm.setEntryCranePose(NaN, -10, false);
+            pm.setTransferPose(999);
+            pm.setEntryCarsPose(-5, 99, 5, -2);
+            pm.setCarouselPose(2.5, -1, 5);
+            pm.setExitCarPose(-1, 5);
+            pm.setInspectionPose(NaN, 0);
+            pm.setRollChangerPose(5, -2);
+            pm.setTcmActuators(null);
+            pm.setStripGeometryByWeld(1, 1, 1, 1);
+            assert(isFinite(pm.por1Coil.group.position.x), '境界値入力で3D位置が非有限になりました');
         });
     }
 

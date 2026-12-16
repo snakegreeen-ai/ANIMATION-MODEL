@@ -342,10 +342,10 @@
                 btn.className = 'btn-preset';
                 btn.textContent = preset.name;
                 btn.addEventListener('click', function () {
-                    if (key === 'mill_cluster') {
+                    if (key === 'mill_cluster' || key === 'tcm_6hi') {
                         interactionMgr.setHousingTransparent(true);
                         if (toggleXray) toggleXray.checked = true;
-                    } else if (key === 'basement') {
+                    } else if (key === 'basement' || key === 'basement_coolant') {
                         interactionMgr.setFloor1Transparent(true);
                         if (toggleFloor1) toggleFloor1.checked = true;
                     } else if (key === 'electrical') {
@@ -449,6 +449,15 @@
         if (speedSelect) {
             speedSelect.addEventListener('change', function () {
                 simEngine.setSpeedMultiplier(Number(speedSelect.value));
+            });
+        }
+        const togglePltcmRepeat = document.getElementById('toggle-pltcm-repeat');
+        const pltcmRepeatWrap = document.getElementById('pltcm-repeat-wrap');
+        if (togglePltcmRepeat) {
+            togglePltcmRepeat.addEventListener('change', function () {
+                if (typeof simEngine.setContinuousRepeat === 'function') {
+                    simEngine.setContinuousRepeat(togglePltcmRepeat.checked);
+                }
             });
         }
         if (passCountSelect) {
@@ -627,6 +636,10 @@
             }
             if (btnRollChange) btnRollChange.style.display = isZrm ? '' : 'none';
             if (passCountWrap) passCountWrap.style.display = isZrm ? '' : 'none';
+            if (pltcmRepeatWrap) pltcmRepeatWrap.style.display = isZrm ? 'none' : '';
+            if (togglePltcmRepeat && typeof simEngine.setContinuousRepeat === 'function') {
+                togglePltcmRepeat.checked = Boolean(simEngine.state.continuousRepeat);
+            }
             zrmTogglesWrap.forEach(function (el) {
                 el.style.display = isZrm ? '' : 'none';
             });
