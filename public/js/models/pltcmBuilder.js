@@ -104,7 +104,7 @@
 
             ep.car1.group.position.z = 2.6 - p1 * 2.6;
             ep.car1.setLiftY(0.45 + l1 * 2.15);
-            ep.car1Coil.group.position.set(-40.8, 1.25 + l1 * 2.15, 2.6 - p1 * 2.6);
+            ep.car1Coil.group.position.set(-41.5, 1.25 + l1 * 2.15, 2.6 - p1 * 2.6);
 
             ep.car2.group.position.z = 2.6 - p2 * 2.6;
             ep.car2.setLiftY(0.45 + l2 * 0.25);
@@ -117,23 +117,22 @@
             ep.weldLoopOutStrip.setDepth(clamp01(outDepth), safeNum(wDown, 1), safeNum(tDown, 1));
         }
 
-        // カローゼル反転＆出側2軸コイルカー・対面検査台・直交WB・出側クレーン
+        // カローゼル反転＆出側WS方向(Z=0→3.6右流WB／7.8WS検査POR)・右流出側WB・出側クレーン
         function setCarouselPose(angleNorm, beltWrapNorm, tipSupportNorm) {
             const a = clamp01(angleNorm);
             md.turretPivot.rotation.z = -a * Math.PI; // 反転回転
             const bw = clamp01(beltWrapNorm || 0);
             const ts = clamp01(tipSupportNorm === undefined ? 1 : tipSupportNorm);
-            md.trBeltWrapper.position.x = -1.65 + bw * 0.32;
-            md.trSnubber.rotation.z = -bw * 0.25;
-            md.trTipSupport.position.z = 1.45 - ts * 0.40;
+            md.trBeltWrapper.position.x = -2.95 + bw * 0.80; // 待機(-2.95)でrMax=0.84非干渉、巻付時(-2.15)で空ドラム抱込
+            md.trSnubber.rotation.z = -bw * 0.18;
+            md.trTipSupport.position.z = 1.25 - ts * 0.36;
         }
 
         function setExitCarPose(xNorm, zNorm, liftNorm) {
-            const xn = clamp01(xNorm);
             const zn = clamp01(zNorm);
             const ln = clamp01(liftNorm);
-            const curX = 47.62 + xn * (55.6 - 47.62);
-            const curZ = zn * 3.4;
+            const curX = 49.88;
+            const curZ = zn * 7.8; // Z=0(TR払出) → Z=3.6(右流WB乗継) → Z=7.8(WS前面検査POR)
             md.exitCar.group.position.set(curX, 0.08, curZ);
             md.exitCar.setLiftY(0.42 + ln * 0.45);
             md.exitCarCoil.group.position.set(curX, 1.25 + ln * 0.45, curZ);
@@ -147,20 +146,20 @@
                 md.stripInspect.visible = true;
                 const span = p * 5.2;
                 md.stripInspect.scale.x = span;
-                md.stripInspect.position.x = 55.6 - span * 0.5;
+                md.stripInspect.position.x = 49.88 + span * 0.5;
             }
             md.inspDrum.rotation.z = safeNum(porAngle, 0);
         }
 
         function setExitWbPose(liftNorm, advNorm) {
             md.exitWbBeam.position.y = clamp01(liftNorm) * 0.36;
-            md.exitWbBeam.position.z = clamp01(advNorm) * 1.8; // Z軸直角コンベヤステップ
+            md.exitWbBeam.position.x = clamp01(advNorm) * 2.2; // 右側(+X下流方向)へ流れるWB矩形運動
         }
 
         function setExitCranePose(xNorm, hoistNorm, hasCoil) {
             const xn = clamp01(xNorm);
             const hn = clamp01(hoistNorm);
-            md.exitBridge.position.x = 48.2 + xn * 5.0;
+            md.exitBridge.position.x = 57.6 + xn * 3.5;
             md.exitHoist.position.y = -4.2 + hn * 2.5;
             md.exitCraneCoil.visible = Boolean(hasCoil);
         }
@@ -230,6 +229,11 @@
                 ctx.mainSegs.forEach(function (s) {
                     s.scale.z = wd;
                     s.scale.y = td;
+                });
+            }
+            if (ctx.dynamicWidthStrips) {
+                ctx.dynamicWidthStrips.forEach(function (s) {
+                    s.scale.z = wd;
                 });
             }
         }
@@ -313,6 +317,8 @@
             setRollChangerPose: setRollChangerPose,
             setStripGeometryByWeld: setStripGeometryByWeld,
             setStripVisibility: setStripVisibility,
+            setPorTangents: ep.setPorTangents,
+            setTrTangent: md.setTrTangent,
             updateCoolantAndFume: updateCoolantAndFume,
             rotateContinuousRolls: rotateContinuousRolls
         };

@@ -192,22 +192,22 @@
         {
             id: 'pltcm_welder',
             areaId: 'pltcm_entry_area',
-            name: '離隔配置 溶接機＆溶接前入出ループピット',
-            enName: 'Strip Welder with Entry/Exit Free Loops',
-            shortName: '溶接機＆前後ループ',
-            description: '前後機器と十分間隔を空けて配置。溶接前に機前後のループピットへ入側・出側のU字ループを形成して芯出し・張力調整し、異板幅/異板厚材を接合します。',
+            name: '離隔配置 溶接機＆溶接前上向き入出ループ',
+            enName: 'Strip Welder with Overhead Entry/Exit Loops',
+            shortName: '溶接機＆上向きループ',
+            description: '前後機器と十分間隔を空けて配置。溶接前に機前後で板を上方向（アーチ状）へ持ち上げて入側・出側の上方ループを形成し、異板幅/異板厚材を接合します。',
             specs: [
-                { label: '前後構成', value: '入側フリー・ループ(3.2m離隔) ＋ 溶接機 ＋ 出側フリー・ループ(3.2m離隔)' },
+                { label: '前後構成', value: '入側上方ループ(3.2m離隔) ＋ 溶接機 ＋ 出側上方ループ(3.2m離隔)' },
                 { label: '接合能力', value: '異板幅(960⇔1300mm)・異板厚(2.4⇔3.6mm)接合' }
             ],
             actions: [
                 { key: 'welderActive', label: '溶接アーク点灯試験', min: 0, max: 1, step: 0.1, presets: [{ name: '待機', value: 0 }, { name: '溶接ON', value: 1 }] },
-                { key: 'weldLoopIn', label: '溶接前 入側ループたわみ', min: 0, max: 1, step: 0.05 },
-                { key: 'weldLoopOut', label: '溶接前 出側ループたわみ', min: 0, max: 1, step: 0.05 }
+                { key: 'weldLoopIn', label: '溶接前 入側上方ループ高さ', min: 0, max: 1, step: 0.05 },
+                { key: 'weldLoopOut', label: '溶接前 出側上方ループ高さ', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-26.0, 4.4, 9.2],
-            cameraTarget: [-26.0, 1.8, 0],
-            labelPos: [-26.0, 4.1, 0]
+            cameraPos: [-26.0, 4.8, 9.6],
+            cameraTarget: [-26.0, 2.4, 0],
+            labelPos: [-26.0, 4.4, 0]
         },
 
         // ============================================================
@@ -560,89 +560,89 @@
             name: '出側カローゼルテンションリール（先端支持・スナバー・ベルトラッパー付）',
             enName: 'Delivery Carousel TR (Outboard Support, Snubber & Belt Wrapper)',
             shortName: '出側カローゼルTR',
-            description: '上流（シャー）側＝ベルトラッパー/スナバー/先端支持側の巻取位置から逆方向へ180°旋回し、下流コイルカー側へ切り替えて無停止連続巻取りを行います。',
-            specs: [{ label: '構成', value: '巻取側(ベルトラッパー/先端支持/スナバー) ⇔ 払出側(コイルカー)' }],
+            description: '2ドラム間隔2.16mの非干渉型カローゼル。上流側＝ベルトラッパー/スナバー/先端支持側の巻取位置から反転180°旋回し、下流コイルカー側でWS手前(+Z)方向へ抜き出します。',
+            specs: [{ label: '構成', value: '巻取側(精密ベルトラッパー/先端支持/スナバー) ⇔ 払出側(WS抜取カー)' }],
             actions: [
                 { key: 'carouselAngle', label: 'カローゼルタレット旋回角', min: 0, max: 1, step: 0.02, presets: [{ name: '位置A(0°)', value: 0 }, { name: '位置B(180°)', value: 1 }] },
                 { key: 'trBeltWrap', label: 'ベルトラッパー＆スナバー押付', min: 0, max: 1, step: 0.05 },
                 { key: 'trTipSupport', label: 'TR先端支持進退', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [46.8, 4.2, 7.6],
-            cameraTarget: [46.8, 1.5, 0],
-            labelPos: [46.8, 3.4, 0]
+            cameraPos: [48.8, 4.4, 8.2],
+            cameraTarget: [48.8, 1.6, 0],
+            labelPos: [48.8, 3.6, 0]
         },
         {
             id: 'pltcm_exit_coil_car',
             areaId: 'pltcm_delivery_area',
-            name: '出側昇降式コイルカー（対面検査側/横WBコンベヤ分岐移載）',
-            enName: 'Delivery Elevating Coil Car (Dual-Axis Routing)',
+            name: '出側昇降式コイルカー（WS正面抜取・WB/検査POR移載）',
+            enName: 'Delivery Elevating Coil Car (WS Front Extraction)',
             shortName: '出側コイルカー',
-            description: 'カローゼルのコイルカー（払出）側で高さ調整して抜取り。通常は手前（Z>0）の出側WBコンベヤへ直接載せ、抜取検査時は正面対面の検査PORへ送ります。',
-            specs: [{ label: '搬送分岐', value: '通常：直交WB直行 / 抜取検査：TR対面検査PORへ搬送後WB戻し' }],
+            description: 'カローゼルの払出ドラムから正面方向（WS側＋Z手前）へ高さ調整して抜取り。通常はZ=+3.6の右流れ出側WBコンベヤへ載せ、抜取検査時はさらに手前Z=+7.8の検査PORへ送ります。',
+            specs: [{ label: '搬送動線', value: 'TR払出(Z=0) → WB乗継(Z=+3.6) ⇔ WS側検査POR(Z=+7.8)' }],
             actions: [
-                { key: 'exitCarX', label: '対面(検査POR)方向移動', min: 0, max: 1, step: 0.02 },
-                { key: 'exitCarZ', label: 'コンベヤ(Z)方向横行移動', min: 0, max: 1, step: 0.02 },
+                { key: 'exitCarZ', label: 'WS(手前Z)抜取移動', min: 0, max: 1, step: 0.02 },
+                { key: 'exitCarX', label: '検査/WB微調整X移動', min: 0, max: 1, step: 0.02 },
                 { key: 'exitCarLift', label: '出側カー油圧昇降高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [49.0, 3.8, 8.2],
-            cameraTarget: [48.2, 1.1, 2.0],
-            labelPos: [48.2, 2.2, 1.2]
+            cameraPos: [52.0, 4.2, 9.8],
+            cameraTarget: [49.8, 1.2, 3.8],
+            labelPos: [49.8, 2.4, 2.4]
         },
         {
             id: 'pltcm_inspection_por',
             areaId: 'pltcm_delivery_area',
-            name: '出側検査用POR（TR正面対面・抜取検査時のみ使用）',
-            enName: 'Delivery Inspection Pay-Off Reel (Facing TR)',
-            shortName: '検査用POR',
-            description: 'カローゼルTRと正面対面する下流延長上（Z=0）に配置。抜取検査対象のコイルのみ装着して検査台へ送り出し、点検完了後に巻き戻します。',
-            specs: [{ label: '動作', value: '抜取検査時のみ：正転板送り点検 → 逆転巻戻し → WB戻し' }],
-            cameraPos: [56.2, 3.4, 7.0],
-            cameraTarget: [55.6, 1.25, 0],
-            labelPos: [55.6, 2.6, 0]
+            name: '出側検査用POR（WS手前方向・抜取検査時のみ使用）',
+            enName: 'Delivery Inspection Pay-Off Reel (WS Front Side)',
+            shortName: '検査用POR(WS側)',
+            description: 'TRから抜き出された正面方向（WS側・奥行手前 Z=+7.8m）に配置。抜取検査対象のコイルのみ装着して隣接の検査台へ送り出し、点検後巻き戻します。',
+            specs: [{ label: '配置/動作', value: 'WS側(Z=+7.8m) / 正転点検 → 逆転巻戻し → WB戻し' }],
+            cameraPos: [54.5, 4.2, 12.8],
+            cameraTarget: [50.0, 1.4, 7.8],
+            labelPos: [49.8, 2.8, 7.8]
         },
         {
             id: 'pltcm_inspection_table',
             areaId: 'pltcm_delivery_area',
-            name: '出側検査台（TR対面配置・抜取点検テーブル）',
-            enName: 'Delivery Strip Inspection Table (Facing TR)',
-            shortName: '出側検査台(対面)',
-            description: 'カローゼルTRの横ではなくTR正面の対面に配置。抜取検査実施コイルのみ板を送り出して高照度LED下で点検し、巻戻してコンベヤへ戻します。',
-            specs: [{ label: '運用', value: '毎回ではなく抜取検査時のみ搬送・点検を実施' }],
-            cameraPos: [52.0, 3.8, 7.2],
-            cameraTarget: [52.0, 1.6, 0],
-            labelPos: [52.0, 3.1, 0]
+            name: '出側検査台（WS手前配置・抜取点検テーブル）',
+            enName: 'Delivery Strip Inspection Table (WS Front Side)',
+            shortName: '出側検査台(WS側)',
+            description: 'WS手前側の検査用POR横に配置。抜取検査コイルのみ板を送り出して高照度LED下で点検し、巻戻して右方向WBコンベヤへ戻します。',
+            specs: [{ label: '運用', value: '毎回ではなく抜取検査時のみWS手前検査台で点検' }],
+            cameraPos: [54.5, 4.4, 13.5],
+            cameraTarget: [53.2, 1.6, 7.8],
+            labelPos: [53.2, 3.2, 7.8]
         },
         {
             id: 'pltcm_exit_wb',
             areaId: 'pltcm_delivery_area',
-            name: '出側ウォーキングビームコンベヤ（Z軸直角払出・4相矩形）',
-            enName: 'Exit Walking Beam Conveyor (Cross-Line)',
-            shortName: '出側WBコンベヤ',
-            description: 'TR払出側から操作側（Z=+3.0→+9.2m）へ直角に伸びるコンベヤ。縦上昇（持上）→横移動（送り）→縦下降→後退で製品コイルをクレーン下に運びます。',
-            specs: [{ label: '配置/能力', value: 'TR払出側Z軸直角レイアウト / 最大30ton' }],
+            name: '出側ウォーキングビームコンベヤ（右側下流流れ・4相矩形）',
+            enName: 'Exit Walking Beam Conveyor (Downstream Rightward)',
+            shortName: '出側WB(右流れ)',
+            description: 'TR払出前方(Z=+3.6m)からライン右側（下流 +X 方向：X=+50.5〜+58.5m）へコイルを順次送り出す4相矩形モーションコンベヤです。',
+            specs: [{ label: '搬送方向', value: '右側(+X下流方向)へ4相矩形ステップ搬送 / 最大30ton' }],
             actions: [
                 { key: 'exitWbLift', label: '出側WB縦上昇', min: 0, max: 1, step: 0.05 },
-                { key: 'exitWbAdv', label: '出側WB送りストローク', min: 0, max: 1, step: 0.05 }
+                { key: 'exitWbAdv', label: '出側WB右送りストローク', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [53.5, 4.5, 11.5],
-            cameraTarget: [48.2, 1.1, 6.0],
-            labelPos: [48.2, 2.3, 6.2]
+            cameraPos: [55.0, 4.8, 11.2],
+            cameraTarget: [54.0, 1.1, 3.6],
+            labelPos: [54.2, 2.3, 3.6]
         },
         {
             id: 'pltcm_exit_crane',
             areaId: 'pltcm_delivery_area',
-            name: '出側天井クレーン（製品コイル吊上げ搬出）',
+            name: '出側天井クレーン（右端WBから製品コイル吊上搬出）',
             enName: 'Exit Overhead Coil Crane',
             shortName: '出側クレーン',
-            description: '出側ウォーキングビームコンベヤ終端へ送り出された製品コイルを電動Cフックで吊り上げ、製品ヤードへ搬出します。',
+            description: '右側（+X端）へ流れ着いた出側ウォーキングビーム終端から電動Cフックで製品コイルを吊り上げて搬出します。',
             specs: [{ label: '定格荷重', value: '40 ton / Cフック吊上搬出' }],
             actions: [
                 { key: 'exitCraneX', label: '出側クレーン移動', min: 0, max: 1, step: 0.02 },
                 { key: 'exitCraneHoist', label: '出側ホイスト巻上', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [54.0, 9.6, 13.5],
-            cameraTarget: [48.2, 4.0, 8.8],
-            labelPos: [48.2, 8.8, 8.8]
+            cameraPos: [58.0, 9.6, 13.5],
+            cameraTarget: [57.2, 4.0, 3.6],
+            labelPos: [57.2, 8.8, 3.6]
         },
 
         // ============================================================

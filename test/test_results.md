@@ -6,10 +6,10 @@
 
 ---
 
-## 1. 自動テストスイート結果サマリー（回帰23件＋PLTCM新規7件）
+## 1. 自動テストスイート結果サマリー（回帰23件＋PLTCM新規8件）
 
-- **合計**: 30件
-- **合格 (PASS)**: 30件
+- **合計**: 31件
+- **合格 (PASS)**: 31件
 - **失敗 (FAIL)**: 0件
 - **うち想定外テスト（異常系・境界値・割込み・セキュリティ・型防御）**: 15件（基準5件以上を達成）
 - **コンソールエラー**: 0件
@@ -31,6 +31,7 @@
 | `N-13` | 正常系(ライン切替) | ZRM ⇔ PLTCM リアルタイムライン切替と3D表示/UI連動検証 | PASS |
 | `N-14` | 正常系(PLTCM高度機能) | 連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証 | PASS |
 | `N-15` | 正常系(PLTCM実機精密化) | 5STD縦シャッター/長ストローク組替台車・3運転室・対面間欠抜取検査分岐検証 | PASS |
+| `N-16` | 正常系(PLTCM非干渉/新配置) | 上方溶接ループ・WS正面(+Z)検査POR・+X右流出側WB・POR/TR接線追従検証 | PASS |
 | `E-01` | 想定外(異常系) | 不正なパス数指定 (`0`, `-3`, `99`, 文字列, `null`, `NaN`) の防御 | PASS |
 | `E-02` | 想定外(異常系) | 範囲外・非整数・不正型 (`null`/`boolean`/空文字) での工程ステップジャンプ防御 | PASS |
 | `E-03` | 想定外(境界値) | 再生速度倍率の異常値拒否および上下限クランプ (`0.25`〜`10.0`) | PASS |
@@ -68,3 +69,4 @@
 | **PLTCM→ZRM復帰時に `uiController.js:89` TypeError** | `main.js` の `switchLine('zrm')` で `global.ZRM.AREAS`（未定義）を渡していた（正しくは `global.ZRM.EQUIPMENT_AREAS`）。 | `global.ZRM.EQUIPMENT_AREAS` へ修正し、ブラウザ上で ZRM↔PLTCM 往復切替・69機器/9ステップ復帰・コンソールエラー0件を確認。 | ライン切替コンテキスト引数は実アプリ上で往復切替テスト (`N-13`) を必ず実行する。 |
 | **PLTCMヘッドレス (`model === null`) 時にテレメトリ未更新** | `pltcmEngine.js` の `applyVisualState` 冒頭に `if (!model) return;` があり、`lineSpeedMpm` 等もスキップされていた。 | ステップ別のテレメトリ計算と3Dモデル操作の `if (model)` ガードを分離し、ヘッドレス環境でも状態遷移が検証可能に修正。 | エンジン状態機械は `model === null` でもテレメトリが計算される設計を徹底する。 |
 | **PLTCM立体刷新時の初期化エラー3件 (`mats.floorMat` / `makePressureGauge` / `ctx.buildSteamEmitter`)** | ①`mats.floorMat` 未存在に対する `.clone` 参照、②`makePressureGauge(0.14, mats)` 第2引数漏れ、③分割先 `pltcmMillAndDeliveryBuilder.js` での `ctx.` 付け忘れ。 | マテリアルキー全数検査スクリプトで確認の上、`mats.floorMat && mats.floorMat.clone`、第2引数 `mats`、`ctx.buildSteamEmitter` を修正し全28件PASSを確認。 | 複数モジュール分割時は共有ヘルパーの `ctx.` 参照・引数定義・マテリアルキーの存在を一括検査してからブラウザ検証する。 |
+| **PLTCM 5巡点検：`pltcmEngine.js` TDZ参照エラー＆TRベルトラッパー/コイル非干渉** | ①`const prevW` 宣言前に `let curUpW = prevW;` を配置した初期化順序不備、②`trBeltWrapper` 待機位置が最大コイル径 `rMax=0.84` に近接し、かつ外板ボックスが4プーリーを隠蔽していた。 | ①`prevW`/`prevT`/`nextW`/`nextT` を先頭に移動、②`trBeltWrapper` 待機Xを `-2.95` へ拡幅して左右オープン頬板構造へ改修し、31件全PASS・0エラーを確認。 | `const` 参照は定義順序を必ず維持し、可動ユニットは最大径 `rMax` 外形との幾何クリアランスを数値検証する。 |

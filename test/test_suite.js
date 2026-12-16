@@ -308,6 +308,23 @@
             pe.setSamplingInspectionMode(false);
         });
 
+        runCase('N-16', '正常系(PLTCM非干渉/新配置)', '上方溶接ループ・WS正面(+Z)検査POR・+X右流出側WB・POR/TR接線追従検証', function () {
+            const iframe = document.getElementById('app-frame');
+            const app = iframe.contentWindow.ZRM.app;
+            const pm = app.pltcmModel;
+            assert(pm.inspPorCoil.group.position.z > 7.0, '検査PORがWS正面(+Z=7.8)に配置されていません: z=' + pm.inspPorCoil.group.position.z);
+            pm.setExitCarPose(0, 1.0, 0.5);
+            assert(pm.exitCarCoil.group.position.z >= 7.7, '出側カーがWS正面(+Z)検査位置へ到達していません');
+            pm.setExitWbPose(0.5, 1.0);
+            assert(pm.exitWbCoil.group.position.z === 3.6 && pm.exitWbCoil.group.position.x > 50.0, '出側WBが+X右流ライン上に配置されていません');
+            pm.setPorTangents(0.84, 0.35, 1, 1);
+            pm.setTrTangent(0.84, 1, 1);
+            pm.setInspectionPose(0.5, 1.0);
+            pm.setInspectionPose(0, 0);
+            pm.setExitCarPose(0, 0, 0);
+            pm.setExitWbPose(0, 0);
+        });
+
         // ============================================================
         // 想定外テスト（異常系・境界値・エラーケース：12件）
         // ============================================================
@@ -476,6 +493,8 @@
             pm.setTcmShutters(999);
             assert(pm.standList[0].shutterDoor.position.y <= 3.80 && pm.standList[0].shutterDoor.position.y >= 3.70, 'シャッター上限クランプ失敗: y=' + pm.standList[0].shutterDoor.position.y);
             pm.setWeldLoops(NaN, -5, NaN, Infinity, -1, 0);
+            pm.setPorTangents(NaN, -5, NaN, Infinity);
+            pm.setTrTangent(-99, NaN, 0);
             pm.setExitCarPose(NaN, 99, -10);
             assert(isFinite(pm.exitCarCoil.group.position.x) && isFinite(pm.exitCarCoil.group.position.z), '出側カー座標がNaN汚染されました');
             pm.setTcmShutters(0);

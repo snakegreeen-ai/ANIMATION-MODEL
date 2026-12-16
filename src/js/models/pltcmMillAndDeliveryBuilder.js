@@ -324,102 +324,137 @@
         tag(fsGroup, 'pltcm_flying_shear');
         root.add(fsGroup);
 
-        // 出側カローゼルTR (X = +46.8)
+        // デフロール (TR巻取接線前 X=45.6, Y=2.68)
+        root.add(makeZRoll(0.18, 1.44, mats.chromeRoll, 45.6, 2.68, 0, 18));
+
+        // ★出側カローゼルTR (X = +48.8, 2軸間隔2.20m・非干渉設計＋精密ベルトラッパー)
         const carouselGroup = new THREE.Group();
-        carouselGroup.position.set(46.8, 0, 0);
-        carouselGroup.add(makeBox(2.45, 2.25, 0.95, mats.housingSolid, 0, 1.125, -1.35));
+        carouselGroup.position.set(48.8, 0, 0);
+        carouselGroup.add(makeBox(2.85, 2.35, 1.05, mats.housingSolid, 0, 1.175, -1.42));
         const turretPivot = new THREE.Group();
-        turretPivot.position.set(0, 1.38, 0);
-        turretPivot.add(makeZRoll(0.85, 0.42, mats.frameBlue, 0, 0, -0.85, 24));
-        const drumA = makeZRoll(0.26, 1.36, mats.chromeRoll, -0.82, 0.18, 0, 22);
-        const drumB = makeZRoll(0.26, 1.36, mats.chromeRoll, 0.82, -0.18, 0, 22);
+        turretPivot.position.set(0, 1.55, 0);
+        turretPivot.add(makeZRoll(0.95, 0.44, mats.frameBlue, 0, 0, -0.88, 24));
+        const drumA = makeZRoll(0.26, 1.36, mats.chromeRoll, -1.08, 0.20, 0, 22);
+        const drumB = makeZRoll(0.26, 1.36, mats.chromeRoll, 1.08, -0.20, 0, 22);
         addMark(drumA, 0.25, 0.68, mats.safetyOrange);
         addMark(drumB, 0.25, 0.68, mats.safetyOrange);
-        const trACoil = makeZRoll(1, 1.24, mats.coilSteel, -0.82, 0.18, 0, 28);
-        const trBCoil = makeZRoll(1, 1.24, mats.coilSteel, 0.82, -0.18, 0, 28);
+        const trACoil = makeZRoll(1, 1.24, mats.coilSteel, -1.08, 0.20, 0, 28);
+        const trBCoil = makeZRoll(1, 1.24, mats.coilSteel, 1.08, -0.20, 0, 28);
         trACoil.visible = false;
         trBCoil.visible = false;
         turretPivot.add(drumA, drumB, trACoil, trBCoil);
         carouselGroup.add(turretPivot);
 
+        // 先端支持（操作側ガイドレール上・非干渉）
         const trTipSupport = new THREE.Group();
-        trTipSupport.position.set(-0.82, 1.56, 1.05);
-        trTipSupport.add(makeBox(0.45, 1.15, 0.34, mats.darkSteel, 0, -0.45, 0));
-        trTipSupport.add(makeZRoll(0.16, 0.24, mats.chromeRoll, 0, 0, -0.15, 14));
+        trTipSupport.position.set(-1.08, 1.75, 1.22);
+        trTipSupport.add(makeBox(0.45, 1.25, 0.34, mats.darkSteel, 0, -0.55, 0));
+        trTipSupport.add(makeZRoll(0.16, 0.24, mats.chromeRoll, 0, 0, -0.22, 14));
+
+        // スナバーロール（現在コイル外周半径追従・非干渉）
         const trSnubber = new THREE.Group();
-        trSnubber.position.set(-1.35, 2.25, 0);
-        trSnubber.add(makeBox(0.68, 0.15, 1.36, mats.safetyOrange, 0.25, 0, 0));
-        trSnubber.add(makeZRoll(0.13, 1.28, mats.chromeRoll, 0.52, -0.10, 0, 14));
+        trSnubber.position.set(-1.92, 2.55, 0);
+        trSnubber.add(makeBox(0.88, 0.16, 1.36, mats.safetyOrange, 0.42, 0, 0));
+        trSnubber.add(makeZRoll(0.13, 1.28, mats.chromeRoll, 0.84, -0.08, 0, 14));
+
+        // ★YouTube準拠 精密ベルトラッパー（左右オープン頬板フレーム＋走行台車＋4ガイドプーリー＋上下ラップアーム＋エンドレスベルト＋張力シリンダー）
+        carouselGroup.add(makeBox(2.40, 0.10, 1.65, mats.darkSteel, -2.35, 0.05, 0)); // 走行ベースレール
         const trBeltWrapper = new THREE.Group();
-        trBeltWrapper.position.set(-1.45, 0.95, 0);
-        trBeltWrapper.add(makeBox(0.75, 0.85, 1.50, mats.frameTeal, 0, 0, 0));
-        trBeltWrapper.add(makeBox(0.55, 0.24, 1.32, mats.safetyYellow, 0.35, 0.48, 0));
-        trBeltWrapper.add(makeBox(0.55, 0.24, 1.32, mats.safetyYellow, 0.35, -0.22, 0));
-        trBeltWrapper.add(makeBox(0.32, 0.65, 1.22, mats.darkSteel, 0.52, 0.12, 0));
+        trBeltWrapper.position.set(-2.95, 0.92, 0); // 待機時はドラム中心(-1.08)から 1.87m 離隔（rMax=0.84でも非干渉！）
+        trBeltWrapper.add(makeBox(0.82, 0.24, 1.58, mats.industrialGreenSteel, 0, -0.58, 0)); // 下部走行台車
+        // 左右オープン側板＆上下ラップアーム（中央の4プーリー・エンドレスゴムベルトがWS手前から全視認！）
+        [-0.72, 0.72].forEach(function (bz) {
+            trBeltWrapper.add(makeBox(0.75, 1.10, 0.10, mats.industrialGreenSteel, 0, 0, bz));
+            trBeltWrapper.add(makeBox(0.88, 0.15, 0.10, mats.safetyYellow, 0.48, 0.62, bz));
+            trBeltWrapper.add(makeBox(0.88, 0.15, 0.10, mats.safetyYellow, 0.48, -0.35, bz));
+            const btCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.65, 12), mats.safetyOrange);
+            btCyl.rotation.z = Math.PI / 2;
+            btCyl.position.set(-0.20, 0.68, bz);
+            trBeltWrapper.add(btCyl);
+        });
+        // 4本クロームガイドプーリー＋エンドレスゴムベルト周回
+        [[0.86, 0.54], [0.14, 0.60], [0.86, -0.26], [0.14, -0.32]].forEach(function (pp) {
+            trBeltWrapper.add(makeZRoll(0.085, 1.34, mats.chromeRoll, pp[0], pp[1], 0, 16));
+        });
+        trBeltWrapper.add(makeBox(0.76, 0.036, 1.24, mats.rubberBelt, 0.50, 0.65, 0));   // 上ベルト
+        trBeltWrapper.add(makeBox(0.76, 0.036, 1.24, mats.rubberBelt, 0.50, -0.36, 0));  // 下ベルト
+        trBeltWrapper.add(makeBox(0.04, 0.86, 1.24, mats.rubberBelt, 0.92, 0.14, 0));    // 前方抱付ラップベルト
+        trBeltWrapper.add(makeBox(0.04, 0.96, 1.24, mats.rubberBelt, 0.10, 0.14, 0));    // 背面ベルト
         carouselGroup.add(trTipSupport, trSnubber, trBeltWrapper);
         tag(carouselGroup, 'pltcm_carousel_tr');
         root.add(carouselGroup);
 
-        // 出側昇降式コイルカー (払出点 X=47.62, Z=0 → 対面検査 X=55.6 または 直交出側WB Z=+3.2へ搬送)
+        // ★出側昇降式コイルカー (TR払出X=49.88, Z=0 から 正面WS側 +Z=3.6 [右流WB乗継] 〜 Z=+7.8 [WS側検査POR] へ抜取)
         const exitCarRoot = new THREE.Group();
-        exitCarRoot.add(makeBox(8.6, 0.08, 0.10, mats.darkSteel, 51.6, 0.04, -0.55));
-        exitCarRoot.add(makeBox(8.6, 0.08, 0.10, mats.darkSteel, 51.6, 0.04, 0.55));
-        exitCarRoot.add(makeBox(0.10, 0.08, 3.8, mats.darkSteel, 47.07, 0.04, 1.7));
-        exitCarRoot.add(makeBox(0.10, 0.08, 3.8, mats.darkSteel, 48.17, 0.04, 1.7));
-        const exitCar = ctx.buildElevatingCoilCar(47.62, 0, 1.32);
+        exitCarRoot.add(makeBox(0.10, 0.08, 8.8, mats.darkSteel, 49.33, 0.04, 4.0));
+        exitCarRoot.add(makeBox(0.10, 0.08, 8.8, mats.darkSteel, 50.43, 0.04, 4.0));
+        const exitCar = ctx.buildElevatingCoilCar(49.88, 0, 1.32);
         exitCarRoot.add(exitCar.group);
         tag(exitCarRoot, 'pltcm_exit_coil_car');
         root.add(exitCarRoot);
-        const exitCarCoil = ctx.makeDynamicCoil(47.62, 1.25, 0);
+        const exitCarCoil = ctx.makeDynamicCoil(49.88, 1.25, 0);
 
-        // TR正面対面(Z=0延長線) 検査台(X=51.8) ＆ 検査用POR(X=55.6)
-        const inspTableGroup = new THREE.Group();
-        inspTableGroup.position.set(51.8, 0, 0);
-        inspTableGroup.add(makeBox(3.6, 1.15, 1.85, mats.frameTeal, 0, 0.575, 0));
-        inspTableGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, -1.65, PASS_Y - 0.12, 0, 16));
-        inspTableGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, 1.65, PASS_Y - 0.12, 0, 16));
-        inspTableGroup.add(makeBox(0.18, 2.2, 0.18, mats.darkSteel, 0, 2.2, -0.92));
-        inspTableGroup.add(makeBox(2.6, 0.22, 1.65, mats.safetyYellow, 0, 3.25, 0));
-        tag(inspTableGroup, 'pltcm_inspection_table');
-        root.add(inspTableGroup);
-
+        // ★WS手前側 (Z=+7.8m) 検査用POR (X=49.88) ＆ WS側検査台 (X=53.6)
         const inspPorGroup = new THREE.Group();
-        inspPorGroup.position.set(55.6, 1.25, 0);
-        inspPorGroup.add(makeBox(1.35, 1.55, 0.90, mats.frameBlue, 0, 0, -1.10));
+        inspPorGroup.position.set(49.88, 1.25, 7.8);
+        inspPorGroup.add(makeBox(1.35, 1.55, 0.90, mats.frameBlue, 0, 0, 1.15));
         const inspMot = makeCoolingMotor(0.36, 0.85, mats.motorBody, mats.darkSteel);
-        inspMot.position.set(0, 0, -1.95);
+        inspMot.position.set(0, 0, 2.0);
         const inspDrum = makeZRoll(0.26, 1.36, mats.chromeRoll, 0, 0, 0, 20);
         addMark(inspDrum, 0.25, 0.68, mats.safetyOrange);
         inspPorGroup.add(inspMot, inspDrum);
         tag(inspPorGroup, 'pltcm_inspection_por');
         root.add(inspPorGroup);
-        const inspPorCoil = ctx.makeDynamicCoil(55.6, 1.25, 0);
-        const stripInspect = makeBox(1, 0.020, 1.08, mats.stripSteel, 53.5, PASS_Y - 0.08, 0);
+        const inspPorCoil = ctx.makeDynamicCoil(49.88, 1.25, 7.8);
+
+        const inspTableGroup = new THREE.Group();
+        inspTableGroup.position.set(53.6, 0, 7.8);
+        inspTableGroup.add(makeBox(3.8, 1.15, 1.85, mats.industrialGreenSteel, 0, 0.575, 0));
+        inspTableGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, -1.75, 1.52, 0, 16));
+        inspTableGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, 1.75, 1.52, 0, 16));
+        inspTableGroup.add(makeBox(0.18, 2.2, 0.18, mats.darkSteel, 0, 2.2, 0.92));
+        inspTableGroup.add(makeBox(2.8, 0.22, 1.65, mats.safetyYellow, 0, 3.25, 0));
+        inspTableGroup.add(makeBox(2.4, 0.08, 0.65, mats.ledGreen, 0, 3.10, 0));
+        inspTableGroup.add(makeBox(0.75, 1.05, 0.65, mats.panelCabinet, 0, 0.525, 1.38));
+        inspTableGroup.add(makeBox(0.65, 0.14, 0.45, mats.ledGreen, 0, 1.08, 1.38));
+        tag(inspTableGroup, 'pltcm_inspection_table');
+        root.add(inspTableGroup);
+
+        const stripInspect = makeBox(1, 0.024, 1.14, mats.stripSteel, 52.0, 1.67, 7.8);
         stripInspect.visible = false;
         root.add(stripInspect);
 
-        // 直交型 出側ウォーキングビームコンベヤ (X = +48.2, Z = +3.0 .. +9.4)
+        // ★右側(+X下流方向)へ流れていく 出側ウォーキングビームコンベヤ (X = +50.4 .. +58.8, Z = +3.6)
         const exitWbGroup = new THREE.Group();
-        exitWbGroup.position.set(48.2, 0, 6.2);
-        exitWbGroup.add(makeBox(1.85, 0.24, 6.8, mats.darkSteel, 0, 0.12, 0));
-        for (let sz = -2.4; sz <= 2.4; sz += 2.4) {
-            exitWbGroup.add(makeBox(1.50, 0.42, 0.68, mats.frameBlue, 0, 0.44, sz));
+        exitWbGroup.position.set(54.4, 0, 3.6);
+        exitWbGroup.add(makeBox(8.6, 0.24, 1.85, mats.darkSteel, 0, 0.12, 0));
+        for (let sx = -3.2; sx <= 3.2; sx += 2.1) {
+            exitWbGroup.add(makeBox(0.68, 0.42, 1.50, mats.frameBlue, sx, 0.44, 0));
         }
         const exitWbBeam = new THREE.Group();
-        exitWbBeam.add(makeBox(0.60, 0.22, 6.0, mats.safetyOrange, 0, 0.36, 0));
+        exitWbBeam.add(makeBox(7.8, 0.22, 0.60, mats.safetyOrange, 0, 0.36, 0));
+        [-2.4, 0, 2.4].forEach(function (hx) {
+            const wbCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.34, 12), mats.safetyYellow);
+            wbCyl.position.set(hx, 0.18, 0);
+            exitWbBeam.add(wbCyl);
+        });
         exitWbGroup.add(exitWbBeam);
         tag(exitWbGroup, 'pltcm_exit_wb');
         root.add(exitWbGroup);
-        const exitWbCoil = ctx.makeDynamicCoil(48.2, 1.15, 3.6);
+        const exitWbCoil = ctx.makeDynamicCoil(50.8, 1.15, 3.6);
 
-        // 出側天井クレーン (WB終端 X=48.2, Z=8.8 から吊上げ搬出)
+        // 出側天井クレーン (WB右端 X=57.6, Z=+3.6 から吊上げ搬出)
         const exitCraneRoot = new THREE.Group();
         const exitBridge = new THREE.Group();
-        exitBridge.position.set(48.2, 9.8, 0);
+        exitBridge.position.set(57.6, 9.8, 0);
         exitBridge.add(makeIBeam(27.6, 0.52, 0.42, 0.04, 0.03, mats.safetyOrange, 'z'));
         const exitTrolley = new THREE.Group();
-        exitTrolley.position.set(0, -0.4, 8.8);
+        exitTrolley.position.set(0, -0.4, 3.6);
         exitTrolley.add(makeBox(1.55, 0.68, 1.55, mats.darkSteel, 0, 0, 0));
+        exitTrolley.add(makeZRoll(0.24, 0.92, mats.frameBlue, -0.35, 0.42, 0, 16));
+        const exitHoistMot = makeCoolingMotor(0.18, 0.48, mats.motorBody, mats.darkSteel);
+        exitHoistMot.position.set(0.42, 0.44, 0);
+        exitTrolley.add(exitHoistMot);
         const exitHoist = new THREE.Group();
         exitHoist.position.set(0, -3.2, 0);
         exitHoist.add(makeCylinderBetween([0, 3.0, 0], [0, 0.4, 0], 0.03, mats.chromeRoll, 8));
@@ -456,10 +491,13 @@
         root.add(elecRoot);
 
         // ============================================================
-        // 1F TCM部・ロータリーシャー・TR巻取接点まで完全連続帯鋼接続
+        // 1F IH・#7ブライドルS字前後・TCM・ロータリーシャー・TR動的接線接続
         // ============================================================
-        const sTcmFull = ctx.makeContinuousSegment(27.0, PASS_Y, 45.98, PASS_Y, 0.022, 1.22);
-        ctx.mainSegs.push(sTcmFull);
+        const s1F_PreB7 = ctx.makeContinuousSegment(27.0, PASS_Y, 28.95, PASS_Y, 0.028, 1.24);
+        const sTcmFull = ctx.makeContinuousSegment(30.65, PASS_Y, 44.8, PASS_Y, 0.022, 1.22);
+        const sTrDeflUp = ctx.makeContinuousSegment(44.8, PASS_Y, 45.6, 2.68, 0.018, 1.20);
+        const sTrTan = ctx.makeContinuousSegment(45.6, 2.68, 47.72, 2.05, 0.018, 1.20);
+        ctx.mainSegs.push(s1F_PreB7, sTcmFull, sTrDeflUp, sTrTan);
 
         return {
             standList: standList,
@@ -488,7 +526,15 @@
             exitHoist: exitHoist,
             exitCraneCoil: exitCraneCoil,
             setMillLineStrip: function (on) {
+                s1F_PreB7.visible = Boolean(on);
                 sTcmFull.visible = Boolean(on);
+                sTrDeflUp.visible = Boolean(on);
+                sTrTan.visible = Boolean(on);
+            },
+            setTrTangent: function (rA, wDown, tDown) {
+                const r = Math.max(0.28, Math.min(0.84, isFinite(rA) ? rA : 0.28));
+                ctx.updateDynamicSegment(sTrTan, 45.6, 2.68, 47.72, 1.75 + r, wDown, tDown);
+                trSnubber.position.y = 1.75 + r + 0.16;
             }
         };
     }

@@ -8,12 +8,12 @@
 
     const PLTCM_CAMERA_PRESETS = {
         overview: { name: 'PLTCM全体', pos: [4.0, 26.0, 52.0], target: [4.0, 1.5, 1.0] },
-        entry: { name: '入側WB・POR2段', pos: [-38.5, 7.8, 17.5], target: [-36.5, 2.2, 0.8] },
-        welder_loops: { name: '溶接・前後ループ＆地下', pos: [-20.0, 6.2, 16.5], target: [-22.5, 0.6, 0.0] },
-        pickling_trim: { name: '2F iBox酸洗・トリマー', pos: [-6.5, 6.8, 6.8], target: [2.5, 4.7, 0.0] },
+        entry: { name: '入側WB・POR2段', pos: [-38.5, 7.8, 17.5], target: [-37.5, 2.4, 0.8] },
+        welder_loops: { name: '溶接上向きループ・ブライドル', pos: [-23.5, 6.2, 15.5], target: [-25.0, 2.2, 0.0] },
+        pickling_trim: { name: '2F iBox酸洗・トリマー水平', pos: [-6.0, 6.8, 7.5], target: [3.5, 4.7, 0.0] },
         tcm_6hi: { name: 'TCM防音カバー/5シャッター', pos: [27.0, 4.0, 10.8], target: [37.5, 2.4, 1.6] },
         tcm_pulpit: { name: 'TCM手前運転室視点', pos: [37.0, 5.4, 12.2], target: [37.0, 1.8, 0.0] },
-        delivery_car: { name: 'カローゼル・対面検査・出側', pos: [53.0, 7.2, 16.5], target: [50.0, 1.6, 2.5] },
+        delivery_car: { name: 'カローゼル・WS検査・右流WB', pos: [52.0, 8.2, 19.5], target: [51.0, 1.6, 4.5] },
         basement_coolant: { name: '地下(ルーパー/クーラント)', pos: [28.0, 2.2, 14.5], target: [28.0, -2.2, 2.0] },
         electrical: { name: '電気室内部', pos: [37.0, 4.8, -14.8], target: [37.0, 1.8, -9.6] }
     };
@@ -68,8 +68,8 @@
             {
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
-                shortLabel: '4.溶接前入出ループ→溶接＆ルーパー吐出',
-                label: 'ギロチン切断 → 溶接機入出ループ形成＆異幅厚溶接(停止中も地下4層ルーパー吐出でTCM連続稼働)',
+                shortLabel: '4.上向き溶接ループ→溶接＆ルーパー吐出',
+                label: 'ギロチン切断 → 溶接機前後上方ループ形成＆異幅厚溶接(停止中も地下4層ルーパー吐出でTCM連続稼働)',
                 durationSec: 15.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_welder',
@@ -112,8 +112,8 @@
             {
                 id: 'pltcm_step_7',
                 type: 'inspect_wb_exit_crane',
-                shortLabel: '7.払出(直行WB/対面抜取検査)→クレーン搬出',
-                label: '通常は出側WB直行／抜取検査時は対面検査POR→検査台板送り点検・巻戻し後にWB搬送 → 出側天井クレーン吊上搬出',
+                shortLabel: '7.WS抜取→右流WBコンベヤ(抜取検査分岐)→クレーン',
+                label: 'TRからWS側(+Z)抜取：通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
                 durationSec: 16.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_coolant_sys', 'pltcm_carousel_tr',

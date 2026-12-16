@@ -231,19 +231,23 @@
             tel.progressPct = Math.round(t * 100);
             tel.activeEquipment = step.activeEquipment.slice();
 
+            const isEvenCycle = (state.cycleCount % 2) === 0;
+            const prevW = isEvenCycle ? 1.12 : 0.80;
+            const prevT = isEvenCycle ? 1.25 : 0.85;
+            const nextW = isEvenCycle ? 0.80 : 1.12;
+            const nextT = isEvenCycle ? 0.85 : 1.25;
+
             let entrySpeed = 0;
             let procSpeed = 0;
             let por1Frac = 0;
             let por2Frac = 0;
             let trAFrac = 0;
             let trBFrac = 0;
+            let curUpW = prevW;
+            let curUpT = prevT;
+            let curDownW = prevW;
+            let curDownT = prevT;
             let coolantAndFumeActive = false;
-
-            const isEvenCycle = (state.cycleCount % 2) === 0;
-            const prevW = isEvenCycle ? 1.12 : 0.80;
-            const prevT = isEvenCycle ? 1.25 : 0.85;
-            const nextW = isEvenCycle ? 0.80 : 1.12;
-            const nextT = isEvenCycle ? 0.85 : 1.25;
 
             if (model) {
                 model.welderSpark.visible = false;
@@ -430,12 +434,14 @@
                 por1Frac = 0.08;
                 por2Frac = 1.0;
                 trAFrac = smoothLerp(0.75, 0.92, t);
+                curUpW = nextW; curUpT = nextT;
+                curDownW = prevW; curDownT = prevT;
                 if (model) {
                     model.setEntryCarsPose(0, 0.95, 0, 0);
                     model.car1Coil.setRadius(0.84);
                     model.setStripVisibility(true, true, true);
                     model.setStripGeometryByWeld(nextW, nextT, prevW, prevT);
-                    // 溶接前に溶接機の入側と出側両方に深いU字ループを形成！
+                    // 溶接前に溶接機の入側と出側両方へ上方向にフリー・ループを形成！
                     const loopDepth = Math.min(1, t / 0.38);
                     model.setWeldLoops(loopDepth * 0.95, loopDepth * 0.90, nextW, nextT, prevW, prevT);
                     model.por2Ctrl.setPeeler(t < 0.22 ? Math.sin((t / 0.22) * Math.PI) : 0);
@@ -457,12 +463,14 @@
                 coolantAndFumeActive = true;
                 por2Frac = smoothLerp(1.0, 0.65, t);
                 trAFrac = smoothLerp(0.92, 1.0, t);
+                const downW = t > 0.45 ? nextW : prevW;
+                const downT = t > 0.45 ? nextT : prevT;
+                curUpW = nextW; curUpT = nextT;
+                curDownW = downW; curDownT = downT;
                 if (model) {
                     model.setEntryCarsPose(0, 0.95, 0, 0);
                     model.car1Coil.setRadius(0.84);
                     model.setStripVisibility(false, true, true);
-                    const downW = t > 0.45 ? nextW : prevW;
-                    const downT = t > 0.45 ? nextT : prevT;
                     model.setStripGeometryByWeld(nextW, nextT, downW, downT);
                     const relaxLoop = Math.max(0.05, (1 - t * 2.2) * 0.90);
                     model.setWeldLoops(relaxLoop, relaxLoop, nextW, nextT, downW, downT);
@@ -471,7 +479,7 @@
                     model.looperPreTcm.setPos(0.62);
                 }
             } else if (step.type === 'rotary_shear_carousel') {
-                tel.directionText = 'ロータリーシャー走間切断 → カローゼル反転180°旋回 → 出側昇降カー抜取';
+                tel.directionText = 'ロータリーシャー走間切断 → カローゼル反転180° → WS手前(+Z)昇降カー抜取';
                 tel.lineSpeedMpm = 900;
                 tel.rollingForceKn = 13000;
                 tel.coolantLpm = 4300;
@@ -481,6 +489,8 @@
                 por2Frac = smoothLerp(0.65, 0.42, t);
                 trAFrac = 1.0;
                 trBFrac = t > 0.45 ? smoothLerp(0.05, 0.25, (t - 0.45) / 0.55) : 0;
+                curUpW = nextW; curUpT = nextT;
+                curDownW = nextW; curDownT = nextT;
                 if (model) {
                     model.setStripVisibility(false, true, true);
                     model.setStripGeometryByWeld(nextW, nextT, nextW, nextT);
@@ -489,7 +499,7 @@
                     model.fsDrumU.rotation.z = t * Math.PI * 4;
                     model.fsDrumL.rotation.z = -t * Math.PI * 4;
                     const carAng = t < 0.20 ? 0 : (t < 0.65 ? (t - 0.20) / 0.45 : 1);
-                    const beltW = t > 0.60 ? Math.sin(((t - 0.60) / 0.40) * Math.PI) : 0;
+                    const beltW = t > 0.65 ? Math.sin(((t - 0.65) / 0.35) * Math.PI) : 0;
                     model.setCarouselPose(carAng, beltW, t > 0.2 && t < 0.65 ? 0 : 1);
                     if (t > 0.65) {
                         const ep = (t - 0.65) / 0.35;
@@ -499,9 +509,10 @@
                 }
             } else if (step.type === 'inspect_wb_exit_crane') {
                 const doInspect = isSamplingInspectionCycle();
+                const Z_WB_NORM = 3.6 / 7.8;
                 tel.directionText = doInspect
-                    ? '【抜取検査】対面検査POR→検査台点検・巻戻し → Z直交WB矩形 → 出側クレーン搬出'
-                    : '【通常直行】検査台スキップ → Z直交出側WB矩形搬送 → 出側天井クレーン搬出';
+                    ? '【抜取検査】WS手前対面検査POR→検査台点検・巻戻し → 右流出側WB(+X) → 出側クレーン搬出'
+                    : '【通常直行】WS検査台スキップ → 右流出側WB(+X方向)矩形搬送 → 出側天井クレーン搬出';
                 tel.lineSpeedMpm = 900;
                 tel.rollingForceKn = 13000;
                 tel.coolantLpm = 4300;
@@ -510,59 +521,61 @@
                 coolantAndFumeActive = true;
                 por2Frac = smoothLerp(0.42, 0.18, t);
                 trBFrac = smoothLerp(0.25, 0.60, t);
+                curUpW = nextW; curUpT = nextT;
+                curDownW = nextW; curDownT = nextT;
                 if (model) {
                     model.setStripVisibility(false, true, true);
                     model.setStripGeometryByWeld(nextW, nextT, nextW, nextT);
                     model.setCarouselPose(1, 0, 1);
 
                     if (doInspect) {
-                        // 抜取検査コイル時のみ対面検査台・PORを使用！
+                        // 抜取検査コイル時のみWS手前(Z=+7.8)検査POR・検査台へ！
                         if (t < 0.22) {
                             const p = t / 0.22;
-                            model.setExitCarPose(p, 0, 0.75);
+                            model.setExitCarPose(0, smoothLerp(0.20, 1.0, p), 0.75);
                             model.exitCarCoil.setRadius(0.84);
                         } else if (t < 0.52) {
                             const p = (t - 0.22) / 0.30;
                             const span = p < 0.5 ? (p / 0.5) : (1 - (p - 0.5) / 0.5);
                             model.inspPorCoil.setRadius(0.84);
                             model.setInspectionPose(span, (p < 0.5 ? p : 1 - p) * Math.PI * 3);
-                            model.setExitCarPose(1, 0, 0.2);
+                            model.setExitCarPose(0, 1.0, 0.2);
                         } else if (t < 0.68) {
-                            // 点検後戻ってZ直交WBへ搬送
+                            // 点検後Z=+3.6の右流WBへ戻し移載
                             const p = (t - 0.52) / 0.16;
-                            model.setExitCarPose(1 - p, p, 0.6);
+                            model.setExitCarPose(0, smoothLerp(1.0, Z_WB_NORM, p), 0.6);
                             model.exitCarCoil.setRadius(0.84);
                         } else if (t < 0.85) {
                             const p = (t - 0.68) / 0.17;
                             const wb = evalWbRectMotion(p * 1.5);
                             model.setExitWbPose(wb.lift, wb.adv);
-                            model.exitWbCoil.group.position.set(48.2, 1.15 + wb.lift * 0.36, smoothLerp(3.6, 8.8, p));
+                            model.exitWbCoil.group.position.set(smoothLerp(50.8, 57.6, p), 1.15 + wb.lift * 0.36, 3.6);
                             model.exitWbCoil.setRadius(0.84);
                         } else {
                             const p = (t - 0.85) / 0.15;
                             model.setExitCranePose(p * 0.85, p < 0.35 ? 1 - p / 0.35 : (p - 0.35) / 0.65, p >= 0.35);
                             if (p < 0.35) {
-                                model.exitWbCoil.group.position.set(48.2, 1.15, 8.8);
+                                model.exitWbCoil.group.position.set(57.6, 1.15, 3.6);
                                 model.exitWbCoil.setRadius(0.84);
                             }
                         }
                     } else {
-                        // 通常サイクル：検査台には行かずTR払出側からZ軸直交出側WBへ直接搬出！
+                        // 通常サイクル：検査台スキップ → Z=+3.6から右側(+X)へ流れる出側WBへ直接乗継！
                         if (t < 0.25) {
                             const p = t / 0.25;
-                            model.setExitCarPose(0, p, 0.6);
+                            model.setExitCarPose(0, smoothLerp(0.20, Z_WB_NORM, p), 0.6);
                             model.exitCarCoil.setRadius(0.84);
                         } else if (t < 0.72) {
                             const p = (t - 0.25) / 0.47;
                             const wb = evalWbRectMotion(p * 2.0);
                             model.setExitWbPose(wb.lift, wb.adv);
-                            model.exitWbCoil.group.position.set(48.2, 1.15 + wb.lift * 0.36, smoothLerp(3.6, 8.8, p));
+                            model.exitWbCoil.group.position.set(smoothLerp(50.8, 57.6, p), 1.15 + wb.lift * 0.36, 3.6);
                             model.exitWbCoil.setRadius(0.84);
                         } else {
                             const p = (t - 0.72) / 0.28;
                             model.setExitCranePose(p * 0.85, p < 0.35 ? 1 - p / 0.35 : (p - 0.35) / 0.65, p >= 0.35);
                             if (p < 0.35) {
-                                model.exitWbCoil.group.position.set(48.2, 1.15, 8.8);
+                                model.exitWbCoil.group.position.set(57.6, 1.15, 3.6);
                                 model.exitWbCoil.setRadius(0.84);
                             }
                         }
@@ -577,10 +590,12 @@
             if (model) {
                 model.por1Coil.setRadius(r1);
                 model.por2Coil.setRadius(r2);
+                model.setPorTangents(r1, r2, curUpW, curUpT);
                 model.trACoil.visible = rA > 0.30;
                 if (model.trACoil.visible) model.trACoil.scale.set(rA, rA, 1);
                 model.trBCoil.visible = rB > 0.30;
                 if (model.trBCoil.visible) model.trBCoil.scale.set(rB, rB, 1);
+                model.setTrTangent(trBFrac > 0 ? rB : rA, curDownW, curDownT);
             }
 
             tel.porRadiusMm = Math.round(Math.max(r1, r2) * 2000);

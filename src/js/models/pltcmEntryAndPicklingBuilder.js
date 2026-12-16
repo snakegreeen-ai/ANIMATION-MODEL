@@ -70,8 +70,9 @@
                     for (let i = 0; i < count; i++) {
                         const t0 = i / count;
                         const t1 = (i + 1) / count;
-                        const y0 = yPass - d * Math.sin(t0 * Math.PI);
-                        const y1 = yPass - d * Math.sin(t1 * Math.PI);
+                        // ★上方向へアーチ状に立ち上がる溶接前後上方ループ
+                        const y0 = yPass + d * Math.sin(t0 * Math.PI);
+                        const y1 = yPass + d * Math.sin(t1 * Math.PI);
                         const x0 = xStart + t0 * (xEnd - xStart);
                         const x1 = xStart + t1 * (xEnd - xStart);
                         const segLen = Math.hypot(x1 - x0, y1 - y0);
@@ -142,17 +143,18 @@
         ctx.buildOperatorPulpit = buildOperatorPulpit;
 
         // ------------------------------------------------------------
-        // 共通CADヘルパー：ブライドルロール（3ロールS字千鳥・フランジ・HMI付）
+        // 共通CADヘルパー：ブライドルロール（3ロールS字千鳥・S字板巻き付け連続再現）
         // ------------------------------------------------------------
+        const bridleStripParts = [];
         function buildBridleUnit(x, y, eqId) {
             const g = new THREE.Group();
             g.position.set(x, y, 0);
             [-0.88, 0.88].forEach(function (fz) {
-                g.add(makeBox(1.45, 1.45, 0.16, mats.frameBlue, 0, -0.05, fz));
-                g.add(makeBox(1.55, 0.12, 0.24, mats.darkSteel, 0, -0.74, fz));
+                g.add(makeBox(1.55, 1.50, 0.16, mats.industrialGreenSteel, 0, -0.05, fz));
+                g.add(makeBox(1.65, 0.12, 0.24, mats.darkSteel, 0, -0.76, fz));
             });
-            g.add(makeBox(1.58, 0.16, 1.96, mats.darkSteel, 0, -0.78, 0));
-            const coords = [[-0.38, 0.28], [0.02, -0.26], [0.42, 0.28]];
+            g.add(makeBox(1.68, 0.16, 1.98, mats.darkSteel, 0, -0.80, 0));
+            const coords = [[-0.42, 0.28], [0.00, -0.26], [0.42, 0.28]];
             coords.forEach(function (c, idx) {
                 const r = makeZRoll(0.20, 1.44, mats.chromeRoll, c[0], c[1], 0, 22);
                 addMark(r, 0.19, 0.73, mats.safetyOrange);
@@ -168,11 +170,32 @@
                     g.add(m);
                 }
             });
+
+            // ★ブライドルS字板巻き付け（入側→ロールA外周上→斜めS字下り→ロールB外周下→斜めS字上り→ロールC外周上→出側）
+            function addWrapSeg(x1, y1, x2, y2) {
+                const dx = x2 - x1; const dy = y2 - y1;
+                const len = Math.max(0.05, Math.hypot(dx, dy));
+                const sm = makeBox(len, 0.028, 1.24, mats.stripSteel, (x1 + x2) * 0.5, (y1 + y2) * 0.5, 0);
+                sm.rotation.z = Math.atan2(dy, dx);
+                g.add(sm);
+                bridleStripParts.push(sm);
+                dynamicWidthStrips.push(sm);
+            }
+            // ロール半径 r=0.20 に対して外周 (+0.215 / -0.215) をS字で結ぶ
+            addWrapSeg(-0.85, 0.00, -0.62, 0.36);   // 入口→ロールA左側昇り
+            addWrapSeg(-0.62, 0.36, -0.32, 0.49);   // ロールA上面巻き付き
+            addWrapSeg(-0.32, 0.49, -0.10, -0.45);  // ロールA→ロールBへS字斜め下降
+            addWrapSeg(-0.10, -0.45, 0.10, -0.45);  // ロールB下面巻き付き
+            addWrapSeg(0.10, -0.45, 0.32, 0.49);    // ロールB→ロールCへS字斜め上昇
+            addWrapSeg(0.32, 0.49, 0.62, 0.36);     // ロールC上面巻き付き
+            addWrapSeg(0.62, 0.36, 0.85, 0.00);     // ロールC→出口へ降り
+
             tag(g, eqId);
             root.add(g);
             return g;
         }
         ctx.buildBridleUnit = buildBridleUnit;
+        ctx.bridleStripParts = bridleStripParts;
 
         // ------------------------------------------------------------
         // 共通CADヘルパー：昇降式シザー型コイルカー
@@ -419,6 +442,10 @@
         const entryTrolley = new THREE.Group();
         entryTrolley.position.set(0, -0.4, 4.8);
         entryTrolley.add(makeBox(1.55, 0.68, 1.55, mats.darkSteel, 0, 0, 0));
+        entryTrolley.add(makeZRoll(0.24, 0.92, mats.frameBlue, -0.35, 0.42, 0, 16));
+        const entryHoistMot = makeCoolingMotor(0.18, 0.48, mats.motorBody, mats.darkSteel);
+        entryHoistMot.position.set(0.42, 0.44, 0);
+        entryTrolley.add(entryHoistMot);
         const entryHoist = new THREE.Group();
         entryHoist.position.set(0, -3.2, 0);
         entryHoist.add(makeCylinderBetween([0, 3.0, 0], [0, 0.4, 0], 0.03, mats.chromeRoll, 8));
@@ -478,22 +505,24 @@
         root.add(skidTransferGroup);
         const transferCoil = makeDynamicCoil(-44.5, 1.15, 4.8);
 
-        // 入側2台昇降式コイルカー (#1 X=-40.8 / #2 X=-37.2)
+        // 入側2台昇降式コイルカー (#1 X=-41.5 / #2 X=-37.2)
         const entryCarsRoot = new THREE.Group();
-        [-40.8, -37.2].forEach(function (cx) {
+        [-41.5, -37.2].forEach(function (cx) {
             entryCarsRoot.add(makeBox(0.10, 0.08, 3.4, mats.darkSteel, cx - 0.52, 0.04, 1.4));
             entryCarsRoot.add(makeBox(0.10, 0.08, 3.4, mats.darkSteel, cx + 0.52, 0.04, 1.4));
+            entryCarsRoot.add(makeBox(1.22, 0.22, 0.16, mats.safetyYellow, cx, 0.14, -0.32));
+            entryCarsRoot.add(makeBox(1.22, 0.22, 0.16, mats.safetyYellow, cx, 0.14, 3.12));
         });
-        const car1 = buildElevatingCoilCar(-40.8, 2.6, 1.32);
+        const car1 = buildElevatingCoilCar(-41.5, 2.6, 1.32);
         const car2 = buildElevatingCoilCar(-37.2, 2.6, 1.32);
         entryCarsRoot.add(car1.group, car2.group);
         tag(entryCarsRoot, 'pltcm_entry_cars');
         root.add(entryCarsRoot);
-        const car1Coil = makeDynamicCoil(-40.8, 1.25, 2.6);
+        const car1Coil = makeDynamicCoil(-41.5, 1.25, 2.6);
         const car2Coil = makeDynamicCoil(-37.2, 1.25, 2.6);
 
         // ============================================================
-        // 2. 上下オフセットPOR・露出プロセッサー・ギロチン・離隔溶接機＆前後入出ループ
+        // 2. 上下オフセットPOR(非干渉接線追従)・露出プロセッサー・ギロチン・離隔溶接機＆上方ループ
         // ============================================================
         function buildPorAssembly(xPos, yPos, eqId) {
             const g = new THREE.Group();
@@ -508,27 +537,31 @@
             entryRolls.push({ mesh: drum, radius: 0.28 });
 
             const tipSupport = new THREE.Group();
-            tipSupport.position.set(0, 0, 1.05);
+            tipSupport.position.set(0, 0, 1.08);
             tipSupport.add(makeBox(0.45, 1.15, 0.35, mats.darkSteel, 0, -0.35, 0));
             tipSupport.add(makeZRoll(0.16, 0.24, mats.chromeRoll, 0, 0, -0.15, 14));
             g.add(tipSupport);
 
+            // スナバー：半径 rMax=0.84 に対して十分な外側から支える（非干渉）
             const snubber = new THREE.Group();
-            snubber.position.set(-0.55, 0.85, 0);
-            snubber.add(makeBox(0.75, 0.16, 1.40, mats.safetyOrange, 0.25, 0, 0));
-            snubber.add(makeZRoll(0.14, 1.28, mats.chromeRoll, 0.55, -0.10, 0, 16));
+            snubber.position.set(-0.98, 1.18, 0);
+            snubber.add(makeBox(0.88, 0.16, 1.40, mats.safetyOrange, 0.40, 0, 0));
+            const snubRoll = makeZRoll(0.13, 1.28, mats.chromeRoll, 0.85, -0.10, 0, 16);
+            snubber.add(snubRoll);
             g.add(snubber);
 
+            // 口出しピラー：最大コイル半径 rMax=0.84 の外側(X=+1.05..+1.65)に配置しめり込みゼロ
             const peelerArm = new THREE.Group();
-            peelerArm.position.set(1.15, 0.88, 0);
-            peelerArm.add(makeBox(0.95, 0.16, 1.25, mats.safetyYellow, -0.42, 0, 0));
-            const peelerBlade = makeBox(0.45, 0.08, 1.20, mats.chromeRoll, -0.95, -0.06, 0);
+            peelerArm.position.set(1.52, 1.08, 0);
+            peelerArm.add(makeBox(0.75, 0.16, 1.25, mats.safetyYellow, -0.32, 0, 0));
+            const peelerBlade = makeBox(0.38, 0.08, 1.20, mats.chromeRoll, -0.58, -0.06, 0);
             peelerArm.add(peelerBlade);
             g.add(peelerArm);
 
-            g.add(makeBox(0.55, 1.15, 1.65, mats.frameTeal, 1.45, 0.25, 0));
-            const pinchU = makeZRoll(0.13, 1.38, mats.chromeRoll, 1.45, 0.68, 0, 16);
-            const pinchL = makeZRoll(0.13, 1.38, mats.chromeRoll, 1.45, 0.28, 0, 16);
+            // ピンチロール(出口 X=+1.72m：rMax=0.84 に対して+0.88m余裕)
+            g.add(makeBox(0.55, 1.25, 1.65, mats.industrialGreenSteel, 1.72, 0.28, 0));
+            const pinchU = makeZRoll(0.13, 1.38, mats.chromeRoll, 1.72, 0.72, 0, 16);
+            const pinchL = makeZRoll(0.13, 1.38, mats.chromeRoll, 1.72, 0.30, 0, 16);
             g.add(pinchU, pinchL);
             entryRolls.push({ mesh: pinchU, radius: 0.13, inverted: true }, { mesh: pinchL, radius: 0.13 });
 
@@ -538,19 +571,23 @@
                 drum: drum,
                 setPeeler: function (p) {
                     const c = Math.max(0, Math.min(1, p));
-                    peelerArm.rotation.z = c * 0.42;
-                    peelerBlade.position.x = -0.75 - c * 0.35;
+                    peelerArm.rotation.z = c * 0.28;
+                    peelerBlade.position.x = -0.52 - c * 0.15;
                 },
                 setPinch: function (p) {
                     const c = Math.max(0, Math.min(1, p));
-                    pinchU.position.y = 0.68 - c * 0.16;
+                    pinchU.position.y = 0.72 - c * 0.18;
+                },
+                setSnubberForRadius: function (rCur) {
+                    const r = Math.max(0.28, Math.min(0.86, isFinite(rCur) ? rCur : 0.28));
+                    snubber.position.y = r + 0.32;
                 }
             };
         }
 
-        const por1Ctrl = buildPorAssembly(-40.8, 3.40, 'pltcm_por1');
+        const por1Ctrl = buildPorAssembly(-41.5, 3.55, 'pltcm_por1');
         const por2Ctrl = buildPorAssembly(-37.2, 1.25, 'pltcm_por2');
-        const por1Coil = makeDynamicCoil(-40.8, 3.40, 0);
+        const por1Coil = makeDynamicCoil(-41.5, 3.55, 0);
         const por2Coil = makeDynamicCoil(-37.2, 1.25, 0);
 
         function buildExposedProcessor(xPos, yPass, eqId) {
@@ -635,9 +672,16 @@
         addLocalHmiStand(-26.0, 0, 2.15);
         addContactShadow(root, mats, -26.0, 0, 0, 2.8, 3.2);
 
-        // 溶接前後ループ用のロール＆U字ループ帯鋼 (入側 -30.5..-27.3 / 出側 -24.7..-21.5)
+        // 溶接前後上方フリー・ループ用ロール＆上部ガイド門型架台・光電センサー (入側 -30.5..-27.3 / 出側 -24.7..-21.5)
         root.add(makeZRoll(0.18, 1.42, mats.chromeRoll, -27.3, 2.20, 0, 16));
         root.add(makeZRoll(0.18, 1.42, mats.chromeRoll, -24.7, 2.20, 0, 16));
+        [-28.9, -23.1].forEach(function (lx) {
+            root.add(makeBox(0.22, 4.15, 0.22, mats.frameBlue, lx, 2.08, -1.15));
+            root.add(makeBox(0.22, 4.15, 0.22, mats.frameBlue, lx, 2.08, 1.15));
+            root.add(makeBox(0.45, 0.22, 2.55, mats.frameBlue, lx, 4.10, 0));
+            root.add(makeZRoll(0.12, 1.44, mats.chromeRoll, lx, 3.92, 0, 14));
+            root.add(makeBox(0.14, 0.14, 0.14, mats.ledGreen, lx, 3.65, 1.15));
+        });
         const weldLoopInStrip = makeDynamicULoop(-30.5, -27.3, 2.20, 14);
         const weldLoopOutStrip = makeDynamicULoop(-24.7, -21.5, 2.20, 14);
 
@@ -743,6 +787,12 @@
         [-0.86, 0.86].forEach(function (fz) { tlGroup.add(makeBox(2.25, 1.45, 0.14, mats.frameBlue, 0, 0, fz)); });
         tlGroup.add(makeBox(2.35, 0.16, 1.88, mats.darkSteel, 0, -0.70, 0));
         tlGroup.add(makeBox(2.35, 0.22, 1.88, mats.housingSolid, 0, 0.80, 0));
+        [-0.65, 0.65].forEach(function (jx) {
+            const screwM = makeCoolingMotor(0.16, 0.42, mats.motorBody, mats.darkSteel);
+            screwM.rotation.z = Math.PI / 2;
+            screwM.position.set(jx, 1.12, 0);
+            tlGroup.add(screwM);
+        });
         for (let i = -2; i <= 2; i++) {
             const rx = i * 0.38;
             const wr = makeZRoll(0.08, 1.42, mats.chromeRoll, rx, (i % 2 === 0 ? 0.10 : -0.10), 0, 14);
@@ -823,6 +873,9 @@
         trimGroup.position.set(16.0, 4.55, 0);
         trimGroup.add(makeBox(1.45, 0.22, 2.15, mats.darkSteel, 0, -0.68, 0));
         trimGroup.add(makeCylinderBetween([0, 0.58, -1.05], [0, 0.58, 1.05], 0.06, mats.chromeRoll, 12));
+        const trimDriveMot = makeCoolingMotor(0.24, 0.64, mats.motorBody, mats.darkSteel);
+        trimDriveMot.position.set(0, 0.05, -1.42);
+        trimGroup.add(trimDriveMot, makeBox(0.32, 0.16, 0.16, mats.ledRed, -0.45, 0.58, 0));
         [-0.64, 0.64].forEach(function (tz) {
             trimGroup.add(makeBox(0.95, 1.05, 0.28, mats.frameBlue, 0, 0, tz + (tz > 0 ? 0.22 : -0.22)));
             const bladeU = makeZRoll(0.20, 0.06, mats.brass, 0, 0.16, tz, 22);
@@ -838,11 +891,7 @@
         tag(trimGroup, 'pltcm_trimmer');
         root.add(trimGroup);
 
-        // 画像1枚目断面図準拠：サイドトリマー出口 高架ターンロールタワー (X=17.0, Y=6.9m)
-        root.add(makeIBeam(2.6, 0.24, 0.20, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(17.0).translateY(5.6).translateZ(0.88));
-        root.add(makeIBeam(2.6, 0.24, 0.20, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(17.0).translateY(5.6).translateZ(-0.88));
-        root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 17.0, 6.85, 0, 18));
-
+        // ★トリマー出口は上に行かず水平のまま #6 ブライドルへ直進接続
         buildBridleUnit(17.6, 4.55, 'pltcm_bridle6');
         root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 18.4, 4.55, 0, 18));
         root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 18.4, -0.85, 0, 18));
@@ -858,35 +907,50 @@
         buildOperatorPulpit(15.0, 5.2, 6.8, 4.4, 2.8, -1, 'pltcm_pulpit_trim');
 
         // ============================================================
-        // 全ライン完全連続帯鋼セグメント（入側〜傾斜合流〜溶接〜地下昇降〜2F〜TCM入側）
+        // 全ライン完全連続帯鋼セグメント（動的POR外周接線＋水平ブライドルS字連結）
         // ============================================================
-        // 上段POR1系 (-40.8 -> -32.2 -> 合流点 -30.5)
-        const sLane1a = makeContinuousSegment(-40.8, 3.60, -32.2, 3.60, 0.032, 1.24);
+        // POR1/POR2 コイル外周接線リアルタイム追従セグメント
+        const sPor1Tan = makeContinuousSegment(-41.5, 3.85, -39.78, 3.60, 0.032, 1.24);
+        const sPor2Tan = makeContinuousSegment(-37.2, 1.55, -35.48, 1.35, 0.032, 1.24);
+        function updateDynamicSegment(mesh, x1, y1, x2, y2, wScale, tScale) {
+            const dx = x2 - x1; const dy = y2 - y1;
+            const len = Math.max(0.05, Math.hypot(dx, dy));
+            const baseLen = mesh.geometry.parameters.width || 1;
+            mesh.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, 0);
+            mesh.rotation.z = Math.atan2(dy, dx);
+            mesh.scale.set(len / baseLen, tScale || 1, wScale || 1);
+        }
+        ctx.updateDynamicSegment = updateDynamicSegment;
+
+        // 上段POR1ピンチ出口 (-39.78 -> -32.2 -> 合流 -30.5)
+        const sLane1a = makeContinuousSegment(-39.78, 3.60, -32.2, 3.60, 0.032, 1.24);
         const sLane1b = makeContinuousSegment(-32.2, 3.60, -30.5, 2.20, 0.032, 1.24);
-        // 下段POR2系 (-37.2 -> -30.5)
-        const sLane2 = makeContinuousSegment(-37.2, 1.35, -30.5, 2.20, 0.032, 1.24);
+        // 下段POR2ピンチ出口 (-35.48 -> -30.5)
+        const sLane2 = makeContinuousSegment(-35.48, 1.35, -30.5, 2.20, 0.032, 1.24);
         // 溶接機通過板 (-27.3 -> -24.7)
         const sWeldCore = makeContinuousSegment(-27.3, 2.20, -24.7, 2.20, 0.032, 1.24);
-        // #1ブライドル → 入側地下ルーパー垂直下降 (-21.5 -> -19.5 -> -0.85)
-        const sB1In = makeContinuousSegment(-21.5, 2.20, -19.5, 2.20, 0.032, 1.24);
+        // 溶接出側ループ端 -> #1ブライドル入口(-21.35) / #1ブライドル出口(-19.65) -> 入側地下ルーパー垂直下降
+        const sB1In = makeContinuousSegment(-21.5, 2.20, -21.35, 2.20, 0.032, 1.24);
+        const sB1Out = makeContinuousSegment(-19.65, 2.20, -19.5, 2.20, 0.032, 1.24);
         const sL1Drop = makeContinuousSegment(-19.5, 2.20, -19.5, -0.85, 0.032, 1.24);
-        // 入側地下ルーパー出口 → 2F垂直上昇 (-10.2, -3.35 -> +4.55)
+        // 入側地下ルーパー出口 → 2F垂直上昇 (-10.2, -3.35 -> +4.55) → #2ブライドル入口(-10.05)
         const sL1Rise = makeContinuousSegment(-10.2, -3.35, -10.2, 4.55, 0.032, 1.24);
-        // 2F TL・酸洗・ドライヤー・#4貫通連続帯鋼 (-10.2 -> +6.7, Y=4.55)
-        const s2FPickle = makeContinuousSegment(-10.2, 4.55, 6.7, 4.55, 0.032, 1.24);
-        // 2F → 中間地下ルーパー下降 (6.7, 4.55 -> -1.00) & 出口上昇 (11.8, -2.55 -> 4.55)
-        const sL2Drop = makeContinuousSegment(6.7, 4.55, 6.7, -1.00, 0.032, 1.24);
+        const sB2In = makeContinuousSegment(-10.2, 4.55, -10.05, 4.55, 0.032, 1.24);
+        // #2ブライドル出口(-8.35) → TL → #3ブライドル入口(-6.45)
+        const s2FTl = makeContinuousSegment(-8.35, 4.55, -6.45, 4.55, 0.032, 1.24);
+        // #3ブライドル出口(-4.75) → iBox酸洗 → #4ブライドル入口(+5.05)
+        const s2FPickle = makeContinuousSegment(-4.75, 4.55, 5.05, 4.55, 0.032, 1.24);
+        // #4ブライドル出口(+6.75) → 中間地下ルーパー下降 → 上昇 → #5ブライドル入口(11.85)
+        const sL2Drop = makeContinuousSegment(6.75, 4.55, 6.75, -1.00, 0.032, 1.24);
         const sL2Rise = makeContinuousSegment(11.8, -2.55, 11.8, 4.55, 0.032, 1.24);
-        // 2F ノッチャー・トリマー → 画像1枚目 高立上りターンロール → #6 (11.8 -> 16.0 -> 17.0,6.85 -> 18.4,4.55)
-        const s2FTrimA = makeContinuousSegment(11.8, 4.55, 16.0, 4.55, 0.030, 1.24);
-        const s2FTrimUp = makeContinuousSegment(16.0, 4.55, 17.0, 6.85, 0.030, 1.24);
-        const s2FTrimDn = makeContinuousSegment(17.0, 6.85, 18.4, 4.55, 0.030, 1.24);
-        // 2F → 出側地下ルーパー下降 (18.4, 4.55 -> -0.85) & 出口1F上昇 (27.0, -3.35 -> 1.65)
-        const sL3Drop = makeContinuousSegment(18.4, 4.55, 18.4, -0.85, 0.030, 1.24);
+        // #5ブライドル出口(13.55) → ノッチャー → トリマー → そのまま水平で #6ブライドル入口(16.75)へ！
+        const s2FTrimHoriz = makeContinuousSegment(13.55, 4.55, 16.75, 4.55, 0.030, 1.24);
+        // #6ブライドル出口(18.45) → 出側地下ルーパー下降 → 1F上昇
+        const sL3Drop = makeContinuousSegment(18.45, 4.55, 18.45, -0.85, 0.030, 1.24);
         const sL3Rise = makeContinuousSegment(27.0, -3.35, 27.0, 1.65, 0.030, 1.24);
 
-        const upstreamSegs = [sLane1a, sLane1b, sLane2];
-        const mainSegs = [sWeldCore, sB1In, sL1Drop, sL1Rise, s2FPickle, sL2Drop, sL2Rise, s2FTrimA, s2FTrimUp, s2FTrimDn, sL3Drop, sL3Rise];
+        const upstreamSegs = [sPor1Tan, sLane1a, sLane1b, sPor2Tan, sLane2];
+        const mainSegs = [sWeldCore, sB1In, sB1Out, sL1Drop, sL1Rise, sB2In, s2FTl, s2FPickle, sL2Drop, sL2Rise, s2FTrimHoriz, sL3Drop, sL3Rise];
 
         ctx.dynamicWidthStrips = dynamicWidthStrips;
         ctx.upstreamSegs = upstreamSegs;
@@ -921,12 +985,25 @@
             picklingSteam: picklingSteam,
             picklingFumeFan: picklingFumeFan,
             setEntryLineStrips: function (lane1, lane2, mainOn) {
+                sPor1Tan.visible = Boolean(lane1);
                 sLane1a.visible = Boolean(lane1);
                 sLane1b.visible = Boolean(lane1);
+                sPor2Tan.visible = Boolean(lane2);
                 sLane2.visible = Boolean(lane2);
                 mainSegs.forEach(function (s) { s.visible = Boolean(mainOn); });
+                bridleStripParts.forEach(function (s) { s.visible = Boolean(mainOn); });
                 weldLoopInStrip.group.visible = Boolean(mainOn);
                 weldLoopOutStrip.group.visible = Boolean(mainOn);
+            },
+            setPorTangents: function (r1, r2, wUp, tUp) {
+                if (r1 > 0.25) {
+                    updateDynamicSegment(sPor1Tan, -41.5, 3.55 + r1, -39.78, 3.60, wUp, tUp);
+                    por1Ctrl.setSnubberForRadius(r1);
+                }
+                if (r2 > 0.25) {
+                    updateDynamicSegment(sPor2Tan, -37.2, 1.25 + r2, -35.48, 1.35, wUp, tUp);
+                    por2Ctrl.setSnubberForRadius(r2);
+                }
             }
         };
     }
