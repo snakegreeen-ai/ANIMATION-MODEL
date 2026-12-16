@@ -1,17 +1,17 @@
 # ZRM Simulator V2 テスト結果・不具合対策記録 (`test/test_results.md`)
 
-- **実施日時**: 2026-12-12（V4 精密CAD造形＋現実速度チューニング対応）
-- **対象**: `src/` および `public/`（V4 20段リバースミル 3Dシミュレーター）
+- **実施日時**: 2026-12-16（PLTCMライン追加・ZRM/PLTCMマルチライン統合対応）
+- **対象**: `src/` および `public/`（ZRM / PLTCM 3Dシミュレーター）
 - **テストプログラム**: [test_runner.html](file:///c:/Antigravity_work/ZRM_Simulator/test/test_runner.html)、[test_suite.js](file:///c:/Antigravity_work/ZRM_Simulator/test/test_suite.js)、[run_tests.ps1](file:///c:/Antigravity_work/ZRM_Simulator/test/run_tests.ps1)
 
 ---
 
-## 1. V2 自動テストスイート結果サマリー（回帰＋新規）
+## 1. 自動テストスイート結果サマリー（回帰23件＋PLTCM新規3件）
 
-- **合計**: 23件
-- **合格 (PASS)**: 23件
+- **合計**: 26件
+- **合格 (PASS)**: 26件
 - **失敗 (FAIL)**: 0件
-- **うち想定外テスト（異常系・境界値・割込み・セキュリティ・V2防御）**: 12件（基準5件以上を達成）
+- **うち想定外テスト（異常系・境界値・割込み・セキュリティ・型防御）**: 13件（基準5件以上を達成）
 - **コンソールエラー**: 0件
 
 | ID | 区分 | テスト項目 | 結果 |
@@ -27,6 +27,8 @@
 | `N-09` | 正常系(V2新機能) | 対象機器単独選択時の単独動作確認UI生成と安全一時停止・解除 | PASS |
 | `N-10` | 正常系(V2新機能) | 板形状(I-unit)プロファイル算出（耳波・中伸び・平坦） | PASS |
 | `N-11` | 正常系(V2新機能) | 地下B1F/電気室機器選択時の自動フロア透過連動 | PASS |
+| `N-12` | 正常系(PLTCM) | PLTCM 23機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証 | PASS |
+| `N-13` | 正常系(ライン切替) | ZRM ⇔ PLTCM リアルタイムライン切替と3D表示/UI連動検証 | PASS |
 | `E-01` | 想定外(異常系) | 不正なパス数指定 (`0`, `-3`, `99`, 文字列, `null`, `NaN`) の防御 | PASS |
 | `E-02` | 想定外(異常系) | 範囲外・非整数・不正型 (`null`/`boolean`/空文字) での工程ステップジャンプ防御 | PASS |
 | `E-03` | 想定外(境界値) | 再生速度倍率の異常値拒否および上下限クランプ (`0.25`〜`10.0`) | PASS |
@@ -39,6 +41,7 @@
 | `E-10` | 想定外(型防御/UI) | 不正`boolean`/空文字の速度・パス設定防御とサイドパネル開閉切替 | PASS |
 | `E-11` | 想定外(V2単独操作) | 単独動作確認オーバーライドへの空キー・`NaN`・`Infinity`入力防御 | PASS |
 | `E-12` | 想定外(V2板形状) | 板形状プロファイル計算への`NaN`・非数値入力時の有限値保証 | PASS |
+| `E-13` | 想定外(PLTCM境界/型防御) | PLTCMエンジンの不正ステップ・不正速度・不正単独操作入力の防御 | PASS |
 
 ---
 
@@ -58,3 +61,5 @@
 | **V1 `E-02`: `jumpToStep(null)` が `0` として受理された** | `Number(null)` / `Number('')` / `Number(false)` が `0` に暗黙変換されたため。 | `typeof val !== 'number'` を事前チェックするよう修正。 | 数値引数は必ず `typeof === 'number'` を検証する。 |
 | **V2 `THREE.Object3D.add` コンソールエラー＆ピーラー刃未表示** | `entryAndReelsBuilder.js` で `peelerPillar.add(peelerSwing)` とすべき箇所を `peelerSwing.add(peelerSwing)` と自己追加していた。 | `peelerPillar.add(peelerSwing)` へ修正し、全 `*.js` の `.add()` 自己参照を検査。再テストでコンソールエラー0件を確認。 | 新規3Dグループ構築後は必ずブラウザコンソールエラー0件を確認する。 |
 | **V2 `2F運転室視点` でガラス壁が視界を遮蔽** | カメラ初期位置 `Z=8.8` がキャビン前面ガラス (`Z=8.25`) の直後に置かれており、ガラス面が大きく映り込んでいた。 | カメラ位置をガラス前面の `Z=7.95` (`[2.0, 4.85, 7.95]`) へ調整し、`glassPanel` に `depthWrite: false` を設定。 | 建物・キャビン内部のカメラプリセットは必ず実ブラウザでスクリーンショット視認確認する。 |
+| **PLTCM→ZRM復帰時に `uiController.js:89` TypeError** | `main.js` の `switchLine('zrm')` で `global.ZRM.AREAS`（未定義）を渡していた（正しくは `global.ZRM.EQUIPMENT_AREAS`）。 | `global.ZRM.EQUIPMENT_AREAS` へ修正し、ブラウザ上で ZRM↔PLTCM 往復切替・69機器/9ステップ復帰・コンソールエラー0件を確認。 | ライン切替コンテキスト引数は実アプリ上で往復切替テスト (`N-13`) を必ず実行する。 |
+| **PLTCMヘッドレス (`model === null`) 時にテレメトリ未更新** | `pltcmEngine.js` の `applyVisualState` 冒頭に `if (!model) return;` があり、`lineSpeedMpm` 等もスキップされていた。 | ステップ別のテレメトリ計算と3Dモデル操作の `if (model)` ガードを分離し、ヘッドレス環境でも状態遷移が検証可能に修正。 | エンジン状態機械は `model === null` でもテレメトリが計算される設計を徹底する。 |

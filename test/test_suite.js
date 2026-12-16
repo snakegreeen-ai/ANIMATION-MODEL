@@ -203,6 +203,48 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 23機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 23,
+                'PLTCM機器数が23ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+            const eng = global.ZRM.createPltcmEngine(null);
+            assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
+
+            // ステップ4(溶接停止・入側ルーパー払出中)へジャンプして状態を確認
+            assert(eng.jumpToStep(3) === true, 'ステップ4ジャンプ失敗');
+            eng.setPlaying(true);
+            eng.update(0.5);
+            assert(eng.state.telemetry.lineSpeedMpm >= 850, '溶接停止中にTCMライン速度が維持されていません');
+            assert(eng.state.telemetry.directionText.indexOf('ルーパー吐出') !== -1, '溶接中のルーパー吐出状態が反映されていません');
+
+            // ステップ6(フライングシャー切断・カローゼル180°旋回)へジャンプ
+            assert(eng.jumpToStep(5) === true, 'ステップ6ジャンプ失敗');
+            eng.update(0.8);
+            assert(eng.state.telemetry.directionText.indexOf('カローゼル') !== -1 || eng.state.telemetry.directionText.indexOf('シャー') !== -1,
+                'ステップ6のライン状態表示が不正です: ' + eng.state.telemetry.directionText);
+        });
+
+        runCase('N-13', '正常系(ライン切替)', 'ZRM ⇔ PLTCM リアルタイムライン切替と3D表示/UI連動検証', function () {
+            const iframe = document.getElementById('app-frame');
+            const doc = iframe.contentWindow.document;
+            const app = iframe.contentWindow.ZRM.app;
+
+            assert(typeof app.switchLine === 'function', 'switchLine関数が公開されていません');
+            app.switchLine('pltcm');
+            assert(app.getActiveLineId() === 'pltcm', 'PLTCMへの切替に失敗しました');
+            assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
+
+            const leftTitle = doc.getElementById('left-panel-title');
+            assert(leftTitle && leftTitle.textContent.indexOf('23機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            const stepPills = doc.querySelectorAll('#step-pills .step-pill');
+            assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
+
+            // ZRMへ復帰
+            app.switchLine('zrm');
+            assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
+            assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
+            assert(leftTitle && leftTitle.textContent.indexOf('69機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+        });
+
         // ============================================================
         // 想定外テスト（異常系・境界値・エラーケース：12件）
         // ============================================================
@@ -330,6 +372,20 @@
             const pStr = calcShape('invalid');
             assert(pNaN.length === 21 && pNaN.every(function (v) { return isFinite(v); }), 'NaN入力で非有限値が出力されました');
             assert(pStr.length === 21 && pStr.every(function (v) { return isFinite(v); }), '不正文字列で非有限値が出力されました');
+        });
+
+        runCase('E-13', '想定外(PLTCM境界/型防御)', 'PLTCMエンジンの不正ステップ・不正速度・不正単独操作入力の防御', function () {
+            const eng = global.ZRM.createPltcmEngine(null);
+            [-1, 99, 1.5, NaN, null, 'step1', true].forEach(function (bad) {
+                assert(eng.jumpToStep(bad) === false, 'PLTCM不正ステップを受理しました: ' + String(bad));
+            });
+            [0, -2, NaN, Infinity, 'fast', true].forEach(function (badSpd) {
+                assert(eng.setSpeedMultiplier(badSpd) === false, 'PLTCM不正速度を受理しました: ' + String(badSpd));
+            });
+            assert(eng.setSpeedMultiplier(50) === true && eng.state.speedMultiplier === 10.0, 'PLTCM上限クランプ失敗');
+            assert(eng.setManualOverride('', 1) === false, 'PLTCM空オーバーライドキーを受理しました');
+            assert(eng.setManualOverride('looperEntryFill', NaN) === false, 'PLTCM NaNオーバーライドを受理しました');
+            assert(eng.setManualOverride('carouselAngleDeg', Infinity) === false, 'PLTCM Infinityオーバーライドを受理しました');
         });
     }
 

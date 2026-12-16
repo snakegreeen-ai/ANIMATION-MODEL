@@ -10,8 +10,13 @@
     <!-- トップヘッダー：タイトル・パネル切替・カメラプリセット・階層/表示オプション -->
     <header class="top-bar">
         <div class="brand">
-            <span class="brand-badge">ZRM 20-HIGH V2</span>
-            <h1>冷間圧延 20段リバースミル 3Dシミュレーター</h1>
+            <span class="brand-badge">冷間圧延ライン 3D</span>
+            <h1><span id="app-main-title">冷間圧延 20段リバースミル（ZRM）3Dシミュレーター</span></h1>
+            <div class="line-switcher" role="group" aria-label="設備ライン切替">
+                <button type="button" class="btn-line is-active" data-line="zrm">ZRM</button>
+                <button type="button" class="btn-line" data-line="pltcm">PLTCM</button>
+                <button type="button" class="btn-line" data-line="cgl" disabled title="CGL（連続溶融亜鉛めっきライン）は次期実装予定">CGL (準備中)</button>
+            </div>
         </div>
 
         <div class="panel-toggles">
@@ -25,19 +30,19 @@
         </div>
 
         <div class="view-toggles">
-            <label class="toggle-chip" title="ミルハウジングを透過し20段ロール内部を表示">
+            <label class="toggle-chip zrm-only-toggle" title="ミルハウジングを透過し20段ロール内部を表示">
                 <input type="checkbox" id="toggle-xray">
                 <span>ハウジング透過</span>
             </label>
-            <label class="toggle-chip" title="分割ハウジング型へ切替（モノブロック ↔ 分割）">
+            <label class="toggle-chip zrm-only-toggle" title="分割ハウジング型へ切替（モノブロック ↔ 分割）">
                 <input type="checkbox" id="toggle-split-housing">
                 <span>分割ハウジング</span>
             </label>
-            <label class="toggle-chip" title="1F床スラブを透過し地下B1F（油圧・クーラント）を表示">
+            <label class="toggle-chip zrm-only-toggle" title="1F床スラブを透過し地下B1F（油圧・クーラント）を表示">
                 <input type="checkbox" id="toggle-floor1">
                 <span>1F床透過</span>
             </label>
-            <label class="toggle-chip" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
+            <label class="toggle-chip zrm-only-toggle" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
                 <input type="checkbox" id="toggle-elec">
                 <span>電気室透過</span>
             </label>
@@ -57,7 +62,7 @@
         <!-- 左サイドパネル：機械名称エクスプローラー -->
         <aside id="panel-left" class="panel panel-left">
             <div class="panel-header">
-                <h2>機械名称一覧（69機器）</h2>
+                <h2 id="left-panel-title">機械名称一覧（69機器）</h2>
                 <button type="button" id="btn-clear-selection" class="btn-ghost-sm">選択解除</button>
             </div>
             <div class="search-box">
@@ -188,7 +193,7 @@
                         <option value="10">10.0x</option>
                     </select>
                 </label>
-                <label class="select-wrap">
+                <label class="select-wrap" id="pass-count-wrap">
                     <span>パス数</span>
                     <select id="pass-count-select">
                         <option value="3">3パス</option>
@@ -210,6 +215,8 @@
     <script src="lib/OrbitControls.js"></script>
     <script src="data/equipmentData.js"></script>
     <script src="data/processData.js"></script>
+    <script src="data/pltcmEquipmentData.js"></script>
+    <script src="data/pltcmProcessData.js"></script>
     <script src="js/materials.js"></script>
     <script src="js/sceneManager.js"></script>
     <script src="js/models/buildingBuilder.js"></script>
@@ -219,7 +226,9 @@
     <script src="js/models/driveSystemBuilder.js"></script>
     <script src="js/models/utilitySystemsBuilder.js"></script>
     <script src="js/models/coilAndStripBuilder.js"></script>
+    <script src="js/models/pltcmBuilder.js"></script>
     <script src="js/simulationEngine.js"></script>
+    <script src="js/pltcmEngine.js"></script>
     <script src="js/interactionManager.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/main.js"></script>

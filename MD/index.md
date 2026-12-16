@@ -21,12 +21,14 @@
 
 | ファイルパス | 行数目安 | 機能要約 |
 | :--- | :---: | :--- |
-| `src/index.html` | 約227行 | V2 エントリーHTML。階層透過（1F床/電気室壁/ハウジング）・分割ハウジング切替トグル、板形状プロファイルCanvas、単独動作確認マウント領域を定義。 |
-| `src/css/style.css` | 約947行 | 産業HMIダークスタイル。狭幅対応ドロワー、単独動作確認スライダー/プリセットUI、板形状チャート装飾を定義。 |
+| `src/index.html` | 約236行 | V2/PLTCM統合エントリーHTML。ヘッダーライン切替（ZRM / PLTCM / CGL準備中）、階層透過トグル、板形状プロファイルCanvas、単独動作確認マウント領域を定義。 |
+| `src/css/style.css` | 約989行 | 産業HMIダークスタイル。ライン切替タブ（`.line-switcher`）、狭幅対応ドロワー、単独動作確認スライダー/プリセットUI、板形状チャート装飾を定義。 |
 | `src/lib/three.min.js` | 同梱OSS | Three.js r147 非モジュール本体（MITライセンス・ローカル同梱）。 |
 | `src/lib/OrbitControls.js` | 同梱OSS | Three.js r147 OrbitControls（MITライセンス・ローカル同梱）。 |
-| `src/data/equipmentData.js` | 約1,263行 | 全8エリア・69機器マスターデータ（配置階層 `floorContext`・単独動作確認 `actions` 定義・諸元・カメラ位置）。 |
-| `src/data/processData.js` | 約194行 | 実寸準拠コイル諸元（φ508〜1,760mm）、拡張自動フロー（スリーブ装着・正面搬入・ピーラー口出し・多パス圧延・ストリッパー搬出）、カメラプリセット定義。 |
+| `src/data/equipmentData.js` | 約1,265行 | ZRM 全8エリア・69機器マスターデータ（配置階層 `floorContext`・単独動作確認 `actions` 定義・諸元・カメラ位置）。 |
+| `src/data/processData.js` | 約194行 | ZRM 実寸準拠コイル諸元（φ508〜1,760mm）、拡張自動フロー、カメラプリセット定義。 |
+| `src/data/pltcmEquipmentData.js` | 約389行 | PLTCM 全5エリア・23機器マスターデータ（入側クレーン・WB・2ラインPOR/プロセッサー/シャー・溶接機・3横ルーパー・酸洗タンク・ノッチャ+トリマー・IH・TCM 5スタンド・フライングシャー・カローゼルTR・出側WB・検査台）。 |
+| `src/data/pltcmProcessData.js` | 約104行 | PLTCM 7ステップ連続通板フロー（溶接停止中の横ルーパー吐出維持、フライングシャー走間切断＆カローゼル180°旋回）およびカメラプリセット定義。 |
 | `src/js/materials.js` | 約890行 | V4 PBR質感（コンクリート＆オイル床・鋳鋼・ヘアライン・盤面・接地影）＋CAD機械要素（H形鋼・ボルト締結フランジ・ピローブロック軸受・バルブ・圧力計・冷却フィン付モーター・銘板・計量表示器）。 |
 | `src/js/sceneManager.js` | 約146行 | Three.jsシーン、コントラスト重視の実工場高天井ライティング、4096×4096ソフトシャドウ、局所ハイベイスポットライト、OrbitControls管理。 |
 | `src/js/models/buildingBuilder.js` | 約238行 | 地下B1Fピット室、1F PBRコンクリート床（透過切替）、建屋鉄骨・天井クレーン、電気室壁、2F運転室・階段・安全手すり、主要重量機器接地影デカールを構築。 |
@@ -36,10 +38,12 @@
 | `src/js/models/driveSystemBuilder.js` | 約134行 | 4軸スピンドル、ピニオンスタンド、主電動機、リール駆動系、および電気室内6盤群（高圧盤・MCC・分電盤・PLC盤・VVVF盤・特殊計測器盤）を構築。 |
 | `src/js/models/utilitySystemsBuilder.js` | 約222行 | 地下B1F配置の油圧装置（HPU・サーボ弁台・補助弁台）・クーラント装置（2槽タンク・ポンプ・濾過・熱交換器）、1F貫通ライザー配管、ヒューム排気設備を構築。 |
 | `src/js/models/coilAndStripBuilder.js` | 約243行 | 渦巻きテクスチャ付き動的コイル、板形状（耳波・中伸び・平坦）の3D波形変形対応メッシュストリップ、進行方向矢印を構築。 |
-| `src/js/simulationEngine.js` | 約855行 | V2拡張圧延フロー状態機械、I-unit板形状プロファイル計算、単独動作確認オーバーライド (`manualOverrides`)、厳密な型ガード処理を実装。 |
-| `src/js/interactionManager.js` | 約274行 | 3Dクリック選択、機器ハイライト、階層別（地下/電気室/ミル内部）自動透過連動、3D投影HTMLラベル管理を実装。 |
-| `src/js/uiController.js` | 約617行 | 69機器ツリー検索、単独動作確認スライダー/プリセット生成、リアルタイム板形状Canvasチャート描画、階層/ハウジング形式切替、運転モニタを統括。 |
-| `src/js/main.js` | 約90行 | V2アプリ初期化、WebGLフォールバック、60fps描画ループ＆10Hz UI更新ループを管理。 |
+| `src/js/models/pltcmBuilder.js` | 約520行 | PLTCM 連続酸洗・冷間タンデム圧延ライン全88mの3Dモデル一式を構築（天井クレーン・入出側WB・2ラインPOR/プロセッサー/シャー・溶接火花・3基横ルーパー・酸洗タンク・TCM 5スタンド・カローゼル180°タレット）。 |
+| `src/js/simulationEngine.js` | 約857行 | ZRM 拡張圧延フロー状態機械、I-unit板形状プロファイル計算、単独動作確認オーバーライド (`manualOverrides`)、厳密な型ガード処理を実装。 |
+| `src/js/pltcmEngine.js` | 約414行 | PLTCM 7ステップ連続圧延フロー状態機械（溶接停止時の入側横ルーパー吐出によるTCM連続維持、カローゼル旋回、単独動作確認対応、ヘッドレス安全なテレメトリ更新）。 |
+| `src/js/interactionManager.js` | 約301行 | 3Dクリック選択（親階層可視性判定対応）、ライン切替時のカタログ/3Dラベル再構築 (`setLineCatalog`)、階層別自動透過連動を実装。 |
+| `src/js/uiController.js` | 約664行 | ライン別機器ツリー検索 (`setLineContext`)、単独動作確認スライダー/プリセット生成、リアルタイム板形状Canvasチャート描画、運転モニタを統括。 |
+| `src/js/main.js` | 約164行 | ZRM / PLTCM マルチライン統合エントリーポイント、リアルタイムライン切替 (`switchLine`)、60fps描画ループ＆10Hz UI更新ループを管理。 |
 
 ---
 

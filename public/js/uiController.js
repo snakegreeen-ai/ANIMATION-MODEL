@@ -10,13 +10,18 @@
 
     global.ZRM = global.ZRM || {};
 
-    function createUIController(sceneMgr, simEngine, interactionMgr) {
-        const AREAS = global.ZRM.EQUIPMENT_AREAS;
-        const EQUIPMENT_LIST = global.ZRM.EQUIPMENT_LIST;
-        const EQUIPMENT_MAP = global.ZRM.EQUIPMENT_MAP;
-        const CAMERA_PRESETS = global.ZRM.CAMERA_PRESETS;
+    function createUIController(sceneMgr, initialEngine, interactionMgr) {
+        let AREAS = global.ZRM.EQUIPMENT_AREAS;
+        let EQUIPMENT_LIST = global.ZRM.EQUIPMENT_LIST;
+        let EQUIPMENT_MAP = global.ZRM.EQUIPMENT_MAP;
+        let CAMERA_PRESETS = global.ZRM.CAMERA_PRESETS;
+        let simEngine = initialEngine;
+        let currentLineId = 'zrm';
 
         const panelLeft = document.getElementById('panel-left');
+        const leftPanelTitle = document.getElementById('left-panel-title');
+        const passCountWrap = document.getElementById('pass-count-wrap');
+        const zrmTogglesWrap = document.querySelectorAll('.zrm-only-toggle');
         const panelRight = document.getElementById('panel-right');
         const btnToggleLeft = document.getElementById('btn-toggle-left');
         const btnToggleRight = document.getElementById('btn-toggle-right');
@@ -72,10 +77,11 @@
         // ------------------------------------------------------------
         // 1. 機械名称ツリー構築＆検索
         // ------------------------------------------------------------
-        const itemButtonMap = {};
+        let itemButtonMap = {};
 
         function renderEquipmentTree(filterText) {
             if (!treeContainer) return;
+            itemButtonMap = {};
             const query = String(filterText || '').trim().toLowerCase();
             treeContainer.innerHTML = '';
             let totalMatched = 0;
@@ -326,7 +332,9 @@
         // ------------------------------------------------------------
         // 3. カメラプリセット＆表示トグル
         // ------------------------------------------------------------
-        if (cameraPresetsEl) {
+        function renderCameraPresets() {
+            if (!cameraPresetsEl) return;
+            cameraPresetsEl.innerHTML = '';
             Object.keys(CAMERA_PRESETS).forEach(function (key) {
                 const preset = CAMERA_PRESETS[key];
                 const btn = document.createElement('button');
@@ -349,6 +357,7 @@
                 cameraPresetsEl.appendChild(btn);
             });
         }
+        renderCameraPresets();
 
         if (toggleXray) {
             toggleXray.addEventListener('change', function () {
@@ -427,11 +436,12 @@
         }
         if (btnRollChange) {
             btnRollChange.addEventListener('click', function () {
+                if (typeof simEngine.startRollChange !== 'function') return;
                 simEngine.startRollChange();
                 interactionMgr.setHousingTransparent(true);
                 if (toggleXray) toggleXray.checked = true;
                 const rcCam = CAMERA_PRESETS.roll_change;
-                sceneMgr.flyTo(rcCam.pos, rcCam.target, 800);
+                if (rcCam) sceneMgr.flyTo(rcCam.pos, rcCam.target, 800);
                 switchRightTab('monitor');
                 updateUI();
             });
@@ -602,6 +612,40 @@
             setPanelVisible(panelRight, btnToggleRight, false);
         }
 
+        function setLineContext(ctx) {
+            currentLineId = ctx.id;
+            AREAS = ctx.areas;
+            EQUIPMENT_LIST = ctx.equipmentList;
+            EQUIPMENT_MAP = ctx.equipmentMap;
+            CAMERA_PRESETS = ctx.cameraPresets;
+            simEngine = ctx.engine;
+            simEngine.onStateChange(function () { updateUI(); });
+
+            const isZrm = currentLineId === 'zrm';
+            if (leftPanelTitle) {
+                leftPanelTitle.textContent = '機械名称一覧（' + EQUIPMENT_LIST.length + '機器）';
+            }
+            if (btnRollChange) btnRollChange.style.display = isZrm ? '' : 'none';
+            if (passCountWrap) passCountWrap.style.display = isZrm ? '' : 'none';
+            zrmTogglesWrap.forEach(function (el) {
+                el.style.display = isZrm ? '' : 'none';
+            });
+
+            if (searchInput) searchInput.value = '';
+            if (speedSelect) speedSelect.value = String(simEngine.state.speedMultiplier);
+            lastActiveKey = '';
+
+            renderEquipmentTree('');
+            renderCameraPresets();
+            renderStepPills();
+            renderEquipmentDetail(null);
+            switchRightTab('monitor');
+            updateUI();
+            if (CAMERA_PRESETS.overview) {
+                sceneMgr.flyTo(CAMERA_PRESETS.overview.pos, CAMERA_PRESETS.overview.target, 700);
+            }
+        }
+
         renderEquipmentTree('');
         renderStepPills();
         renderEquipmentDetail(null);
@@ -611,7 +655,8 @@
         return {
             updateUI: updateUI,
             renderEquipmentTree: renderEquipmentTree,
-            switchRightTab: switchRightTab
+            switchRightTab: switchRightTab,
+            setLineContext: setLineContext
         };
     }
 

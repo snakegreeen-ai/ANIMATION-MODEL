@@ -13,8 +13,8 @@
         const scene = sceneMgr.scene;
         const camera = sceneMgr.camera;
         const domElement = sceneMgr.renderer.domElement;
-        const EQUIPMENT_MAP = global.ZRM.EQUIPMENT_MAP;
-        const EQUIPMENT_LIST = global.ZRM.EQUIPMENT_LIST;
+        let EQUIPMENT_MAP = global.ZRM.EQUIPMENT_MAP;
+        let EQUIPMENT_LIST = global.ZRM.EQUIPMENT_LIST;
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
@@ -189,6 +189,15 @@
             const hits = raycaster.intersectObjects(allEquipmentMeshes, false);
 
             for (let i = 0; i < hits.length; i++) {
+                // 非表示ラインのメッシュはスキップ
+                let p = hits[i].object;
+                let vis = true;
+                while (p) {
+                    if (p.visible === false) { vis = false; break; }
+                    p = p.parent;
+                }
+                if (!vis) continue;
+
                 const hitEqId = hits[i].object.userData.equipmentId;
                 if (isHousingTransparent && hitEqId === 'mill_housing') {
                     continue;
@@ -202,7 +211,10 @@
 
         // 3D投影HTMLラベル管理
         const labelElements = [];
-        if (labelLayerEl) {
+        function rebuildLabels() {
+            labelElements.length = 0;
+            if (!labelLayerEl) return;
+            labelLayerEl.innerHTML = '';
             EQUIPMENT_LIST.forEach(function (eq) {
                 const el = document.createElement('button');
                 el.type = 'button';
@@ -220,7 +232,15 @@
                     pos3d: new THREE.Vector3(eq.labelPos[0], eq.labelPos[1], eq.labelPos[2])
                 });
             });
-            labelLayerEl.style.display = 'none';
+            labelLayerEl.style.display = showLabels ? 'block' : 'none';
+        }
+        rebuildLabels();
+
+        function setLineCatalog(eqList, eqMap) {
+            EQUIPMENT_LIST = eqList;
+            EQUIPMENT_MAP = eqMap;
+            selectEquipment(null, false);
+            rebuildLabels();
         }
 
         const projVec = new THREE.Vector3();
@@ -259,6 +279,7 @@
 
         return {
             selectEquipment: selectEquipment,
+            setLineCatalog: setLineCatalog,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,
@@ -270,7 +291,9 @@
             getHousingTransparent: function () { return isHousingTransparent; },
             getFloor1Transparent: function () { return isFloor1Transparent; },
             getElecWallTransparent: function () { return isElecWallTransparent; },
-            getIndexedEquipmentIds: function () { return Object.keys(meshIndex); }
+            getIndexedEquipmentIds: function () {
+                return Object.keys(meshIndex).filter(function (id) { return Boolean(EQUIPMENT_MAP[id]); });
+            }
         };
     }
 
