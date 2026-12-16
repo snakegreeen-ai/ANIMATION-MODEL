@@ -1,7 +1,6 @@
 /**
  * PLTCM（連続酸洗・冷間タンデム圧延ライン）3Dモデル統合ビルダー
- * ・入側/2F/地下ルーパー側 (pltcmEntryAndPicklingBuilder) と
- *   TCM 6Hi/計測/クーラント/カローゼル/検査/運転室/電気室側 (pltcmMillAndDeliveryBuilder) を統合する。
+ * ・溶接前後ループ・全ライン/全ルーパー連続帯鋼・F1〜F5縦シャッター＆長ストローク組替台車5基・対面検査/直交出側WB制御を統合
  */
 (function (global) {
     'use strict';
@@ -33,15 +32,18 @@
             return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
         }
 
-        // ------------------------------------------------------------
-        // 透過切替制御 (ハウジング / 1F床 / 電気室壁)
-        // ------------------------------------------------------------
+        function safeNum(val, fallback) {
+            const n = Number(val);
+            return isFinite(n) ? n : fallback;
+        }
+
+        // 透過制御
         function setHousingTransparent(flag) {
             const on = Boolean(flag);
             ctx.housingMeshes.forEach(function (m) {
                 if (!m.material) return;
                 m.material.transparent = on;
-                m.material.opacity = on ? 0.22 : 1.0;
+                m.material.opacity = on ? 0.20 : 1.0;
                 m.material.depthWrite = !on;
                 m.material.needsUpdate = true;
             });
@@ -69,18 +71,15 @@
             });
         }
 
-        // ------------------------------------------------------------
-        // 機器アニメーション・ポーズ制御群
-        // ------------------------------------------------------------
+        // 入側・搬送制御
         function setEntryCranePose(xNorm, hoistNorm, hasCoil) {
             const xn = clamp01(xNorm);
             const hn = clamp01(hoistNorm);
-            ep.entryBridge.position.x = -49.2 + xn * 3.0;
+            ep.entryBridge.position.x = -54.0 + xn * 3.0;
             ep.entryHoist.position.y = -4.2 + hn * 2.5;
             ep.entryCraneCoil.visible = Boolean(hasCoil);
         }
 
-        // ウォーキングビーム矩形モーション (liftNorm=縦上昇, advNorm=横前進)
         function setEntryWbPose(liftNorm, advNorm) {
             ep.entryWbBeam.position.y = clamp01(liftNorm) * 0.36;
             ep.entryWbBeam.position.x = clamp01(advNorm) * 1.8;
@@ -97,7 +96,6 @@
             ep.transferCar.position.z = 4.8 + (2.6 - 4.8) * c;
         }
 
-        // 入側コイルカー2台（Z進退＋油圧シザー昇降高さ調整）
         function setEntryCarsPose(c1Norm, c1LiftNorm, c2Norm, c2LiftNorm) {
             const p1 = clamp01(c1Norm);
             const l1 = clamp01(c1LiftNorm);
@@ -105,18 +103,24 @@
             const l2 = clamp01(c2LiftNorm);
 
             ep.car1.group.position.z = 2.6 - p1 * 2.6;
-            ep.car1.setLiftY(0.45 + l1 * 2.15); // 上段POR1 (Y=3.4) 相当まで昇降
-            ep.car1Coil.group.position.set(-35.8, 1.25 + l1 * 2.15, 2.6 - p1 * 2.6);
+            ep.car1.setLiftY(0.45 + l1 * 2.15);
+            ep.car1Coil.group.position.set(-40.8, 1.25 + l1 * 2.15, 2.6 - p1 * 2.6);
 
             ep.car2.group.position.z = 2.6 - p2 * 2.6;
-            ep.car2.setLiftY(0.45 + l2 * 0.25); // 下段POR2 (Y=1.25) 高さ調整待機
-            ep.car2Coil.group.position.set(-32.2, 1.25 + l2 * 0.25, 2.6 - p2 * 2.6);
+            ep.car2.setLiftY(0.45 + l2 * 0.25);
+            ep.car2Coil.group.position.set(-37.2, 1.25 + l2 * 0.25, 2.6 - p2 * 2.6);
         }
 
+        // 溶接前後入出ループ形成制御
+        function setWeldLoops(inDepth, outDepth, wUp, tUp, wDown, tDown) {
+            ep.weldLoopInStrip.setDepth(clamp01(inDepth), safeNum(wUp, 1), safeNum(tUp, 1));
+            ep.weldLoopOutStrip.setDepth(clamp01(outDepth), safeNum(wDown, 1), safeNum(tDown, 1));
+        }
+
+        // カローゼル反転＆出側2軸コイルカー・対面検査台・直交WB・出側クレーン
         function setCarouselPose(angleNorm, beltWrapNorm, tipSupportNorm) {
-            // ご指摘通り回転方向を反転（負の角度回転でベルトラッパ側→コイルカー側へ旋回）
             const a = clamp01(angleNorm);
-            md.turretPivot.rotation.z = -a * Math.PI;
+            md.turretPivot.rotation.z = -a * Math.PI; // 反転回転
             const bw = clamp01(beltWrapNorm || 0);
             const ts = clamp01(tipSupportNorm === undefined ? 1 : tipSupportNorm);
             md.trBeltWrapper.position.x = -1.65 + bw * 0.32;
@@ -124,13 +128,15 @@
             md.trTipSupport.position.z = 1.45 - ts * 0.40;
         }
 
-        function setExitCarPose(xNorm, liftNorm) {
+        function setExitCarPose(xNorm, zNorm, liftNorm) {
             const xn = clamp01(xNorm);
+            const zn = clamp01(zNorm);
             const ln = clamp01(liftNorm);
-            const curX = 46.62 + xn * (54.2 - 46.62);
-            md.exitCar.group.position.x = curX;
+            const curX = 47.62 + xn * (55.6 - 47.62);
+            const curZ = zn * 3.4;
+            md.exitCar.group.position.set(curX, 0.08, curZ);
             md.exitCar.setLiftY(0.42 + ln * 0.45);
-            md.exitCarCoil.group.position.set(curX, 1.25 + ln * 0.45, 0);
+            md.exitCarCoil.group.position.set(curX, 1.25 + ln * 0.45, curZ);
         }
 
         function setInspectionPose(stripSpanNorm, porAngle) {
@@ -139,34 +145,43 @@
                 md.stripInspect.visible = false;
             } else {
                 md.stripInspect.visible = true;
-                const span = p * 4.8;
+                const span = p * 5.2;
                 md.stripInspect.scale.x = span;
-                md.stripInspect.position.x = 54.2 - span * 0.5;
+                md.stripInspect.position.x = 55.6 - span * 0.5;
             }
-            md.inspDrum.rotation.z = isFinite(porAngle) ? porAngle : 0;
+            md.inspDrum.rotation.z = safeNum(porAngle, 0);
         }
 
         function setExitWbPose(liftNorm, advNorm) {
             md.exitWbBeam.position.y = clamp01(liftNorm) * 0.36;
-            md.exitWbBeam.position.x = clamp01(advNorm) * 1.8;
+            md.exitWbBeam.position.z = clamp01(advNorm) * 1.8; // Z軸直角コンベヤステップ
         }
 
         function setExitCranePose(xNorm, hoistNorm, hasCoil) {
             const xn = clamp01(xNorm);
             const hn = clamp01(hoistNorm);
-            md.exitBridge.position.x = 54.8 + xn * 3.5;
+            md.exitBridge.position.x = 48.2 + xn * 5.0;
             md.exitHoist.position.y = -4.2 + hn * 2.5;
             md.exitCraneCoil.visible = Boolean(hasCoil);
         }
 
-        // TCM 6Hi 内部機構制御（ベンダー / IMRシフト / WRシフト / 下側油圧圧下 / 上側ウェッジ・ロッカー）
+        // TCM 6Hi 内部機構＆縦型シャッター開閉制御
+        function setTcmShutters(openNorm) {
+            const op = clamp01(openNorm);
+            for (let i = 0; i < md.standList.length; i++) {
+                // 閉: Y=1.78, 全開: Y=3.45 (上方収納)
+                md.standList[i].shutterDoor.position.y = 1.78 + op * 1.67;
+            }
+        }
+
         function setTcmActuators(opts) {
             const o = opts || {};
-            const gap = (o.hydRollGap !== undefined ? o.hydRollGap : 0) * 0.14;
-            const imrSh = (o.imrShift !== undefined ? o.imrShift : 0) * 0.22;
-            const wrSh = (o.wrShift !== undefined ? o.wrShift : 0) * 0.16;
-            const bend = (o.bender !== undefined ? o.bender : 0) * 0.06;
-            const wedge = (o.passlineWedge !== undefined ? o.passlineWedge : 0.4) * 0.12;
+            const gap = safeNum(o.hydRollGap, 0) * 0.14;
+            const imrSh = safeNum(o.imrShift, 0) * 0.22;
+            const wrSh = safeNum(o.wrShift, 0) * 0.16;
+            const bend = safeNum(o.bender, 0) * 0.06;
+            const wedge = safeNum(o.passlineWedge, 0.4) * 0.12;
+            if (o.shutterOpen !== undefined) setTcmShutters(o.shutterOpen);
 
             for (let i = 0; i < md.standList.length; i++) {
                 const st = md.standList[i];
@@ -174,67 +189,58 @@
                 st.hydGroup.position.y = -gap * 0.5;
                 st.imrU.position.z = imrSh;
                 st.imrL.position.z = -imrSh;
-                st.imrShiftRod.position.z = 1.25 + imrSh * 0.6;
+                st.imrShiftRod.position.z = 1.32 + imrSh * 0.6;
                 st.wrU.position.z = wrSh;
                 st.wrL.position.z = -wrSh;
-                st.wrShiftRod.position.z = 1.25 + wrSh * 0.6;
+                st.wrShiftRod.position.z = 1.32 + wrSh * 0.6;
                 st.wedgeBlock.position.x = wedge - 0.06;
                 st.rockerPlate.rotation.z = bend * 0.35;
                 st.benderBlocks.forEach(function (b) {
-                    b.scale.y = 1.0 + bend * 2.5;
+                    b.scale.y = Math.max(0.4, 1.0 + bend * 2.5);
                 });
             }
         }
 
-        function setRollChangerPose(standNorm, extNorm) {
-            const sn = clamp01(standNorm);
+        // 全5STD 長ストロークロール組替台車 (Z=9.4待機 → Z=3.2ミル前面接近)＋プッシュプラー押出/引抜
+        function setRollChangerPose(strokeNorm, extNorm) {
+            const sn = clamp01(strokeNorm);
             const en = clamp01(extNorm);
-            md.rcCar.position.x = 32.4 + sn * 8.0;
-            md.pushPuller.position.z = -0.75 - en * 1.45;
+            for (let i = 0; i < md.rollChangerUnits.length; i++) {
+                const u = md.rollChangerUnits[i];
+                u.carGrp.position.z = 9.4 - sn * 5.8; // 5.8m + プッシュプラー伸縮で計9m超の抜換
+                u.pp.position.z = -1.15 - en * 2.15;
+            }
         }
 
-        // 溶接点前後の異板幅(Zスケール)・異板厚(Yスケール)反映
+        // 異板幅/異板厚段差反映
         function setStripGeometryByWeld(upstreamWidthScale, upstreamThickScale, downstreamWidthScale, downstreamThickScale) {
-            const se = ep.stripsEntryAnd2F;
-            const sm = md.stripsMillAndOut;
-            // 上流（POR〜溶接機）
-            se.stripLane1.scale.z = upstreamWidthScale;
-            se.stripLane1.scale.y = upstreamThickScale;
-            se.stripLane2.scale.z = upstreamWidthScale;
-            se.stripLane2.scale.y = upstreamThickScale;
-            // 溶接後〜2F〜TCM入側（下流側先行材または切替後）
-            se.stripWeldOut.scale.z = downstreamWidthScale;
-            se.stripWeldOut.scale.y = downstreamThickScale;
-            se.strip2FPickle.scale.z = downstreamWidthScale;
-            se.strip2FPickle.scale.y = downstreamThickScale;
-            se.strip2FTrim.scale.z = downstreamWidthScale;
-            ep.looperEntry.setWidthScale(downstreamWidthScale);
-            ep.looperMid.setWidthScale(downstreamWidthScale);
-            ep.looperPreTcm.setWidthScale(downstreamWidthScale);
-            sm.stripTcmIn.scale.z = downstreamWidthScale;
-            sm.stripTcmBody.scale.z = downstreamWidthScale;
-            sm.stripTcmOut.scale.z = downstreamWidthScale;
+            const wu = safeNum(upstreamWidthScale, 1);
+            const tu = safeNum(upstreamThickScale, 1);
+            const wd = safeNum(downstreamWidthScale, 1);
+            const td = safeNum(downstreamThickScale, 1);
+            if (ctx.upstreamSegs) {
+                ctx.upstreamSegs.forEach(function (s) {
+                    s.scale.z = wu;
+                    s.scale.y = tu;
+                });
+            }
+            if (ctx.mainSegs) {
+                ctx.mainSegs.forEach(function (s) {
+                    s.scale.z = wd;
+                    s.scale.y = td;
+                });
+            }
         }
 
         function setStripVisibility(lane1, lane2, mainLine) {
-            const se = ep.stripsEntryAnd2F;
-            const sm = md.stripsMillAndOut;
-            se.stripLane1.visible = Boolean(lane1);
-            se.stripLane2.visible = Boolean(lane2);
-            se.stripWeldOut.visible = Boolean(mainLine);
-            se.strip2FPickle.visible = Boolean(mainLine);
-            se.strip2FTrim.visible = Boolean(mainLine);
-            sm.stripTcmIn.visible = Boolean(mainLine);
-            sm.stripTcmBody.visible = Boolean(mainLine);
-            sm.stripTcmOut.visible = Boolean(mainLine);
+            ep.setEntryLineStrips(lane1, lane2, mainLine);
+            md.setMillLineStrip(mainLine);
         }
 
         function updateCoolantAndFume(dt, active) {
             const on = Boolean(active);
-            steamTime += dt;
-            md.sprayConeMeshes.forEach(function (m) {
-                m.visible = on;
-            });
+            steamTime += safeNum(dt, 0);
+            md.sprayConeMeshes.forEach(function (m) { m.visible = on; });
             ep.picklingSteam.update(steamTime, on);
             ep.picklingFumeFan.rotate(dt, on);
             md.tcmSteam.update(steamTime, on);
@@ -242,27 +248,27 @@
         }
 
         function rotateContinuousRolls(dt, entrySpeed, procSpeed) {
+            const d = safeNum(dt, 0);
             if (entrySpeed > 0) {
                 ctx.entryRolls.forEach(function (r) {
-                    const a = (entrySpeed / r.radius) * dt;
+                    const a = (entrySpeed / r.radius) * d;
                     r.mesh.rotation.z += r.inverted ? a : -a;
                 });
             }
             if (procSpeed > 0) {
                 ctx.processRolls.forEach(function (r) {
-                    const a = (procSpeed / r.radius) * dt;
+                    const a = (procSpeed / r.radius) * d;
                     r.mesh.rotation.z += r.inverted ? a : -a;
                 });
                 ctx.tcmRolls.forEach(function (r) {
                     const standSpeed = procSpeed * (1 + r.stand * 0.55);
-                    r.mesh.rotation.z += r.sign * (standSpeed / r.radius) * dt;
+                    r.mesh.rotation.z += r.sign * (standSpeed / r.radius) * d;
                 });
             }
         }
 
         return {
             root: root,
-            // 動的コイル・主要パーツ
             wbCarryCoil: ep.wbCarryCoil,
             transferCoil: ep.transferCoil,
             car1Coil: ep.car1Coil,
@@ -284,21 +290,23 @@
             exitCarCoil: md.exitCarCoil,
             inspPorCoil: md.inspPorCoil,
             exitWbCoil: md.exitWbCoil,
-            // 透過制御
+            rollChangerUnits: md.rollChangerUnits,
+            standList: md.standList,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,
-            // 制御API
             setEntryCranePose: setEntryCranePose,
             setEntryWbPose: setEntryWbPose,
             setBandCutterPose: setBandCutterPose,
             setTransferPose: setTransferPose,
             setEntryCarsPose: setEntryCarsPose,
+            setWeldLoops: setWeldLoops,
             setCarouselPose: setCarouselPose,
             setExitCarPose: setExitCarPose,
             setInspectionPose: setInspectionPose,
             setExitWbPose: setExitWbPose,
             setExitCranePose: setExitCranePose,
+            setTcmShutters: setTcmShutters,
             setTcmActuators: setTcmActuators,
             setRollChangerPose: setRollChangerPose,
             setStripGeometryByWeld: setStripGeometryByWeld,

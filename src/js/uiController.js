@@ -431,6 +431,7 @@
         if (btnReset) {
             btnReset.addEventListener('click', function () {
                 simEngine.reset();
+                renderStepPills();
                 updateUI();
             });
         }
@@ -438,10 +439,15 @@
             btnRollChange.addEventListener('click', function () {
                 if (typeof simEngine.startRollChange !== 'function') return;
                 simEngine.startRollChange();
-                interactionMgr.setHousingTransparent(true);
-                if (toggleXray) toggleXray.checked = true;
-                const rcCam = CAMERA_PRESETS.roll_change;
-                if (rcCam) sceneMgr.flyTo(rcCam.pos, rcCam.target, 800);
+                renderStepPills();
+                if (currentLineId === 'zrm') {
+                    interactionMgr.setHousingTransparent(true);
+                    if (toggleXray) toggleXray.checked = true;
+                    const rcCam = CAMERA_PRESETS.roll_change;
+                    if (rcCam) sceneMgr.flyTo(rcCam.pos, rcCam.target, 800);
+                } else {
+                    sceneMgr.flyTo([42.5, 5.4, 13.8], [37.0, 1.6, 5.2], 800);
+                }
                 switchRightTab('monitor');
                 updateUI();
             });
@@ -453,10 +459,19 @@
         }
         const togglePltcmRepeat = document.getElementById('toggle-pltcm-repeat');
         const pltcmRepeatWrap = document.getElementById('pltcm-repeat-wrap');
+        const togglePltcmSample = document.getElementById('toggle-pltcm-sample');
+        const pltcmSampleWrap = document.getElementById('pltcm-sample-wrap');
         if (togglePltcmRepeat) {
             togglePltcmRepeat.addEventListener('change', function () {
                 if (typeof simEngine.setContinuousRepeat === 'function') {
                     simEngine.setContinuousRepeat(togglePltcmRepeat.checked);
+                }
+            });
+        }
+        if (togglePltcmSample) {
+            togglePltcmSample.addEventListener('change', function () {
+                if (typeof simEngine.setSamplingInspectionMode === 'function') {
+                    simEngine.setSamplingInspectionMode(togglePltcmSample.checked);
                 }
             });
         }
@@ -468,9 +483,13 @@
             });
         }
 
-        simEngine.onStateChange(function () {
+        function handleEngineStateChange() {
+            if (stepPillsEl && simEngine && simEngine.state && stepPillsEl.children.length !== simEngine.state.steps.length) {
+                renderStepPills();
+            }
             updateUI();
-        });
+        }
+        simEngine.onStateChange(handleEngineStateChange);
 
         // ------------------------------------------------------------
         // 5. 板形状プロファイル Canvas 描画
@@ -628,17 +647,24 @@
             EQUIPMENT_MAP = ctx.equipmentMap;
             CAMERA_PRESETS = ctx.cameraPresets;
             simEngine = ctx.engine;
-            simEngine.onStateChange(function () { updateUI(); });
+            if (!simEngine._uiWired) {
+                simEngine._uiWired = true;
+                simEngine.onStateChange(handleEngineStateChange);
+            }
 
             const isZrm = currentLineId === 'zrm';
             if (leftPanelTitle) {
                 leftPanelTitle.textContent = '機械名称一覧（' + EQUIPMENT_LIST.length + '機器）';
             }
-            if (btnRollChange) btnRollChange.style.display = isZrm ? '' : 'none';
+            if (btnRollChange) btnRollChange.style.display = (isZrm || currentLineId === 'pltcm') ? '' : 'none';
             if (passCountWrap) passCountWrap.style.display = isZrm ? '' : 'none';
             if (pltcmRepeatWrap) pltcmRepeatWrap.style.display = isZrm ? 'none' : '';
+            if (pltcmSampleWrap) pltcmSampleWrap.style.display = isZrm ? 'none' : '';
             if (togglePltcmRepeat && typeof simEngine.setContinuousRepeat === 'function') {
                 togglePltcmRepeat.checked = Boolean(simEngine.state.continuousRepeat);
+            }
+            if (togglePltcmSample && typeof simEngine.setSamplingInspectionMode === 'function') {
+                togglePltcmSample.checked = Boolean(simEngine.state.forceSamplingInspection);
             }
             zrmTogglesWrap.forEach(function (el) {
                 el.style.display = isZrm ? '' : 'none';

@@ -203,9 +203,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 45機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 45,
-                'PLTCM機器数が45ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 47機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 47,
+                'PLTCM機器数が47ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
 
@@ -234,7 +234,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('45機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('47機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
 
@@ -272,6 +272,40 @@
             app.interactionMgr.setHousingTransparent(false);
             app.interactionMgr.setFloor1Transparent(false);
             app.interactionMgr.selectEquipment(null, false);
+        });
+
+        runCase('N-15', '正常系(PLTCM実機精密化)', '5STD縦シャッター/長ストローク組替台車・3運転室・対面間欠抜取検査分岐検証', function () {
+            const iframe = document.getElementById('app-frame');
+            const app = iframe.contentWindow.ZRM.app;
+            const pe = app.pltcmEngine;
+            const pm = app.pltcmModel;
+
+            // 3運転室登録確認
+            assert(global.ZRM.PLTCM_EQUIPMENT_MAP.pltcm_pulpit_entry &&
+                global.ZRM.PLTCM_EQUIPMENT_MAP.pltcm_pulpit_trim &&
+                global.ZRM.PLTCM_EQUIPMENT_MAP.pltcm_pulpit, '3運転室のいずれかが未定義です');
+            assert(pm.rollChangerUnits && pm.rollChangerUnits.length === 5, '各STD長ストローク組替台車が5基ではありません');
+
+            // ロール組替モード：RC1→RC2へ進めてシャッター開＆長ストローク台車前進を確認
+            pe.setSpeedMultiplier(1.0);
+            pe.startRollChange();
+            assert(pe.state.mode === 'roll_change' && pe.state.steps.length === 3, 'PLTCMロール組替モード開始失敗');
+            pe.setPlaying(true);
+            for (let i = 0; i < 95; i++) pe.update(0.1); // RC1(5秒)完了→RC2中盤(4.5秒)
+            assert(pm.standList[0].shutterDoor.position.y > 2.5, '組替時に縦型シャッターが開いていません');
+            assert(pm.rollChangerUnits[0].carGrp.position.z < 5.0, '組替台車が長ストローク前進していません: z=' + pm.rollChangerUnits[0].carGrp.position.z);
+            pe.reset();
+
+            // 毎回検査台に行かない間欠分岐検証
+            pe.setSamplingInspectionMode(false);
+            pe.jumpToStep(6);
+            assert(pe.isSamplingInspectionCycle() === false, '偶数サイクルで通常直行判定になりません');
+            assert(pe.state.telemetry.directionText.indexOf('スキップ') !== -1, '通常直行時のメッセージが不適切です');
+
+            pe.setSamplingInspectionMode(true);
+            assert(pe.isSamplingInspectionCycle() === true, '抜取検査強制ONが機能していません');
+            assert(pe.state.telemetry.directionText.indexOf('対面検査') !== -1, '抜取検査時のメッセージが不適切です');
+            pe.setSamplingInspectionMode(false);
         });
 
         // ============================================================
@@ -431,6 +465,20 @@
             pm.setTcmActuators(null);
             pm.setStripGeometryByWeld(1, 1, 1, 1);
             assert(isFinite(pm.por1Coil.group.position.x), '境界値入力で3D位置が非有限になりました');
+        });
+
+        runCase('E-15', '想定外(PLTCMループ/シャッター防御)', '縦シャッター・溶接前後U字ループ・2軸出側カーへのNaN/極端境界入力防御', function () {
+            const iframe = document.getElementById('app-frame');
+            const app = iframe.contentWindow.ZRM.app;
+            const pm = app.pltcmModel;
+            pm.setTcmShutters(NaN);
+            assert(pm.standList[0].shutterDoor.position.y === 1.78, 'シャッターNaN入力で基準閉位置から逸脱しました');
+            pm.setTcmShutters(999);
+            assert(pm.standList[0].shutterDoor.position.y <= 3.50, 'シャッター上限クランプ失敗');
+            pm.setWeldLoops(NaN, -5, NaN, Infinity, -1, 0);
+            pm.setExitCarPose(NaN, 99, -10);
+            assert(isFinite(pm.exitCarCoil.group.position.x) && isFinite(pm.exitCarCoil.group.position.z), '出側カー座標がNaN汚染されました');
+            pm.setTcmShutters(0);
         });
     }
 

@@ -1,5 +1,5 @@
 /**
- * PLTCM（連続酸洗・冷間タンデム圧延ライン）連続アニメーション・カメラプリセット定義
+ * PLTCM（連続酸洗・冷間タンデム圧延ライン）連続アニメーション・ロール組替・カメラプリセット定義
  */
 (function (global) {
     'use strict';
@@ -7,15 +7,15 @@
     global.ZRM = global.ZRM || {};
 
     const PLTCM_CAMERA_PRESETS = {
-        overview: { name: 'PLTCM全体', pos: [4.0, 24.0, 46.0], target: [4.0, 1.5, 0.0] },
-        entry: { name: '入側WB・POR2段', pos: [-35.5, 7.5, 16.5], target: [-33.5, 2.2, 0.8] },
-        looper_weld: { name: '溶接・地下ルーパー', pos: [-16.0, 6.2, 16.5], target: [-17.5, 0.5, 0.0] },
-        pickling_trim: { name: '2F酸洗・トリマー', pos: [4.5, 10.5, 16.0], target: [4.5, 4.5, 0.0] },
-        tcm_6hi: { name: 'TCM 6Hi(5STD)', pos: [36.4, 4.2, 10.8], target: [36.4, 1.8, 0.0] },
-        delivery_car: { name: 'カローゼル・検査・出側', pos: [48.5, 6.2, 14.5], target: [48.5, 1.8, 1.2] },
-        pulpit: { name: '2F運転室視点', pos: [35.0, 5.1, 5.6], target: [36.0, 1.8, 0.0] },
-        basement_coolant: { name: '地下(ルーパー/クーラント)', pos: [28.0, 2.2, 13.5], target: [28.0, -2.2, 1.5] },
-        electrical: { name: '電気室内部', pos: [35.0, 4.5, -13.5], target: [35.0, 1.8, -9.2] }
+        overview: { name: 'PLTCM全体', pos: [4.0, 26.0, 52.0], target: [4.0, 1.5, 1.0] },
+        entry: { name: '入側WB・POR2段', pos: [-38.5, 7.8, 17.5], target: [-36.5, 2.2, 0.8] },
+        welder_loops: { name: '溶接・前後ループ＆地下', pos: [-20.0, 6.2, 16.5], target: [-22.5, 0.6, 0.0] },
+        pickling_trim: { name: '2F酸洗・トリマー・運転室', pos: [5.0, 11.0, 17.5], target: [5.0, 4.5, 0.0] },
+        tcm_6hi: { name: 'TCM 6Hi(シャッター/透過)', pos: [37.0, 4.8, 11.2], target: [37.0, 1.8, 0.0] },
+        tcm_pulpit: { name: 'TCM手前運転室視点', pos: [37.0, 5.4, 12.2], target: [37.0, 1.8, 0.0] },
+        delivery_car: { name: 'カローゼル・対面検査・出側', pos: [53.0, 7.2, 16.5], target: [50.0, 1.6, 2.5] },
+        basement_coolant: { name: '地下(ルーパー/クーラント)', pos: [28.0, 2.2, 14.5], target: [28.0, -2.2, 2.0] },
+        electrical: { name: '電気室内部', pos: [37.0, 4.8, -14.8], target: [37.0, 1.8, -9.6] }
     };
 
     function buildPltcmFlowSteps() {
@@ -28,14 +28,14 @@
                 durationSec: 18.0,
                 activeEquipment: [
                     'pltcm_entry_crane', 'pltcm_entry_wb', 'pltcm_band_cutter',
-                    'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_por1'
+                    'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_por1', 'pltcm_pulpit_entry'
                 ]
             },
             {
                 id: 'pltcm_step_2',
                 type: 'por_peeler_thread',
                 shortLabel: '2.先端位置決め→ピラー口出・通板',
-                label: '先端位置調整回転 → 口出しピラー進入＆ピンチロール送板 → ギロチンシャー切断 → 地下4層ルーパー貯蔵',
+                label: '先端位置調整回転 → 口出しピラー進入＆ピンチロール送板 → ギロチンシャー切断 → 地下4層連続ルーパー貯蔵',
                 durationSec: 14.0,
                 activeEquipment: [
                     'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_bridle1',
@@ -62,15 +62,15 @@
                     'pltcm_bridle6', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7',
                     'pltcm_tcm', 'pltcm_tcm_drives', 'pltcm_thickness_gauges',
                     'pltcm_tension_meters', 'pltcm_shape_rolls', 'pltcm_tcm_coolant_sys',
-                    'pltcm_tcm_fume', 'pltcm_carousel_tr', 'pltcm_pulpit'
+                    'pltcm_tcm_fume', 'pltcm_carousel_tr', 'pltcm_pulpit_entry', 'pltcm_pulpit_trim', 'pltcm_pulpit'
                 ]
             },
             {
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
-                shortLabel: '4.ギロチン＆溶接(異幅厚)・ルーパー吐出',
-                label: '#2口出しピラー/ピンチ送板 → ギロチン切断 → 溶接機で異幅厚接合(停止中も地下4層ルーパー吐出でTCM連続稼働)',
-                durationSec: 14.0,
+                shortLabel: '4.溶接前入出ループ→溶接＆ルーパー吐出',
+                label: 'ギロチン切断 → 溶接機入出ループ形成＆異幅厚溶接(停止中も地下4層ルーパー吐出でTCM連続稼働)',
+                durationSec: 15.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_welder',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
@@ -78,17 +78,17 @@
                     'pltcm_looper_mid', 'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer',
                     'pltcm_bridle6', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7',
                     'pltcm_tcm', 'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
-                    'pltcm_carousel_tr'
+                    'pltcm_carousel_tr', 'pltcm_pulpit_entry'
                 ]
             },
             {
                 id: 'pltcm_step_5',
                 type: 'looper_refill',
-                shortLabel: '5.ルーパー再充填＆溶接点幅厚通過',
-                label: '溶接完了 → 下段#2POR高速追従・入側4層ルーパー再充填（板幅/板厚段差溶接点がノッチャー・TCMへ進行）',
+                shortLabel: '5.ループ張戻→ルーパー再充填(幅厚通過)',
+                label: '溶接完了 → 前後ループ張戻＆下段#2POR高速追従・4層ルーパー再充填（異幅厚溶接点がノッチャー/TCMへ進行）',
                 durationSec: 12.0,
                 activeEquipment: [
-                    'pltcm_por2', 'pltcm_proc2', 'pltcm_bridle1', 'pltcm_looper_entry',
+                    'pltcm_por2', 'pltcm_proc2', 'pltcm_welder', 'pltcm_bridle1', 'pltcm_looper_entry',
                     'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
                     'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle6',
@@ -101,7 +101,7 @@
                 id: 'pltcm_step_6',
                 type: 'rotary_shear_carousel',
                 shortLabel: '6.ロータリー切断＆カローゼル反転旋回',
-                label: '出側ロータリーシャー走間切断 → ベルトラッパー巻付＆カローゼル逆回転180°旋回 → 昇降式出側コイルカー抜取',
+                label: 'ロータリーシャー走間切断 → ベルトラッパー巻付＆カローゼル反転180°旋回 → 出側昇降コイルカー抜取',
                 durationSec: 12.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm',
@@ -112,8 +112,8 @@
             {
                 id: 'pltcm_step_7',
                 type: 'inspect_wb_exit_crane',
-                shortLabel: '7.検査POR往復点検→出側WB→クレーン搬出',
-                label: '検査PORから検査台へ板送り点検＆巻戻し → 出側WB矩形ステップ搬送 → 出側天井クレーン吊上げ搬出（次サイクル待機中）',
+                shortLabel: '7.払出(直行WB/対面抜取検査)→クレーン搬出',
+                label: '通常は出側WB直行／抜取検査時は対面検査POR→検査台板送り点検・巻戻し後にWB搬送 → 出側天井クレーン吊上搬出',
                 durationSec: 16.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_coolant_sys', 'pltcm_carousel_tr',
@@ -124,6 +124,36 @@
         ];
     }
 
+    function buildPltcmRollChangeSteps() {
+        return [
+            {
+                id: 'pltcm_rc_1',
+                type: 'rc_shutter_open',
+                shortLabel: 'RC1.ミル停止＆縦型シャッター全開',
+                label: '圧延ライン停止・クーラント停止 → F1〜F5 全5STDの縦型保護シャッターを上方へ全開',
+                durationSec: 5.0,
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_changer', 'pltcm_pulpit']
+            },
+            {
+                id: 'pltcm_rc_2',
+                type: 'rc_extract',
+                shortLabel: 'RC2.長ストローク台車＆プッシュプラー抜出',
+                label: 'F1〜F5各STD個別の長ストローク組替台車が前進し、プッシュプラーで旧WR/IMRをハウジング外へ長大引抜',
+                durationSec: 8.0,
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_changer']
+            },
+            {
+                id: 'pltcm_rc_3',
+                type: 'rc_insert',
+                shortLabel: 'RC3.新ロール挿入＆縦型シャッター閉止',
+                label: '台車サイドシフトで新ロール位置決め → 長ストローク押込挿入 → F1〜F5縦型シャッター閉止（組替完了）',
+                durationSec: 7.0,
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_changer', 'pltcm_pulpit']
+            }
+        ];
+    }
+
     global.ZRM.PLTCM_CAMERA_PRESETS = PLTCM_CAMERA_PRESETS;
     global.ZRM.buildPltcmFlowSteps = buildPltcmFlowSteps;
+    global.ZRM.buildPltcmRollChangeSteps = buildPltcmRollChangeSteps;
 })(window);
