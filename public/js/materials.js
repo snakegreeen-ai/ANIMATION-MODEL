@@ -395,6 +395,63 @@
         return new THREE.CanvasTexture(c);
     }
 
+    /**
+     * 画像2枚目準拠：TCM大型防音エンクロージャー用 シルバーグレー目地パネルテクスチャ
+     */
+    function createEnclosurePanelTexture() {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#9aa6b2');
+        grad.addColorStop(0.5, '#acb8c4');
+        grad.addColorStop(1, '#8c98a4');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        // 規則的な建築パネル目地
+        ctx.strokeStyle = 'rgba(42, 52, 64, 0.55)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= size; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(235, 245, 255, 0.35)';
+        ctx.lineWidth = 1;
+        for (let i = 2; i < size; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 2);
+        return tex;
+    }
+
+    /**
+     * 画像2枚目準拠：TCM縦型ロール交換シャッター用 蛇腹スラットテクスチャ
+     */
+    function createRollupShutterTexture() {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y += 8) {
+            ctx.fillStyle = 'rgba(71, 85, 105, 0.45)';
+            ctx.fillRect(0, y, size, 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fillRect(0, y + 2, size, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 3);
+        return tex;
+    }
+
     function createMaterials() {
         const floorTex = createConcreteFloorTextures();
         const castTex = createCastMetalTextures();
@@ -406,9 +463,50 @@
         const nameplateTex = createNameplateTexture('ZRM 20-HIGH', 'SENDZIMIR COLD MILL');
         const gaugeDialTex = createGaugeDialTexture();
         const scaleReadoutTex = createScaleReadoutTexture();
+        const enclosureTex = createEnclosurePanelTexture();
+        const shutterTex = createRollupShutterTexture();
 
         return {
             floorTex: floorTex,
+            enclosureTex: enclosureTex,
+            shutterTex: shutterTex,
+            tcmEnclosureMat: new THREE.MeshPhysicalMaterial({
+                map: enclosureTex,
+                color: 0xb0bcc8,
+                metalness: 0.62,
+                roughness: 0.24,
+                clearcoat: 0.48,
+                clearcoatRoughness: 0.22
+            }),
+            tcmShutterMat: new THREE.MeshStandardMaterial({
+                map: shutterTex,
+                color: 0xdbe3eb,
+                metalness: 0.48,
+                roughness: 0.36
+            }),
+            industrialGreenSteel: new THREE.MeshStandardMaterial({
+                color: 0x3b8c7e,
+                metalness: 0.46,
+                roughness: 0.44,
+                roughnessMap: castTex.roughnessMap,
+                bumpMap: castTex.bumpMap,
+                bumpScale: 0.008
+            }),
+            epoxyFloorMat: new THREE.MeshStandardMaterial({
+                map: floorTex.map,
+                color: 0x7c8791,
+                metalness: 0.22,
+                roughness: 0.22
+            }),
+            factoryRedFloorMat: new THREE.MeshStandardMaterial({
+                map: floorTex.map,
+                color: 0x9c4c36,
+                metalness: 0.12,
+                roughness: 0.62
+            }),
+            skylightMat: new THREE.MeshBasicMaterial({
+                color: 0xe0f2fe
+            }),
             nameplateMat: new THREE.MeshStandardMaterial({ map: nameplateTex, metalness: 0.4, roughness: 0.35 }),
             gaugeDialMat: new THREE.MeshBasicMaterial({ map: gaugeDialTex }),
             scaleReadoutMat: new THREE.MeshBasicMaterial({ map: scaleReadoutTex }),

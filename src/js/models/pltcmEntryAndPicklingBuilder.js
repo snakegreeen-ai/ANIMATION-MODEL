@@ -292,9 +292,9 @@
         root.add(makeBox(74, 4.1, 0.25, mats.darkSteel, 5.0, -2.1, -1.65));
         root.add(makeBox(74, 4.1, 0.25, mats.darkSteel, 5.0, -2.1, 1.65));
 
-        const floor1Mat = (mats.floorMat && mats.floorMat.clone) ? mats.floorMat.clone() : new THREE.MeshStandardMaterial({
+        const floor1Mat = (mats.epoxyFloorMat && mats.epoxyFloorMat.clone) ? mats.epoxyFloorMat.clone() : new THREE.MeshStandardMaterial({
             map: mats.floorTex.map, roughnessMap: mats.floorTex.roughnessMap,
-            color: 0x86919e, metalness: 0.14, roughness: 0.85
+            color: 0x7c8791, metalness: 0.22, roughness: 0.24
         });
         function addFloor1Slab(w, d, x, z) {
             const m = makeBox(w, 0.22, d, floor1Mat, x, -0.11, z);
@@ -314,43 +314,80 @@
         // 出側ソリッド1F (X = +43 .. +64)
         addFloor1Slab(21.0, 32, 53.5, 0);
 
-        // ピット開口手すり
+        // 画像4枚目準拠：1F 作業区画ペイント（赤茶床エリア）＋白枠ライン＋予備ラック
+        const redZone1 = makeBox(12.0, 0.015, 5.5, mats.factoryRedFloorMat, -6.0, 0.008, 6.2);
+        const redZone2 = makeBox(10.0, 0.015, 5.5, mats.factoryRedFloorMat, 14.0, 0.008, 6.2);
+        root.add(redZone1, redZone2);
+        floor1Meshes.push(redZone1, redZone2);
+        [[-6.0, 6.2, 3.2, 2.2], [14.0, 6.2, 2.8, 2.0]].forEach(function (bz) {
+            const bw = bz[2]; const bd = bz[3];
+            root.add(makeBox(bw, 0.018, 0.08, mats.chromeRoll, bz[0], 0.014, bz[1] - bd * 0.5));
+            root.add(makeBox(bw, 0.018, 0.08, mats.chromeRoll, bz[0], 0.014, bz[1] + bd * 0.5));
+            root.add(makeBox(0.08, 0.018, bd, mats.chromeRoll, bz[0] - bw * 0.5, 0.014, bz[1]));
+            root.add(makeBox(0.08, 0.018, bd, mats.chromeRoll, bz[0] + bw * 0.5, 0.014, bz[1]));
+        });
+        // 予備ロール／治具ラック＋黄色防護メッシュケージ
+        const spareRack = new THREE.Group();
+        spareRack.position.set(8.5, 0, 7.6);
+        spareRack.add(makeBox(3.2, 2.2, 1.4, mats.industrialGreenSteel, 0, 1.1, 0));
+        [0.45, 1.1, 1.75].forEach(function (ry) {
+            spareRack.add(makeBox(3.1, 0.08, 1.3, mats.chromeRoll, 0, ry, 0));
+        });
+        const yellowCage = makeBox(3.4, 1.4, 2.2, mats.safetyYellow, 4.5, 0.7, 0);
+        yellowCage.material = yellowCage.material.clone ? yellowCage.material.clone() : yellowCage.material;
+        yellowCage.material.wireframe = true;
+        spareRack.add(yellowCage);
+        root.add(spareRack);
+
+        // ピット開口手すり（二重黄色手すり）
         [[-26.0, 9.6], [-15.0, 9.2], [9.2, 5.0], [22.6, 8.4]].forEach(function (pit) {
-            root.add(makeBox(pit[1], 0.07, 0.07, mats.safetyYellow, pit[0], 0.95, 1.62));
-            root.add(makeBox(pit[1], 0.07, 0.07, mats.safetyYellow, pit[0], 0.95, -1.62));
+            root.add(makeBox(pit[1], 0.07, 0.07, mats.safetyYellow, pit[0], 1.05, 1.62));
+            root.add(makeBox(pit[1], 0.05, 0.05, mats.safetyYellow, pit[0], 0.55, 1.62));
+            root.add(makeBox(pit[1], 0.07, 0.07, mats.safetyYellow, pit[0], 1.05, -1.62));
+            root.add(makeBox(pit[1], 0.05, 0.05, mats.safetyYellow, pit[0], 0.55, -1.62));
         });
 
-        // 建屋鉄骨H柱＋天井トラス＆クレーンランウェイ (Z = -14.8 .. +15.2)
+        // 建屋鉄骨（工業グリーンH柱）＋三角屋根トラス＆明るいスカイライト天窓帯 (Z = -14.8 .. +15.2)
         for (let x = -54; x <= 60; x += 14) {
-            const cF = makeIBeam(12.0, 0.46, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
-            cF.position.set(x, 6.0, 15.0);
-            const cB = makeIBeam(12.0, 0.46, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
-            cB.position.set(x, 6.0, -14.0);
-            const rafter = makeIBeam(29.2, 0.38, 0.24, 0.03, 0.025, mats.darkSteel, 'z');
-            rafter.position.set(x, 11.8, 0.5);
-            root.add(cF, cB, rafter);
+            const cF = makeIBeam(12.2, 0.48, 0.38, 0.04, 0.03, mats.industrialGreenSteel, 'y');
+            cF.position.set(x, 6.1, 15.0);
+            const cB = makeIBeam(12.2, 0.48, 0.38, 0.04, 0.03, mats.industrialGreenSteel, 'y');
+            cB.position.set(x, 6.1, -14.0);
+            const rafter = makeIBeam(29.2, 0.40, 0.26, 0.03, 0.025, mats.darkSteel, 'z');
+            rafter.position.set(x, 12.1, 0.5);
+            const trussPeakL = makeCylinderBetween([x, 12.2, -14.0], [x, 14.2, 0.5], 0.12, mats.darkSteel, 8);
+            const trussPeakR = makeCylinderBetween([x, 12.2, 15.0], [x, 14.2, 0.5], 0.12, mats.darkSteel, 8);
+            root.add(cF, cB, rafter, trussPeakL, trussPeakR);
         }
+        // 長手スカイライト（天窓光帯：画像2・3枚目再現）
+        root.add(makeBox(112, 0.08, 1.4, mats.skylightMat, 3, 13.6, -4.5));
+        root.add(makeBox(112, 0.08, 1.4, mats.skylightMat, 3, 13.6, 5.5));
         const runwayF = makeIBeam(118, 0.54, 0.36, 0.04, 0.03, mats.safetyYellow, 'x');
         runwayF.position.set(3, 9.4, 14.2);
         const runwayB = makeIBeam(118, 0.54, 0.36, 0.04, 0.03, mats.safetyYellow, 'x');
         runwayB.position.set(3, 9.4, -13.2);
         root.add(runwayF, runwayB);
 
-        // 2F 高架デッキ（上段POR1 / 2F酸洗 / 2Fトリマー）＋階段＋安全手すり
+        // 2F 高架デッキ（画像4枚目準拠：工業グリーン柱＋斜めトラス＋黄色二重手すり）
         function add2FDeck(xStart, xEnd, yDeck, zHalf) {
             const w = xEnd - xStart;
             const cx = (xStart + xEnd) * 0.5;
             root.add(makeBox(w, 0.24, zHalf * 2, mats.darkSteel, cx, yDeck - 0.12, 0));
-            root.add(makeBox(w, 0.06, 0.06, mats.safetyYellow, cx, yDeck + 0.96, zHalf - 0.1));
-            root.add(makeBox(w, 0.06, 0.06, mats.safetyYellow, cx, yDeck + 0.96, -zHalf + 0.1));
-            for (let sx = xStart + 0.8; sx <= xEnd - 0.4; sx += Math.max(3.2, w * 0.45)) {
-                root.add(makeIBeam(yDeck, 0.26, 0.22, 0.03, 0.02, mats.frameBlue, 'y').translateX(sx).translateY(yDeck * 0.5).translateZ(zHalf - 0.25));
-                root.add(makeIBeam(yDeck, 0.26, 0.22, 0.03, 0.02, mats.frameBlue, 'y').translateX(sx).translateY(yDeck * 0.5).translateZ(-zHalf + 0.25));
+            [zHalf - 0.1, -zHalf + 0.1].forEach(function (hz) {
+                root.add(makeBox(w, 0.06, 0.06, mats.safetyYellow, cx, yDeck + 1.05, hz));
+                root.add(makeBox(w, 0.05, 0.05, mats.safetyYellow, cx, yDeck + 0.52, hz));
+            });
+            for (let sx = xStart + 0.8; sx <= xEnd - 0.4; sx += Math.max(3.2, w * 0.42)) {
+                root.add(makeIBeam(yDeck, 0.28, 0.22, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(sx).translateY(yDeck * 0.5).translateZ(zHalf - 0.25));
+                root.add(makeIBeam(yDeck, 0.28, 0.22, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(sx).translateY(yDeck * 0.5).translateZ(-zHalf + 0.25));
+                if (sx + 2.8 < xEnd) {
+                    root.add(makeCylinderBetween([sx, 0.2, zHalf - 0.25], [sx + 1.6, yDeck - 0.2, zHalf - 0.25], 0.055, mats.industrialGreenSteel, 8));
+                }
             }
         }
         add2FDeck(-42.2, -33.6, 2.55, 1.55); // 上段POR1デッキ
-        add2FDeck(-10.2, 6.6, 3.85, 2.25);   // 2F 酸洗＆TLデッキ
-        add2FDeck(11.6, 18.6, 3.85, 2.05);   // 2F ノッチャー＆トリマーデッキ
+        add2FDeck(-10.2, 6.6, 3.85, 2.65);   // 2F 酸洗＆TLデッキ（歩廊用に拡幅）
+        add2FDeck(11.6, 18.6, 3.85, 2.35);   // 2F ノッチャー＆トリマーデッキ
 
         function makeDynamicCoil(x, y, z) {
             const g = new THREE.Group();
@@ -717,23 +754,41 @@
         root.add(tlGroup);
         buildBridleUnit(-5.6, 4.55, 'pltcm_bridle3');
 
-        // 2F 酸洗タンク群＆ドライヤー＋蒸気・ヒュームファン
+        // 2F iBox 酸洗タンク群＆ドライヤー（画像3枚目準拠：油圧L字蓋開閉リンク＋フランジ配管＋歩廊）
         const picklingGroup = new THREE.Group();
         [-3.6, -0.5, 2.6].forEach(function (tx) {
-            picklingGroup.add(makeBox(2.75, 1.15, 2.05, mats.frameTeal, tx, 4.45, 0));
-            picklingGroup.add(makeBox(2.80, 0.18, 2.10, mats.darkSteel, tx, 5.12, 0));
-            picklingGroup.add(makeBox(2.20, 0.22, 1.65, mats.housingSolid, tx, 5.30, 0));
-            picklingGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, tx + 1.52, 4.72, 0, 16));
-            picklingGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, tx + 1.52, 4.42, 0, 16));
-            const pv = makeValveAssembly(0.85, mats.pipeCoolantDrain, mats.safetyOrange);
-            pv.position.set(tx, 4.35, 1.25);
-            picklingGroup.add(pv);
-            const pg = makePressureGauge(0.11, mats);
-            pg.position.set(tx + 0.6, 4.55, 1.25);
-            picklingGroup.add(pg);
+            // コンパクト浅型 iBox 槽本体（工業グリーン）
+            picklingGroup.add(makeBox(2.85, 0.82, 1.95, mats.industrialGreenSteel, tx, 4.30, 0));
+            picklingGroup.add(makeBox(2.88, 0.14, 2.00, mats.darkSteel, tx, 4.78, 0));
+            picklingGroup.add(makeBox(2.40, 0.16, 1.68, mats.housingSolid, tx, 4.92, 0));
+            // 画像3枚目準拠：上部に並ぶ油圧蓋開閉シリンダー＆L字スイングアーム（各槽2対）
+            [-0.75, 0.75].forEach(function (ax) {
+                const armBase = makeBox(0.22, 0.52, 0.24, mats.industrialGreenSteel, tx + ax, 5.05, -0.95);
+                const hydCyl = makeCylinderBetween([tx + ax, 5.15, -0.82], [tx + ax, 5.25, -0.15], 0.075, mats.brass, 10);
+                const lArm1 = makeCylinderBetween([tx + ax, 5.25, -0.92], [tx + ax, 5.55, -0.20], 0.06, mats.industrialGreenSteel, 8);
+                const lArm2 = makeCylinderBetween([tx + ax, 5.55, -0.20], [tx + ax, 4.96, 0.0], 0.055, mats.darkSteel, 8);
+                picklingGroup.add(armBase, hydCyl, lArm1, lArm2);
+            });
+            // 槽間スクイーズロール
+            picklingGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, tx + 1.52, 4.65, 0, 16));
+            picklingGroup.add(makeZRoll(0.14, 1.42, mats.chromeRoll, tx + 1.52, 4.40, 0, 16));
+            // 画像3枚目準拠：側面循環ヘッダー配管・ボルトフランジ・赤ハンドルバルブ・圧力計
+            picklingGroup.add(makeCylinderBetween([tx - 1.4, 4.35, 1.18], [tx + 1.4, 4.35, 1.18], 0.09, mats.pipeCoolantDrain, 12));
+            const flPipe = makeBoltedFlange(0.15, 0.05, 6, mats.darkSteel, mats.chromeRoll);
+            flPipe.rotation.y = Math.PI / 2;
+            flPipe.position.set(tx - 0.6, 4.35, 1.18);
+            const pv = makeValveAssembly(0.95, mats.pipeCoolantDrain, mats.ledRed);
+            pv.position.set(tx, 4.45, 1.25);
+            const pg = makePressureGauge(0.12, mats);
+            pg.position.set(tx + 0.65, 4.65, 1.25);
+            picklingGroup.add(flPipe, pv, pg);
         });
-        picklingGroup.add(makeBox(1.35, 1.55, 1.95, mats.safetyOrange, 4.4, 4.65, 0));
-        picklingGroup.add(makeBox(0.95, 0.35, 1.55, mats.darkSteel, 4.4, 5.55, 0));
+        // 長手点検キャットウォーク黄色内柵 (Z=+1.55)
+        picklingGroup.add(makeBox(11.0, 0.06, 0.06, mats.safetyYellow, -0.2, 4.88, 1.48));
+        picklingGroup.add(makeBox(11.0, 0.05, 0.05, mats.safetyYellow, -0.2, 4.38, 1.48));
+        // 出側熱風ドライヤー (X = +4.4)
+        picklingGroup.add(makeBox(1.35, 1.45, 1.95, mats.safetyOrange, 4.4, 4.60, 0));
+        picklingGroup.add(makeBox(0.95, 0.35, 1.55, mats.darkSteel, 4.4, 5.45, 0));
         tag(picklingGroup, 'pltcm_pickling');
         root.add(picklingGroup);
 
@@ -783,6 +838,11 @@
         tag(trimGroup, 'pltcm_trimmer');
         root.add(trimGroup);
 
+        // 画像1枚目断面図準拠：サイドトリマー出口 高架ターンロールタワー (X=17.0, Y=6.9m)
+        root.add(makeIBeam(2.6, 0.24, 0.20, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(17.0).translateY(5.6).translateZ(0.88));
+        root.add(makeIBeam(2.6, 0.24, 0.20, 0.03, 0.02, mats.industrialGreenSteel, 'y').translateX(17.0).translateY(5.6).translateZ(-0.88));
+        root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 17.0, 6.85, 0, 18));
+
         buildBridleUnit(17.6, 4.55, 'pltcm_bridle6');
         root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 18.4, 4.55, 0, 18));
         root.add(makeZRoll(0.24, 1.42, mats.chromeRoll, 18.4, -0.85, 0, 18));
@@ -817,14 +877,16 @@
         // 2F → 中間地下ルーパー下降 (6.7, 4.55 -> -1.00) & 出口上昇 (11.8, -2.55 -> 4.55)
         const sL2Drop = makeContinuousSegment(6.7, 4.55, 6.7, -1.00, 0.032, 1.24);
         const sL2Rise = makeContinuousSegment(11.8, -2.55, 11.8, 4.55, 0.032, 1.24);
-        // 2F ノッチャー・トリマー・#6貫通 (11.8 -> 18.4, Y=4.55)
-        const s2FTrim = makeContinuousSegment(11.8, 4.55, 18.4, 4.55, 0.030, 1.24);
+        // 2F ノッチャー・トリマー → 画像1枚目 高立上りターンロール → #6 (11.8 -> 16.0 -> 17.0,6.85 -> 18.4,4.55)
+        const s2FTrimA = makeContinuousSegment(11.8, 4.55, 16.0, 4.55, 0.030, 1.24);
+        const s2FTrimUp = makeContinuousSegment(16.0, 4.55, 17.0, 6.85, 0.030, 1.24);
+        const s2FTrimDn = makeContinuousSegment(17.0, 6.85, 18.4, 4.55, 0.030, 1.24);
         // 2F → 出側地下ルーパー下降 (18.4, 4.55 -> -0.85) & 出口1F上昇 (27.0, -3.35 -> 1.65)
         const sL3Drop = makeContinuousSegment(18.4, 4.55, 18.4, -0.85, 0.030, 1.24);
         const sL3Rise = makeContinuousSegment(27.0, -3.35, 27.0, 1.65, 0.030, 1.24);
 
         const upstreamSegs = [sLane1a, sLane1b, sLane2];
-        const mainSegs = [sWeldCore, sB1In, sL1Drop, sL1Rise, s2FPickle, sL2Drop, sL2Rise, s2FTrim, sL3Drop, sL3Rise];
+        const mainSegs = [sWeldCore, sB1In, sL1Drop, sL1Rise, s2FPickle, sL2Drop, sL2Rise, s2FTrimA, s2FTrimUp, s2FTrimDn, sL3Drop, sL3Rise];
 
         ctx.dynamicWidthStrips = dynamicWidthStrips;
         ctx.upstreamSegs = upstreamSegs;

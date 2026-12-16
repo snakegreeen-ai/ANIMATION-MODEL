@@ -474,7 +474,7 @@
             pm.setTcmShutters(NaN);
             assert(pm.standList[0].shutterDoor.position.y === 1.78, 'シャッターNaN入力で基準閉位置から逸脱しました');
             pm.setTcmShutters(999);
-            assert(pm.standList[0].shutterDoor.position.y <= 3.50, 'シャッター上限クランプ失敗');
+            assert(pm.standList[0].shutterDoor.position.y <= 3.80 && pm.standList[0].shutterDoor.position.y >= 3.70, 'シャッター上限クランプ失敗: y=' + pm.standList[0].shutterDoor.position.y);
             pm.setWeldLoops(NaN, -5, NaN, Infinity, -1, 0);
             pm.setExitCarPose(NaN, 99, -10);
             assert(isFinite(pm.exitCarCoil.group.position.x) && isFinite(pm.exitCarCoil.group.position.z), '出側カー座標がNaN汚染されました');

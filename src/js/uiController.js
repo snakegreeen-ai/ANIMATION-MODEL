@@ -342,7 +342,7 @@
                 btn.className = 'btn-preset';
                 btn.textContent = preset.name;
                 btn.addEventListener('click', function () {
-                    if (key === 'mill_cluster' || key === 'tcm_6hi') {
+                    if (key === 'mill_cluster') {
                         interactionMgr.setHousingTransparent(true);
                         if (toggleXray) toggleXray.checked = true;
                     } else if (key === 'basement' || key === 'basement_coolant') {

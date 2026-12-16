@@ -52,6 +52,39 @@
         const sprayConeMeshes = [];
 
         const tcmHousingMat = (mats.housingSolid && mats.housingSolid.clone) ? mats.housingSolid.clone() : mats.housingSolid;
+        const encMat = (mats.tcmEnclosureMat && mats.tcmEnclosureMat.clone) ? mats.tcmEnclosureMat.clone() : tcmHousingMat;
+        const shutterDoorMat = (mats.tcmShutterMat && mats.tcmShutterMat.clone) ? mats.tcmShutterMat.clone() : tcmHousingMat;
+
+        // ★画像2枚目準拠：TCM 5スタンド全体を包む光沢シルバーグレー防音カバーハウス（角R・パネル目地付）
+        const encRoot = new THREE.Group();
+        // 背面壁(Z=-2.15) & 天井カバー(Y=5.12) & 入出側端板(板通過スリット上下分割)
+        const encBack = makeBox(11.6, 5.05, 0.18, encMat, 37.0, 2.525, -2.15);
+        const encRoof = makeBox(11.6, 0.22, 4.10, encMat, 37.0, 5.15, 0.0);
+        const encTopHeader = makeBox(11.6, 1.58, 0.18, encMat, 37.0, 4.35, 2.15);
+        // 正面角R丸みモールディング（画像2枚目の丸角）
+        const topEdgeR = makeZRoll(0.28, 11.6, encMat, 37.0, 5.02, 2.02, 16);
+        topEdgeR.rotation.y = Math.PI / 2;
+        const cornerFrontR = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.15, 16), encMat);
+        cornerFrontR.position.set(31.32, 2.575, 2.02);
+        // 入側端面カバー & 出側端面カバー (上段 Y=2.4..5.1)
+        const encEndIn = makeBox(0.18, 2.85, 4.10, encMat, 31.22, 3.65, 0.0);
+        const encEndOut = makeBox(0.18, 2.85, 4.10, encMat, 42.78, 3.65, 0.0);
+        encRoot.add(encBack, encRoof, encTopHeader, topEdgeR, cornerFrontR, encEndIn, encEndOut);
+        housingMeshes.push(encBack, encRoof, encTopHeader, topEdgeR, cornerFrontR, encEndIn, encEndOut);
+
+        // 正面縦柱パネル（5連シャッター間の壁柱 + 間口ステップ手すり + 左端黄色作業階段/HMI）
+        [31.65, 33.7, 35.9, 38.1, 40.3, 42.35].forEach(function (px, idx) {
+            const pCol = makeBox(idx === 0 || idx === 5 ? 0.85 : 1.06, 3.62, 0.18, encMat, px, 1.81, 2.15);
+            encRoot.add(pCol);
+            housingMeshes.push(pCol);
+            if (idx >= 1 && idx <= 4) {
+                encRoot.add(makeBox(0.45, 0.65, 0.35, mats.safetyYellow, px, 0.45, 2.38)); // 黄色メンテナンスステップ手すり
+            }
+        });
+        // 入側左脇の黄色昇降ステージ＋警告標識（画像2枚目左下）
+        encRoot.add(makeBox(1.25, 1.45, 1.15, mats.safetyYellow, 30.8, 0.725, 2.85));
+        encRoot.add(makeBox(0.45, 0.45, 0.06, mats.safetyYellow, 31.1, 1.65, 3.45));
+        tcmGroup.add(encRoot);
 
         for (let st = 0; st < 5; st++) {
             const sx = 32.6 + st * 2.2;
@@ -66,15 +99,23 @@
             stGrp.add(hPostF, hPostB, hTop, hBot);
             housingMeshes.push(hPostF, hPostB, hTop);
 
-            // 操作側(Z=+1.22) 縦型保護シャッター（組替時上方開放、通常閉止）
-            stGrp.add(makeBox(0.10, 3.85, 0.10, mats.darkSteel, -0.52, 1.95, 1.24));
-            stGrp.add(makeBox(0.10, 3.85, 0.10, mats.darkSteel, 0.52, 1.95, 1.24));
-            const shutterDoor = makeBox(0.96, 1.85, 0.08, tcmHousingMat, 0, 1.78, 1.24);
+            // ★画像2枚目準拠：エンクロージャー正面(Z=+2.16) 蛇腹縦型ロールアップシャッター＋ガイド枠＋赤色警告灯
+            stGrp.add(makeBox(0.09, 3.65, 0.22, mats.darkSteel, -0.58, 1.825, 2.16));
+            stGrp.add(makeBox(0.09, 3.65, 0.22, mats.darkSteel, 0.58, 1.825, 2.16));
+            stGrp.add(makeBox(0.10, 0.14, 0.10, mats.ledRed, -0.62, 3.25, 2.28));
+            const shutterDoor = makeBox(1.06, 3.45, 0.08, shutterDoorMat, 0, 1.78, 2.16);
             stGrp.add(shutterDoor);
             housingMeshes.push(shutterDoor);
-            const shCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.95, 12), mats.safetyOrange);
-            shCyl.position.set(0, 3.65, 1.24);
+            const shCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 12), mats.safetyOrange);
+            shCyl.position.set(0, 3.95, 2.02);
             stGrp.add(shCyl);
+
+            // 画像1枚目準拠：スタンド下部 HYROP-F 高応答油圧圧下バルブ＆アキュムレータユニット
+            stGrp.add(makeBox(1.42, 0.52, 1.15, mats.darkSteel, 0, 0.26, 1.48));
+            stGrp.add(makeBox(0.95, 0.38, 0.55, mats.industrialGreenSteel, 0, 0.58, 1.45));
+            const hyropAcc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 12), mats.safetyOrange);
+            hyropAcc.position.set(0.45, 0.72, 1.68);
+            stGrp.add(hyropAcc);
 
             // 6Hi ロール群 (WR上下 + IMR上下 + BUR上下)
             const wrU = makeZRoll(0.095, 1.48, mats.workRoll, 0, PASS_Y + 0.105, 0, 18);
@@ -258,7 +299,8 @@
         root.add(coolantSysGroup);
 
         const tcmSteam = ctx.buildSteamEmitter(32.2, 41.8, 3.85, 0, 12);
-        const tcmFumeFan = ctx.buildFumeFanUnit(37.0, 4.65, 0, 10.6, 'pltcm_tcm_fume');
+        const tcmFumeFan = ctx.buildFumeFanUnit(37.0, 5.45, 0, 10.6, 'pltcm_tcm_fume');
+        root.add(makeCylinderBetween([31.2, 4.95, 0.8], [32.0, 5.65, 0], 0.34, mats.exhaustDuct, 14));
 
         // ============================================================
         // 5. ロータリーシャー・反転カローゼルTR・TR対面検査台/POR・Z直交出側WB・出側クレーン

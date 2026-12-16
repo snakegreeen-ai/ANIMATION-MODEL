@@ -169,8 +169,10 @@
         function setTcmShutters(openNorm) {
             const op = clamp01(openNorm);
             for (let i = 0; i < md.standList.length; i++) {
-                // 閉: Y=1.78, 全開: Y=3.45 (上方収納)
-                md.standList[i].shutterDoor.position.y = 1.78 + op * 1.67;
+                // ロールアップ蛇腹シャッター：閉(Y=1.78, scale=1) → 全開(上方収納)
+                const door = md.standList[i].shutterDoor;
+                door.position.y = 1.78 + op * 1.95;
+                door.scale.y = 1.0 - op * 0.72;
             }
         }
 
