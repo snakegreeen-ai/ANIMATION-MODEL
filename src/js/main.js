@@ -1,5 +1,5 @@
 /**
- * 20段リバースミル（ZRM）V2 3Dシミュレーター エントリーポイント
+ * 鉄鋼ライン 3Dシミュレーター（ZRM／PLTCM／CGL） エントリーポイント
  */
 (function (global) {
     'use strict';
@@ -12,10 +12,26 @@
         viewport.innerHTML =
             '<div class="webgl-fallback">' +
             '  <h2>3Dビューを初期化できませんでした</h2>' +
-            '  <p>' + String(message) + '</p>' +
+            '  <p class="webgl-fallback-detail"></p>' +
             '  <p>WebGL対応ブラウザ（Chrome / Edge / Firefox等）で開いているかご確認ください。</p>' +
             '</div>';
+        // 詳細はHTMLとして解釈させず、文字としてだけ表示する
+        viewport.querySelector('.webgl-fallback-detail').textContent = String(message);
     }
+
+    /** 表示中のラインを、このタブの間だけ覚えておく（端末には残さない・ライン名以外は保存しない） */
+    const KEY = 'steelLineSim.line';
+    global.ZRM.lineMemory = Object.freeze({
+        load: function () {
+            try {
+                const v = global.sessionStorage.getItem(KEY);
+                return v === 'zrm' || v === 'pltcm' || v === 'cgl' ? v : null;
+            } catch (e) { return null; }
+        },
+        save: function (id) {
+            try { global.sessionStorage.setItem(KEY, id); } catch (e) { /* 保存できない環境でも動作は続ける */ }
+        }
+    });
 
     function bootApp() {
         const container = document.getElementById('viewport-container');
@@ -29,106 +45,138 @@
             return;
         }
 
-        const mats = global.ZRM.createMaterials();
-        const zrmStartIdx = sceneMgr.scene.children.length;
-        const buildingModel = global.ZRM.buildBuildingAndFloors(sceneMgr.scene, mats);
-        const millModel = global.ZRM.buildMillStand(sceneMgr.scene, mats);
-        const entryAndReels = global.ZRM.buildEntryAndReels(sceneMgr.scene, mats);
-        const rollChanger = global.ZRM.buildRollChanger(sceneMgr.scene, mats);
-        const drive = global.ZRM.buildDriveSystem(sceneMgr.scene, mats);
-        const utility = global.ZRM.buildUtilitySystems(sceneMgr.scene, mats);
-        const coilAndStrip = global.ZRM.buildCoilAndStrip(sceneMgr.scene, mats);
-        const zrmObjects = sceneMgr.scene.children.slice(zrmStartIdx);
-
+        const Z = global.ZRM;
+        const mats = Z.createMaterials();
+        // ラインごとに1つの親へまとめる。工程側が部品の表示・非表示を変えても、他ラインの画面には現れない
+        const zrmRoot = new THREE.Group();
+        zrmRoot.name = 'ZRM_Root';
+        sceneMgr.scene.add(zrmRoot);
+        const buildingModel = Z.buildBuildingAndFloors(zrmRoot, mats);
+        const millModel = Z.buildMillStand(zrmRoot, mats);
         const models = {
+            root: zrmRoot,
             building: buildingModel,
             mill: millModel,
-            entryAndReels: entryAndReels,
-            rollChanger: rollChanger,
-            drive: drive,
-            utility: utility,
-            coilAndStrip: coilAndStrip
+            entryAndReels: Z.buildEntryAndReels(zrmRoot, mats),
+            rollChanger: Z.buildRollChanger(zrmRoot, mats),
+            drive: Z.buildDriveSystem(zrmRoot, mats),
+            utility: Z.buildUtilitySystems(zrmRoot, mats),
+            coilAndStrip: Z.buildCoilAndStrip(zrmRoot, mats),
+            logistics: Z.buildZrmLogistics(zrmRoot, mats),
+            details: Z.buildZrmDetails(zrmRoot, mats, millModel),
+            facility: Z.buildZrmFacility(zrmRoot, mats)
         };
 
-        const pltcmModel = global.ZRM.buildPltcmLine(sceneMgr.scene, mats);
+        const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, mats);
         pltcmModel.root.visible = false;
+        Z.trimShadowCasters(sceneMgr.scene, 0.07);
 
-        const simEngine = global.ZRM.createSimulationEngine(models);
-        const pltcmEngine = global.ZRM.createPltcmEngine(pltcmModel);
-        const interactionMgr = global.ZRM.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
-        interactionMgr.setPltcmModel(pltcmModel);
-        const uiCtrl = global.ZRM.createUIController(sceneMgr, simEngine, interactionMgr);
+        const simEngine = Z.createSimulationEngine(models);
+        const pltcmEngine = Z.createPltcmEngine(pltcmModel);
+        pltcmEngine.setPlaying(false);
+        const interactionMgr = Z.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
+        interactionMgr.addLineModel(pltcmModel);
+        const uiCtrl = Z.createUIController(sceneMgr, simEngine, interactionMgr);
 
+        // ------------------------------------------------------------
+        // ライン定義（表示名・機器データ・3Dモデル・エンジン）
+        // ------------------------------------------------------------
+        const LINES = {
+            zrm: {
+                title: '冷間圧延 20段リバースミル（ZRM）', root: zrmRoot, engine: simEngine,
+                facility: { updateView: function (camera) { models.facility.updateView(camera); buildingModel.updateView(camera); } }, enclosure: null,
+                areas: Z.EQUIPMENT_AREAS, list: Z.EQUIPMENT_LIST, map: Z.EQUIPMENT_MAP, cameras: Z.CAMERA_PRESETS
+            },
+            pltcm: {
+                title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, enclosure: pltcmModel.getClosedEnclosure,
+                areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, cameras: Z.PLTCM_CAMERA_PRESETS
+            },
+            // CGLは部品が多いため、初めて選ばれた時に構築する（起動時間を延ばさない）
+            cgl: {
+                title: '連続溶融亜鉛めっきライン（CGL）', root: null, engine: null, facility: null, enclosure: null,
+                areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, cameras: Z.CGL_CAMERA_PRESETS,
+                build: function () {
+                    const model = Z.buildCglLine(sceneMgr.scene, mats);
+                    Z.trimShadowCasters(model.root, 0.07);
+                    this.root = model.root;
+                    this.facility = model.facility;
+                    interactionMgr.addLineModel(model);
+                    this.engine = Z.createCglEngine(model);
+                    Z.app.cglModel = model;
+                    Z.app.cglEngine = this.engine;
+                }
+            }
+        };
         let activeLineId = 'zrm';
-        let activeEngine = simEngine;
+        let active = LINES.zrm;
 
         function switchLine(lineId) {
-            if (lineId !== 'zrm' && lineId !== 'pltcm') return;
-            simEngine.setPlaying(false);
-            pltcmEngine.setPlaying(false);
-
+            if (typeof lineId !== 'string' || !Object.prototype.hasOwnProperty.call(LINES, lineId)) return false;
+            const next = LINES[lineId];
+            if (!next.engine) next.build();
+            Object.keys(LINES).forEach(function (k) {
+                if (LINES[k].engine) LINES[k].engine.setPlaying(false);
+                if (LINES[k].root) LINES[k].root.visible = k === lineId;
+            });
             activeLineId = lineId;
-            zrmObjects.forEach(function (obj) {
-                obj.visible = (lineId === 'zrm');
+            active = next;
+            sceneMgr.setLineLighting(lineId);
+            document.querySelectorAll('.btn-line').forEach(function (btn) {
+                const on = btn.dataset.line === lineId;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-pressed', String(on));
             });
-            pltcmModel.root.visible = (lineId === 'pltcm');
-
-            const lineButtons = document.querySelectorAll('.btn-line');
-            lineButtons.forEach(function (btn) {
-                btn.classList.toggle('is-active', btn.dataset.line === lineId);
-            });
-
             const mainTitleEl = document.getElementById('app-main-title');
-            if (lineId === 'pltcm') {
-                if (mainTitleEl) mainTitleEl.textContent = '酸洗・タンデム冷間圧延ライン（PLTCM）3Dシミュレーター';
-                document.title = 'PLTCM（酸洗・タンデム冷間圧延）3Dシミュレーター';
-                activeEngine = pltcmEngine;
-                interactionMgr.setLineCatalog(global.ZRM.PLTCM_EQUIPMENT_LIST, global.ZRM.PLTCM_EQUIPMENT_MAP);
-                uiCtrl.setLineContext({
-                    id: 'pltcm',
-                    areas: global.ZRM.PLTCM_AREAS,
-                    equipmentList: global.ZRM.PLTCM_EQUIPMENT_LIST,
-                    equipmentMap: global.ZRM.PLTCM_EQUIPMENT_MAP,
-                    cameraPresets: global.ZRM.PLTCM_CAMERA_PRESETS,
-                    engine: pltcmEngine
-                });
-                pltcmEngine.setPlaying(true);
-            } else {
-                if (mainTitleEl) mainTitleEl.textContent = '冷間圧延 20段リバースミル（ZRM）3Dシミュレーター';
-                document.title = '20段リバースミル（ZRM）V2 実設備準拠 3Dシミュレーター';
-                activeEngine = simEngine;
-                interactionMgr.setLineCatalog(global.ZRM.EQUIPMENT_LIST, global.ZRM.EQUIPMENT_MAP);
-                uiCtrl.setLineContext({
-                    id: 'zrm',
-                    areas: global.ZRM.EQUIPMENT_AREAS,
-                    equipmentList: global.ZRM.EQUIPMENT_LIST,
-                    equipmentMap: global.ZRM.EQUIPMENT_MAP,
-                    cameraPresets: global.ZRM.CAMERA_PRESETS,
-                    engine: simEngine
-                });
-            }
+            if (mainTitleEl) mainTitleEl.textContent = next.title;
+            document.title = next.title + ' 3Dシミュレーター';
+            interactionMgr.setLineCatalog(next.list, next.map);
+            uiCtrl.setLineContext({ id: lineId, areas: next.areas, equipmentList: next.list, equipmentMap: next.map, cameraPresets: next.cameras, engine: next.engine });
+            next.engine.setPlaying(true);
+            sceneMgr.setCullingScope(next.enclosure);
             uiCtrl.updateUI();
+            Z.lineMemory.save(lineId);
+            return true;
         }
+        sceneMgr.setCullingScope(null);
 
         document.querySelectorAll('.btn-line').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                if (!btn.disabled && btn.dataset.line) {
-                    switchLine(btn.dataset.line);
-                }
+                if (btn.disabled || btn.dataset.line === activeLineId) return;
+                const line = LINES[btn.dataset.line];
+                if (!line) return;
+                if (line.engine) { switchLine(btn.dataset.line); return; }
+                // 初回の構築中は画面が止まるため、案内を先に描いてから始める
+                document.body.classList.add('is-building');
+                requestAnimationFrame(function () {
+                    setTimeout(function () {
+                        try { switchLine(btn.dataset.line); } finally { document.body.classList.remove('is-building'); }
+                    }, 30);
+                });
             });
         });
 
-        global.ZRM.app = {
+        Z.app = {
             sceneMgr: sceneMgr,
             models: models,
             pltcmModel: pltcmModel,
+            cglModel: null,
             simEngine: simEngine,
             pltcmEngine: pltcmEngine,
+            cglEngine: null,
             interactionMgr: interactionMgr,
             uiCtrl: uiCtrl,
             switchLine: switchLine,
             getActiveLineId: function () { return activeLineId; }
         };
+
+        // 描画装置（GPU）が一時的に止まった時は、ページを読み直さずにその場で復帰させる
+        const canvas = sceneMgr.renderer.domElement;
+        canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); document.body.classList.add('is-gpu-lost'); });
+        canvas.addEventListener('webglcontextrestored', function () { document.body.classList.remove('is-gpu-lost'); });
+
+        // 再読込された時は、直前に見ていたラインから再開する
+        const last = Z.lineMemory.load();
+        if (last && last !== 'zrm' && LINES[last]) switchLine(last);
 
         let prevTime = performance.now();
         let uiAccum = 0;
@@ -138,10 +186,11 @@
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
             prevTime = now;
 
-            activeEngine.update(dt);
+            active.engine.update(dt);
             sceneMgr.update(dt);
             interactionMgr.updateLabels();
-            sceneMgr.renderer.render(sceneMgr.scene, sceneMgr.camera);
+            active.facility.updateView(sceneMgr.camera);
+            sceneMgr.render();
 
             uiAccum += dt;
             if (uiAccum >= 0.1) {

@@ -36,17 +36,29 @@
     <pre id="json-output"></pre>
 
     <!-- 実アプリの統合テスト用フレーム -->
-    <iframe id="app-frame" src="../src/index.html"></iframe>
+    <iframe id="app-frame"></iframe>
 
-    <script src="../src/lib/three.min.js"></script>
-    <script src="../src/lib/OrbitControls.js"></script>
-    <script src="../src/data/equipmentData.js"></script>
-    <script src="../src/data/processData.js"></script>
-    <script src="../src/data/pltcmEquipmentData.js"></script>
-    <script src="../src/data/pltcmProcessData.js"></script>
-    <script src="../src/js/sceneManager.js"></script>
-    <script src="../src/js/simulationEngine.js"></script>
-    <script src="../src/js/pltcmEngine.js"></script>
-    <script src="test_suite.js"></script>
+    <script>
+        // 試験対象の切替。?target=public のときだけ配布版、それ以外（不正値を含む）は開発版を試験する
+        (function () {
+            const target = new URLSearchParams(location.search).get('target') === 'public' ? 'public' : 'src';
+            document.getElementById('app-frame').src = '../' + target + '/index.html';
+            document.querySelector('h1').textContent += '（対象: ' + target + '/）';
+            const files = [
+                'lib/three.min.js', 'lib/OrbitControls.js',
+                'data/equipmentData.js', 'data/processData.js',
+                'data/pltcmEquipmentData.js', 'data/pltcmProcessData.js', 'data/detailEquipmentData.js',
+                'js/lineLayout.js', 'js/detailCulling.js', 'js/renderQuality.js', 'js/sceneManager.js',
+                'data/cglEquipmentData.js', 'data/cglProcessData.js', 'js/sequenceKit.js', 'js/simulationEngine.js', 'js/pltcmSequence.js', 'js/pltcmEngine.js'
+            ].map(function (f) { return '../' + target + '/' + f; });
+            files.push('test_suite_v7.js', 'test_suite_v8.js', 'test_suite.js');
+            files.forEach(function (src) {
+                const el = document.createElement('script');
+                el.src = src;
+                el.async = false; // 記載順に実行する
+                document.body.appendChild(el);
+            });
+        })();
+    </script>
 </body>
 </html>

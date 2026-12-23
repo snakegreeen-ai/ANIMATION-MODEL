@@ -1,0 +1,68 @@
+/**
+ * CGL（連続溶融亜鉛めっきライン）工程・ロール組替・カメラプリセット定義
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+
+    const CGL_CAMERA_PRESETS = {
+        overview: { short: '全体', name: 'CGL全体', pos: [-20, 30, 64], target: [31, 1, -2] },
+        entry: { short: '入側', name: '入側・リール2段', pos: [-52.5, 7.6, 14.5], target: [-42, 1.8, 1.4] },
+        entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-31, 7.6, 15.5], target: [-19.5, 4.6, 0] },
+        cleaning: { short: '洗浄', name: 'クリーニング・電解', pos: [-12.5, 9.4, 13.5], target: [-1.5, 3.4, 0] },
+        furnace: { short: '焼鈍炉', name: '縦型焼鈍炉', pos: [11.5, 12, 24], target: [21.5, 6.4, 0] },
+        pot: { short: 'めっき', name: '亜鉛ポット・エアナイフ', pos: [35.3, 1.95, 5.4], target: [35.7, 1.0, 0], xray: true, floor: true },
+        tower: { short: '冷却塔', name: '合金化炉・冷却塔', pos: [27.5, 16.5, 23], target: [39, 9.4, 0] },
+        finishing: { short: '調質圧延', name: '調質圧延・レベラー', pos: [47.6, 5.4, 12.5], target: [53.6, 1.7, 0] },
+        coater: { short: 'コーター', name: 'ロールコーター・出側ルーパー', pos: [57.5, 6.6, 16.5], target: [67.6, 5, 0] },
+        exit: { short: '検査・切断', name: 'トリマー・検査・シャー', pos: [76.4, 9.4, 12.2], target: [84.4, 4.2, 0] },
+        reels: { short: '巻取・搬出', name: '固定リール2基・搬出', pos: [90.6, 8.4, 14.2], target: [99.2, 1.4, 1.6] },
+        basement: { short: '地下', name: '地下(循環装置・油圧)', pos: [2, -1.2, 10.5], target: [-3, -3, -2], floor: true },
+        electrical: { short: '電気室', name: '電気室内部', pos: [-1, 7.8, -4.4], target: [-1, 1.4, -12], elec: true }
+    };
+
+    const PROCESS = [
+        'cgl_bridle2', 'cgl_alkali_dip', 'cgl_brush', 'cgl_electrolytic', 'cgl_rinse', 'cgl_dryer', 'cgl_clean_fume', 'cgl_bridle3',
+        'cgl_alkali_circulation', 'cgl_preheat', 'cgl_radiant', 'cgl_soaking', 'cgl_jet_cooling', 'cgl_equalizing', 'cgl_combustion',
+        'cgl_atmosphere_gas', 'cgl_snout', 'cgl_zinc_pot', 'cgl_pot_power', 'cgl_air_knife', 'cgl_cooling_tower', 'cgl_top_roll',
+        'cgl_after_cooler', 'cgl_down_cooler', 'cgl_coating_gauge', 'cgl_quench', 'cgl_air_dryer', 'cgl_cooling_water', 'cgl_bridle4',
+        'cgl_spm', 'cgl_spm_drive', 'cgl_hydraulic_unit', 'cgl_bridle5', 'cgl_tension_leveler', 'cgl_elongation_meter', 'cgl_bridle6',
+        'cgl_roll_coater', 'cgl_coater_oven', 'cgl_entry_looper', 'cgl_exit_looper', 'cgl_cpc'
+    ];
+    const EXIT = ['cgl_bridle7', 'cgl_trimmer', 'cgl_trimmer_scrap', 'cgl_inspection', 'cgl_oiler', 'cgl_exit_gate'];
+    const ENTRY = ['cgl_entry_leveler', 'cgl_bridle1', 'cgl_pulpit_entry'];
+    const LOAD = ['cgl_entry_crane', 'cgl_entry_wb', 'cgl_band_cutter', 'cgl_entry_transfer', 'cgl_entry_cars', 'cgl_por1', 'cgl_por2'];
+    const REELS = ['cgl_tr1', 'cgl_tr2'];
+
+    function step(id, type, shortLabel, label, durationSec, extra) {
+        return { id: id, type: type, shortLabel: shortLabel, label: label, durationSec: durationSec, activeEquipment: Array.from(new Set([].concat.apply([], extra))) };
+    }
+
+    function buildCglFlowSteps() {
+        const s = [
+            step('cgl_step_1', 'load_first', '1.コイル搬入・装入', '母材コイルをクレーンで搬入 → コンベヤ送り・バンド切断 → 上段#1ペイオフリールへ装入', 18, [LOAD]),
+            step('cgl_step_2', 'thread_first', '2.口出し・溶接・立上げ', '先端を口出し → ライン内に残る帯鋼とつなぐ → めっきラインを立ち上げる', 14, [['cgl_por1', 'cgl_entry_shear', 'cgl_welder', 'cgl_entry_crane'], ENTRY, PROCESS]),
+            step('cgl_step_3', 'steady', '3.連続めっき＋次コイル装入', '洗浄 → 焼鈍 → めっき → 冷却 → 調質圧延を連続運転（並行して、空いているリールへ次のコイルを装入）', 16, [PROCESS, ENTRY, LOAD, EXIT, REELS]),
+            step('cgl_step_4', 'weld', '4.溶接（入側ルーパー払出し）', '入側を止めて先行材と後続材を溶接。入側ルーパーの台車が下がって帯鋼を払い出し、炉とめっきは止めない', 14, [['cgl_welder', 'cgl_entry_shear', 'cgl_por1', 'cgl_por2', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),
+            step('cgl_step_5', 'refill', '5.入側ルーパー再充填', '入側を増速してルーパー台車を上げ、次の溶接に備える。溶接点は炉 → めっき → 調質圧延機へ進む', 14, [ENTRY, ['cgl_por1', 'cgl_por2', 'cgl_entry_transfer', 'cgl_entry_cars'], PROCESS, EXIT, REELS]),
+            step('cgl_step_6', 'exit_change', '6.切断・リール切替（出側ルーパー貯蔵）', '出側を止めて溶接点で切断 → 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 18, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
+            step('cgl_step_7', 'deliver', '7.製品コイル搬出', '満巻コイルを横行台車 → コンベヤ → 結束・ラベル → クレーンで搬出。出側を増速してルーパーを空に戻す', 16, [PROCESS, ENTRY, EXIT, REELS, ['cgl_exit_transfer', 'cgl_exit_wb', 'cgl_strapper', 'cgl_labeling_robot', 'cgl_exit_crane']])
+        ];
+        s[2].isCycleStart = true;
+        return s;
+    }
+
+    function buildCglRollChangeSteps() {
+        const eq = ['cgl_spm', 'cgl_roll_changer', 'cgl_hydraulic_unit'];
+        return [
+            step('cgl_rc_1', 'rc_open', 'RC1.圧下開放', '調質圧延機の圧下を開放（帯鋼は通したまま、めっきは続ける）', 5, [eq]),
+            step('cgl_rc_2', 'rc_extract', 'RC2.使用済みロール引抜き', '組替台車が前進し、使用済みのワークロールを軸受箱ごと引き抜く', 8, [eq]),
+            step('cgl_rc_3', 'rc_insert', 'RC3.新ロール挿入', 'テーブルを横へ送って新しいロールを芯合せ → 押込み → 台車後退 → 圧下を再開', 7, [eq])
+        ];
+    }
+
+    global.ZRM.CGL_CAMERA_PRESETS = CGL_CAMERA_PRESETS;
+    global.ZRM.buildCglFlowSteps = buildCglFlowSteps;
+    global.ZRM.buildCglRollChangeSteps = buildCglRollChangeSteps;
+})(window);

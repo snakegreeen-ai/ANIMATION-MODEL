@@ -1,7 +1,7 @@
 /**
  * ZRM V3 リアル工場ビジュアル・PBR質感マテリアル＆細部ディテールヘルパー
  * ・オフライン完結プロシージャルPBRテクスチャ（アルベド＋roughnessMap＋bumpMap）
- * ・HDR風工場環境反射マップ（PMREM）
+ * ・環境反射マップと汚れ表現は materialRealism.js、形状生成は geometryKit.js に分離
  * ・重厚な実工場メタリック・カラーパレット
  * ・接地影デカール、配管フランジ継手、安全手すりビルダー
  */
@@ -9,59 +9,6 @@
     'use strict';
 
     global.ZRM = global.ZRM || {};
-
-    /**
-     * 工場建屋全体を模擬した高コントラストPMREM環境反射マップ生成
-     */
-    function buildProceduralEnvMap(renderer) {
-        if (!renderer || !THREE.PMREMGenerator) return null;
-        try {
-            const pmrem = new THREE.PMREMGenerator(renderer);
-            pmrem.compileEquirectangularShader();
-            const envScene = new THREE.Scene();
-
-            // 工場天球グラデーションドーム
-            const domeCanvas = document.createElement('canvas');
-            domeCanvas.width = 512;
-            domeCanvas.height = 256;
-            const dCtx = domeCanvas.getContext('2d');
-            const grad = dCtx.createLinearGradient(0, 0, 0, 256);
-            grad.addColorStop(0.0, '#1e293b'); // 天井鉄骨
-            grad.addColorStop(0.45, '#17202e'); // 中層壁
-            grad.addColorStop(0.55, '#0b1018'); // 地平線
-            grad.addColorStop(1.0, '#070a10'); // 床面反射
-            dCtx.fillStyle = grad;
-            dCtx.fillRect(0, 0, 512, 256);
-            const domeTex = new THREE.CanvasTexture(domeCanvas);
-            const domeMesh = new THREE.Mesh(
-                new THREE.SphereGeometry(40, 24, 16),
-                new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide })
-            );
-            envScene.add(domeMesh);
-
-            // 高輝度ハイベイLED灯具群（金属曲面にシャープな鏡面ハイライトを作る）
-            const brightLed = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const coolLed = new THREE.MeshBasicMaterial({ color: 0xdbeafe });
-            const warmBounce = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
-
-            for (let x = -18; x <= 18; x += 6) {
-                const bay1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 0.85), brightLed);
-                bay1.position.set(x, 14, -4);
-                const bay2 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 0.85), coolLed);
-                bay2.position.set(x, 14, 4);
-                envScene.add(bay1, bay2);
-            }
-            const sideBay = new THREE.Mesh(new THREE.BoxGeometry(24, 1.4, 0.3), warmBounce);
-            sideBay.position.set(0, 5, 18);
-            envScene.add(sideBay);
-
-            const rt = pmrem.fromScene(envScene, 0.02);
-            pmrem.dispose();
-            return rt.texture;
-        } catch (e) {
-            return null;
-        }
-    }
 
     /**
      * コンクリート＆オイル艶ムラ工場床テクスチャ群（アルベド・粗さ・凹凸バンプ）
@@ -378,6 +325,42 @@
         return new THREE.CanvasTexture(c);
     }
 
+    /** 運転監視画面（系統図・トレンド・計器の模擬表示） */
+    function createHmiScreenTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 320;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0d1a26'; g.fillRect(0, 0, 512, 320);
+        g.fillStyle = '#1b4f7a'; g.fillRect(0, 0, 512, 30);
+        g.fillStyle = '#e8f1f8'; g.font = 'bold 18px sans-serif'; g.fillText('運転監視', 12, 21);
+        g.fillStyle = '#35d07f'; g.fillRect(438, 8, 62, 15);
+        // 系統図（スタンド列と帯鋼）
+        g.strokeStyle = '#8fb7d4'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(16, 92); g.lineTo(496, 92); g.stroke();
+        for (let i = 0; i < 5; i++) {
+            const x = 84 + i * 86;
+            [[54, 15], [79, 9], [105, 9], [130, 15]].forEach(function (r) { g.beginPath(); g.arc(x, r[0], r[1], 0, Math.PI * 2); g.stroke(); });
+        }
+        // トレンドグラフ
+        g.fillStyle = '#081119'; g.fillRect(14, 160, 300, 146);
+        g.strokeStyle = '#23405a'; g.lineWidth = 1;
+        for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(14 + i * 50, 160); g.lineTo(14 + i * 50, 306); g.moveTo(14, 160 + i * 24); g.lineTo(314, 160 + i * 24); g.stroke(); }
+        [['#f0b429', 200, 13], ['#37c3e0', 238, 9], ['#6fdc8c', 276, 6]].forEach(function (t) {
+            g.strokeStyle = t[0]; g.lineWidth = 2.5; g.beginPath();
+            for (let x = 0; x <= 300; x += 5) g.lineTo(14 + x, t[1] + Math.sin(x * 0.055 + t[1]) * t[2] + Math.sin(x * 0.19) * t[2] * 0.4);
+            g.stroke();
+        });
+        // 棒グラフと数値欄
+        for (let i = 0; i < 6; i++) {
+            const w = [118, 86, 132, 70, 104, 92][i];
+            g.fillStyle = '#17324a'; g.fillRect(330, 164 + i * 24, 166, 15);
+            g.fillStyle = i === 3 ? '#f0b429' : '#35a8d8'; g.fillRect(330, 164 + i * 24, w, 15);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        return t;
+    }
+
     function createScaleReadoutTexture() {
         const c = document.createElement('canvas');
         c.width = 160;
@@ -466,7 +449,7 @@
         const enclosureTex = createEnclosurePanelTexture();
         const shutterTex = createRollupShutterTexture();
 
-        return {
+        const mats = {
             floorTex: floorTex,
             enclosureTex: enclosureTex,
             shutterTex: shutterTex,
@@ -720,6 +703,8 @@
                 metalness: 0.06,
                 roughness: 0.88
             }),
+            sheetCurtain: new THREE.MeshStandardMaterial({ color: 0x9fc4b0, roughness: 0.35, metalness: 0.0, side: THREE.DoubleSide }),
+            screenMat: new THREE.MeshBasicMaterial({ map: createHmiScreenTexture() }),
             ledGreen: new THREE.MeshStandardMaterial({
                 color: 0x16a34a,
                 emissive: 0x15803d,
@@ -770,6 +755,8 @@
                 depthWrite: false
             })
         };
+        // V5: 実機寄りの塗装色・実寸テクスチャ・汚れ表現へ更新
+        return global.ZRM.applyRealism ? global.ZRM.applyRealism(mats) : mats;
     }
 
     function tagEquipment(rootObj, equipmentId) {
@@ -785,17 +772,27 @@
     }
 
     function makeBox(w, h, d, mat, x, y, z) {
-        const geo = new THREE.BoxGeometry(w, h, d);
+        const geo = global.ZRM.createBevelBox(w, h, d, mat && mat.userData ? mat.userData.uvWorld : 0);
         const mesh = new THREE.Mesh(geo, mat);
         if (x !== undefined) mesh.position.set(x, y, z);
         return mesh;
     }
 
     function makeZRoll(radius, length, mat, x, y, z, radialSegs) {
-        const geo = new THREE.CylinderGeometry(radius, radius, length, radialSegs || 28);
+        const segs = Math.max(radialSegs || 28, radius >= 0.4 ? 48 : (radius >= 0.09 ? 28 : 0));
+        const geo = global.ZRM.createBevelCylinder(radius, length, segs, mat && mat.userData ? mat.userData.uvWorld : 0);
         geo.rotateX(Math.PI / 2);
         const mesh = new THREE.Mesh(geo, mat);
         if (x !== undefined) mesh.position.set(x, y, z);
+        // コイル材は両端面に板の巻き重なりを表示する
+        if (mat && mat.userData && mat.userData.hasCoilEnds && global.ZRM.coilEndMaterial) {
+            [1, -1].forEach(function (s) {
+                const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.985, 48), global.ZRM.coilEndMaterial);
+                disc.position.z = s * (length * 0.5 + 0.002);
+                if (s < 0) disc.rotation.y = Math.PI;
+                mesh.add(disc);
+            });
+        }
         return mesh;
     }
 
@@ -804,19 +801,22 @@
         const v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
         const dir = new THREE.Vector3().subVectors(v2, v1);
         const len = Math.max(0.001, dir.length());
-        const geo = new THREE.CylinderGeometry(radius, radius, len, radialSegs || 14);
+        const geo = global.ZRM.createBevelCylinder(radius, len, Math.max(radialSegs || 14, radius >= 0.09 ? 24 : 0), mat && mat.userData ? mat.userData.uvWorld : 0);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
         return mesh;
     }
 
+    let pipeFlangeMat = null;
+
     /**
      * ボルトフランジ継手付きのリアル工業配管ラン生成
      */
     function makePipeRun(points, radius, mat) {
         const group = new THREE.Group();
-        const flangeMat = new THREE.MeshStandardMaterial({ color: 0x2c333b, metalness: 0.8, roughness: 0.4 });
+        if (!pipeFlangeMat) pipeFlangeMat = new THREE.MeshStandardMaterial({ color: 0x7d858b, metalness: 0.75, roughness: 0.42 });
+        const flangeMat = pipeFlangeMat;
         for (let i = 0; i < points.length - 1; i++) {
             const p1 = points[i];
             const p2 = points[i + 1];
@@ -840,7 +840,7 @@
                 group.add(elbow);
             }
         }
-        return group;
+        return global.ZRM.compactGroup(group);
     }
 
     function addRollRotationMark(rollMesh, radius, zEnd, mat) {
@@ -886,7 +886,7 @@
         }
         g.add(makeCylinderBetween([v1.x, v1.y + h, v1.z], [v2.x, v2.y + h, v2.z], 0.026, mat, 8));
         g.add(makeCylinderBetween([v1.x, v1.y + h * 0.52, v1.z], [v2.x, v2.y + h * 0.52, v2.z], 0.020, mat, 8));
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
     /**
@@ -898,6 +898,7 @@
         const fl2 = makeBox(w, flangeT, length, mat, 0, -(h - flangeT) * 0.5, 0);
         const web = makeBox(webT, h - flangeT * 2, length, mat, 0, 0, 0);
         g.add(fl1, fl2, web);
+        global.ZRM.compactGroup(g);
         if (axis === 'x') {
             g.rotation.y = Math.PI / 2;
         } else if (axis === 'y') {
@@ -920,7 +921,7 @@
             const bolt = makeZRoll(radius * 0.08, thickness + 0.03, bMat, Math.cos(ang) * bRad, Math.sin(ang) * bRad, 0, 6);
             g.add(bolt);
         }
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
     /**
@@ -934,7 +935,7 @@
         g.add(makeZRoll(r * 1.05, r * 1.45, capMat || housingMat, 0, 0, 0, 16));
         // 上部グリースニップル
         g.add(makeBox(r * 0.25, r * 0.35, r * 0.25, capMat || housingMat, 0, r * 1.2, 0));
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
     /**
@@ -951,7 +952,7 @@
         wheel.position.y = 0.25 * s;
         const spoke = makeBox(0.22 * s, 0.018 * s, 0.02 * s, wheelMat, 0, 0.25 * s, 0);
         g.add(stem, wheel, spoke);
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
     /**
@@ -966,7 +967,7 @@
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, r * 0.9, 8), mats.brass);
         stem.position.y = -r * 1.2;
         g.add(dial, stem);
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
     /**
@@ -991,10 +992,9 @@
         const lug = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.14, radius * 0.035, 8, 14), accentMat);
         lug.position.set(0, radius * 1.12, 0);
         g.add(lug);
-        return g;
+        return global.ZRM.compactGroup(g);
     }
 
-    global.ZRM.buildProceduralEnvMap = buildProceduralEnvMap;
     global.ZRM.createMaterials = createMaterials;
     global.ZRM.tagEquipment = tagEquipment;
     global.ZRM.makeBox = makeBox;

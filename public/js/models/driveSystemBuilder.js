@@ -16,7 +16,6 @@
         const addMark = global.ZRM.addRollRotationMark;
 
         const PASSLINE_Y = 1.65;
-        const REEL_Y = 1.10;
         const rotatingSpindles = [];
 
         // 1. 4軸ユニバーサルスピンドル
@@ -49,17 +48,21 @@
         // 2. ピニオンスタンド＆減速機 (X = 0, Z = -4.8)
         const pinionGroup = new THREE.Group();
         pinionGroup.position.set(0, 0, -4.8);
-        pinionGroup.add(makeBox(1.9, 0.3, 1.65, mats.darkSteel, 0, 0.15, 0));
-        pinionGroup.add(makeBox(1.65, 2.15, 1.35, mats.frameBlue, 0, 1.35, 0));
-        pinionGroup.add(makeBox(1.45, 0.25, 1.15, mats.darkSteel, 0, 2.52, 0));
-        // ピニオン側ボルト点検カバー＋給油ブリーザー
-        const pCov = makeBoltedFlange(0.42, 0.08, 10, mats.darkSteel, mats.chromeRoll);
-        pCov.rotation.y = Math.PI / 2;
-        pCov.position.set(0.84, 1.35, 0);
-        pinionGroup.add(pCov);
+        const pinionCase = global.ZRM.buildGearcase(mats, { w: 1.65, h: 2.62, d: 1.30, shaftY: PASSLINE_Y, mat: mats.frameBlue });
+        pinionGroup.add(pinionCase);
+        // 4本の出力軸（スピンドル側）の軸受カバー
+        spindleCoords.forEach(function (c) {
+            const f = makeBoltedFlange(0.150, 0.07, 8, mats.galvSteel, mats.darkSteel);
+            f.position.set(c.x, c.y, 0.69);
+            pinionGroup.add(f);
+        });
+        const inCov = makeBoltedFlange(0.36, 0.08, 12, mats.galvSteel, mats.darkSteel);
+        inCov.position.set(0, 1.35, -0.69);
+        pinionGroup.add(inCov);
         const mainCoupling = makeBoltedFlange(0.32, 0.62, 10, mats.brass, mats.darkSteel);
         mainCoupling.position.set(0, 1.35, -0.95);
         pinionGroup.add(mainCoupling);
+        global.ZRM.compactGroup(pinionGroup);
         tag(pinionGroup, 'pinion_stand');
         scene.add(pinionGroup);
 
@@ -77,31 +80,51 @@
         tag(mainMotorGroup, 'main_motor');
         scene.add(mainMotorGroup);
 
-        // 4. リール駆動装置（冷却フィン付モーター＋ボルト減速機: POR / LTR / RTR）
-        function createReelDrive(xPos, zPos, eqId, scale) {
+        // 4. リール駆動装置（減速機の下段入力軸へ直結する主電動機: POR / LTR / RTR）
+        const L = global.ZRM.ZRM_LAYOUT;
+        const INPUT_Y = 0.62;
+        function createReelDrive(xPos, eqId, scale) {
             const s = scale || 1.0;
             const g = new THREE.Group();
-            g.position.set(xPos, 0, zPos);
-            g.add(makeBox(1.5 * s, 0.25, 2.4 * s, mats.darkSteel, 0, 0.125, 0));
-            g.add(makeBox(1.25 * s, 1.35 * s, 0.95 * s, mats.frameBlue, 0, 0.82 * s, 0.72 * s));
-            const gbCov = makeBoltedFlange(0.32 * s, 0.06, 8, mats.darkSteel, mats.chromeRoll);
-            gbCov.rotation.y = Math.PI / 2;
-            gbCov.position.set(0.64 * s, 0.82 * s, 0.72 * s);
-            g.add(gbCov);
-            const shaft = makeBoltedFlange(0.22 * s, 0.95, 8, mats.chromeRoll, mats.darkSteel);
-            shaft.position.set(0, REEL_Y, 1.42);
-            g.add(shaft);
-            const rm = makeCoolingMotor(0.56 * s, 1.30 * s, mats.motorBody, mats.darkSteel);
-            rm.position.set(0, 0.95 * s, -0.55 * s);
+            g.position.set(xPos, 0, 0);
+            const len = 1.30 * s;
+            const mz = -2.98 - len / 2;
+            const rm = makeCoolingMotor(0.50 * s, len, mats.motorBody, mats.darkSteel);
+            rm.position.set(0, INPUT_Y, mz);
             g.add(rm);
-            g.add(makeBox(0.75 * s, 0.42 * s, 0.95 * s, mats.frameTeal, 0, 1.68 * s, -0.55 * s));
+            // 共通台盤（形鋼枠）・据付脚・ジャッキボルト
+            [-0.46, 0.46].forEach(function (x) {
+                g.add(makeBox(0.16, 0.14, len + 0.36, mats.darkSteel, x * s, 0.07, mz));
+                [-0.36, 0.36].forEach(function (k) {
+                    g.add(makeBox(0.20 * s, 0.09, 0.22, mats.frameBlue, x * s, 0.185, mz + k * len));
+                    g.add(global.ZRM.makePost(0.020, 0.12, mats.galvSteel, (x + Math.sign(x) * 0.06) * s, 0.23, mz + k * len, 8));
+                });
+            });
+            // 上置き強制冷却ファン＋端子箱
+            g.add(makeBox(0.60 * s, 0.26 * s, 0.84 * s, mats.frameTeal, 0, INPUT_Y + 0.60 * s, mz));
+            for (let i = 0; i < 5; i++) g.add(makeBox(0.012, 0.016, 0.70 * s, mats.darkSteel, 0.306 * s, INPUT_Y + (0.52 + i * 0.04) * s, mz));
+            const fan = makeCoolingMotor(0.13 * s, 0.24 * s, mats.motorBody, mats.darkSteel);
+            fan.rotation.x = Math.PI / 2;
+            fan.position.set(0, INPUT_Y + 0.86 * s, mz);
+            g.add(fan, makeBox(0.16, 0.30 * s, 0.34 * s, mats.panelPaint, 0.56 * s, INPUT_Y + 0.06, mz + 0.15));
+            // 入力軸カップリング（安全カバーは上半分のみ）
+            const shaft = makeBoltedFlange(0.19 * s, 0.30, 8, mats.galvSteel, mats.darkSteel);
+            shaft.position.set(0, INPUT_Y, -2.66);
+            g.add(shaft, makeZRoll(0.075, 0.80, mats.galvSteel, 0, INPUT_Y, -2.56, 20));
+            const inF = makeBoltedFlange(0.17, 0.07, 8, mats.galvSteel, mats.darkSteel);
+            inF.position.set(0, INPUT_Y, -2.19);
+            g.add(inF);
+            const fixed = new THREE.Group();
+            g.children.slice().forEach(function (o) { if (o !== shaft) fixed.add(o); });
+            g.add(fixed);
+            global.ZRM.compactGroup(fixed);
             tag(g, eqId);
             scene.add(g);
             return { group: g, shaft: shaft };
         }
-        const ltrDrive = createReelDrive(-6.6, -3.1, 'ltr_drive', 1.0);
-        const rtrDrive = createReelDrive(6.6, -3.1, 'rtr_drive', 1.0);
-        createReelDrive(-11.5, -2.9, 'por_drive', 0.84);
+        const ltrDrive = createReelDrive(L.LTR_X, 'ltr_drive', 1.0);
+        const rtrDrive = createReelDrive(L.RTR_X, 'rtr_drive', 1.0);
+        createReelDrive(L.POR_X, 'por_drive', 0.86);
 
         // ============================================================
         // 5. 電気室内部の盤列（Z = -10.5 ＆ Z = -12.8）
@@ -120,6 +143,7 @@
                     g.add(makeBox(widthPer * 0.44, 0.24, 0.04, scrMat, x, height * 0.68, depth * 0.5 + 0.02));
                 }
             }
+            global.ZRM.compactGroup(g);
             tag(g, eqId);
             scene.add(g);
             return g;

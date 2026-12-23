@@ -35,9 +35,9 @@
                 { label: '計量方式', value: '4点圧縮ロードセル＋デジタル指示計' },
                 { label: '配置', value: 'POR正面 Z = +6.4m' }
             ],
-            cameraPos: [-13.8, 3.2, 8.8],
-            cameraTarget: [-11.5, 0.8, 6.2],
-            labelPos: [-11.5, 1.8, 6.4],
+            cameraPos: [-16.3, 3.2, 8.8],
+            cameraTarget: [-14, 0.8, 6.2],
+            labelPos: [-14, 1.8, 6.4],
             insideMill: false
         },
         {
@@ -57,9 +57,9 @@
                 { key: 'entryCarZ', label: '正面挿入位置 (Z走行)', min: 0, max: 1, step: 0.02, unit: '位置', presets: [{ name: 'スキッド側', value: 0 }, { name: 'POR挿入', value: 1 }] },
                 { key: 'entryCarLift', label: 'クレードル高さ調整', min: 0, max: 1, step: 0.02, unit: '高さ', presets: [{ name: '下限', value: 0 }, { name: '軸心一致', value: 0.7 }] }
             ],
-            cameraPos: [-14.2, 3.0, 6.8],
-            cameraTarget: [-11.5, 0.9, 3.8],
-            labelPos: [-11.5, 1.5, 4.2],
+            cameraPos: [-12.5, 4.4, 5.6],
+            cameraTarget: [-14, -0.8, 3.2],
+            labelPos: [-14, 0.6, 3.6],
             insideMill: false
         },
         {
@@ -78,9 +78,9 @@
             actions: [
                 { key: 'porExpand', label: 'ドラム拡縮（ウェッジ）', min: 0, max: 1, step: 0.05, unit: '拡張率', presets: [{ name: '縮径(着脱)', value: 0 }, { name: '拡径(把持)', value: 1 }] }
             ],
-            cameraPos: [-13.5, 3.0, 3.6],
-            cameraTarget: [-11.5, 1.1, 0],
-            labelPos: [-11.5, 2.25, 0],
+            cameraPos: [-16, 3.0, 3.6],
+            cameraTarget: [-14, 1.1, 0],
+            labelPos: [-14, 2.25, 0],
             insideMill: false
         },
         {
@@ -98,9 +98,9 @@
             actions: [
                 { key: 'porSnubber', label: 'スナバー押え開閉', min: 0, max: 1, step: 0.05, unit: '押付', presets: [{ name: '開放待機', value: 0 }, { name: 'コイル押付', value: 1 }] }
             ],
-            cameraPos: [-13.4, 3.1, 3.0],
-            cameraTarget: [-11.5, 1.75, 0],
-            labelPos: [-11.8, 2.45, 0.3],
+            cameraPos: [-15.9, 3.1, 3.0],
+            cameraTarget: [-14, 1.75, 0],
+            labelPos: [-14.3, 2.45, 0.3],
             insideMill: false
         },
         {
@@ -118,9 +118,9 @@
             actions: [
                 { key: 'porOutboard', label: '先端支持スイング開閉', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉(圧延)', value: 0 }, { name: '退避開(搬入)', value: 1 }] }
             ],
-            cameraPos: [-13.0, 2.2, 3.2],
-            cameraTarget: [-11.5, 1.0, 1.0],
-            labelPos: [-11.5, 1.6, 1.25],
+            cameraPos: [-15.5, 2.2, 3.2],
+            cameraTarget: [-14, 1.0, 1.0],
+            labelPos: [-14, 1.6, 1.25],
             insideMill: false
         },
         {
@@ -139,9 +139,9 @@
                 { key: 'porPeelerPillar', label: 'ピラー高さ昇降', min: 0, max: 1, step: 0.05, unit: '昇降', presets: [{ name: '下限待機', value: 0 }, { name: '口出し高さ', value: 1 }] },
                 { key: 'porPeelerSwing', label: 'スイング刃進退', min: 0, max: 1, step: 0.05, unit: 'スイング', presets: [{ name: '退避', value: 0 }, { name: '先端剥離', value: 1 }] }
             ],
-            cameraPos: [-11.2, 2.8, 3.2],
-            cameraTarget: [-10.2, 1.45, 0],
-            labelPos: [-10.2, 2.25, 0.5],
+            cameraPos: [-13.45, 2.8, 3.2],
+            cameraTarget: [-12.45, 1.45, 0],
+            labelPos: [-12.45, 2.25, 0.5],
             insideMill: false
         },
         {
@@ -156,9 +156,9 @@
                 { label: 'ロール径', value: 'φ260 mm × 2本（電動駆動付）' },
                 { label: '圧下方式', value: '油圧シリンダー押付' }
             ],
-            cameraPos: [-9.8, 2.8, 3.6],
-            cameraTarget: [-9.0, 1.65, 0],
-            labelPos: [-9.0, 2.4, 0],
+            cameraPos: [-12.4, 2.8, 3.6],
+            cameraTarget: [-11.6, 1.65, 0],
+            labelPos: [-11.6, 2.4, 0],
             insideMill: false
         },
 
@@ -286,9 +286,9 @@
                 { key: 'leftCarZ', label: '正面挿入位置 (Z走行)', min: 0, max: 1, step: 0.02, unit: '位置', presets: [{ name: 'スキッド側', value: 0 }, { name: 'LTR下', value: 1 }] },
                 { key: 'leftCarLift', label: 'クレードル高さ調整', min: 0, max: 1, step: 0.02, unit: '高さ', presets: [{ name: '下限', value: 0 }, { name: '上限', value: 1 }] }
             ],
-            cameraPos: [-8.6, 2.8, 6.8],
-            cameraTarget: [-6.6, 0.8, 4.2],
-            labelPos: [-6.6, 1.45, 5.2],
+            cameraPos: [-8.5, 4.2, 8.4],
+            cameraTarget: [-6.6, -0.6, 5.4],
+            labelPos: [-6.6, 0.6, 3.6],
             insideMill: false
         },
         {
@@ -796,9 +796,9 @@
                 { key: 'rightCarZ', label: '正面走行位置 (Z走行)', min: 0, max: 1, step: 0.02, unit: '位置', presets: [{ name: '出側スキッド', value: 0 }, { name: 'RTR下', value: 1 }] },
                 { key: 'rightCarLift', label: 'クレードル高さ調整', min: 0, max: 1, step: 0.02, unit: '高さ', presets: [{ name: '下限', value: 0 }, { name: '受取高さ', value: 0.7 }] }
             ],
-            cameraPos: [9.2, 3.0, 6.8],
-            cameraTarget: [6.6, 0.9, 3.8],
-            labelPos: [6.6, 1.5, 4.2],
+            cameraPos: [8.5, 4.2, 8.4],
+            cameraTarget: [6.6, -0.6, 5.4],
+            labelPos: [6.6, 0.6, 3.6],
             insideMill: false
         },
         {
@@ -986,9 +986,9 @@
             floorContext: '1f',
             description: 'PORへ回生ブレーキによる後方張力および通板駆動力を与えるユニットです。',
             specs: [{ label: '定格出力', value: '450 kW' }],
-            cameraPos: [-9.5, 2.8, -5.0],
-            cameraTarget: [-11.5, 1.2, -2.8],
-            labelPos: [-11.5, 2.25, -2.8],
+            cameraPos: [-12, 2.8, -5.4],
+            cameraTarget: [-14, 1, -3.1],
+            labelPos: [-14, 2.1, -3],
             insideMill: false
         },
         {

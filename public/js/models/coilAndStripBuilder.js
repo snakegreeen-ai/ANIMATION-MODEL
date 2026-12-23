@@ -7,98 +7,40 @@
 
     global.ZRM = global.ZRM || {};
 
-    function createCoilSideTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(0, 0, 256, 256);
-
-        const cx = 128;
-        const cy = 128;
-        for (let r = 34; r < 124; r += 4) {
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.strokeStyle = (r % 8 === 0) ? '#475569' : '#cbd5e1';
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-        }
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 3;
-        for (let i = 0; i < 3; i++) {
-            const ang = (Math.PI * 2 / 3) * i;
-            ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(ang) * 34, cy + Math.sin(ang) * 34);
-            ctx.lineTo(cx + Math.cos(ang) * 124, cy + Math.sin(ang) * 124);
-            ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.fillStyle = '#1e293b';
-        ctx.fill();
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.needsUpdate = true;
-        return tex;
-    }
-
     function buildCoilAndStrip(scene, mats) {
         const PASSLINE_Y = 1.65;
         const REEL_Y = 1.10;
         const COIL_WIDTH = 1.24; // 実設備 1250mm 相当
         const INNER_R = 0.254;   // φ508mm 相当
-        const sideTex = createCoilSideTexture();
 
-        const coilSideMat = new THREE.MeshStandardMaterial({
-            map: sideTex,
-            metalness: 0.80,
-            roughness: 0.26
-        });
-        const coilOuterMat = new THREE.MeshStandardMaterial({
-            color: 0xe0f2fe,
-            metalness: 0.92,
-            roughness: 0.14
-        });
+        const L = global.ZRM.ZRM_LAYOUT;
 
         function createDynamicCoil(initX, initY, initZ) {
             const group = new THREE.Group();
             group.position.set(initX, initY, initZ || 0);
 
-            const geo = new THREE.CylinderGeometry(1, 1, COIL_WIDTH, 36);
-            geo.rotateX(Math.PI / 2);
-            const mesh = new THREE.Mesh(geo, [coilOuterMat, coilSideMat, coilSideMat]);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
+            // 半径を変えても内径（マンドレル穴）が一定の中空コイル
+            const coil = global.ZRM.createHollowCoil(mats, COIL_WIDTH, INNER_R);
+            const mesh = coil.mesh;
             group.add(mesh);
-
-            const boreGeo = new THREE.CylinderGeometry(INNER_R, INNER_R, COIL_WIDTH + 0.03, 24);
-            boreGeo.rotateX(Math.PI / 2);
-            group.add(new THREE.Mesh(boreGeo, mats.darkSteel));
             scene.add(group);
 
             return {
                 group: group,
                 mesh: mesh,
-                setRadius: function (r) {
-                    if (r <= INNER_R + 0.015) {
-                        group.visible = false;
-                        return;
-                    }
-                    group.visible = true;
-                    mesh.scale.set(r, r, 1);
-                },
+                getRadius: coil.getRadius,
+                setRadius: function (r) { group.visible = coil.setRadius(r); },
                 rotate: function (dAngle) {
-                    mesh.rotation.z += dAngle;
+                    if (isFinite(dAngle)) mesh.rotation.z += dAngle;
                 }
             };
         }
 
-        const entryTransferCoil = createDynamicCoil(-11.5, 1.1, 6.4);
-        const porCoil = createDynamicCoil(-11.5, REEL_Y, 0);
-        const ltrCoil = createDynamicCoil(-6.6, REEL_Y, 0);
-        const rtrCoil = createDynamicCoil(6.6, REEL_Y, 0);
-        const exitTransferCoil = createDynamicCoil(6.6, 1.1, 6.4);
+        const entryTransferCoil = createDynamicCoil(L.POR_X, L.SKID_CY, L.SKID_Z);
+        const porCoil = createDynamicCoil(L.POR_X, REEL_Y, 0);
+        const ltrCoil = createDynamicCoil(L.LTR_X, REEL_Y, 0);
+        const rtrCoil = createDynamicCoil(L.RTR_X, REEL_Y, 0);
+        const exitTransferCoil = createDynamicCoil(L.RTR_X, L.SKID_CY, L.SKID_Z);
 
         porCoil.setRadius(0);
         ltrCoil.setRadius(0);
@@ -179,6 +121,7 @@
 
         // 進行方向アニメーション矢印
         const arrowsGroup = new THREE.Group();
+        arrowsGroup.name = 'zrm_flow_arrows'; // 圧延中だけ出す進行方向の印
         const arrows = [];
         const arrowCount = 10;
         const arrowGeo = new THREE.ConeGeometry(0.14, 0.34, 4);

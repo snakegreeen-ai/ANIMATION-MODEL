@@ -3,220 +3,201 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>20段リバースミル（ZRM）V2 実設備準拠 3Dシミュレーター</title>
+    <title>鉄鋼ライン 3Dシミュレーター</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <!-- トップヘッダー：タイトル・パネル切替・カメラプリセット・階層/表示オプション -->
+    <!-- 画面で使うアイコン（外部ファイルは読み込まない） -->
+    <svg class="icon-defs" aria-hidden="true" focusable="false">
+        <symbol id="i-play" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 16 16"><path d="M3 2.5h2v11H3zM13 2.5v11L5.5 8z"/></symbol>
+        <symbol id="i-next" viewBox="0 0 16 16"><path d="M11 2.5h2v11h-2zM3 2.5v11L10.5 8z"/></symbol>
+        <symbol id="i-close" viewBox="0 0 16 16"><path d="M3.4 2.3 8 6.900l4.600-4.600 1.100 1.100L9.100 8l4.600 4.600-1.100 1.100L8 9.100l-4.600 4.600-1.100-1.100L6.900 8 2.300 3.400z"/></symbol>
+    </svg>
+
     <header class="top-bar">
-        <div class="brand">
-            <span class="brand-badge">冷間圧延ライン 3D</span>
-            <h1><span id="app-main-title">冷間圧延 20段リバースミル（ZRM）3Dシミュレーター</span></h1>
-            <div class="line-switcher" role="group" aria-label="設備ライン切替">
-                <button type="button" class="btn-line is-active" data-line="zrm">ZRM</button>
-                <button type="button" class="btn-line" data-line="pltcm">PLTCM</button>
-                <button type="button" class="btn-line" data-line="cgl" disabled title="CGL（連続溶融亜鉛めっきライン）は次期実装予定">CGL (準備中)</button>
+        <div class="line-switcher" role="group" aria-label="設備ラインの切替">
+            <button type="button" class="btn-line is-active" data-line="zrm"><b>ZRM</b><span>20段圧延機</span></button>
+            <button type="button" class="btn-line" data-line="pltcm"><b>PLTCM</b><span>酸洗・冷間圧延</span></button>
+            <button type="button" class="btn-line" data-line="cgl"><b>CGL</b><span>亜鉛めっき</span></button>
+        </div>
+        <h1 id="app-main-title">冷間圧延 20段リバースミル（ZRM）</h1>
+        <div class="top-actions">
+            <button type="button" id="btn-toggle-left" class="btn-top is-active" title="機器一覧を開閉（E）">機器一覧</button>
+            <button type="button" id="btn-toggle-right" class="btn-top is-active" title="運転モニタを開閉（M）">運転モニタ</button>
+            <div class="popover-anchor">
+                <button type="button" id="btn-display" class="btn-top" aria-expanded="false" aria-controls="display-popover">表示設定</button>
+                <div id="display-popover" class="popover" hidden>
+                    <h2>中を見る</h2>
+                    <label class="switch-row"><input type="checkbox" id="toggle-xray"><span>圧延機のハウジングを透かす</span><kbd>X</kbd></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-floor1"><span>床を透かす（地下設備）</span></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-elec"><span>電気室の壁を透かす</span></label>
+                    <label class="switch-row" data-for-line="zrm"><input type="checkbox" id="toggle-split-housing"><span>分割ハウジング型にする</span></label>
+                    <h2>機器の見せ方</h2>
+                    <label class="switch-row"><input type="checkbox" id="toggle-labels"><span>機器名を3D画面に出す</span><kbd>L</kbd></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-dim" checked><span>選んだ機器以外を薄くする</span></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-focus" checked><span>クリックした機器へ近づく</span></label>
+                    <h2>画面</h2>
+                    <div class="setting-row"><span>配色</span>
+                        <div class="segmented" role="group" aria-label="配色">
+                            <button type="button" data-theme-choice="dark">黒基調</button>
+                            <button type="button" data-theme-choice="light">白基調</button>
+                        </div>
+                    </div>
+                    <label class="setting-row"><span>画質</span>
+                        <select id="quality-select">
+                            <option value="low">軽量（動きを優先）</option>
+                            <option value="standard" selected>標準</option>
+                            <option value="high">高画質</option>
+                        </select>
+                    </label>
+                </div>
             </div>
-        </div>
-
-        <div class="panel-toggles">
-            <button type="button" id="btn-toggle-left" class="btn-preset is-active" title="左側の機械名称パネルを表示/収納">☰ 機器一覧</button>
-            <button type="button" id="btn-toggle-right" class="btn-preset is-active" title="右側の運転モニタ・詳細パネルを表示/収納">📊 運転・詳細</button>
-        </div>
-
-        <div class="camera-presets-wrap">
-            <span class="toolbar-label">視点:</span>
-            <div id="camera-presets" class="camera-presets"></div>
-        </div>
-
-        <div class="view-toggles">
-            <label class="toggle-chip" title="ミルハウジングを透過しロール内部を表示">
-                <input type="checkbox" id="toggle-xray">
-                <span>ハウジング透過</span>
-            </label>
-            <label class="toggle-chip zrm-only-toggle" title="分割ハウジング型へ切替（モノブロック ↔ 分割）">
-                <input type="checkbox" id="toggle-split-housing">
-                <span>分割ハウジング</span>
-            </label>
-            <label class="toggle-chip" title="1F床スラブを透過し地下B1F（ルーパー・油圧・クーラント）を表示">
-                <input type="checkbox" id="toggle-floor1">
-                <span>1F床透過</span>
-            </label>
-            <label class="toggle-chip" title="電気室壁を透過しMCC・高圧盤・PLC等を表示">
-                <input type="checkbox" id="toggle-elec">
-                <span>電気室透過</span>
-            </label>
-            <label class="toggle-chip" title="機器選択時に他の機器を半透明化">
-                <input type="checkbox" id="toggle-dim" checked>
-                <span>選択強調</span>
-            </label>
-            <label class="toggle-chip" title="3D空間上に各機器の名称ラベルを表示">
-                <input type="checkbox" id="toggle-labels">
-                <span>3Dラベル</span>
-            </label>
+            <button type="button" id="btn-help" class="btn-top" title="操作方法（?）">操作方法</button>
         </div>
     </header>
 
-    <!-- メイン3ペイン構成 -->
     <main class="workspace">
-        <!-- 左サイドパネル：機械名称エクスプローラー -->
-        <aside id="panel-left" class="panel panel-left">
+        <aside id="panel-left" class="panel panel-left" aria-label="機器一覧">
             <div class="panel-header">
-                <h2 id="left-panel-title">機械名称一覧（69機器）</h2>
-                <button type="button" id="btn-clear-selection" class="btn-ghost-sm">選択解除</button>
+                <h2 id="left-panel-title">機器一覧</h2>
+                <button type="button" id="btn-close-left" class="btn-icon" aria-label="機器一覧を閉じる"><svg><use href="#i-close"/></svg></button>
             </div>
             <div class="search-box">
-                <input type="search" id="equipment-search" placeholder="機器名・英名・キーワード検索..." autocomplete="off">
+                <input type="search" id="equipment-search" placeholder="機器名で検索" aria-label="機器名で検索" autocomplete="off" maxlength="80">
             </div>
             <div id="equipment-tree" class="equipment-tree"></div>
         </aside>
 
-        <!-- 中央：3Dビューポート -->
         <section class="viewport-section">
             <div id="viewport-container" class="viewport-container"></div>
             <div id="label-3d-layer" class="label-3d-layer"></div>
 
-            <div class="viewport-hint">
-                <span>左ドラッグ: 回転</span>
-                <span>右ドラッグ: 平行移動</span>
-                <span>ホイール: ズーム</span>
-                <span>クリック: 機器選択</span>
+            <nav id="camera-presets" class="view-bar" aria-label="視点の切替"></nav>
+
+            <div id="selection-chip" class="selection-chip" hidden>
+                <span id="selection-name"></span>
+                <button type="button" id="btn-open-detail" class="btn-ghost-sm">詳細</button>
+                <button type="button" id="btn-clear-selection" class="btn-icon" aria-label="機器の選択を解除"><svg><use href="#i-close"/></svg></button>
             </div>
+
+            <div class="viewport-foot">
+                <div id="viewport-hint" class="viewport-hint">ドラッグで回転、右ドラッグで移動、ホイールで拡大。機器をクリックすると解説が出ます。</div>
+                <div class="caption">
+                    <span id="caption-step" class="caption-step">工程 1</span>
+                    <span id="stage-label">待機中</span>
+                </div>
+            </div>
+
+            <div class="stage-overlay overlay-building" role="status">めっきラインを組み立てています…</div>
+            <div class="stage-overlay overlay-gpu" role="alert">描画装置の復帰を待っています。しばらくしても戻らない場合は、ページを再読込してください。</div>
         </section>
 
-        <!-- 右サイドパネル：運転モニタ＆機器詳細 -->
-        <aside id="panel-right" class="panel panel-right">
-            <div class="tab-header">
-                <button type="button" id="tab-btn-monitor" class="tab-btn is-active">運転モニタ</button>
-                <button type="button" id="tab-btn-detail" class="tab-btn">機器詳細・単独動作</button>
+        <aside id="panel-right" class="panel panel-right" aria-label="運転モニタと機器詳細">
+            <div class="tab-header" role="tablist">
+                <button type="button" role="tab" id="tab-btn-monitor" class="tab-btn is-active">運転モニタ</button>
+                <button type="button" role="tab" id="tab-btn-detail" class="tab-btn">機器詳細</button>
+                <button type="button" id="btn-close-right" class="btn-icon" aria-label="右の表示を閉じる"><svg><use href="#i-close"/></svg></button>
             </div>
 
-            <!-- 運転モニタタブ -->
             <div id="tab-monitor" class="tab-body is-active">
-                <div class="monitor-grid">
-                    <div class="metric-card metric-wide">
-                        <span class="metric-label">現在工程 / 方向</span>
-                        <strong id="mon-dir" class="metric-value accent-cyan">待機中</strong>
-                        <span id="mon-stage" class="metric-sub">-</span>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-label">パス数</span>
-                        <strong id="mon-pass" class="metric-value">-</strong>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-label">ライン速度</span>
-                        <strong id="mon-speed" class="metric-value accent-amber">0 m/min</strong>
-                    </div>
-                    <div class="metric-card metric-wide">
-                        <span class="metric-label">板厚変化（入側 → 出側） / 圧下率</span>
-                        <div class="metric-inline">
-                            <strong id="mon-thickness" class="metric-value">3.00 → 3.00 mm</strong>
-                            <span id="mon-reduction" class="metric-badge">0.0 %</span>
-                        </div>
-                    </div>
-                    <div class="metric-card metric-wide">
-                        <span class="metric-label">帯鋼張力</span>
-                        <strong id="mon-tension" class="metric-value">入 0 / 出 0 kN</strong>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-label">圧延荷重</span>
-                        <strong id="mon-force" class="metric-value">0 kN</strong>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-label">地下HPU油圧</span>
-                        <strong id="mon-hydraulic" class="metric-value">14.0 MPa</strong>
-                    </div>
-                    <div class="metric-card metric-wide">
-                        <span class="metric-label">クーラント供給流量（B1F→分離噴射）</span>
-                        <strong id="mon-coolant" class="metric-value accent-teal">0 L/min</strong>
-                    </div>
+                <div class="monitor-head">
+                    <strong id="mon-dir">待機中</strong>
+                    <span id="mon-stage">-</span>
+                </div>
+                <div id="monitor-grid" class="monitor-grid"></div>
+
+                <div id="mon-shape-section">
+                    <div class="section-subtitle">板の平坦さ：<span id="mon-flatness">平坦 (±0 I)</span></div>
+                    <canvas id="shape-profile-canvas" width="290" height="82"></canvas>
                 </div>
 
-                <div class="section-subtitle">
-                    板形状（フラットネス）プロファイル：<span id="mon-flatness" class="accent-cyan">平坦 (±0 I)</span>
-                </div>
-                <div class="shape-chart-wrap">
-                    <canvas id="shape-profile-canvas" width="286" height="82"></canvas>
-                </div>
+                <div class="section-subtitle">コイル外径</div>
+                <div id="mon-coils" class="coil-diameter-grid"></div>
 
-                <div class="section-subtitle">リール別コイル外径（実寸 φ508〜1,760mm）</div>
-                <div class="coil-diameter-grid">
-                    <div class="coil-box">
-                        <span>POR</span>
-                        <strong id="mon-coil-por">空</strong>
-                    </div>
-                    <div class="coil-box">
-                        <span>LTR</span>
-                        <strong id="mon-coil-ltr">空</strong>
-                    </div>
-                    <div class="coil-box">
-                        <span>RTR</span>
-                        <strong id="mon-coil-rtr">空</strong>
-                    </div>
-                </div>
-
-                <div class="section-subtitle">現在稼働中の機器（クリックでフォーカス）</div>
+                <div class="section-subtitle">いま動いている機器</div>
                 <div id="mon-active-equipment" class="active-chips-wrap"></div>
             </div>
 
-            <!-- 機器詳細・単独動作タブ -->
             <div id="tab-detail" class="tab-body">
                 <div id="detail-content" class="detail-content"></div>
             </div>
         </aside>
     </main>
 
-    <!-- 下部フロー制御ドック -->
     <footer class="bottom-dock">
-        <div class="dock-row dock-controls">
+        <div id="step-pills" class="step-pills" role="group" aria-label="工程の選択"></div>
+        <div class="dock-controls">
             <div class="playback-group">
-                <button type="button" id="btn-play-pause" class="btn-primary is-playing">⏸ 一時停止</button>
-                <button type="button" id="btn-reset" class="btn-secondary">↺ リセット</button>
-                <button type="button" id="btn-roll-change" class="btn-accent">🔧 ロール組替実行</button>
+                <button type="button" id="btn-prev" class="btn-icon btn-step" title="前の工程（←）" aria-label="前の工程"><svg><use href="#i-prev"/></svg></button>
+                <button type="button" id="btn-play-pause" class="btn-primary is-playing" title="再生・一時停止（スペース）">
+                    <svg class="ico-play"><use href="#i-play"/></svg><svg class="ico-pause"><use href="#i-pause"/></svg><span id="play-label">一時停止</span>
+                </button>
+                <button type="button" id="btn-next" class="btn-icon btn-step" title="次の工程（→）" aria-label="次の工程"><svg><use href="#i-next"/></svg></button>
+                <button type="button" id="btn-reset" class="btn-secondary" title="最初の工程へ戻して停止">最初から</button>
             </div>
-
-            <div class="stage-status-wrap">
-                <div id="stage-label" class="stage-label">待機中</div>
-                <div class="progress-track">
-                    <div id="stage-progress-bar" class="progress-bar"></div>
-                </div>
-            </div>
+            <label class="select-wrap"><span>速度</span>
+                <select id="speed-select">
+                    <option value="0.5">0.5倍</option>
+                    <option value="1" selected>1倍</option>
+                    <option value="2">2倍</option>
+                    <option value="5">5倍</option>
+                    <option value="10">10倍</option>
+                </select>
+            </label>
+            <label class="check-wrap" title="工程が進むと、その場所へ視点を自動で移します（F）"><input type="checkbox" id="toggle-follow"><span>工程を追う</span></label>
 
             <div class="param-group">
-                <label class="select-wrap">
-                    <span>速度</span>
-                    <select id="speed-select">
-                        <option value="0.5">0.5x</option>
-                        <option value="1" selected>1.0x (現実速度)</option>
-                        <option value="2">2.0x</option>
-                        <option value="5">5.0x</option>
-                        <option value="10">10.0x</option>
-                    </select>
-                </label>
-                <label class="toggle-chip" id="pltcm-repeat-wrap" style="display:none;" title="PLTCM連続圧延サイクルをシームレスに繰り返し運転">
-                    <input type="checkbox" id="toggle-pltcm-repeat" checked>
-                    <span>連続圧延リピート</span>
-                </label>
-                <label class="toggle-chip" id="pltcm-sample-wrap" style="display:none;" title="チェック時は毎回対面検査台で抜取点検、OFF時は通常直行と間欠検査を交互実施">
-                    <input type="checkbox" id="toggle-pltcm-sample">
-                    <span>抜取検査(対面検査台)</span>
-                </label>
-                <label class="select-wrap" id="pass-count-wrap">
-                    <span>パス数</span>
+                <div class="select-wrap" data-for-line="cgl" hidden><span>製品</span>
+                    <div class="segmented" role="group" aria-label="製品の種類">
+                        <button type="button" data-product="GI" title="溶融亜鉛めっき">GI</button>
+                        <button type="button" data-product="GA" title="合金化溶融亜鉛めっき">GA</button>
+                    </div>
+                </div>
+                <label class="select-wrap" data-for-line="zrm"><span>パス数</span>
                     <select id="pass-count-select">
                         <option value="3">3パス</option>
                         <option value="5" selected>5パス</option>
                         <option value="7">7パス</option>
                     </select>
                 </label>
+                <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
+                <label class="check-wrap" data-for-line="pltcm cgl" title="オンの間、次のコイルをつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
+                <button type="button" id="btn-roll-change" class="btn-secondary">ロール組替</button>
             </div>
         </div>
-
-        <div class="dock-row dock-timeline">
-            <span class="timeline-caption">工程ステップ:</span>
-            <div id="step-pills" class="step-pills"></div>
-        </div>
     </footer>
+
+    <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+        <form method="dialog"><button class="btn-icon" aria-label="操作方法を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="help-title">操作方法</h2>
+        <div class="help-columns">
+            <section>
+                <h3>マウス</h3>
+                <dl>
+                    <dt>左ドラッグ</dt><dd>回転</dd>
+                    <dt>右ドラッグ</dt><dd>平行移動</dd>
+                    <dt>ホイール</dt><dd>拡大・縮小</dd>
+                    <dt>機器をクリック</dt><dd>解説を表示</dd>
+                    <dt>工程をクリック</dt><dd>その工程の場所へ移動</dd>
+                </dl>
+            </section>
+            <section>
+                <h3>キーボード</h3>
+                <dl>
+                    <dt><kbd>スペース</kbd></dt><dd>再生・一時停止</dd>
+                    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>前・次の工程</dd>
+                    <dt><kbd>1</kbd>〜<kbd>9</kbd></dt><dd>視点（左から順）</dd>
+                    <dt><kbd>F</kbd></dt><dd>工程を追う</dd>
+                    <dt><kbd>E</kbd> / <kbd>M</kbd></dt><dd>機器一覧 / 運転モニタ</dd>
+                    <dt><kbd>/</kbd></dt><dd>機器を検索</dd>
+                    <dt><kbd>L</kbd> / <kbd>X</kbd></dt><dd>機器名 / ハウジング透過</dd>
+                    <dt><kbd>Esc</kbd></dt><dd>選択を解除</dd>
+                </dl>
+            </section>
+        </div>
+    </dialog>
 
     <!-- 完全オフライン同梱スクリプト（外部通信ゼロ） -->
     <script src="lib/three.min.js"></script>
@@ -225,21 +206,66 @@
     <script src="data/processData.js"></script>
     <script src="data/pltcmEquipmentData.js"></script>
     <script src="data/pltcmProcessData.js"></script>
+    <script src="data/detailEquipmentData.js"></script>
+    <script src="data/cglEquipmentData.js"></script>
+    <script src="data/cglProcessData.js"></script>
+    <script src="data/uiProfileData.js"></script>
+    <script src="js/lineLayout.js"></script>
+    <script src="js/geometryKit.js"></script>
+    <script src="js/materialRealism.js"></script>
     <script src="js/materials.js"></script>
+    <script src="js/renderQuality.js"></script>
+    <script src="js/detailCulling.js"></script>
     <script src="js/sceneManager.js"></script>
+    <script src="js/models/machineKit.js"></script>
+    <script src="js/models/coilHandlingKit.js"></script>
+    <script src="js/models/beltWrapperKit.js"></script>
+    <script src="js/models/stripPathKit.js"></script>
+    <script src="js/models/lineUnitsKit.js"></script>
+    <script src="js/models/coilTransferKit.js"></script>
+    <script src="js/models/millRollKit.js"></script>
     <script src="js/models/buildingBuilder.js"></script>
     <script src="js/models/millStandBuilder.js"></script>
+    <script src="js/models/zrmBenderShearBuilder.js"></script>
+    <script src="js/models/zrmLineUnitsBuilder.js"></script>
     <script src="js/models/entryAndReelsBuilder.js"></script>
     <script src="js/models/rollChangerBuilder.js"></script>
     <script src="js/models/driveSystemBuilder.js"></script>
     <script src="js/models/utilitySystemsBuilder.js"></script>
     <script src="js/models/coilAndStripBuilder.js"></script>
+    <script src="js/models/pltcmFloorBuilder.js"></script>
+    <script src="js/models/pltcmEntryUnitsBuilder.js"></script>
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
+    <script src="js/models/pltcmTcmBuilder.js"></script>
     <script src="js/models/pltcmMillAndDeliveryBuilder.js"></script>
+    <script src="js/models/facilityBuilder.js"></script>
+    <script src="js/models/zrmLogisticsBuilder.js"></script>
+    <script src="js/models/zrmDetailBuilder.js"></script>
+    <script src="js/models/pltcmTcmDetailBuilder.js"></script>
+    <script src="js/models/pltcmProcessDetailBuilder.js"></script>
     <script src="js/models/pltcmBuilder.js"></script>
+    <script src="js/models/cglMaterials.js"></script>
+    <script src="js/models/verticalLooperKit.js"></script>
+    <script src="js/models/cglFloorBuilder.js"></script>
+    <script src="js/models/cglEntryBuilder.js"></script>
+    <script src="js/models/cglCleaningBuilder.js"></script>
+    <script src="js/models/cglFurnaceBuilder.js"></script>
+    <script src="js/models/cglCoatingBuilder.js"></script>
+    <script src="js/models/cglFinishingBuilder.js"></script>
+    <script src="js/models/cglDeliveryBuilder.js"></script>
+    <script src="js/models/cglUtilityBuilder.js"></script>
+    <script src="js/models/cglFacilityBuilder.js"></script>
+    <script src="js/models/cglBuilder.js"></script>
     <script src="js/simulationEngine.js"></script>
+    <script src="js/sequenceKit.js"></script>
+    <script src="js/pltcmSequence.js"></script>
     <script src="js/pltcmEngine.js"></script>
+    <script src="js/cglSequence.js"></script>
+    <script src="js/cglEngine.js"></script>
     <script src="js/interactionManager.js"></script>
+    <script src="js/uiMonitor.js"></script>
+    <script src="js/uiDetailPanel.js"></script>
+    <script src="js/uiPreferences.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/main.js"></script>
 </body>

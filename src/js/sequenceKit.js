@@ -1,0 +1,63 @@
+/**
+ * V7 工程シーケンス共用関数（PLTCM / CGL 共用）
+ * 進捗(0〜1)から動作量を求める補間と、クレーン・コイルカーの定型動作。
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+
+    function clamp01(v) { return v > 0 ? (v < 1 ? v : 1) : 0; }
+    /** 区間[a,b]の進み（0〜1、直線） */
+    function seg(t, a, b) { return clamp01((t - a) / (b - a)); }
+    /** 区間[a,b]の進み（加減速付き） */
+    function ease(t, a, b) { const c = seg(t, a, b); return c * c * (3 - 2 * c); }
+    function mix(a, b, k) { return a + (b - a) * k; }
+    /** a〜bで立上り、c〜dで戻る動作 */
+    function pulse(t, a, b, c, d) { return ease(t, a, b) * (1 - ease(t, c, d)); }
+
+    /** コンベヤ先頭へのクレーン積込み。t内の[a,b]で行う。戻り値: 受台にコイルが載ったか */
+    function craneLoad(p, t, a, b) {
+        const k = seg(t, a, b);
+        if (k <= 0) { p.crane = [0, 1, true, 0]; return false; }
+        if (k < 0.52) { p.crane = [ease(k, 0, 0.28), 1 - ease(k, 0.24, 0.52), true, 0]; return false; }
+        p.crane = [1 - ease(k, 0.88, 1), ease(k, 0.68, 0.90), false, 1.55 * pulse(k, 0.52, 0.68, 0.90, 1)];
+        return true;
+    }
+
+    /** 無人搬送台車からの吊上げ。t内の[a,b]で行い、空になった台車は建屋外へ出る */
+    function craneGrab(p, t, a, b, w) {
+        const k = seg(t, a, b);
+        const held = k >= 0.62;
+        p.craneInW = w;
+        if (t < b) p.crane = [0, held ? ease(k, 0.64, 1) : 1 - ease(k, 0.06, 0.42), held, 1.55 * pulse(k, 0, 0.06, 0.44, 0.60)];
+        p.agvIn = [ease(t, b, b + 0.14), !held];
+    }
+
+    /** 待機位置から後続リールへの装入。戻り値は {car:[pos,lift,coil], reel:bool, support} */
+    function loadReel(t, a, b, from) {
+        const k = seg(t, a, b);
+        const pos = k < 0.62 ? mix(from, 1, ease(k, 0.10, 0.45)) : 1 - ease(k, 0.78, 1);
+        const lift = k < 0.5 ? mix(from > 0 ? 1 : 0, 1, ease(k, 0, 0.10)) : 1 - ease(k, 0.58, 0.78);
+        return { car: [pos, lift, k < 0.5], reel: k >= 0.5, expand: ease(k, 0.50, 0.58), support: ease(k, 0.80, 1) };
+    }
+
+    const AT_SHEAR = 0.62;      // 口出しした先端が、切断のために待つ位置（全長に対する割合）
+    const AT_JOIN = 0.90;       // 次コイルの先端が、溶接の順番を待つ位置
+    /**
+     * 払出しレーンの帯鋼 [尾端, 先端]。戻り値 { lead:払出し中, fol:後続 }
+     * phase: 'load' 装入中 / 'thread' 初回通板 / 'steady' 連続運転＋後続の口出し / 'weld' 尾端抜けと後続の送り込み / 'run' 切替後
+     */
+    function payoffStrip(phase, t) {
+        if (phase === 'thread') return { lead: [0, AT_SHEAR * ease(t, 0.29, 0.44) + (1 - AT_SHEAR) * ease(t, 0.53, 0.60)], fol: null };
+        if (phase === 'steady') return { lead: [0, 1], fol: t > 0.64 ? [0, AT_SHEAR * ease(t, 0.64, 0.77) + (AT_JOIN - AT_SHEAR) * ease(t, 0.86, 0.97)] : null };
+        if (phase === 'weld') return { lead: t < 0.25 ? [ease(t, 0.16, 0.25), 1] : null, fol: [0, AT_JOIN + (1 - AT_JOIN) * ease(t, 0.25, 0.33)] };
+        if (phase === 'run') return { lead: null, fol: [0, 1] };
+        return { lead: null, fol: null };
+    }
+
+    global.ZRM.sequenceKit = Object.freeze({
+        clamp01: clamp01, seg: seg, ease: ease, mix: mix, pulse: pulse,
+        payoffStrip: payoffStrip, craneLoad: craneLoad, craneGrab: craneGrab, loadReel: loadReel
+    });
+})(window);

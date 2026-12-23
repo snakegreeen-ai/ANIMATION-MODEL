@@ -21,15 +21,21 @@
 
         const meshIndex = {};
         const allEquipmentMeshes = [];
+        const pickableMeshes = []; // 建屋外装など背景扱いの部品はクリック対象から外す
         const originalStates = new Map();
+        const indexed = new Set();
 
-        function indexSceneEquipment() {
-            scene.traverse(function (obj) {
+        /** 指定した階層の機器部品を索引へ加える（CGLのように後から構築するラインは、構築後に呼ぶ） */
+        function indexSceneEquipment(rootObj) {
+            rootObj.traverse(function (obj) {
+                if (indexed.has(obj)) return;
                 if (obj.isMesh && obj.userData && obj.userData.equipmentId) {
+                    indexed.add(obj);
                     const eqId = obj.userData.equipmentId;
                     if (!meshIndex[eqId]) meshIndex[eqId] = [];
                     meshIndex[eqId].push(obj);
                     allEquipmentMeshes.push(obj);
+                    if (!obj.userData.noPick) pickableMeshes.push(obj);
 
                     if (obj.material && !Array.isArray(obj.material) && eqId !== 'mill_housing') {
                         obj.material = obj.material.clone();
@@ -45,19 +51,28 @@
             });
         }
 
-        indexSceneEquipment();
+        indexSceneEquipment(scene);
 
         let selectedEquipmentId = null;
-        let pltcmModel = null;
+        const lineModels = [];      // ZRM以外のライン（PLTCM・CGL）。透過設定を連動させる
         let isHousingTransparent = false;
         let isFloor1Transparent = false;
         let isElecWallTransparent = false;
         let isDimOthers = true;
+        let focusOnPick = true;     // 3D画面で機器をクリックした時、その機器へ視点を寄せるか
         let showLabels = false;
         const selectListeners = [];
 
-        function setPltcmModel(m) {
-            pltcmModel = m;
+        /** ラインの3Dモデルを登録し、現在の透過設定を合わせる */
+        function addLineModel(m) {
+            if (!m || !m.root || lineModels.indexOf(m) !== -1) return false;
+            indexSceneEquipment(m.root);
+            lineModels.push(m);
+            m.setHousingTransparent(isHousingTransparent);
+            m.setFloor1Transparent(isFloor1Transparent);
+            m.setElecWallTransparent(isElecWallTransparent);
+            applyHighlightStyles();
+            return true;
         }
 
         function onSelect(fn) {
@@ -69,9 +84,8 @@
             if (millModel && millModel.setHousingTransparent) {
                 millModel.setHousingTransparent(isHousingTransparent);
             }
-            if (pltcmModel && pltcmModel.setHousingTransparent) {
-                pltcmModel.setHousingTransparent(isHousingTransparent);
-            }
+            lineModels.forEach(function (m) { m.setHousingTransparent(isHousingTransparent); });
+            applyHighlightStyles();
         }
 
         function setFloor1Transparent(flag) {
@@ -79,9 +93,7 @@
             if (buildingModel && buildingModel.setFloor1Transparent) {
                 buildingModel.setFloor1Transparent(isFloor1Transparent);
             }
-            if (pltcmModel && pltcmModel.setFloor1Transparent) {
-                pltcmModel.setFloor1Transparent(isFloor1Transparent);
-            }
+            lineModels.forEach(function (m) { m.setFloor1Transparent(isFloor1Transparent); });
         }
 
         function setElecWallTransparent(flag) {
@@ -89,9 +101,7 @@
             if (buildingModel && buildingModel.setElecWallTransparent) {
                 buildingModel.setElecWallTransparent(isElecWallTransparent);
             }
-            if (pltcmModel && pltcmModel.setElecWallTransparent) {
-                pltcmModel.setElecWallTransparent(isElecWallTransparent);
-            }
+            lineModels.forEach(function (m) { m.setElecWallTransparent(isElecWallTransparent); });
         }
 
         function setDimOthers(flag) {
@@ -106,6 +116,23 @@
             }
         }
 
+        /** 透過状態を設定する。透過の有無が変わる時は描画プログラムの更新が要る（省くと不透明のまま描かれる） */
+        function setBlend(material, transparent, opacity, depthWrite) {
+            if (material.transparent !== transparent) material.needsUpdate = true;
+            material.transparent = transparent;
+            material.opacity = opacity;
+            material.depthWrite = depthWrite;
+        }
+
+        /** ハウジング透過中は、前面扉も透かして内部のロールを見せる（扉自体の選択中は除く） */
+        function applyDoorClear() {
+            if (!isHousingTransparent || selectedEquipmentId === 'mill_front_door') return;
+            (meshIndex.mill_front_door || []).forEach(function (mesh) {
+                if (!mesh.material) return;
+                setBlend(mesh.material, true, 0.12, false);
+            });
+        }
+
         function applyHighlightStyles() {
             allEquipmentMeshes.forEach(function (mesh) {
                 const eqId = mesh.userData.equipmentId;
@@ -118,32 +145,30 @@
                         mesh.material.emissive.setHex(orig.emissiveHex);
                         mesh.material.emissiveIntensity = orig.emissiveIntensity;
                     }
-                    mesh.material.transparent = orig.transparent;
-                    mesh.material.opacity = orig.opacity;
-                    mesh.material.depthWrite = orig.depthWrite;
+                    setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                 } else if (eqId === selectedEquipmentId) {
                     if (mesh.material.emissive) {
                         mesh.material.emissive.setHex(0x0ea5e9);
-                        mesh.material.emissiveIntensity = 0.72;
+                        mesh.material.emissiveIntensity = 0.36; // 元の色や凹凸が残る強さ
                     }
-                    mesh.material.transparent = orig.transparent;
-                    mesh.material.opacity = orig.opacity;
-                    mesh.material.depthWrite = orig.depthWrite;
+                    setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                 } else {
                     if (mesh.material.emissive) {
                         mesh.material.emissive.setHex(orig.emissiveHex);
                         mesh.material.emissiveIntensity = orig.emissiveIntensity;
                     }
-                    if (isDimOthers) {
-                        mesh.material.transparent = true;
-                        mesh.material.opacity = 0.22;
-                        mesh.material.depthWrite = false;
+                    if (isDimOthers && !mesh.userData.noDim) {
+                        setBlend(mesh.material, true, 0.22, false);
                     } else {
-                        mesh.material.transparent = orig.transparent;
-                        mesh.material.opacity = orig.opacity;
-                        mesh.material.depthWrite = orig.depthWrite;
+                        setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                     }
                 }
+            });
+            applyDoorClear();
+            // 強調・減光で書き換わった部品へ、現在の透過設定を再適用する
+            lineModels.forEach(function (m) {
+                if (isHousingTransparent) m.setHousingTransparent(true);
+                if (isElecWallTransparent) m.setElecWallTransparent(true);
             });
         }
 
@@ -200,7 +225,7 @@
             pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
             raycaster.setFromCamera(pointer, camera);
-            const hits = raycaster.intersectObjects(allEquipmentMeshes, false);
+            const hits = raycaster.intersectObjects(pickableMeshes, false);
 
             for (let i = 0; i < hits.length; i++) {
                 // 非表示ラインのメッシュはスキップ
@@ -217,7 +242,7 @@
                     continue;
                 }
                 if (hitEqId && EQUIPMENT_MAP[hitEqId]) {
-                    selectEquipment(hitEqId, true);
+                    selectEquipment(hitEqId, focusOnPick);
                     return;
                 }
             }
@@ -294,12 +319,13 @@
         return {
             selectEquipment: selectEquipment,
             setLineCatalog: setLineCatalog,
-            setPltcmModel: setPltcmModel,
+            addLineModel: addLineModel,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,
             setDimOthers: setDimOthers,
             setShowLabels: setShowLabels,
+            setFocusOnPick: function (flag) { focusOnPick = Boolean(flag); },
             updateLabels: updateLabels,
             onSelect: onSelect,
             getSelectedId: function () { return selectedEquipmentId; },

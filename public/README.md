@@ -1,17 +1,74 @@
-# 冷間圧延設備 3Dシミュレーター（ZRM / PLTCM 対応）ご利用ガイド
+# 鉄鋼ライン 3Dシミュレーター（ZRM / PLTCM / CGL） ご利用ガイド
 
-本アプリは、冷間圧延設備「20段リバースミル（ZRM：69機器）」および「連続酸洗・冷間タンデム圧延ライン（PLTCM：47機器）」のB1F/1F/2F立体設備構成、現実速度準拠の自動圧延フロー、連続ラインの溶接前後上方ループ＆4層横ルーパー吐出・7基S字ブライドル・6Hi TCM内部透過（縦シャッター＆5STD長ストローク組替台車）・非干渉カローゼル＆精密ベルトラッパー・WS正面(+Z)対面検査台間欠抜取点検・右流(+X)出側WB/クレーン搬出・3箇所運転室・板形状シミュレーションを3D空間で再現した**完全オフライン動作**のWebアプリケーションです。
+3つの設備ラインの動きを3Dで見られる、**完全オフライン動作**のWebアプリです。
+
+| ライン | 内容 | 機器数 |
+| :--- | :--- | :---: |
+| ZRM | 20段リバース圧延機 | 88 |
+| PLTCM | 連続酸洗・冷間タンデム圧延 | 75 |
+| CGL | 連続溶融亜鉛めっき（GI・GA兼用） | 86 |
 
 ## 1. 起動方法
-1. `public` フォルダー内の **`index.html`** をダブルクリックし、Chrome / Edge / Firefox 等のモダンブラウザで開いてください。
-   - Webサーバーやインターネット接続は不要で、`public` フォルダーごとコピーして別PCへそのまま配布できます。
+`index.html` をダブルクリックし、Chrome または Edge で開きます。サーバーもインターネット接続も要りません。このフォルダーごとコピーすれば、別のPCでも使えます。
 
-## 2. 主な機能と操作方法
-- **設備ライン切替**：ヘッダー左側の **`ZRM`** / **`PLTCM`** ボタンでラインをリアルタイムに切り替えられます（`CGL` は次期実装予定）。
-- **連続圧延リピート・抜取検査切替（PLTCM）**：下部バーの **`連続圧延リピート`** チェックで循環運転、**`抜取検査(対面検査台)`** チェックで通常直行とTR対面検査台点検を切り替えられます。
-- **ロール組替実行（ZRM / PLTCM共通）**：下部 **`🔧 ロール組替実行`** ボタンで、PLTCMではF1〜F5縦型シャッター全開＋各STD個別長ストローク組替台車作動を再生します。
-- **視点プリセット**：各ラインに応じた視点ボタン（ZRM 7視点／PLTCM 9視点：`PLTCM全体`, `入側WB・POR2段`, `溶接・地下ルーパー`, `2F酸洗・トリマー`, `TCM 6Hi(5STD)`, `カローゼル・検査・出側`, `2F運転室視点`, `地下(ルーパー/クーラント)`, `電気室内部`）で瞬時にカメラ移動します。
-- **表示・形式トグル**：共通で `ハウジング透過` / `1F床透過` / `電気室透過` / `選択強調` / `3Dラベル`、ZRMでは `分割ハウジング` を切り替えられます。
-- **現実速度・早送り切替**：下部バーの速度セレクトで **`1.0x (現実速度)`** および **`0.5x / 2.0x / 5.0x / 10.0x`** を切り替えられます。
-- **機械名称検索＆単独動作確認**：左パネル「☰ 機器一覧」の `⚙` マーク付き機器を選択すると、右パネルに「⚙ 単独動作確認」スライダー・プリセットボタンが表示されます。
-- **自動フロー＆板形状モニタ**：下部バーで再生/一時停止/工程ジャンプを操作でき、右パネル「運転モニタ」でリアルタイム運転値・I-unit板形状プロファイルグラフを確認できます。
+## 2. 画面の使い方
+
+| 場所 | できること |
+| :--- | :--- |
+| 左上 | ラインの切替。再読込しても直前のラインから始まります |
+| 右上「機器一覧」 | 機器の検索と選択。「動作」の印がある機器は1台だけ動かせます |
+| 右上「運転モニタ」 | 速度・板厚・ルーパー量など。項目はラインごとに変わります |
+| 右上「表示設定」 | 透過、機器名の表示、配色（黒基調・白基調）、画質 |
+| 3D画面の上端 | 視点の切替 |
+| 下の1段目 | 工程。押すとその工程へ進み、視点もその場所へ移ります |
+| 下の2段目 | 再生、前後の工程、速度、ラインごとの運転条件、ロール組替 |
+
+- 3D画面は、左ドラッグで回転、右ドラッグで移動、ホイールで拡大します。機器をクリックすると解説が出ます。
+- 「工程を追う」を入れると、工程が進むたびに視点が移ります。
+- 動きが重いPCでは、「表示設定」の画質を「軽量」にしてください。
+
+## 3. キーボード
+
+| キー | 動作 |
+| :--- | :--- |
+| スペース | 再生・一時停止 |
+| ← → | 前・次の工程 |
+| 1〜9 | 視点（左から順） |
+| F | 工程を追う |
+| E / M | 機器一覧 / 運転モニタの開閉 |
+| / | 機器を検索 |
+| L / X | 機器名の表示 / ハウジング透過 |
+| ? | 操作方法 |
+| Esc | 選択を解除、メニューを閉じる |
+
+## 4. ご注意
+- 配置・寸法・運転条件は、公開資料と一般的な設備知識に基づく参考値です。特定の実機図面とは照合していません。
+- 酸洗槽・ルーパー・焼鈍炉・冷却塔は、全体を見渡せるように実機より短く、または低くしています。
+- 画質と配色の設定はブラウザに、直前のライン名はタブを閉じるまで残ります。個人情報は扱わず、外部へは何も送信しません。
+
+## 5. 使用ソフトウェアの著作権表示
+Three.js r147（OrbitControls を含む） — Copyright 2010-2022 Three.js Authors、MIT License
+
+```text
+The MIT License
+
+Copyright © 2010-2022 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```

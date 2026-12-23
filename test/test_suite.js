@@ -1,6 +1,7 @@
 /**
  * 20段リバースミル（ZRM）V2 自動テストスイート
- * 従来機能回帰テスト＋V2新機能テスト：正常系11件＋想定外テスト12件＝計23件
+ * 従来機能の回帰テスト＋V5・V6追加分（58件）。V7追加分（22件）は test_suite_v7.js、V8追加分（14件）は test_suite_v8.js
+ * URLの ?part=i/n で分割実行、?report=ポート番号 で結果を同一PC内（127.0.0.1）の実行スクリプトへ返す。
  */
 (function (global) {
     'use strict';
@@ -13,7 +14,31 @@
         }
     }
 
+    // 分割実行の設定（不正な指定は無視して全件実行する）
+    const query = new URLSearchParams(global.location.search);
+    const partMatch = /^([1-9]\d?)\/([1-9]\d?)$/.exec(query.get('part') || '');
+    const part = partMatch && Number(partMatch[1]) <= Number(partMatch[2]) ?
+        { index: Number(partMatch[1]) - 1, total: Number(partMatch[2]) } : { index: 0, total: 1 };
+    let caseNo = 0;
+
+    function getApp() {
+        const iframe = document.getElementById('app-frame');
+        const win = iframe && iframe.contentWindow;
+        assert(win && win.ZRM && win.ZRM.app, '実アプリ(src/index.html)が起動していません');
+        return { win: win, app: win.ZRM.app };
+    }
+
+    /** 指定した機器IDのメッシュを集める */
+    function meshesOf(root, eqId) {
+        const out = [];
+        root.traverse(function (o) { if (o.isMesh && o.userData.equipmentId === eqId) out.push(o); });
+        return out;
+    }
+
     function runCase(id, category, title, fn) {
+        const mine = caseNo % part.total === part.index;
+        caseNo += 1;
+        if (!mine) return;
         const start = performance.now();
         try {
             fn();
@@ -43,12 +68,12 @@
         // ============================================================
         // 想定テスト（正常系：11件）
         // ============================================================
-        runCase('N-01', '正常系', '全8エリア・69機器マスターデータの完全性とID一意性', function () {
+        runCase('N-01', '正常系', '全9エリア・91機器マスターデータの完全性とID一意性', function () {
             const areas = global.ZRM.EQUIPMENT_AREAS;
             const list = global.ZRM.EQUIPMENT_LIST;
             const map = global.ZRM.EQUIPMENT_MAP;
-            assert(Array.isArray(areas) && areas.length === 8, 'エリア数が8ではありません');
-            assert(Array.isArray(list) && list.length === 69, '機器数が69ではありません: ' + list.length);
+            assert(Array.isArray(areas) && areas.length === 9, 'エリア数が9ではありません');
+            assert(Array.isArray(list) && list.length === 91, '機器数が91ではありません: ' + list.length);
             const ids = new Set();
             list.forEach(function (eq) {
                 assert(eq.id && !ids.has(eq.id), '重複または空のID: ' + eq.id);
@@ -99,7 +124,7 @@
             assert(eng.state.stepIndex === 0, '次サイクル先頭に戻っていません');
         });
 
-        runCase('N-05', '正常系(回帰)', 'ロール組替6段階シーケンス完走と完了後自動停止', function () {
+        runCase('N-05', '正常系(回帰)', 'ロール組替6段階シーケンス完走と、完了後の圧延再開', function () {
             const eng = global.ZRM.createSimulationEngine(null);
             const seenStages = new Set();
             eng.startRollChange();
@@ -107,10 +132,10 @@
             for (let i = 0; i < 600; i++) {
                 eng.update(0.08);
                 seenStages.add(eng.state.telemetry.stageLabel);
-                if (!eng.state.isPlaying) break;
+                if (eng.state.mode !== 'roll_change') break;
             }
             assert(eng.state.rollChangeCompletedCount === 1, 'ロール組替完了カウント未増加');
-            assert(!eng.state.isPlaying, '完了後に安全停止していません');
+            assert(eng.state.mode === 'rolling' && eng.state.isPlaying, '完了後に圧延を再開していません');
             assert(seenStages.size >= 5, 'サブフェーズ遷移数が不足: ' + seenStages.size);
         });
 
@@ -123,14 +148,14 @@
             assert(eng.state.speedMultiplier === 2.0, '速度倍率不一致');
         });
 
-        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全69機器タグ付け・ハウジング自動透過', function () {
+        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全91機器タグ付け・ハウジング自動透過', function () {
             const iframe = document.getElementById('app-frame');
             const appWin = iframe && iframe.contentWindow;
             assert(appWin && appWin.ZRM && appWin.ZRM.app, '実アプリ(src/index.html)が起動していません');
 
             const app = appWin.ZRM.app;
             const indexedIds = app.interactionMgr.getIndexedEquipmentIds();
-            assert(indexedIds.length === 69, '3Dシーンにタグ付けされた機器数が69ではありません: ' + indexedIds.length);
+            assert(indexedIds.length === 91, '3Dシーンにタグ付けされた機器数が91ではありません: ' + indexedIds.length);
 
             app.interactionMgr.setHousingTransparent(false);
             assert(app.interactionMgr.selectEquipment('wr_rolls', false) === true, 'wr_rolls選択失敗');
@@ -203,9 +228,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 47機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 47,
-                'PLTCM機器数が47ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 74機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 74,
+                'PLTCM機器数が74ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
 
@@ -234,7 +259,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('47機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('74機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
 
@@ -242,7 +267,7 @@
             app.switchLine('zrm');
             assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
             assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
-            assert(leftTitle && leftTitle.textContent.indexOf('69機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+            assert(leftTitle && leftTitle.textContent.indexOf('91機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
         });
 
         runCase('N-14', '正常系(PLTCM高度機能)', '連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証', function () {
@@ -293,7 +318,7 @@
             pe.setPlaying(true);
             for (let i = 0; i < 95; i++) pe.update(0.1); // RC1(5秒)完了→RC2中盤(4.5秒)
             assert(pm.standList[0].shutterDoor.position.y > 2.5, '組替時に縦型シャッターが開いていません');
-            assert(pm.rollChangerUnits[0].carGrp.position.z < 5.0, '組替台車が長ストローク前進していません: z=' + pm.rollChangerUnits[0].carGrp.position.z);
+            assert(pm.rollChangerUnits[0].carGrp.position.z < pm.layout.RC_WORK_Z + 0.05, '組替台車が長ストローク前進していません: z=' + pm.rollChangerUnits[0].carGrp.position.z);
             pe.reset();
 
             // 毎回検査台に行かない間欠分岐検証
@@ -313,10 +338,18 @@
             const app = iframe.contentWindow.ZRM.app;
             const pm = app.pltcmModel;
             assert(pm.inspPorCoil.group.position.z > 7.0, '検査PORがWS正面(+Z=7.8)に配置されていません: z=' + pm.inspPorCoil.group.position.z);
+            const wpos = new (iframe.contentWindow.THREE.Vector3)();
             pm.setExitCarPose(0, 1.0, 0.5);
-            assert(pm.exitCarCoil.group.position.z >= 7.7, '出側カーがWS正面(+Z)検査位置へ到達していません');
+            pm.root.updateMatrixWorld(true);
+            assert(pm.exitCarCoil.group.getWorldPosition(wpos).z >= 7.7, '出側カーがWS正面(+Z)検査位置へ到達していません: z=' + wpos.z);
             pm.setExitWbPose(0.5, 1.0);
-            assert(pm.exitWbCoil.group.position.z === 3.6 && pm.exitWbCoil.group.position.x > 50.0, '出側WBが+X右流ライン上に配置されていません');
+            const shown = pm.exitWbCoils.filter(function (c) { return c.getRadius() > 0; });
+            assert(shown.length > 0, '出側WB上にコイルがありません');
+            shown.forEach(function (c, i) {
+                assert(c.group.position.z === pm.layout.EXIT_WB_Z, '出側WBの列がずれています');
+                assert(c.group.position.x > pm.layout.CAROUSEL_X, '出側WBがカローゼルより下流にありません');
+                assert(i === 0 || c.group.position.x > shown[i - 1].group.position.x, '出側WBが+X右流になっていません');
+            });
             pm.setPorTangents(0.84, 0.35, 1, 1);
             pm.setTrTangent(0.84, 1, 1);
             pm.setInspectionPose(0.5, 1.0);
@@ -489,9 +522,9 @@
             const app = iframe.contentWindow.ZRM.app;
             const pm = app.pltcmModel;
             pm.setTcmShutters(NaN);
-            assert(pm.standList[0].shutterDoor.position.y === 1.78, 'シャッターNaN入力で基準閉位置から逸脱しました');
+            assert(Math.abs(pm.standList[0].shutterDoor.position.y - pm.layout.SHUTTER_CLOSED_Y) < 1e-6, 'シャッターNaN入力で基準閉位置から逸脱しました');
             pm.setTcmShutters(999);
-            assert(pm.standList[0].shutterDoor.position.y <= 3.80 && pm.standList[0].shutterDoor.position.y >= 3.70, 'シャッター上限クランプ失敗: y=' + pm.standList[0].shutterDoor.position.y);
+            assert(Math.abs(pm.standList[0].shutterDoor.position.y - pm.layout.SHUTTER_OPEN_Y) < 0.01, 'シャッター上限クランプ失敗: y=' + pm.standList[0].shutterDoor.position.y);
             pm.setWeldLoops(NaN, -5, NaN, Infinity, -1, 0);
             pm.setPorTangents(NaN, -5, NaN, Infinity);
             pm.setTrTangent(-99, NaN, 0);
@@ -499,6 +532,553 @@
             assert(isFinite(pm.exitCarCoil.group.position.x) && isFinite(pm.exitCarCoil.group.position.z), '出側カー座標がNaN汚染されました');
             pm.setTcmShutters(0);
         });
+
+        // ============================================================
+        // V5 追加：詳細設備・質感・画質切替
+        // ============================================================
+        runCase('N-17', '正常系(V5詳細設備)', '追加47機器の3Dモデル1対1対応・解説・視点データの完全性', function () {
+            const ctx = getApp();
+            const Z = ctx.win.ZRM;
+            assert(Z.ZRM_DETAIL_IDS.length === 19 && Z.PLTCM_DETAIL_IDS.length === 28, '追加機器数が想定と異なります');
+            [[Z.ZRM_DETAIL_IDS, Z.EQUIPMENT_MAP, Z.EQUIPMENT_AREAS], [Z.PLTCM_DETAIL_IDS, Z.PLTCM_EQUIPMENT_MAP, Z.PLTCM_AREAS]].forEach(function (g) {
+                const areaIds = g[2].map(function (a) { return a.id; });
+                g[0].forEach(function (id) {
+                    const eq = g[1][id];
+                    assert(eq, 'マスターデータがありません: ' + id);
+                    assert(areaIds.indexOf(eq.areaId) !== -1, 'エリアIDが不正です: ' + id);
+                    assert(eq.description.length >= 20 && eq.specs.length >= 2, '解説または諸元が不足: ' + id);
+                    [eq.cameraPos, eq.cameraTarget, eq.labelPos].forEach(function (v) {
+                        assert(v.length === 3 && v.every(isFinite), '座標が不正です: ' + id);
+                    });
+                    assert(meshesOf(ctx.app.sceneMgr.scene, id).length > 0, '3Dモデルがありません: ' + id);
+                });
+            });
+            // 3D側にデータの無いIDが無いこと
+            ctx.app.sceneMgr.scene.traverse(function (o) {
+                const id = o.isMesh && o.userData.equipmentId;
+                assert(!id || Z.EQUIPMENT_MAP[id] || Z.PLTCM_EQUIPMENT_MAP[id] || Z.CGL_EQUIPMENT_MAP[id], '未登録の機器IDが3Dにあります: ' + id);
+            });
+        });
+
+        runCase('N-18', '正常系(V5画質)', '画質3段階の切替・UI連動・影解像度・各画質で実際に描画されること', function () {
+            const ctx = getApp();
+            const pl = ctx.app.sceneMgr.pipeline;
+            const before = pl.getQuality();
+            const sel = ctx.win.document.getElementById('quality-select');
+            const gl = ctx.app.sceneMgr.renderer.getContext();
+            const w = gl.drawingBufferWidth;
+            try {
+                ['low', 'standard', 'high'].forEach(function (q) {
+                    sel.value = q;
+                    sel.dispatchEvent(new ctx.win.Event('change'));
+                    assert(pl.getQuality() === q, 'UIから画質が切り替わりません: ' + q);
+                    assert(ctx.app.sceneMgr.mainLight.shadow.mapSize.width === ctx.win.ZRM.RENDER_QUALITY_PRESETS[q].shadowSize, '影の解像度が不一致: ' + q);
+                    ctx.app.sceneMgr.render();
+                    const px = new Uint8Array(4 * 16);
+                    const seen = new Set();
+                    for (let i = 1; i < 8; i++) {
+                        gl.readPixels(Math.floor(gl.drawingBufferWidth * i / 8), Math.floor(gl.drawingBufferHeight / 2), 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                        seen.add(px[0] + ',' + px[1] + ',' + px[2]);
+                    }
+                    assert(seen.size >= 3, '画面が単色です（描画されていません）: ' + q);
+                });
+                assert(w > 0, '描画領域がありません');
+            } finally {
+                pl.setQuality(before);
+                sel.value = before;
+            }
+        });
+
+        runCase('N-19', '正常系(V5照明)', '影の範囲が注視点に追従し、長いPLTCM全域で有効であること', function () {
+            const s = getApp().app.sceneMgr;
+            const pos = s.camera.position.toArray();
+            const tgt = s.controls.target.toArray();
+            [-50, 0, 37, 60].forEach(function (x) {
+                s.camera.position.set(x, 6, 12);
+                s.controls.target.set(x, 1.5, 0);
+                s.update(0);
+                const d = s.mainLight.target.position.distanceTo(s.controls.target);
+                assert(d < 1.0, '影の中心が注視点から離れています: x=' + x + ' 距離=' + d.toFixed(2));
+            });
+            s.camera.position.fromArray(pos);
+            s.controls.target.fromArray(tgt);
+            s.update(0);
+        });
+
+        runCase('N-20', '正常系(V5描画負荷)', '静止部品の結合で三角形数を保ったまま描画部品数を抑えること', function () {
+            const ctx = getApp();
+            const T = ctx.win.THREE;
+            const Z = ctx.win.ZRM;
+            const mat = new T.MeshStandardMaterial();
+            const g = new T.Group();
+            let tris = 0;
+            for (let i = 0; i < 6; i++) {
+                const m = Z.makeBox(1, 1, 1, mat, i, 0, 0);
+                tris += m.geometry.index.count / 3;
+                g.add(m);
+            }
+            Z.compactGroup(g);
+            assert(g.children.length === 1, '同一マテリアルが1つに結合されていません');
+            const geo = g.children[0].geometry;
+            assert((geo.index ? geo.index.count : geo.attributes.position.count) / 3 === tris, '結合で三角形数が変わりました');
+            geo.computeBoundingBox();
+            assert(Math.abs(geo.boundingBox.max.x - 5.5) < 1e-4, '結合で位置がずれました');
+            let count = 0;
+            ctx.app.pltcmModel.root.traverse(function (o) { if (o.isMesh) count += 1; });
+            assert(count < 2300, 'PLTCMの描画部品が多すぎます: ' + count);
+        });
+
+        runCase('N-21', '正常系(V5非干渉)', '扉スラスト受けの退避とTCMチョックのロールシフト追従', function () {
+            const ctx = getApp();
+            const T = ctx.win.THREE;
+            const mill = ctx.app.models.mill;
+            const th = mill.doorPivot.userData.thrustUnit;
+            assert(th, 'スラスト受けが扉に付いていません');
+            mill.setDoorOpenRatio(0);
+            assert(Math.abs(th.scale.z - 1) < 1e-6, '閉位置でスラスト受けが伸びていません');
+            mill.doorPivot.updateMatrixWorld(true);
+            // ワークロール端のつかみ部は z=+0.94 まで
+            assert(new T.Box3().setFromObject(th).min.z > 0.94, '閉位置でワークロール端に重なります');
+            mill.setDoorOpenRatio(1);
+            mill.doorPivot.updateMatrixWorld(true);
+            assert(new T.Box3().setFromObject(th).max.x < -1.0, '開位置で組替台車の通路へはみ出します');
+            mill.setDoorOpenRatio(0);
+
+            const pm = ctx.app.pltcmModel;
+            const st = pm.standList[0];
+            pm.setTcmActuators({ imrShift: 1, wrShift: -1 });
+            assert(Math.abs(st.imrU.position.z) > 0.1, 'IMRがシフトしていません');
+            assert(st.chocks.imrU.position.z === st.imrU.position.z && st.chocks.imrL.position.z === st.imrL.position.z, 'IMRチョックが追従していません');
+            assert(st.chocks.wrU.position.z === st.wrU.position.z, 'WRチョックが追従していません');
+            pm.setTcmActuators({ imrShift: 0, wrShift: 0 });
+        });
+
+        runCase('N-22', '正常系(V5建屋)', '俯瞰時は屋根骨組みを隠し、床視点では表示・外壁はクリック対象外', function () {
+            const ctx = getApp();
+            [ctx.app.models.facility, ctx.app.pltcmModel.facility].forEach(function (f) {
+                f.updateView({ position: { y: 30 } });
+                assert(f.roofGroup.visible === false, '俯瞰で屋根骨組みが隠れません');
+                f.updateView({ position: { y: 3 } });
+                assert(f.roofGroup.visible === true, '床視点で屋根骨組みが表示されません');
+            });
+            ['zrm_building_shell', 'pltcm_building_shell'].forEach(function (id) {
+                meshesOf(ctx.app.sceneMgr.scene, id).forEach(function (m) {
+                    assert(m.userData.noPick === true, '外壁がクリックを遮ります: ' + id);
+                });
+            });
+        });
+
+        runCase('E-16', '想定外(V5画質/保存値)', '不正な画質指定と改ざんされた保存値の拒否', function () {
+            const ctx = getApp();
+            const pl = ctx.app.sceneMgr.pipeline;
+            const before = pl.getQuality();
+            [null, undefined, '', 'ultra', '__proto__', 'constructor', 'toString', NaN, 1, true, {}, ['high']].forEach(function (bad) {
+                assert(pl.setQuality(bad) === false, '不正な画質を受理しました: ' + String(bad));
+                assert(pl.getQuality() === before, '不正入力で画質が変わりました');
+            });
+            const key = 'zrm.renderQuality';
+            const saved = ctx.win.localStorage.getItem(key);
+            try {
+                ['<img src=x onerror=alert(1)>', '__proto__', '{"a":1}'].forEach(function (v) {
+                    ctx.win.localStorage.setItem(key, v);
+                    const s = ctx.app.sceneMgr;
+                    const p = ctx.win.ZRM.createRenderPipeline(s.renderer, s.scene, s.camera, null);
+                    assert(p.getQuality() === 'standard', '改ざんされた保存値を採用しました: ' + v);
+                });
+            } finally {
+                if (saved === null) ctx.win.localStorage.removeItem(key);
+                else ctx.win.localStorage.setItem(key, saved);
+            }
+        });
+
+        runCase('E-17', '想定外(V5質感)', '汚れ強度へのNaN・無限大・範囲外・文字列入力の防御', function () {
+            const Z = getApp().win.ZRM;
+            const before = Z.getWeatherStrength();
+            [NaN, Infinity, -Infinity, -5, 99, 'abc', null, undefined, {}].forEach(function (v) {
+                Z.setWeatherStrength(v);
+                const now = Z.getWeatherStrength();
+                assert(typeof now === 'number' && now >= 0 && now <= 1, '汚れ強度が範囲外です: ' + String(v) + ' → ' + now);
+            });
+            Z.setWeatherStrength(before);
+        });
+
+        runCase('E-18', '想定外(V5形状生成)', '寸法0・負値・NaN・文字列でも頂点が有限値であること', function () {
+            const Z = getApp().win.ZRM;
+            [[0, 1, 1], [-1, 1, 1], [NaN, 1, 1], [1, Infinity, 1], ['a', null, undefined]].forEach(function (d) {
+                [Z.createBevelBox(d[0], d[1], d[2]), Z.createBevelCylinder(d[0], d[1], d[2])].forEach(function (geo) {
+                    const arr = geo.attributes.position.array;
+                    assert(arr.length > 0 && Array.prototype.every.call(arr, isFinite), '非有限の頂点: ' + d.join(','));
+                });
+            });
+        });
+
+        runCase('E-19', '想定外(V5データ追記)', '機器データの二重登録・不正引数の防御', function () {
+            const Z = getApp().win.ZRM;
+            const n = Z.EQUIPMENT_LIST.length;
+            const areaN = Z.EQUIPMENT_AREAS.length;
+            const dup = [{ id: 'mill_oil_pan', name: '重複' }];
+            const added = Z.appendDetailEquipment(Z.EQUIPMENT_AREAS, Z.EQUIPMENT_AREAS[areaN - 1], Z.EQUIPMENT_LIST, Z.EQUIPMENT_MAP, dup);
+            assert(added === 0 && Z.EQUIPMENT_LIST.length === n && Z.EQUIPMENT_AREAS.length === areaN, '二重登録されました');
+            assert(Z.EQUIPMENT_MAP.mill_oil_pan.name !== '重複', '既存データが上書きされました');
+            assert(Z.appendDetailEquipment(null, null, null, null, dup) === 0, '不正引数を拒否できません');
+        });
+
+        runCase('E-20', '想定外(V5結合処理)', '空・null・参照中部品を含む結合要求の防御', function () {
+            const ctx = getApp();
+            const T = ctx.win.THREE;
+            const Z = ctx.win.ZRM;
+            [null, undefined, {}, 5].forEach(function (bad) {
+                Z.compactGroup(bad);
+                Z.mergeDirect(bad, null);
+                assert(Z.trimShadowCasters(bad) === 0, '不正引数を処理しました');
+            });
+            assert(Z.compactGroup(new T.Group()).children.length === 0, '空グループで部品が増えました');
+            const mat = new T.MeshStandardMaterial();
+            const g = new T.Group();
+            const moving = Z.makeBox(1, 1, 1, mat, 0, 0, 0);
+            g.add(moving, Z.makeBox(1, 1, 1, mat, 2, 0, 0), Z.makeBox(1, 1, 1, mat, 4, 0, 0));
+            Z.mergeDirect(g, [moving]);
+            assert(moving.parent === g, '可動部品まで結合されました');
+        });
+
+        runCase('E-21', '想定外(V5視点連動)', '不正なカメラ・不正なライン指定でも表示が壊れないこと', function () {
+            const app = getApp().app;
+            [null, undefined, {}, { position: null }].forEach(function (c) { app.models.facility.updateView(c); });
+            [null, '', '__proto__', 'CGL', 99].forEach(function (l) {
+                app.sceneMgr.setLineLighting(l);
+                app.switchLine(l);
+                assert(app.getActiveLineId() === 'zrm', '不正なラインへ切り替わりました: ' + String(l));
+            });
+            app.sceneMgr.setLineLighting('zrm');
+            app.sceneMgr.render();
+        });
+
+        // ============================================================
+        // V6 追加：実機準拠の造形・配置・工程連続性
+        // ============================================================
+        /** 工程位置(step, t, cycle)の姿勢にする */
+        function pose(app, step, t, cyc) {
+            const e = app.pltcmEngine;
+            if (e.state.mode !== 'rolling') e.reset();
+            e.state.cycleCount = cyc;
+            e.state.stepIndex = step;
+            e.state.stepElapsed = e.state.steps[step].durationSec * t;
+            e.state.manualOverrides = {};
+            e.setSamplingInspectionMode(false);
+        }
+        /** 見えているコイルの [x, y, z, 半径, 幅倍率] を集める */
+        function coilsOf(ctx) {
+            const pm = ctx.app.pltcmModel;
+            const v = new ctx.win.THREE.Vector3();
+            const out = [];
+            pm.root.updateMatrixWorld(true);
+            const add = function (h, tag) {
+                const r = h.getRadius();
+                if (!(r > 0)) return;
+                let p = h.group;
+                while (p && p !== pm.root) { if (!p.visible) return; p = p.parent; }
+                h.group.getWorldPosition(v);
+                out.push({ tag: tag, v: [v.x, v.y, v.z, r, h.group.scale.z] });
+            };
+            pm.wbCoils.forEach(function (h) { add(h, 'wb'); });
+            pm.carCoils.forEach(function (h) { add(h, 'car'); });
+            pm.trCoils.forEach(function (h) { add(h, 'tr'); });
+            pm.exitWbCoils.forEach(function (h) { add(h, 'ewb'); });
+            pm.carriers.forEach(function (c) { add(c.coil, 'agv'); });
+            add(pm.transferCoil, 'transfer');
+            add(pm.por1Coil, 'por1');
+            add(pm.por2Coil, 'por2');
+            add(pm.exitCarCoil, 'exitCar');
+            add(pm.inspPorCoil, 'insp');
+            return out;
+        }
+
+        runCase('N-23', '正常系(V6配置)', 'スタンド等間隔・機器の並び順・設備間隔が実機の流れに合うこと', function () {
+            const L = getApp().win.ZRM.PLTCM_LAYOUT;
+            const pitch = L.STAND_X[1] - L.STAND_X[0];
+            assert(L.STAND_X.length === 5 && pitch >= 4.0 && pitch <= 6.0, 'スタンド間隔が実機の範囲外です: ' + pitch);
+            for (let i = 1; i < 5; i++) assert(Math.abs(L.STAND_X[i] - L.STAND_X[i - 1] - pitch) < 1e-9, 'スタンド間隔が不揃いです');
+            const order = [L.ENTRY_STATIONS[0], L.POR1.x, L.POR2.x, L.WELDER_X, L.LOOPERS.entry.x0, L.LEVELER_X, L.TANK_X[0], L.TANK_X[1], L.TANK_X[2],
+                L.RINSE_X, L.DRYER_X, L.LOOPERS.mid.x0, L.NOTCHER_X, L.TRIMMER_X, L.BRIDLES[4], L.LOOPERS.pre.x0, L.IH_X, L.BRIDLES[5], L.STAND_X[0], L.STAND_X[4], L.SHEAR_X, L.CAROUSEL_X, L.EXIT_STATIONS[3]];
+            order.forEach(function (x, i) {
+                assert(isFinite(x), '配置値が未定義です: ' + i);
+                assert(i === 0 || x > order[i - 1], 'ラインの流れ順になっていません: ' + i + ' ' + order[i - 1] + '→' + x);
+            });
+            assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
+        });
+
+        runCase('N-24', '正常系(V6視点)', '全251機器の視点・ラベルが実際の3D位置を指すこと', function () {
+            const ctx = getApp();
+            const T = ctx.win.THREE;
+            const Z = ctx.win.ZRM;
+            const bad = [];
+            ctx.app.switchLine('cgl');
+            ctx.app.switchLine('pltcm');
+            pose(ctx.app, 2, 0.5, 0);
+            ctx.app.sceneMgr.scene.updateMatrixWorld(true);
+            const boxes = {};
+            ctx.app.sceneMgr.scene.traverse(function (o) {
+                const id = o.isMesh && o.userData.equipmentId;
+                if (!id) return;
+                if (!boxes[id]) boxes[id] = new T.Box3();
+                boxes[id].union(new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld));
+            });
+            const list = Z.EQUIPMENT_LIST.concat(Z.PLTCM_EQUIPMENT_LIST, Z.CGL_EQUIPMENT_LIST);
+            list.forEach(function (eq) {
+                const b = boxes[eq.id];
+                if (!b) { bad.push(eq.id + '(モデル無し)'); return; }
+                const dt = b.distanceToPoint(new T.Vector3().fromArray(eq.cameraTarget));
+                const dl = b.distanceToPoint(new T.Vector3().fromArray(eq.labelPos));
+                if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
+            });
+            ctx.app.switchLine('zrm');
+            assert(list.length === 251, '機器数が251ではありません: ' + list.length);
+            assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
+        });
+
+        runCase('N-25', '正常系(V6工程連続性)', '工程の切替わりでコイルが出現・消失・瞬間移動しないこと（2サイクル）', function () {
+            const ctx = getApp();
+            const app = ctx.app;
+            app.switchLine('pltcm');
+            app.pltcmEngine.setPlaying(false);
+            const seq = [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [2, 2]];
+            const errs = [];
+            for (let i = 1; i < seq.length; i++) {
+                pose(app, seq[i - 1][0], 1, seq[i - 1][1]);
+                const a = coilsOf(ctx);
+                pose(app, seq[i][0], 0, seq[i][1]);
+                const rest = coilsOf(ctx);
+                a.forEach(function (c) {
+                    const k = rest.findIndex(function (d) { return c.v.every(function (x, n) { return Math.abs(x - d.v[n]) < 0.06; }); });
+                    if (k >= 0) rest.splice(k, 1); else errs.push(seq[i - 1].join('-') + '終了時の' + c.tag);
+                });
+                rest.forEach(function (d) { errs.push(seq[i].join('-') + '開始時の' + d.tag); });
+            }
+            app.pltcmEngine.reset();
+            app.switchLine('zrm');
+            assert(errs.length === 0, 'コイルが不連続です: ' + errs.join(' / '));
+        });
+
+        runCase('N-26', '正常系(V6ロール組替)', '台車前進→旧ロール引抜→新ロール挿入の順序とシャッター連動', function () {
+            const app = getApp().app;
+            const pm = app.pltcmModel;
+            const L = pm.layout;
+            // シャッター閉ではプッシュプラーがカバー内へ入らない
+            pm.setTcmShutters(0);
+            const blocked = pm.setRollChangerPose(1, 1);
+            assert(blocked.limited === true, 'シャッター閉のままプッシュプラーが全伸長しました');
+            const tip = L.RC_WORK_Z + 1.65 - blocked.ext * L.RC_WORK_Z;
+            assert(tip > L.ENCLOSURE.z, 'シャッター閉のまま先端が防音カバーへ入りました: z=' + tip);
+            pm.setTcmShutters(1);
+            const free = pm.setRollChangerPose(1, 1);
+            assert(free.limited === false && free.ext === 1, 'シャッター全開で伸長できません');
+            pm.setRollChangerPose(0, 0);
+            pm.setTcmShutters(0);
+            const e = app.pltcmEngine;
+            e.setSpeedMultiplier(1);
+            e.startRollChange();
+            let removed = false;
+            let zMin = Infinity;
+            for (let i = 0; i < 400 && e.state.mode === 'roll_change'; i++) {
+                e.update(0.1);
+                zMin = Math.min(zMin, pm.rollChangerUnits[2].carGrp.position.z);
+                if (!pm.standList[2].wrU.visible) removed = true;
+            }
+            assert(e.state.isPlaying && e.state.mode === 'rolling', '組替が完了しません');
+            assert(removed, '旧ロールがミルから抜けていません');
+            assert(pm.standList[2].wrU.visible === true, '新ロールが入っていません');
+            assert(Math.abs(zMin - L.RC_WORK_Z) < 0.05, '台車が作業位置まで前進していません: ' + zMin);
+            e.reset();
+        });
+
+        runCase('N-27', '正常系(V6単発運転)', '単発運転は最終姿勢で停止し、再生で次サイクルへ進むこと', function () {
+            const eng = global.ZRM.createPltcmEngine(null);
+            eng.setContinuousRepeat(false);
+            eng.setSpeedMultiplier(10);
+            eng.jumpToStep(6);
+            eng.setPlaying(true);
+            for (let i = 0; i < 40 && eng.state.isPlaying; i++) eng.update(0.1);
+            assert(!eng.state.isPlaying && eng.state.stepIndex === 6, '最終工程で停止していません');
+            assert(eng.state.cycleCount === 0, '停止した時点でリールの役割が入れ替わりました');
+            eng.setPlaying(true);
+            eng.update(0.1);
+            assert(eng.state.cycleCount === 1 && eng.state.stepIndex === 2 && eng.state.isPlaying, '再生で次サイクルへ進みません');
+        });
+
+        runCase('N-28', '正常系(V6描画省略)', '閉じた防音カバー内だけを省略し、透過・扉開・ライン切替で元へ戻すこと', function () {
+            const app = getApp().app;
+            const s = app.sceneMgr;
+            const pm = app.pltcmModel;
+            app.switchLine('pltcm');
+            app.pltcmEngine.setPlaying(false);
+            app.interactionMgr.selectEquipment(null, false);
+            app.interactionMgr.setHousingTransparent(false);
+            app.interactionMgr.setFloor1Transparent(false);
+            const L = pm.layout;
+            s.camera.position.set(L.STAND_X[2], 3, 11);
+            s.controls.target.set(L.STAND_X[2], 1.6, 0);
+            const wr = pm.standList[2].wrU;
+            let probe = null;
+            wr.traverse(function (o) { if (!probe && o.isMesh) probe = o; });
+            const seen = function () { s.update(0); s.render(); return probe.layers.test(s.camera.layers); };
+            pm.setTcmShutters(0);
+            assert(seen() === false, '閉じたカバー内のロールが省略されていません');
+            assert(pm.standList[2].shutterDoor.isMesh ? pm.standList[2].shutterDoor.layers.test(s.camera.layers) : true, 'シャッターまで消えました');
+            app.interactionMgr.setHousingTransparent(true);
+            assert(seen() === true, '透過表示にしてもロールが見えません');
+            app.interactionMgr.setHousingTransparent(false);
+            pm.setTcmShutters(0.2);
+            assert(seen() === true, 'シャッターが開いてもロールが見えません');
+            pm.setTcmShutters(0);
+            seen();
+            app.switchLine('zrm');
+            assert(probe.layers.test(s.camera.layers), 'ライン切替で描画対象へ戻っていません');
+        });
+
+        runCase('N-29', '正常系(V6カローゼル)', '180°旋回で2本のマンドレルの巻取側・払出側が入れ替わること', function () {
+            const ctx = getApp();
+            const pm = ctx.app.pltcmModel;
+            const L = pm.layout;
+            const v = new ctx.win.THREE.Vector3();
+            const at = function (i) { pm.root.updateMatrixWorld(true); return pm.trCoils[i].group.getWorldPosition(v).clone(); };
+            pm.setCarouselPose(0, 0, 1);
+            const a = [at(0), at(1)];
+            assert(a[0].x < L.CAROUSEL_X && a[1].x > L.CAROUSEL_X, '巻取側・払出側の位置が不正です');
+            pm.setCarouselPose(1, 0, 1);
+            const b = [at(0), at(1)];
+            assert(b[0].distanceTo(a[1]) < 0.01 && b[1].distanceTo(a[0]) < 0.01, '旋回後に入れ替わっていません');
+            assert(Math.abs(b[0].x - L.EXIT_X) < 0.05, '払出側がコイルカーの位置と合いません');
+            pm.setCarouselPose(0, 0, 1);
+        });
+
+        runCase('N-30', '正常系(V6 ZRM)', '透過時に前面扉も透け、解除で元の材質へ戻ること', function () {
+            const app = getApp().app;
+            const mill = app.models.mill;
+            const door = [];
+            mill.doorPivot.traverse(function (o) { if (o.isMesh && o.userData.equipmentId === 'mill_front_door') door.push(o); });
+            const clear = function () { return door.every(function (o) { return o.material.transparent && o.material.opacity < 0.5; }); };
+            const solid = function () { return door.every(function (o) { return o.material.opacity === 1 || o.userData.glassDoor; }); };
+            const im = app.interactionMgr;
+            door.forEach(function (o) { if (o.material.opacity < 1) o.userData.glassDoor = true; });
+            im.selectEquipment(null, false);
+            im.setHousingTransparent(false);
+            assert(door.length > 0 && solid(), '通常時に前面扉が透けています');
+            const ver = door[0].material.version;
+            im.selectEquipment('wr_rolls', false);      // 内部機器の選択でハウジングが自動透過する
+            assert(door[0].material.version > ver, '透過切替で描画プログラムが更新されません（不透明のまま描かれる）');
+            assert(clear(), '内部機器を選んでも前面扉が透けません');
+            im.selectEquipment('mill_front_door', false);
+            assert(!clear(), '選択した前面扉が見えません');
+            im.selectEquipment(null, false);
+            assert(clear(), '選択解除後に透過表示へ戻りません');
+            im.setHousingTransparent(false);
+            assert(solid(), '前面扉の材質が元へ戻りません');
+        });
+
+        runCase('E-22', '想定外(V6可動部)', 'V6で追加した全可動部へのNaN・無限大・文字列・null入力', function () {
+            const ctx = getApp();
+            const pm = ctx.app.pltcmModel;
+            const names = ['setEntryCranePose', 'setExitCranePose', 'setEntryConveyor', 'setExitConveyor', 'setBandCutterPose', 'setTransferPose', 'setCarPose', 'setWeldLoops', 'setWeldPose',
+                'setCarouselPose', 'setTrSnubber', 'setExitCarPose', 'setInspectionPose', 'setRollChangerPose', 'setRollChangerState', 'setTcmActuators', 'setStripGeometryByWeld',
+                'setPorTangents', 'rotateTr', 'rotateContinuousRolls'];
+            [NaN, Infinity, -Infinity, 'abc', null, undefined].forEach(function (bad) {
+                names.forEach(function (n) {
+                    assert(typeof pm[n] === 'function', '公開関数がありません: ' + n);
+                    try {
+                        if (n === 'setCarPose') pm[n](0, bad, bad); else pm[n](bad, bad, bad, bad, bad);
+                    } catch (err) { throw new Error(n + '(' + String(bad) + ') で例外: ' + err.message); }
+                });
+                [0, 1].forEach(function (i) { pm.setCarrierPose(i, bad, true, bad); });
+            });
+            pm.root.updateMatrixWorld(true);
+            pm.root.traverse(function (o) {
+                assert(o.matrixWorld.elements.every(isFinite), '非有限の姿勢になりました: ' + (o.userData.equipmentId || o.name || o.type));
+            });
+            ctx.app.pltcmEngine.reset();
+        });
+
+        runCase('E-23', '想定外(V6配置定義)', '配置定義は実行中に書き換えられないこと', function () {
+            const Z = getApp().win.ZRM;
+            const L = Z.PLTCM_LAYOUT;
+            const x = L.STAND_X[0];
+            try { L.STAND_X[0] = 999; } catch (e) { /* 厳格モードでは例外になる */ }
+            try { L.CAROUSEL_X = -1; } catch (e) { /* 同上 */ }
+            try { L.BUILDING.xMax = 0; } catch (e) { /* 同上 */ }
+            assert(Object.isFrozen(L) && Object.isFrozen(L.STAND_X) && L.STAND_X[0] === x && L.CAROUSEL_X > 0 && L.BUILDING.xMax > 0, '配置定義が書き換えられました');
+            assert(Object.isFrozen(Z.ZRM_LAYOUT), 'ZRMの配置定義が保護されていません');
+        });
+
+        runCase('E-24', '想定外(V6床分割)', '穴の重複・範囲外・nullでも床面積が正しいこと', function () {
+            const Z = getApp().win.ZRM;
+            const area = function (holes) { let s = 0; Z.tileFloor(0, 10, 0, 10, holes, function (w, d) { assert(w > 0 && d > 0, '幅または奥行が0以下です'); s += w * d; }); return s; };
+            assert(Math.abs(area(null) - 100) < 1e-9, '穴なしの面積が不正です');
+            assert(Math.abs(area([{ x0: 20, x1: 30, z0: 0, z1: 5 }]) - 100) < 1e-9, '範囲外の穴で床が欠けました');
+            assert(Math.abs(area([{ x0: 2, x1: 4, z0: 2, z1: 4 }, { x0: 3, x1: 5, z0: 3, z1: 5 }]) - 93) < 1e-9, '重なった穴の面積が不正です');
+            assert(Math.abs(area([{ x0: -5, x1: 15, z0: -5, z1: 15 }])) < 1e-9, '全面の穴で床が残りました');
+        });
+
+        runCase('E-25', '想定外(V6接線計算)', 'コイル内部の点・半径0・NaNでも接点が有限値であること', function () {
+            const Z = getApp().win.ZRM;
+            [[0, 0, 1, 0, 0], [0, 0, 1, 0.5, 0], [0, 0, 0, 3, 3], [0, 0, NaN, 3, 3], [0, 0, 1, NaN, 3], [0, 0, 1, Infinity, 3]].forEach(function (a) {
+                const p = Z.upperTangent.apply(null, a);
+                assert(p.length === 2 && p.every(isFinite), '非有限の接点: ' + a.join(','));
+            });
+            const q = Z.upperTangent(0, 0, 1, 5, 0);
+            assert(Math.abs(Math.hypot(q[0], q[1]) - 1) < 1e-9 && q[1] > 0, '正しい接点になっていません');
+        });
+
+        runCase('E-26', '想定外(V6描画省略)', '不正な画面高さ・不正な囲い・消えた部品でも描画が止まらないこと', function () {
+            const s = getApp().app.sceneMgr;
+            [NaN, 0, -5, Infinity, undefined, 'x'].forEach(function (h) { s.culler.update(h); });
+            [null, undefined, 5, 'x'].forEach(function (f) { s.setCullingScope(f); s.render(); });
+            s.setCullingScope(function () { return null; });
+            s.render();
+            s.setCullingScope(null);
+            assert(s.culler.getItemCount() > 0, '判定対象が空です');
+        });
+
+        runCase('E-27', '想定外(V6割込み)', '組替・検査・工程移動を無作為に割り込ませても姿勢が壊れないこと', function () {
+            const app = getApp().app;
+            const e = app.pltcmEngine;
+            const pm = app.pltcmModel;
+            app.switchLine('pltcm');
+            let seed = 20261223;
+            const rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+            for (let i = 0; i < 150; i++) {
+                const k = Math.floor(rnd() * 7);
+                if (k === 0) e.startRollChange();
+                else if (k === 1) e.reset();
+                else if (k === 2) e.jumpToStep(Math.floor(rnd() * 9) - 1);
+                else if (k === 3) e.setSamplingInspectionMode(rnd() > 0.5);
+                else if (k === 4) e.setContinuousRepeat(rnd() > 0.5);
+                else if (k === 5) e.setManualOverride('carouselAngle', rnd() * 3 - 1);
+                else e.setPlaying(true);
+                for (let j = 0; j < 4; j++) e.update(rnd() * 0.2);
+            }
+            pm.root.updateMatrixWorld(true);
+            pm.root.traverse(function (o) { assert(o.matrixWorld.elements.every(isFinite), '非有限の姿勢: ' + (o.userData.equipmentId || o.type)); });
+            e.setContinuousRepeat(true);
+            e.setSamplingInspectionMode(false);
+            e.reset();
+            assert(pm.standList.every(function (st) { return st.wrU.visible; }), 'リセット後にロールが消えたままです');
+            assert(Math.abs(pm.rollChangerUnits[0].carGrp.position.z - pm.layout.RC_WAIT_Z) < 0.01, 'リセット後に組替台車が戻っていません');
+            app.switchLine('zrm');
+        });
+
+        runCase('E-28', '想定外(V6帯鋼)', '点が無い・1点・重複・NaNを含む帯鋼形状の防御', function () {
+            const ctx = getApp();
+            const Z = ctx.win.ZRM;
+            const st = Z.createStrip({ stripSteel: new ctx.win.THREE.MeshStandardMaterial() }, 16, 0.004, 1.2);
+            [[], [[0, 0]], [[0, 0], [0, 0], [1, 0]], [[0, 0], [NaN, 1], [2, 0]], null].forEach(function (p) {
+                try { st.setPoints(p); } catch (err) { throw new Error('帯鋼の更新で例外: ' + JSON.stringify(p) + ' ' + err.message); }
+                assert(Array.prototype.every.call(st.mesh.geometry.attributes.position.array, isFinite), '非有限の頂点: ' + JSON.stringify(p));
+            });
+        });
+
+        // V7 追加分（test_suite_v7.js）
+        global.runV7Tests(runCase, assert, getApp, meshesOf);
+        // V8 追加分（test_suite_v8.js）
+        global.runV8Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {
@@ -531,15 +1111,31 @@
         jsonEl.textContent = JSON.stringify({
             total: results.length,
             passed: passCount,
+            target: document.getElementById('app-frame').getAttribute('src'),
             failed: failCount,
             unexpectedCases: unexpectedCount,
             results: results
         }, null, 2);
+        sendReport(jsonEl.textContent);
+    }
+
+    /** 実行スクリプトが同一PC内で待ち受けている場合だけ結果を返す（外部へは送信しない） */
+    function sendReport(text) {
+        const port = Number(query.get('report'));
+        if (!Number.isInteger(port) || port < 1024 || port > 65535) return;
+        fetch('http://127.0.0.1:' + port + '/', { method: 'POST', mode: 'no-cors', body: text }).catch(function () { /* 受信側終了済み */ });
     }
 
     window.addEventListener('load', function () {
         const iframe = document.getElementById('app-frame');
+        const started = performance.now();
         function checkAndRun() {
+            if (performance.now() - started > 40000) {
+                results.length = 0;
+                results.push({ id: 'BOOT', category: '起動', title: '実アプリの起動', status: 'FAIL', durationMs: 40000, detail: '40秒以内に起動しませんでした' });
+                renderSummary();
+                return;
+            }
             if (iframe.contentWindow && iframe.contentWindow.ZRM && iframe.contentWindow.ZRM.app) {
                 runAllTests();
                 renderSummary();

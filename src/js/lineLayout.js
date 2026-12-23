@@ -1,0 +1,317 @@
+/**
+ * V7 ライン配置定義（ZRM / PLTCM / CGL 共通の座標の唯一の定義元）
+ * 3Dモデル・アニメーション制御・テストは、ここで定義した値を参照する。
+ * 単位は m。床面 Y=0、通板中心 Z=0、操作側 +Z、駆動側 -Z、通板方向 +X。
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+
+    const PASS_Y = 1.65;
+
+    // ------------------------------------------------------------
+    // ZRM（20段リバースミル）
+    // ------------------------------------------------------------
+    const ZRM_LAYOUT = Object.freeze({
+        PASS_Y: PASS_Y,
+        REEL_Y: 1.10,
+        MANDREL_R: 0.254,       // φ508mm
+        SLEEVE_R: 0.268,        // スリーブ外半径
+        COIL_R: 0.88,           // 最大コイル半径（φ1760mm）
+        POR_X: -14.75,          // ペイオフリール（ベンディングロールと、LTRベルトラッパーの退避代を確保する）
+        PEELER_X: -13.2,        // 口出し装置
+        BEND_X: -12.42,         // ベンディングロール（3本ロール）の中心
+        BEND_PITCH: 0.20,       // 下ロールから上ロールまでの距離
+        BEND_R: 0.10,
+        BEND_OPEN: 0.22,        // 上ロールの待機時の開き（パスラインからの隙間）
+        BEND_DEPTH: 0.05,       // 曲げ時に上ロールを押し込む深さ
+        STRIP_HT: 0.011,        // 帯鋼の表示板厚の半分（3 mm材）
+        CROP_LEN: 0.35,         // シャーで切り落とす先端・尾端の長さ
+        PINCH_X: -11.6,         // ピンチロール
+        LTR_X: -6.6,
+        RTR_X: 6.6,
+        DEFLECTOR_X: 4.88,
+        SUPPORT_REACH: 0.50,    // 左右リールの先端支持：架台をデフレクターの手前（操作側）へ離す量
+        SUPPORT_OPEN: 1.138,    // 同：全開時の倒れ角（デフレクター架台に当たらない範囲）
+        SHEAR_X: 4.13,          // ミル前後のシャー（形状計とデフレクターの間、左右対称）
+        SENSOR_X: 3.80,         // 板端を検出する光電センサー（シャーのミル側）
+        SKID_Z: 6.4,            // コイルスキッド（コイルカー受渡し位置）
+        SKID_CY: 1.02,          // スキッド上のコイル中心高さ
+        PIT_DEPTH: 1.65,        // コイルカー走行ピット深さ
+        PIT_HALF_W: 0.86,
+        PIT_Z0: -1.05,          // コイルカー車体がリール真下まで入れる長さ
+        PIT_Z1: 7.55,
+        // 建屋・コイル搬送（天井クレーンと無人搬送台車）
+        BUILDING: Object.freeze({ xMin: -23, xMax: 23, zMin: -15.15, zMax: 12.25, eave: 12.2, ridgeY: 14.1, ridgeZ: -1.5 }),
+        CRANE_RAIL_Y: 8.68,     // クレーンレール上面
+        CARRIER_IN_X: -18.35,   // 無人搬送台車の受渡し位置（入側・出側）
+        CARRIER_OUT_X: 10.0,
+        CARRIER_CY: 1.19        // 無人搬送台車上のコイル中心高さ
+    });
+
+    // ------------------------------------------------------------
+    // PLTCM（酸洗・タンデム冷間圧延）
+    // ------------------------------------------------------------
+    const PROCESS_SHIFT = 16.0; // 酸洗槽を実機に近い長さへ延長した分、#4ブライドル以降を下流へ移動
+    const STAND_X0 = 51.0;
+    const STAND_PITCH = 4.5;    // 6Hiタンデムの一般的なスタンド間隔
+    const standX = [0, 1, 2, 3, 4].map(function (i) { return STAND_X0 + STAND_PITCH * i; });
+    const CAROUSEL_X = 82.0;
+    const MANDREL_OFFSET = 1.25;
+    const EXIT_X = CAROUSEL_X + MANDREL_OFFSET;
+    const EXIT_PITCH = 2.4;
+    const ENTRY_S0 = -51.5;
+    const ENTRY_PITCH = 7 / 3;
+
+    const PLTCM_LAYOUT = Object.freeze({
+        PASS_Y: PASS_Y,
+        BUILDING: Object.freeze({ xMin: -57, xMax: 100, zMin: -16, zMax: 16 }),
+        COIL_R: 0.84,
+        MANDREL_R: 0.254,
+        PIT_DEPTH: 1.65,
+        PIT_HALF_W: 0.86,
+        // 入側コイル搬送
+        CARRIER_IN_X: -54.0,    // 無人搬送台車の受渡し位置（入側・出側クレーンの端）
+        CARRIER_OUT_X: 95.45,
+        CONVEYOR_CY: 1.15,      // コンベヤ上のコイル中心高さ
+        ENTRY_WB_Z: 4.8,
+        ENTRY_PIT_DEPTH: 1.90,  // 横行台車の下をくぐるため、出側より深くする
+        ENTRY_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return ENTRY_S0 + ENTRY_PITCH * i; })),
+        ENTRY_PITCH: ENTRY_PITCH,
+        POR1: Object.freeze({ x: -41.5, y: 3.55 }),
+        POR2: Object.freeze({ x: -37.2, y: 1.25 }),
+        CAR_WAIT_NORM: 0.40,    // コイルカー待機位置（0=受取 / 1=リール）
+        TRENCH: Object.freeze({ x0: -45.68, x1: -35.85, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
+        WELDER_X: -26.0,
+        WELD_Y: 2.20,
+        LOOP_IN: Object.freeze([-30.2, -27.3]),
+        LOOP_OUT: Object.freeze([-24.7, -21.7]),
+        LOOP_RISE: 1.55,
+        DECK_PASS_Y: 4.55,      // 2F酸洗デッキのパスライン
+        // 地下ルーパー（x0:下降位置 / x1:上昇位置 / n:貯蔵ストランド数）
+        LOOPERS: Object.freeze({
+            entry: Object.freeze({ x0: -19.2, x1: -11.2, yTop: -0.85, yBot: -3.35, n: 4 }),
+            mid: Object.freeze({ x0: 6.75 + PROCESS_SHIFT, x1: 11.8 + PROCESS_SHIFT, yTop: -1.00, yBot: -2.55, n: 2 }),
+            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 27.0 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
+        }),
+        // #1溶接機出側 #2・#3レベラー前後 #4酸洗出側 #5トリマー出側 #6圧延機入側（ノッチャー入側には置かない）
+        BRIDLES: Object.freeze([-20.9, -9.68, -5.84, 5.15 + PROCESS_SHIFT, 17.2 + PROCESS_SHIFT, 46.55]),
+        LEVELER_X: -7.76,
+        NOTCHER_X: 13.2 + PROCESS_SHIFT,
+        TRIMMER_X: 15.0 + PROCESS_SHIFT,
+        // 酸洗
+        PROCESS_SHIFT: PROCESS_SHIFT,
+        TANK_LEN: 5.9,
+        TANK_X: Object.freeze([-1.55, 4.75, 11.05]),
+        RINSE_X: 16.15,
+        DRYER_X: 19.15,
+        // 圧延部
+        IH_X: 44.6,
+        STAND_X: Object.freeze(standX),
+        STAND_PITCH: STAND_PITCH,
+        TCM_CX: standX[2],
+        ENCLOSURE: Object.freeze({ x0: 48.45, x1: 72.35, z: 2.95, top: 6.35 }),
+        SHUTTER_H: 4.30,
+        SHUTTER_CLOSED_Y: 2.20,
+        SHUTTER_OPEN_Y: 5.10,
+        WR_R: 0.2125,           // φ425
+        IMR_R: 0.245,           // φ490
+        BUR_R: 0.625,           // φ1250
+        MILL_PIT: Object.freeze({ x0: 49.2, x1: 70.8, z: 2.06 }),
+        RC_WAIT_Z: 9.3,         // ロール組替台車 待機位置
+        RC_WORK_Z: 5.25,        // 同 ミル前面位置
+        RC_SLOT: 0.56,          // 新旧ロール段取り位置（台車中心からの距離）
+        // 出側
+        SHEAR_X: 74.6,
+        HOLDDOWN_X: 76.05,
+        DEFLECTOR: Object.freeze({ x: 77.6, y: 2.62 }),
+        CAROUSEL_X: CAROUSEL_X,
+        CAROUSEL_Y: 1.70,
+        TURRET_R: 1.62,         // タレットドラム半径（φ3240）
+        MANDREL_OFFSET: MANDREL_OFFSET,
+        WIND_X: CAROUSEL_X - MANDREL_OFFSET,
+        EXIT_X: EXIT_X,
+        EXIT_WB_Z: 3.6,
+        EXIT_PITCH: EXIT_PITCH,
+        EXIT_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return EXIT_X + EXIT_PITCH * i; })),
+        INSPECTION_Z: 7.8,
+        INSPECTION_Y: 0.95,
+        EXIT_PIT_Z1: 8.95,      // 出側コイルカーピットの操作側端
+        EXIT_WB_X1: EXIT_X + EXIT_PITCH * 3 + 0.60,
+        INSPECTION_TABLE_X: EXIT_X + 3.75,
+        // 運転室・電気室
+        PULPIT: Object.freeze({ x: standX[2] + 5.4, y: 5.4, z: 14.22 }),
+        ELEC_ROOM: Object.freeze({ x: standX[2], z: -11.35, w: 16.5, d: 4.0 })
+    });
+
+    // ------------------------------------------------------------
+    // CGL（連続溶融亜鉛めっき）  機械は実寸、炉・ルーパー・冷却塔の長さと高さだけを短縮
+    // ------------------------------------------------------------
+    const HT = 0.007;                                   // 帯鋼の半厚（表示用）
+    const HEARTH_R = 0.40;                              // ハースロール φ800
+    const HD = (HEARTH_R + HT) * 2;                     // 炉内ストランド間隔
+    const THROAT = 0.90;                                // 炉帯間のスロート長さ
+    const furnaceZones = [];
+    (function () {
+        let x = 13.0;
+        [['ph', 4], ['rth', 6], ['soak', 4], ['cool', 4]].forEach(function (z) {
+            furnaceZones.push(Object.freeze({ key: z[0], x0: x, n: z[1], x1: x + HD * (z[1] - 1) }));
+            x += HD * z[1] + THROAT;
+        });
+    })();
+    const TURN_X = furnaceZones[3].x1 + HD + THROAT;    // 均圧帯の上昇ストランド
+    const SINK_X = TURN_X + 4.05;
+    const POT_X = SINK_X + HEARTH_R + HT;               // めっき後の垂直パス
+    const COOL_X = POT_X + 7.0;                         // 冷却塔 下降側
+    const LOOP_R = 0.30;
+    const LD = (LOOP_R + HT) * 2;
+    const CGL_TR = [94.6, 100.4];
+    const CGL_OUT0 = CGL_TR[1] + 3.0;
+    const CGL_OUT_PITCH = 2.4;
+
+    const CGL_LAYOUT = Object.freeze({
+        PASS_Y: PASS_Y,
+        HT: HT,
+        BUILDING: Object.freeze({ xMin: -57, xMax: 117, zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
+        COIL_R: 0.84,
+        MANDREL_R: 0.254,
+        PIT_HALF_W: 0.86,
+        // 入側コイル搬送（PLTCM と同じ機械構成）
+        CARRIER_IN_X: -54.0,
+        CONVEYOR_CY: 1.15,
+        ENTRY_WB_Z: 4.8,
+        ENTRY_PIT_DEPTH: 1.90,
+        ENTRY_STATIONS: PLTCM_LAYOUT.ENTRY_STATIONS,
+        ENTRY_PITCH: ENTRY_PITCH,
+        POR1: PLTCM_LAYOUT.POR1,
+        POR2: PLTCM_LAYOUT.POR2,
+        CAR_WAIT_NORM: 0.40,
+        TRENCH: PLTCM_LAYOUT.TRENCH,
+        WELDER_X: -27.6,
+        WELD_Y: 2.20,
+        // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / y:入出側パスライン）
+        LOOP_R: LOOP_R,
+        LOOPERS: Object.freeze({
+            entry: Object.freeze({ x0: -20.4, n: 8, x1: -20.4 + LD * 7, y: 2.20, yLow: 4.4, yHigh: 9.8, top: 10.8 }),
+            exit: Object.freeze({ x0: 68.8, n: 8, x1: 68.8 + LD * 7, y: PASS_Y, yLow: 4.0, yHigh: 9.8, top: 10.8 })
+        }),
+        LOOP_PITCH: LD,
+        // 洗浄部（2Fデッキ）
+        DECK_Y: 3.85,
+        DECK_PASS_Y: 4.55,
+        RISER1_X: -11.2,
+        DIP_X: -9.35,           // アルカリ浸漬槽 下降ストランド
+        BRUSH_X: Object.freeze([-6.35, 1.35]),
+        CELL_X: -4.15,          // アルカリ電解槽 最初の下降ストランド（2往復）
+        RINSE_X: 4.35,
+        DRYER_X: 7.05,
+        // 縦型焼鈍炉
+        HEARTH_R: HEARTH_R,
+        HEARTH_PITCH: HD,
+        THROAT: THROAT,
+        FURNACE_BOT: 1.75,      // 下部ハースロール中心
+        FURNACE_TOP: 11.0,      // 上部ハースロール中心
+        FURNACE_ZONES: Object.freeze(furnaceZones),
+        TURN_X: TURN_X,
+        TURN_Y: 6.40,
+        // めっき
+        SINK_X: SINK_X,
+        SINK_Y: -0.10,
+        BATH_Y: 0.90,           // 亜鉛浴面
+        POT_X: POT_X,
+        KNIFE_Y: 1.42,          // エアナイフ高さ
+        GA_Y0: 2.70,            // 合金化炉・移動冷却器の下端／上端
+        GA_Y1: 8.30,
+        GA_STROKE: 3.70,        // 退避距離
+        TOWER_TOP_Y: 17.0,      // 冷却塔トップロール中心
+        TOP_R: 0.55,
+        COOL_X: COOL_X,
+        QUENCH_R: 0.35,
+        QUENCH_Y: -0.40,
+        // 後処理
+        AIR_DRYER_X: COOL_X + 2.75,
+        BRIDLES: Object.freeze({ b1: -23.6, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.595 }),
+        SPM_X: 50.9,
+        SPM_WR_R: 0.25,         // φ500
+        SPM_BUR_R: 0.50,        // φ1000
+        RC_WAIT_Z: 9.3,
+        RC_WORK_Z: 5.25,
+        RC_SLOT: 0.62,
+        TL_X: 57.4,
+        COATER_X: 63.0,
+        COATER_DOWN_X: 66.0,
+        COATER_TOP_Y: 9.3,
+        // 出側デッキ
+        EXIT_DECK_Y: 2.85,
+        EXIT_PASS_Y: 3.60,
+        RISER2_X: 77.0,
+        TRIMMER_X: 79.6,
+        INSPECT_X: 83.95,       // 縦型検査台の中央
+        INSPECT_UP_X: 82.75,    // 上昇する帯鋼（表面を上流側から見る）
+        INSPECT_DOWN_X: 85.15,  // 下降する帯鋼
+        INSPECT_TOP_Y: 6.90,    // 頂部の帯鋼高さ
+        INSPECT_BRIDGE: Object.freeze({ x0: 81.05, x1: 82.10, y: 3.82 }), // 表面検査用の足場（帯鋼をまたぐ）
+        OILER_X: 86.6,
+        SHEAR_X: 88.5,
+        PINCH_X: 90.0,
+        // テンションリール（固定2基）
+        TR1: Object.freeze({ x: CGL_TR[0], y: 1.45 }),
+        TR2: Object.freeze({ x: CGL_TR[1], y: 1.45 }),
+        TR_DEFLECT_DX: -2.5,    // リール中心から見たデフレクターロール位置
+        OUT_WB_Z: 4.8,
+        OUT_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return CGL_OUT0 + CGL_OUT_PITCH * i; })),
+        OUT_TRENCH: Object.freeze({ x0: CGL_TR[0] - 1.35, x1: CGL_OUT0 + 1.18, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
+        CARRIER_OUT_X: 113.2,
+        // 運転室・電気室
+        PULPITS: Object.freeze({
+            entry: Object.freeze({ x: -31.0, y: 3.8, z: 7.9 }), process: Object.freeze({ x: 40.0, y: 3.4, z: 8.6 }), exit: Object.freeze({ x: 86.4, y: 4.4, z: 7.4 })
+        }),
+        ELEC_ROOM: Object.freeze({ x: -1.0, z: -11.35, w: 16.5, d: 4.0 })
+    });
+
+    /**
+     * 床板を穴（ピット）を避けて矩形分割する。
+     * holes: [{x0,x1,z0,z1}]、add(幅, 奥行, 中心X, 中心Z) を矩形ごとに呼ぶ。
+     */
+    function tileFloor(x0, x1, z0, z1, holes, add) {
+        const list = (holes || []).filter(function (h) {
+            return h.x1 > x0 && h.x0 < x1 && h.z1 > z0 && h.z0 < z1;
+        });
+        const cuts = [x0, x1];
+        list.forEach(function (h) { cuts.push(Math.max(x0, h.x0), Math.min(x1, h.x1)); });
+        cuts.sort(function (a, b) { return a - b; });
+        for (let i = 0; i < cuts.length - 1; i++) {
+            const a = cuts[i];
+            const b = cuts[i + 1];
+            if (b - a < 1e-4) continue;
+            const mid = (a + b) / 2;
+            const spans = list.filter(function (h) { return h.x0 < mid && h.x1 > mid; })
+                .map(function (h) { return [Math.max(z0, h.z0), Math.min(z1, h.z1)]; })
+                .sort(function (p, q) { return p[0] - q[0]; });
+            let cur = z0;
+            spans.forEach(function (s) {
+                if (s[0] - cur > 1e-4) add(b - a, s[0] - cur, mid, (cur + s[0]) / 2);
+                cur = Math.max(cur, s[1]);
+            });
+            if (z1 - cur > 1e-4) add(b - a, z1 - cur, mid, (cur + z1) / 2);
+        }
+    }
+
+    /** 点Pから円(中心C, 半径r)へ引いた接線の、上側の接点を返す（帯鋼がコイルへ食い込まないようにする） */
+    function upperTangent(cx, cy, r, px, py) {
+        const d = Math.hypot(px - cx, py - cy);
+        if (!isFinite(d) || !isFinite(r) || r <= 0 || d <= r) return [cx, cy + (r > 0 ? r : 0)];
+        const a = Math.atan2(py - cy, px - cx);
+        const b = Math.acos(r / d);
+        const p = [cx + r * Math.cos(a + b), cy + r * Math.sin(a + b)];
+        const q = [cx + r * Math.cos(a - b), cy + r * Math.sin(a - b)];
+        return p[1] >= q[1] ? p : q;
+    }
+
+    global.ZRM.upperTangent = upperTangent;
+    global.ZRM.ZRM_LAYOUT = ZRM_LAYOUT;
+    global.ZRM.PLTCM_LAYOUT = PLTCM_LAYOUT;
+    global.ZRM.CGL_LAYOUT = CGL_LAYOUT;
+    global.ZRM.tileFloor = tileFloor;
+})(window);

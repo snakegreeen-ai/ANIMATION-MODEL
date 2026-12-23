@@ -54,6 +54,7 @@
         const sightGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.75, 10), mats.glassPanel);
         sightGlass.position.set(-0.85, 0.88, 0.86);
         hpuGroup.add(g1, g2, sightGlass);
+        global.ZRM.compactGroup(hpuGroup);
         tag(hpuGroup, 'hpu_unit');
         scene.add(hpuGroup);
 
@@ -71,6 +72,7 @@
         const miniAcc = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.85, 16), mats.safetyYellow);
         miniAcc.position.set(0.42, 1.85, -0.15);
         servoStand.add(miniAcc);
+        global.ZRM.compactGroup(servoStand);
         tag(servoStand, 'servo_valve_stand');
         scene.add(servoStand);
 
@@ -83,6 +85,7 @@
         for (let i = 0; i < 5; i++) {
             auxStand.add(makeBox(0.12, 0.20, 0.22, mats.safetyYellow, -0.4 + i * 0.2, 1.10, 0.14));
         }
+        global.ZRM.compactGroup(auxStand);
         tag(auxStand, 'aux_valve_stand');
         scene.add(auxStand);
 
@@ -116,9 +119,12 @@
         hydPipeGroup.add(makePipeRun([
             [-4.4, B1F_Y + 1.4, -4.3],
             [-4.4, B1F_Y + 2.8, -2.2],
-            [-4.4, 0.35, -2.2],
-            [-11.5, 0.35, -2.2]
+            [-4.4, 0.12, -2.2],
+            [-4.4, 0.12, -5.2],
+            [global.ZRM.ZRM_LAYOUT.POR_X, 0.12, -5.2],
+            [global.ZRM.ZRM_LAYOUT.POR_X, 0.12, -4.75]
         ], 0.04, mats.pipeHydraulic));
+        global.ZRM.compactGroup(hydPipeGroup);
         tag(hydPipeGroup, 'hydraulic_piping');
         scene.add(hydPipeGroup);
 
@@ -138,6 +144,7 @@
         const agitator = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.55, 16), mats.motorBody);
         agitator.position.set(-1.1, 2.35, 0.45);
         cTankGroup.add(hatch1, hatch2, agitator);
+        global.ZRM.compactGroup(cTankGroup);
         tag(cTankGroup, 'coolant_tank');
         scene.add(cTankGroup);
 
@@ -157,6 +164,7 @@
             cPumpGroup.add(motor, volute, pValve);
         });
         cPumpGroup.add(makeBox(0.22, 0.22, 1.9, mats.pipeCoolantSupply, 0.32, 1.05, 0));
+        global.ZRM.compactGroup(cPumpGroup);
         tag(cPumpGroup, 'coolant_pump');
         scene.add(cPumpGroup);
 
@@ -177,6 +185,7 @@
             cFilterGroup.add(vessel, dome, flange, fGauge);
         });
         cFilterGroup.add(makeBox(0.85, 0.65, 0.55, mats.safetyYellow, 0, 0.5, 0.45));
+        global.ZRM.compactGroup(cFilterGroup);
         tag(cFilterGroup, 'coolant_filter');
         scene.add(cFilterGroup);
 
@@ -189,6 +198,7 @@
         for (let i = -4; i <= 4; i++) {
             cCoolerGroup.add(makeBox(0.05, 1.48, 0.86, mats.chromeRoll, i * 0.11, 0.96, 0));
         }
+        global.ZRM.compactGroup(cCoolerGroup);
         tag(cCoolerGroup, 'coolant_cooler');
         scene.add(cCoolerGroup);
 
@@ -211,6 +221,7 @@
             [2.4, -1.8, -2.5],
             [5.6, B1F_Y + 1.6, -6.8]
         ], 0.11, mats.pipeCoolantDrain));
+        global.ZRM.compactGroup(cPipeGroup);
         tag(cPipeGroup, 'coolant_piping');
         scene.add(cPipeGroup);
 
@@ -231,6 +242,7 @@
         const demister = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 2.8, 22), mats.frameTeal);
         demister.position.set(4.5, 1.4, -7.8);
         exhaustGroup.add(demister);
+        global.ZRM.compactGroup(exhaustGroup);
         tag(exhaustGroup, 'fume_exhaust');
         scene.add(exhaustGroup);
 

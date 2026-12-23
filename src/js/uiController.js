@@ -1,9 +1,7 @@
 /**
- * V2 UIコントローラー
- * ・69機器ツリー検索＆双方向選択
- * ・階層透過（1F床/電気室壁/ハウジング）＆ハウジング2パターン切替
- * ・対象機器の単独動作確認パネル（スライダー・プリセットボタン）
- * ・リアルタイム板形状（I-unit）プロファイルグラフ描画
+ * UIコントローラー（画面全体のまとめ役）
+ * ・機器一覧と検索、視点、表示設定、工程の操作、ライン切替時の画面の入替え
+ * ・運転モニタは uiMonitor.js、機器詳細は uiDetailPanel.js、配色とキー操作は uiPreferences.js
  */
 (function (global) {
     'use strict';
@@ -11,691 +9,537 @@
     global.ZRM = global.ZRM || {};
 
     function createUIController(sceneMgr, initialEngine, interactionMgr) {
-        let AREAS = global.ZRM.EQUIPMENT_AREAS;
-        let EQUIPMENT_LIST = global.ZRM.EQUIPMENT_LIST;
-        let EQUIPMENT_MAP = global.ZRM.EQUIPMENT_MAP;
-        let CAMERA_PRESETS = global.ZRM.CAMERA_PRESETS;
+        const Z = global.ZRM;
+        const make = Z.uiKit.make;
+        const setText = Z.uiKit.setText;
+        const $ = function (id) { return document.getElementById(id); };
+        const on = function (el, type, fn) { if (el) el.addEventListener(type, fn); };
+
+        let AREAS = Z.EQUIPMENT_AREAS;
+        let EQUIPMENT_LIST = Z.EQUIPMENT_LIST;
+        let EQUIPMENT_MAP = Z.EQUIPMENT_MAP;
+        let CAMERA_PRESETS = Z.CAMERA_PRESETS;
         let simEngine = initialEngine;
         let currentLineId = 'zrm';
+        let profile = Z.UI_PROFILES.zrm;
 
-        const panelLeft = document.getElementById('panel-left');
-        const leftPanelTitle = document.getElementById('left-panel-title');
-        const passCountWrap = document.getElementById('pass-count-wrap');
-        const zrmTogglesWrap = document.querySelectorAll('.zrm-only-toggle');
-        const panelRight = document.getElementById('panel-right');
-        const btnToggleLeft = document.getElementById('btn-toggle-left');
-        const btnToggleRight = document.getElementById('btn-toggle-right');
-
-        const treeContainer = document.getElementById('equipment-tree');
-        const searchInput = document.getElementById('equipment-search');
-        const clearSelectBtn = document.getElementById('btn-clear-selection');
-
-        const tabBtnDetail = document.getElementById('tab-btn-detail');
-        const tabBtnMonitor = document.getElementById('tab-btn-monitor');
-        const tabDetail = document.getElementById('tab-detail');
-        const tabMonitor = document.getElementById('tab-monitor');
-
-        const detailContent = document.getElementById('detail-content');
-        const btnPlayPause = document.getElementById('btn-play-pause');
-        const btnReset = document.getElementById('btn-reset');
-        const btnRollChange = document.getElementById('btn-roll-change');
-        const speedSelect = document.getElementById('speed-select');
-        const passCountSelect = document.getElementById('pass-count-select');
-        const stepPillsEl = document.getElementById('step-pills');
-        const stageLabelEl = document.getElementById('stage-label');
-        const stageProgressBar = document.getElementById('stage-progress-bar');
-
-        const toggleXray = document.getElementById('toggle-xray');
-        const toggleFloor1 = document.getElementById('toggle-floor1');
-        const toggleElec = document.getElementById('toggle-elec');
-        const toggleSplitHousing = document.getElementById('toggle-split-housing');
-        const toggleDim = document.getElementById('toggle-dim');
-        const toggleLabels = document.getElementById('toggle-labels');
-        const cameraPresetsEl = document.getElementById('camera-presets');
-
-        const shapeCanvas = document.getElementById('shape-profile-canvas');
-        const shapeCtx = shapeCanvas ? shapeCanvas.getContext('2d') : null;
-
-        const monEls = {
-            stage: document.getElementById('mon-stage'),
-            pass: document.getElementById('mon-pass'),
-            dir: document.getElementById('mon-dir'),
-            speed: document.getElementById('mon-speed'),
-            thickness: document.getElementById('mon-thickness'),
-            reduction: document.getElementById('mon-reduction'),
-            tension: document.getElementById('mon-tension'),
-            force: document.getElementById('mon-force'),
-            hydraulic: document.getElementById('mon-hydraulic'),
-            coolant: document.getElementById('mon-coolant'),
-            flatness: document.getElementById('mon-flatness'),
-            coilPor: document.getElementById('mon-coil-por'),
-            coilLtr: document.getElementById('mon-coil-ltr'),
-            coilRtr: document.getElementById('mon-coil-rtr'),
-            activeList: document.getElementById('mon-active-equipment')
+        // ------------------------------------------------------------
+        // 1. パネルの開閉
+        // ------------------------------------------------------------
+        const NARROW_PX = 1120; // これ以下の幅では、3D画面を広く保つためパネルを左右どちらか1枚だけ開く
+        const panels = {
+            left: { el: $('panel-left'), btn: $('btn-toggle-left') },
+            right: { el: $('panel-right'), btn: $('btn-toggle-right') }
         };
+        const isNarrow = function () { return global.innerWidth <= NARROW_PX; };
+        const isPanelOpen = function (side) { return Boolean(panels[side].el) && !panels[side].el.classList.contains('is-hidden'); };
 
-        // ------------------------------------------------------------
-        // 1. 機械名称ツリー構築＆検索
-        // ------------------------------------------------------------
-        let itemButtonMap = {};
-
-        function renderEquipmentTree(filterText) {
-            if (!treeContainer) return;
-            itemButtonMap = {};
-            const query = String(filterText || '').trim().toLowerCase();
-            treeContainer.innerHTML = '';
-            let totalMatched = 0;
-
-            AREAS.forEach(function (area) {
-                const items = EQUIPMENT_LIST.filter(function (eq) {
-                    if (eq.areaId !== area.id) return false;
-                    if (!query) return true;
-                    return (
-                        eq.name.toLowerCase().indexOf(query) !== -1 ||
-                        eq.enName.toLowerCase().indexOf(query) !== -1 ||
-                        eq.shortName.toLowerCase().indexOf(query) !== -1 ||
-                        eq.description.toLowerCase().indexOf(query) !== -1
-                    );
-                });
-
-                if (items.length === 0) return;
-                totalMatched += items.length;
-
-                const groupEl = document.createElement('div');
-                groupEl.className = 'tree-group';
-
-                const headerEl = document.createElement('button');
-                headerEl.type = 'button';
-                headerEl.className = 'tree-group-header';
-                headerEl.innerHTML =
-                    '<span class="area-dot" style="background:' + area.color + '"></span>' +
-                    '<span class="area-title">' + escapeHtml(area.name) + '</span>' +
-                    '<span class="area-count">' + items.length + '</span>';
-
-                const listEl = document.createElement('div');
-                listEl.className = 'tree-group-list';
-                headerEl.addEventListener('click', function () {
-                    listEl.classList.toggle('is-collapsed');
-                });
-
-                items.forEach(function (eq) {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'tree-item';
-                    btn.dataset.eqId = eq.id;
-                    if (interactionMgr.getSelectedId() === eq.id) {
-                        btn.classList.add('is-selected');
-                    }
-                    btn.innerHTML =
-                        '<span class="run-dot" title="稼働状態"></span>' +
-                        '<span class="item-name">' + escapeHtml(eq.name) + '</span>' +
-                        (eq.actions && eq.actions.length ? '<span class="item-act-badge" title="単独動作確認対応">⚙</span>' : '');
-                    btn.addEventListener('click', function () {
-                        interactionMgr.selectEquipment(eq.id, true);
-                    });
-                    listEl.appendChild(btn);
-                    itemButtonMap[eq.id] = btn;
-                });
-
-                groupEl.appendChild(headerEl);
-                groupEl.appendChild(listEl);
-                treeContainer.appendChild(groupEl);
-            });
-
-            if (totalMatched === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'tree-empty';
-                empty.textContent = '該当する機器が見つかりませんでした。';
-                treeContainer.appendChild(empty);
+        function setPanelVisible(side, visible) {
+            const p = panels[side];
+            if (!p.el) return;
+            if (visible && isNarrow()) {
+                const other = side === 'left' ? 'right' : 'left';
+                if (isPanelOpen(other)) setPanelVisible(other, false);
             }
+            p.el.classList.toggle('is-hidden', !visible);
+            if (p.btn) {
+                p.btn.classList.toggle('is-active', visible);
+                p.btn.setAttribute('aria-pressed', String(visible));
+            }
+            sceneMgr.resize();
         }
-
-        if (searchInput) {
-            searchInput.addEventListener('input', function () {
-                renderEquipmentTree(searchInput.value);
-            });
-        }
-
-        if (clearSelectBtn) {
-            clearSelectBtn.addEventListener('click', function () {
-                interactionMgr.selectEquipment(null, false);
-                const ov = CAMERA_PRESETS.overview;
-                sceneMgr.flyTo(ov.pos, ov.target, 700);
-            });
-        }
-
-        // ------------------------------------------------------------
-        // 2. 右パネルタブ＆機器詳細＋単独動作確認パネル
-        // ------------------------------------------------------------
-        function switchRightTab(tabName) {
-            const isDetail = tabName === 'detail';
-            if (tabBtnDetail) tabBtnDetail.classList.toggle('is-active', isDetail);
-            if (tabBtnMonitor) tabBtnMonitor.classList.toggle('is-active', !isDetail);
-            if (tabDetail) tabDetail.classList.toggle('is-active', isDetail);
-            if (tabMonitor) tabMonitor.classList.toggle('is-active', !isDetail);
-        }
-
-        if (tabBtnDetail) tabBtnDetail.addEventListener('click', function () { switchRightTab('detail'); });
-        if (tabBtnMonitor) tabBtnMonitor.addEventListener('click', function () { switchRightTab('monitor'); });
-
-        function renderEquipmentDetail(eq) {
-            if (!detailContent) return;
-            if (!eq) {
-                detailContent.innerHTML =
-                    '<div class="detail-placeholder">' +
-                    '<p class="placeholder-title">機器が未選択です</p>' +
-                    '<p>左側の「機械名称一覧」または3Dモデルから機器を選択すると、カメラが自動フォーカスし詳細諸元を表示します。</p>' +
-                    '<p class="placeholder-hint">⚙ マーク付きの機器を選択すると、このパネルに「単独動作確認」スライダー＆ボタンが表示され、開閉・進退・拡縮・シフトを個別に確認できます。</p>' +
-                    '</div>';
-                return;
-            }
-
-            const areaObj = AREAS.find(function (a) { return a.id === eq.areaId; });
-            const activeList = simEngine.state.telemetry.activeEquipment || [];
-            const isRunning = activeList.indexOf(eq.id) !== -1;
-
-            let specsHtml = '';
-            (eq.specs || []).forEach(function (sp) {
-                specsHtml += '<tr><th>' + escapeHtml(sp.label) + '</th><td>' + escapeHtml(sp.value) + '</td></tr>';
-            });
-
-            detailContent.innerHTML =
-                '<div class="detail-header">' +
-                '  <div class="detail-area-badge" style="border-color:' + (areaObj ? areaObj.color : '#38bdf8') + '">' +
-                escapeHtml(areaObj ? areaObj.name : eq.areaId) +
-                '  </div>' +
-                '  <span class="status-pill ' + (isRunning ? 'is-running' : 'is-standby') + '">' +
-                (isRunning ? '● 稼働中' : '○ 待機中') +
-                '  </span>' +
-                '</div>' +
-                '<h2 class="detail-name">' + escapeHtml(eq.name) + '</h2>' +
-                '<div class="detail-en">' + escapeHtml(eq.enName) + '</div>' +
-                '<p class="detail-desc">' + escapeHtml(eq.description) + '</p>' +
-                '<div id="detail-actions-mount"></div>' +
-                '<div class="detail-section-title">主要諸元・機能仕様</div>' +
-                '<table class="spec-table"><tbody>' + specsHtml + '</tbody></table>' +
-                '<div class="detail-actions">' +
-                '  <button type="button" id="btn-refocus-eq" class="btn-secondary">この機器へ再フォーカス</button>' +
-                '</div>';
-
-            const refocusBtn = document.getElementById('btn-refocus-eq');
-            if (refocusBtn) {
-                refocusBtn.addEventListener('click', function () {
-                    sceneMgr.flyTo(eq.cameraPos, eq.cameraTarget, 650);
-                });
-            }
-
-            // 単独動作確認コントロール描画
-            const actionsMount = document.getElementById('detail-actions-mount');
-            if (actionsMount && Array.isArray(eq.actions) && eq.actions.length > 0) {
-                const box = document.createElement('div');
-                box.className = 'standalone-box';
-
-                const titleRow = document.createElement('div');
-                titleRow.className = 'standalone-header';
-                titleRow.innerHTML = '<span>⚙ 単独動作確認（操作時は自動停止）</span>';
-                const resetOvBtn = document.createElement('button');
-                resetOvBtn.type = 'button';
-                resetOvBtn.className = 'btn-ghost-sm';
-                resetOvBtn.textContent = '単独操作解除';
-                resetOvBtn.addEventListener('click', function () {
-                    simEngine.clearManualOverrides();
-                    renderEquipmentDetail(eq);
-                });
-                titleRow.appendChild(resetOvBtn);
-                box.appendChild(titleRow);
-
-                eq.actions.forEach(function (act) {
-                    const row = document.createElement('div');
-                    row.className = 'standalone-control-row';
-
-                    const currentVal = act.key === 'housingType'
-                        ? simEngine.state.housingType
-                        : (simEngine.state.manualOverrides[act.key] !== undefined ? simEngine.state.manualOverrides[act.key] : 0);
-
-                    const labelLine = document.createElement('div');
-                    labelLine.className = 'standalone-label-line';
-                    const lbl = document.createElement('span');
-                    lbl.textContent = act.label;
-                    const valDisp = document.createElement('strong');
-                    valDisp.textContent = Number(currentVal).toFixed(act.step >= 1 ? 0 : 2);
-                    labelLine.appendChild(lbl);
-                    labelLine.appendChild(valDisp);
-                    row.appendChild(labelLine);
-
-                    const slider = document.createElement('input');
-                    slider.type = 'range';
-                    slider.className = 'standalone-slider';
-                    slider.min = String(act.min);
-                    slider.max = String(act.max);
-                    slider.step = String(act.step);
-                    slider.value = String(currentVal);
-                    slider.addEventListener('input', function () {
-                        const v = Number(slider.value);
-                        valDisp.textContent = v.toFixed(act.step >= 1 ? 0 : 2);
-                        simEngine.setManualOverride(act.key, v);
-                        if (act.key === 'housingType' && toggleSplitHousing) {
-                            toggleSplitHousing.checked = v >= 0.5;
-                        }
-                    });
-                    row.appendChild(slider);
-
-                    if (Array.isArray(act.presets) && act.presets.length > 0) {
-                        const presetWrap = document.createElement('div');
-                        presetWrap.className = 'standalone-presets';
-                        act.presets.forEach(function (pr) {
-                            const pBtn = document.createElement('button');
-                            pBtn.type = 'button';
-                            pBtn.className = 'btn-mini-preset';
-                            pBtn.textContent = pr.name;
-                            pBtn.addEventListener('click', function () {
-                                slider.value = String(pr.value);
-                                valDisp.textContent = Number(pr.value).toFixed(act.step >= 1 ? 0 : 2);
-                                simEngine.setManualOverride(act.key, pr.value);
-                                if (act.key === 'housingType' && toggleSplitHousing) {
-                                    toggleSplitHousing.checked = pr.value >= 0.5;
-                                }
-                            });
-                            presetWrap.appendChild(pBtn);
-                        });
-                        row.appendChild(presetWrap);
-                    }
-
-                    box.appendChild(row);
-                });
-
-                actionsMount.appendChild(box);
-            }
-        }
-
-        interactionMgr.onSelect(function (eq, flags) {
-            Object.keys(itemButtonMap).forEach(function (id) {
-                itemButtonMap[id].classList.toggle('is-selected', Boolean(eq && eq.id === id));
-            });
-            if (eq && itemButtonMap[eq.id]) {
-                itemButtonMap[eq.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-            }
-            if (flags) {
-                if (toggleXray) toggleXray.checked = Boolean(flags.housingTransparent);
-                if (toggleFloor1) toggleFloor1.checked = Boolean(flags.floor1Transparent);
-                if (toggleElec) toggleElec.checked = Boolean(flags.elecWallTransparent);
-            }
-            renderEquipmentDetail(eq);
-            if (eq) {
-                switchRightTab('detail');
-                if (window.innerWidth < 1120 && panelRight && panelRight.classList.contains('is-hidden')) {
-                    setPanelVisible(panelRight, btnToggleRight, true);
-                }
-            }
+        ['left', 'right'].forEach(function (side) {
+            on(panels[side].btn, 'click', function () { setPanelVisible(side, !isPanelOpen(side)); });
+            on($('btn-close-' + side), 'click', function () { setPanelVisible(side, false); });
         });
 
         // ------------------------------------------------------------
-        // 3. カメラプリセット＆表示トグル
+        // 2. 機器一覧と検索
         // ------------------------------------------------------------
-        function renderCameraPresets() {
-            if (!cameraPresetsEl) return;
-            cameraPresetsEl.innerHTML = '';
-            Object.keys(CAMERA_PRESETS).forEach(function (key) {
-                const preset = CAMERA_PRESETS[key];
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'btn-preset';
-                btn.textContent = preset.name;
-                btn.addEventListener('click', function () {
-                    if (key === 'mill_cluster') {
-                        interactionMgr.setHousingTransparent(true);
-                        if (toggleXray) toggleXray.checked = true;
-                    } else if (key === 'basement' || key === 'basement_coolant') {
-                        interactionMgr.setFloor1Transparent(true);
-                        if (toggleFloor1) toggleFloor1.checked = true;
-                    } else if (key === 'electrical') {
-                        interactionMgr.setElecWallTransparent(true);
-                        if (toggleElec) toggleElec.checked = true;
-                    }
-                    sceneMgr.flyTo(preset.pos, preset.target, 750);
+        const treeContainer = $('equipment-tree');
+        const searchInput = $('equipment-search');
+        let itemButtonMap = {};
+        let groups = {};
+        let openAreas = {};
+        let firstMatchId = null;
+
+        function setGroupOpen(areaId, open) {
+            const g = groups[areaId];
+            if (!g) return;
+            g.list.classList.toggle('is-collapsed', !open);
+            g.header.setAttribute('aria-expanded', String(open));
+        }
+
+        function matches(eq, query) {
+            return [eq.name, eq.enName, eq.shortName, eq.description].some(function (s) { return s.toLowerCase().indexOf(query) !== -1; });
+        }
+
+        function renderEquipmentTree(filterText) {
+            if (!treeContainer) return;
+            const query = String(filterText || '').trim().toLowerCase();
+            const active = simEngine.state.telemetry.activeEquipment || [];
+            itemButtonMap = {};
+            groups = {};
+            firstMatchId = null;
+            treeContainer.textContent = '';
+
+            AREAS.forEach(function (area) {
+                const items = EQUIPMENT_LIST.filter(function (eq) { return eq.areaId === area.id && (!query || matches(eq, query)); });
+                if (!items.length) return;
+                if (!firstMatchId) firstMatchId = items[0].id;
+
+                const groupEl = make('div', 'tree-group');
+                const header = make('button', 'tree-group-header');
+                header.type = 'button';
+                const dot = make('span', 'area-dot');
+                dot.style.background = area.color;
+                header.appendChild(dot);
+                header.appendChild(make('span', 'area-title', area.name));
+                header.appendChild(make('span', 'area-count', String(items.length)));
+                const list = make('div', 'tree-group-list');
+                groups[area.id] = { header: header, list: list };
+                header.addEventListener('click', function () {
+                    const open = list.classList.contains('is-collapsed');
+                    if (!query) openAreas[area.id] = open;
+                    setGroupOpen(area.id, open);
                 });
-                cameraPresetsEl.appendChild(btn);
-            });
-        }
-        renderCameraPresets();
 
-        if (toggleXray) {
-            toggleXray.addEventListener('change', function () {
-                interactionMgr.setHousingTransparent(toggleXray.checked);
+                items.forEach(function (eq) {
+                    const btn = make('button', 'tree-item');
+                    btn.type = 'button';
+                    btn.dataset.eqId = eq.id;
+                    btn.classList.toggle('is-selected', interactionMgr.getSelectedId() === eq.id);
+                    btn.classList.toggle('is-running', active.indexOf(eq.id) !== -1);
+                    btn.appendChild(make('span', 'run-dot'));
+                    btn.appendChild(make('span', 'item-name', eq.name));
+                    if (eq.actions && eq.actions.length) {
+                        const badge = make('span', 'item-act-badge', '動作');
+                        badge.title = '単独で動かして確かめられます';
+                        btn.appendChild(badge);
+                    }
+                    btn.addEventListener('click', function () { interactionMgr.selectEquipment(eq.id, true); });
+                    list.appendChild(btn);
+                    itemButtonMap[eq.id] = btn;
+                });
+                groupEl.appendChild(header);
+                groupEl.appendChild(list);
+                treeContainer.appendChild(groupEl);
+                setGroupOpen(area.id, Boolean(query) || Boolean(openAreas[area.id]));
             });
+            if (!firstMatchId) treeContainer.appendChild(make('div', 'tree-empty', '該当する機器が見つかりませんでした。'));
         }
-        if (toggleFloor1) {
-            toggleFloor1.addEventListener('change', function () {
-                interactionMgr.setFloor1Transparent(toggleFloor1.checked);
-            });
-        }
-        if (toggleElec) {
-            toggleElec.addEventListener('change', function () {
-                interactionMgr.setElecWallTransparent(toggleElec.checked);
-            });
-        }
-        if (toggleSplitHousing) {
-            toggleSplitHousing.addEventListener('change', function () {
-                simEngine.setHousingType(toggleSplitHousing.checked);
-                const selId = interactionMgr.getSelectedId();
-                if (selId === 'mill_housing') {
-                    renderEquipmentDetail(EQUIPMENT_MAP.mill_housing);
+
+        on(searchInput, 'input', function () { renderEquipmentTree(searchInput.value); });
+        on(searchInput, 'keydown', function (e) {
+            if (e.key === 'Enter' && !e.isComposing && firstMatchId && searchInput.value.trim()) interactionMgr.selectEquipment(firstMatchId, true);
+        });
+
+        // ------------------------------------------------------------
+        // 3. 右パネル（運転モニタ／機器詳細）
+        // ------------------------------------------------------------
+        const tabs = {
+            monitor: { btn: $('tab-btn-monitor'), body: $('tab-monitor') },
+            detail: { btn: $('tab-btn-detail'), body: $('tab-detail') }
+        };
+        function switchRightTab(name) {
+            const target = name === 'detail' ? 'detail' : 'monitor';
+            Object.keys(tabs).forEach(function (k) {
+                const active = k === target;
+                if (tabs[k].btn) {
+                    tabs[k].btn.classList.toggle('is-active', active);
+                    tabs[k].btn.setAttribute('aria-selected', String(active));
                 }
+                if (tabs[k].body) tabs[k].body.classList.toggle('is-active', active);
             });
         }
-        if (toggleDim) {
-            toggleDim.checked = true;
-            toggleDim.addEventListener('change', function () {
-                interactionMgr.setDimOthers(toggleDim.checked);
+        Object.keys(tabs).forEach(function (k) { on(tabs[k].btn, 'click', function () { switchRightTab(k); }); });
+
+        const monitor = Z.createMonitorPanel(function (id) { interactionMgr.selectEquipment(id, true); });
+        const toggleSplitHousing = $('toggle-split-housing');
+        const detail = Z.createDetailPanel({
+            getEngine: function () { return simEngine; },
+            getAreas: function () { return AREAS; },
+            onFocus: function (eq) { flyTo(eq.cameraPos, eq.cameraTarget, 650); },
+            onHousingChange: function (isSplit) { if (toggleSplitHousing) toggleSplitHousing.checked = isSplit; }
+        });
+
+        // ------------------------------------------------------------
+        // 4. 透過の設定。視点や機器選択で自動的に透過した分は、別の視点へ移った時に元へ戻す
+        // ------------------------------------------------------------
+        const SEE_THROUGH = {
+            xray: { box: $('toggle-xray'), set: interactionMgr.setHousingTransparent, get: interactionMgr.getHousingTransparent },
+            floor: { box: $('toggle-floor1'), set: interactionMgr.setFloor1Transparent, get: interactionMgr.getFloor1Transparent },
+            elec: { box: $('toggle-elec'), set: interactionMgr.setElecWallTransparent, get: interactionMgr.getElecWallTransparent }
+        };
+        const autoClear = { xray: false, floor: false, elec: false };
+
+        function setSeeThrough(key, flag, isAuto) {
+            const s = SEE_THROUGH[key];
+            if (s.get() !== flag) s.set(flag);
+            autoClear[key] = Boolean(isAuto && flag);
+            if (s.box) s.box.checked = flag;
+        }
+        function applySeeThrough(need) {
+            Object.keys(SEE_THROUGH).forEach(function (key) {
+                if (need[key]) { if (!SEE_THROUGH[key].get()) setSeeThrough(key, true, true); }
+                else if (autoClear[key]) setSeeThrough(key, false, false);
             });
         }
-        if (toggleLabels) {
-            toggleLabels.checked = false;
-            toggleLabels.addEventListener('change', function () {
-                interactionMgr.setShowLabels(toggleLabels.checked);
+        Object.keys(SEE_THROUGH).forEach(function (key) {
+            on(SEE_THROUGH[key].box, 'change', function () { setSeeThrough(key, SEE_THROUGH[key].box.checked, false); });
+        });
+
+        // ------------------------------------------------------------
+        // 5. 視点
+        // ------------------------------------------------------------
+        const viewBar = $('camera-presets');
+        let currentView = null;
+
+        function markView(key) {
+            currentView = key;
+            if (!viewBar) return;
+            Array.from(viewBar.children).forEach(function (b) {
+                const active = b.dataset.view === key;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', String(active));
+            });
+        }
+        function flyTo(pos, target, ms) {
+            markView(null);
+            sceneMgr.flyTo(pos, target, ms);
+        }
+        function goView(key) {
+            const v = typeof key === 'string' && Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, key) ? CAMERA_PRESETS[key] : null;
+            if (!v) return false;
+            // 機器を選んだままだと、行き先の設備が薄く表示されて見えないため解除する
+            if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+            applySeeThrough(v);
+            sceneMgr.flyTo(v.pos, v.target, 750);
+            markView(key);
+            return true;
+        }
+        function renderViews() {
+            if (!viewBar) return;
+            viewBar.textContent = '';
+            Object.keys(CAMERA_PRESETS).forEach(function (key, i) {
+                const v = CAMERA_PRESETS[key];
+                const btn = make('button', 'btn-view', v.short || v.name);
+                btn.type = 'button';
+                btn.dataset.view = key;
+                btn.title = v.name + (i < 9 ? '（キー ' + (i + 1) + '）' : '');
+                btn.addEventListener('click', function () { goView(key); });
+                viewBar.appendChild(btn);
+            });
+            markView(currentView);
+        }
+        sceneMgr.controls.addEventListener('start', function () { markView(null); });
+
+        // ------------------------------------------------------------
+        // 6. 機器の選択
+        // ------------------------------------------------------------
+        const selectionChip = $('selection-chip');
+        const clearSelection = function () { interactionMgr.selectEquipment(null, false); };
+        on($('btn-clear-selection'), 'click', clearSelection);
+
+        interactionMgr.onSelect(function (eq, flags) {
+            Object.keys(itemButtonMap).forEach(function (id) { itemButtonMap[id].classList.toggle('is-selected', Boolean(eq && eq.id === id)); });
+            if (selectionChip) {
+                selectionChip.hidden = !eq;
+                setText($('selection-name'), eq ? eq.name : '');
+            }
+            // 機器に合わせて自動で透過した分を、表示設定のチェックへ反映する
+            [['xray', flags.housingTransparent], ['floor', flags.floor1Transparent], ['elec', flags.elecWallTransparent]].forEach(function (f) {
+                const s = SEE_THROUGH[f[0]];
+                if (f[1] && s.box && !s.box.checked) autoClear[f[0]] = true;
+                if (s.box) s.box.checked = Boolean(f[1]);
+            });
+            detail.render(eq);
+            if (!eq) return;
+            markView(null);
+            setGroupOpen(eq.areaId, true);
+            if (itemButtonMap[eq.id]) itemButtonMap[eq.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            switchRightTab('detail');
+        });
+        on($('btn-open-detail'), 'click', function () {
+            setPanelVisible('right', true);
+            switchRightTab('detail');
+        });
+
+        // ------------------------------------------------------------
+        // 7. 表示設定・配色・操作方法
+        // ------------------------------------------------------------
+        const popover = Z.uiPreferences.createPopover($('btn-display'), $('display-popover'));
+        const help = Z.uiPreferences.createHelpDialog($('btn-help'), $('help-dialog'));
+        const theme = Z.uiPreferences.createThemeSwitch(function () { monitor.refreshColors(); });
+
+        const toggleDim = $('toggle-dim');
+        const toggleLabels = $('toggle-labels');
+        const toggleFocus = $('toggle-focus');
+        const qualitySelect = $('quality-select');
+        on(toggleDim, 'change', function () { interactionMgr.setDimOthers(toggleDim.checked); });
+        on(toggleLabels, 'change', function () { interactionMgr.setShowLabels(toggleLabels.checked); });
+        on(toggleFocus, 'change', function () { interactionMgr.setFocusOnPick(toggleFocus.checked); });
+        if (toggleDim) toggleDim.checked = true;
+        if (toggleFocus) toggleFocus.checked = true;
+        if (toggleLabels) toggleLabels.checked = false;
+        on(toggleSplitHousing, 'change', function () {
+            // ハウジングの型を選べるのはZRMだけ
+            if (typeof simEngine.setHousingType !== 'function') { toggleSplitHousing.checked = false; return; }
+            simEngine.setHousingType(toggleSplitHousing.checked);
+            if (interactionMgr.getSelectedId() === 'mill_housing') detail.render(EQUIPMENT_MAP.mill_housing);
+        });
+        if (qualitySelect && sceneMgr.pipeline) {
+            qualitySelect.value = sceneMgr.pipeline.getQuality();
+            on(qualitySelect, 'change', function () {
+                if (!sceneMgr.pipeline.setQuality(qualitySelect.value)) qualitySelect.value = sceneMgr.pipeline.getQuality();
+                sceneMgr.resize();
             });
         }
 
         // ------------------------------------------------------------
-        // 4. 下部フローコントロール
+        // 8. 工程の操作
         // ------------------------------------------------------------
+        const btnPlay = $('btn-play-pause');
+        const btnRollChange = $('btn-roll-change');
+        const speedSelect = $('speed-select');
+        const passCountSelect = $('pass-count-select');
+        const toggleRepeat = $('toggle-repeat');
+        const toggleInspect = $('toggle-inspection');
+        const toggleFollow = $('toggle-follow');
+        const productButtons = Array.from(document.querySelectorAll('[data-product]'));
+        const stepPillsEl = $('step-pills');
+        let pills = [];
+        let pillSteps = null;       // 工程ボタンを作った時の工程一覧（差し替わったら作り直す）
+        let followedStep = null;
+
+        const taskOf = function (step) { return step && profile.task[step.type] || { name: null, view: null }; };
+
+        /** 工程ボタンと運転モニタに出す短い名前 */
+        const nameOf = function (step) {
+            return taskOf(step).name || (step.passInfo ? 'パス' + step.passInfo.pass : step.shortLabel);
+        };
+
         function renderStepPills() {
             if (!stepPillsEl) return;
-            stepPillsEl.innerHTML = '';
-            const st = simEngine.state;
-            st.steps.forEach(function (step, idx) {
-                const pill = document.createElement('button');
+            pillSteps = simEngine.state.steps;
+            stepPillsEl.textContent = '';
+            pills = pillSteps.map(function (step, i) {
+                const pill = make('button', 'step-pill');
                 pill.type = 'button';
-                pill.className = 'step-pill';
-                pill.textContent = step.shortLabel;
                 pill.title = step.label;
-                pill.dataset.stepIndex = String(idx);
-                pill.addEventListener('click', function () {
-                    simEngine.jumpToStep(idx);
-                    simEngine.setPlaying(true);
-                    updateUI();
-                });
+                pill.dataset.stepIndex = String(i);
+                pill.appendChild(make('b', '', String(i + 1)));
+                pill.appendChild(make('span', '', nameOf(step)));
+                pill.addEventListener('click', function () { goStep(i, true); });
                 stepPillsEl.appendChild(pill);
+                return pill;
             });
         }
 
-        if (btnPlayPause) {
-            btnPlayPause.addEventListener('click', function () {
-                if (!simEngine.state.isPlaying && Object.keys(simEngine.state.manualOverrides).length > 0) {
-                    simEngine.clearManualOverrides();
-                }
-                simEngine.togglePlay();
-                updateUI();
-            });
+        /** 工程へ移動する。showPlace なら、その工程を行う場所へ視点も移す */
+        function goStep(index, showPlace) {
+            const st = simEngine.state;
+            if (st.mode !== 'rolling' || !Number.isInteger(index) || index < 0 || index >= st.steps.length) return false;
+            simEngine.jumpToStep(index);
+            simEngine.setPlaying(true);
+            followedStep = simEngine.state.steps[index];
+            if (showPlace) goView(taskOf(followedStep).view);
+            updateUI();
+            return true;
         }
-        if (btnReset) {
-            btnReset.addEventListener('click', function () {
-                simEngine.reset();
-                renderStepPills();
-                updateUI();
-            });
-        }
-        if (btnRollChange) {
-            btnRollChange.addEventListener('click', function () {
-                if (typeof simEngine.startRollChange !== 'function') return;
-                simEngine.startRollChange();
-                renderStepPills();
-                if (currentLineId === 'zrm') {
-                    interactionMgr.setHousingTransparent(true);
-                    if (toggleXray) toggleXray.checked = true;
-                    const rcCam = CAMERA_PRESETS.roll_change;
-                    if (rcCam) sceneMgr.flyTo(rcCam.pos, rcCam.target, 800);
-                } else {
-                    sceneMgr.flyTo([42.5, 5.4, 13.8], [37.0, 1.6, 5.2], 800);
-                }
-                switchRightTab('monitor');
-                updateUI();
-            });
-        }
-        if (speedSelect) {
-            speedSelect.addEventListener('change', function () {
-                simEngine.setSpeedMultiplier(Number(speedSelect.value));
-            });
-        }
-        const togglePltcmRepeat = document.getElementById('toggle-pltcm-repeat');
-        const pltcmRepeatWrap = document.getElementById('pltcm-repeat-wrap');
-        const togglePltcmSample = document.getElementById('toggle-pltcm-sample');
-        const pltcmSampleWrap = document.getElementById('pltcm-sample-wrap');
-        if (togglePltcmRepeat) {
-            togglePltcmRepeat.addEventListener('change', function () {
-                if (typeof simEngine.setContinuousRepeat === 'function') {
-                    simEngine.setContinuousRepeat(togglePltcmRepeat.checked);
-                }
-            });
-        }
-        if (togglePltcmSample) {
-            togglePltcmSample.addEventListener('change', function () {
-                if (typeof simEngine.setSamplingInspectionMode === 'function') {
-                    simEngine.setSamplingInspectionMode(togglePltcmSample.checked);
-                }
-            });
-        }
-        if (passCountSelect) {
-            passCountSelect.addEventListener('change', function () {
-                simEngine.setPassCount(Number(passCountSelect.value));
-                renderStepPills();
-                updateUI();
-            });
-        }
-
-        function handleEngineStateChange() {
-            if (stepPillsEl && simEngine && simEngine.state && stepPillsEl.children.length !== simEngine.state.steps.length) {
-                renderStepPills();
+        function togglePlay() {
+            if (!simEngine.state.isPlaying && Object.keys(simEngine.state.manualOverrides).length) {
+                simEngine.clearManualOverrides();
+                if (detail.getCurrent()) detail.render(detail.getCurrent());
             }
+            simEngine.togglePlay();
             updateUI();
         }
-        simEngine.onStateChange(handleEngineStateChange);
 
-        // ------------------------------------------------------------
-        // 5. 板形状プロファイル Canvas 描画
-        // ------------------------------------------------------------
-        function drawShapeChart(profile) {
-            if (!shapeCtx || !shapeCanvas || !Array.isArray(profile) || profile.length === 0) return;
-            const w = shapeCanvas.width;
-            const h = shapeCanvas.height;
-            const midY = h * 0.5;
-
-            shapeCtx.clearRect(0, 0, w, h);
-            shapeCtx.fillStyle = '#0b111e';
-            shapeCtx.fillRect(0, 0, w, h);
-
-            // ゼロ基準線（平坦目標）＆±10 I 許容枠
-            shapeCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-            shapeCtx.setLineDash([4, 3]);
-            shapeCtx.beginPath();
-            shapeCtx.moveTo(0, midY);
-            shapeCtx.lineTo(w, midY);
-            shapeCtx.stroke();
-            shapeCtx.setLineDash([]);
-
-            // 波形ライン
-            shapeCtx.strokeStyle = '#38bdf8';
-            shapeCtx.lineWidth = 2.2;
-            shapeCtx.beginPath();
-            for (let i = 0; i < profile.length; i++) {
-                const x = (i / (profile.length - 1)) * (w - 16) + 8;
-                const y = midY - Math.max(-18, Math.min(18, profile[i])) * ((h * 0.42) / 18);
-                if (i === 0) shapeCtx.moveTo(x, y);
-                else shapeCtx.lineTo(x, y);
-            }
-            shapeCtx.stroke();
-
-            // 端点ラベル
-            shapeCtx.fillStyle = '#64748b';
-            shapeCtx.font = '10px sans-serif';
-            shapeCtx.fillText('操作側端', 6, 12);
-            shapeCtx.fillText('駆動側端', w - 48, 12);
+        on(btnPlay, 'click', togglePlay);
+        on($('btn-prev'), 'click', function () { goStep(simEngine.state.stepIndex - 1, false); });
+        on($('btn-next'), 'click', function () { goStep(simEngine.state.stepIndex + 1, false); });
+        on($('btn-reset'), 'click', function () {
+            simEngine.reset();
+            updateUI();
+        });
+        on(btnRollChange, 'click', function () {
+            if (typeof simEngine.startRollChange !== 'function') return;
+            simEngine.startRollChange();
+            followedStep = simEngine.state.steps[simEngine.state.stepIndex];
+            goView(Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, 'roll_change') ? 'roll_change' : taskOf(followedStep).view);
+            switchRightTab('monitor');
+            updateUI();
+        });
+        on(speedSelect, 'change', function () {
+            if (!simEngine.setSpeedMultiplier(Number(speedSelect.value))) speedSelect.value = String(simEngine.state.speedMultiplier);
+        });
+        on(passCountSelect, 'change', function () {
+            simEngine.setPassCount(Number(passCountSelect.value));
+            updateUI();
+        });
+        on(toggleRepeat, 'change', function () { if (simEngine.setContinuousRepeat) simEngine.setContinuousRepeat(toggleRepeat.checked); });
+        on(toggleInspect, 'change', function () { if (simEngine.setSamplingInspectionMode) simEngine.setSamplingInspectionMode(toggleInspect.checked); });
+        productButtons.forEach(function (b) {
+            on(b, 'click', function () { if (simEngine.setProductMode) { simEngine.setProductMode(b.dataset.product); updateUI(); } });
+        });
+        if (toggleFollow) {
+            toggleFollow.checked = false;
+            on(toggleFollow, 'change', function () {
+                if (toggleFollow.checked) goView(taskOf(simEngine.state.steps[simEngine.state.stepIndex]).view);
+            });
         }
 
         // ------------------------------------------------------------
-        // 6. リアルタイム運転モニタ＆稼働機器ハイライト更新
+        // 9. 画面の更新（毎秒10回）
         // ------------------------------------------------------------
-        let lastActiveKey = '';
+        const captionStep = $('caption-step');
+        const captionText = $('stage-label');
+        let lastActiveKey = null;
+
+        function updateSteps(st) {
+            if (pillSteps !== st.steps) renderStepPills();
+            pills.forEach(function (p, i) {
+                const active = i === st.stepIndex;
+                p.classList.toggle('is-active', active);
+                p.classList.toggle('is-done', i < st.stepIndex);
+                p.disabled = st.mode !== 'rolling';
+                // 組替中のZRMは中断した工程の進み具合を示したままにする（組替の進み具合とは別）
+                p.style.setProperty('--p', active ? Math.min(100, Math.round(st.stepElapsed / st.steps[i].durationSec * 100)) + '%' : '0%');
+                if (active) p.setAttribute('aria-current', 'step');
+                else p.removeAttribute('aria-current');
+            });
+            const cur = st.steps[st.stepIndex];
+            if (cur !== followedStep) {
+                followedStep = cur;
+                if (toggleFollow && toggleFollow.checked && st.isPlaying && !interactionMgr.getSelectedId()) {
+                    const view = taskOf(cur).view;
+                    if (view !== currentView) goView(view);
+                }
+            }
+        }
 
         function updateUI() {
             const st = simEngine.state;
             const tel = st.telemetry;
-
-            if (btnPlayPause) {
-                btnPlayPause.textContent = st.isPlaying ? '⏸ 一時停止' : '▶ 自動再生';
-                btnPlayPause.classList.toggle('is-playing', st.isPlaying);
+            const manual = Object.keys(st.manualOverrides).length > 0;
+            if (btnPlay) {
+                btnPlay.classList.toggle('is-playing', st.isPlaying);
+                setText($('play-label'), st.isPlaying ? '一時停止' : '再生');
             }
             if (btnRollChange) {
-                btnRollChange.classList.toggle('is-active', st.mode === 'roll_change');
+                const changing = st.mode === 'roll_change';
+                btnRollChange.classList.toggle('is-active', changing);
+                btnRollChange.disabled = changing;
+                setText(btnRollChange, changing ? 'ロール組替中' : 'ロール組替');
             }
-            if (stageLabelEl) {
-                stageLabelEl.textContent = Object.keys(st.manualOverrides).length > 0
-                    ? '⚙ 機器単独動作確認モード（自動フロー一時停止中）'
-                    : tel.stageLabel;
-            }
-            if (stageProgressBar) {
-                stageProgressBar.style.width = tel.progressPct + '%';
-            }
-
-            if (stepPillsEl) {
-                const pills = stepPillsEl.querySelectorAll('.step-pill');
-                pills.forEach(function (p, i) {
-                    p.classList.toggle('is-active', st.mode === 'rolling' && i === st.stepIndex);
-                    p.classList.toggle('is-done', st.mode === 'rolling' && i < st.stepIndex);
-                });
-            }
-
-            if (monEls.stage) monEls.stage.textContent = tel.stepShortLabel || '-';
-            if (monEls.pass) monEls.pass.textContent = tel.currentPass > 0 ? ('Pass ' + tel.currentPass + ' / ' + tel.totalPasses) : '待機 / 搬送';
-            if (monEls.dir) monEls.dir.textContent = tel.directionText;
-            if (monEls.speed) monEls.speed.textContent = tel.lineSpeedMpm + ' m/min';
-            if (monEls.thickness) monEls.thickness.textContent = tel.hInMm.toFixed(2) + ' → ' + tel.hOutMm.toFixed(2) + ' mm';
-            if (monEls.reduction) monEls.reduction.textContent = tel.reductionPct.toFixed(1) + ' %';
-            if (monEls.tension) monEls.tension.textContent = '入 ' + tel.tensionInKn + ' / 出 ' + tel.tensionOutKn + ' kN';
-            if (monEls.force) monEls.force.textContent = tel.rollingForceKn.toLocaleString() + ' kN';
-            if (monEls.hydraulic) monEls.hydraulic.textContent = tel.hydraulicMpa.toFixed(1) + ' MPa';
-            if (monEls.coolant) monEls.coolant.textContent = tel.coolantLpm.toLocaleString() + ' L/min';
-            if (monEls.flatness) monEls.flatness.textContent = tel.flatnessLabel;
-            if (monEls.coilPor) monEls.coilPor.textContent = tel.porRadiusMm > 0 ? ('φ' + tel.porRadiusMm + ' mm') : '空';
-            if (monEls.coilLtr) monEls.coilLtr.textContent = tel.ltrRadiusMm > 0 ? ('φ' + tel.ltrRadiusMm + ' mm') : '空';
-            if (monEls.coilRtr) monEls.coilRtr.textContent = tel.rtrRadiusMm > 0 ? ('φ' + tel.rtrRadiusMm + ' mm') : '空';
-
-            drawShapeChart(tel.shapeProfile);
-
-            const activeKey = (tel.activeEquipment || []).join(',');
-            if (activeKey !== lastActiveKey) {
-                lastActiveKey = activeKey;
-                const activeSet = {};
-                (tel.activeEquipment || []).forEach(function (id) { activeSet[id] = true; });
-
-                Object.keys(itemButtonMap).forEach(function (id) {
-                    itemButtonMap[id].classList.toggle('is-running', Boolean(activeSet[id]));
-                });
-
-                if (monEls.activeList) {
-                    monEls.activeList.innerHTML = '';
-                    (tel.activeEquipment || []).forEach(function (id) {
-                        const eq = EQUIPMENT_MAP[id];
-                        if (!eq) return;
-                        const chip = document.createElement('button');
-                        chip.type = 'button';
-                        chip.className = 'active-chip';
-                        chip.textContent = eq.shortName;
-                        chip.addEventListener('click', function () {
-                            interactionMgr.selectEquipment(eq.id, true);
-                        });
-                        monEls.activeList.appendChild(chip);
-                    });
-                }
-            }
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function setPanelVisible(panelEl, btnEl, visible) {
-            if (!panelEl || !btnEl) return;
-            panelEl.classList.toggle('is-hidden', !visible);
-            btnEl.classList.toggle('is-active', visible);
-            sceneMgr.resize();
-        }
-
-        if (btnToggleLeft && panelLeft) {
-            btnToggleLeft.addEventListener('click', function () {
-                setPanelVisible(panelLeft, btnToggleLeft, panelLeft.classList.contains('is-hidden'));
+            updateSteps(st);
+            if ($('btn-prev')) $('btn-prev').disabled = st.mode !== 'rolling' || st.stepIndex === 0;
+            if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;
+            setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
+            setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。' : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+            productButtons.forEach(function (b) {
+                const active = b.dataset.product === st.productMode;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', String(active));
             });
+            monitor.update(st, st.mode === 'roll_change' ? 'ロール組替' : nameOf(st.steps[st.stepIndex]));
+
+            const active = tel.activeEquipment || [];
+            const key = active.join(',');
+            if (key !== lastActiveKey) {
+                lastActiveKey = key;
+                Object.keys(itemButtonMap).forEach(function (id) { itemButtonMap[id].classList.toggle('is-running', active.indexOf(id) !== -1); });
+                monitor.setActiveEquipment(active, EQUIPMENT_MAP);
+                detail.updateStatus();
+            }
         }
-        if (btnToggleRight && panelRight) {
-            btnToggleRight.addEventListener('click', function () {
-                setPanelVisible(panelRight, btnToggleRight, panelRight.classList.contains('is-hidden'));
-            });
-        }
-        if (window.innerWidth < 1050) {
-            setPanelVisible(panelLeft, btnToggleLeft, false);
-            setPanelVisible(panelRight, btnToggleRight, false);
+
+        // ------------------------------------------------------------
+        // 10. ラインの切替
+        // ------------------------------------------------------------
+        const wired = new Set();
+        function wireEngine(engine) {
+            if (wired.has(engine)) return;
+            wired.add(engine);
+            // 非表示ラインのエンジンからの通知で、表示中のラインの画面を書き換えない
+            engine.onStateChange(function () { if (engine === simEngine) updateUI(); });
         }
 
         function setLineContext(ctx) {
+            const speed = simEngine.state.speedMultiplier;
             currentLineId = ctx.id;
+            profile = Z.UI_PROFILES[ctx.id];
             AREAS = ctx.areas;
             EQUIPMENT_LIST = ctx.equipmentList;
             EQUIPMENT_MAP = ctx.equipmentMap;
             CAMERA_PRESETS = ctx.cameraPresets;
             simEngine = ctx.engine;
-            if (!simEngine._uiWired) {
-                simEngine._uiWired = true;
-                simEngine.onStateChange(handleEngineStateChange);
-            }
+            wireEngine(simEngine);
+            simEngine.setSpeedMultiplier(speed); // 選んだ再生速度は、ラインを替えても引き継ぐ
+            if (speedSelect) speedSelect.value = String(speed);
 
-            const isZrm = currentLineId === 'zrm';
-            if (leftPanelTitle) {
-                leftPanelTitle.textContent = '機械名称一覧（' + EQUIPMENT_LIST.length + '機器）';
-            }
-            if (btnRollChange) btnRollChange.style.display = (isZrm || currentLineId === 'pltcm') ? '' : 'none';
-            if (passCountWrap) passCountWrap.style.display = isZrm ? '' : 'none';
-            if (pltcmRepeatWrap) pltcmRepeatWrap.style.display = isZrm ? 'none' : '';
-            if (pltcmSampleWrap) pltcmSampleWrap.style.display = isZrm ? 'none' : '';
-            if (togglePltcmRepeat && typeof simEngine.setContinuousRepeat === 'function') {
-                togglePltcmRepeat.checked = Boolean(simEngine.state.continuousRepeat);
-            }
-            if (togglePltcmSample && typeof simEngine.setSamplingInspectionMode === 'function') {
-                togglePltcmSample.checked = Boolean(simEngine.state.forceSamplingInspection);
-            }
-            zrmTogglesWrap.forEach(function (el) {
-                el.style.display = isZrm ? '' : 'none';
+            setText($('left-panel-title'), '機器一覧（' + EQUIPMENT_LIST.length + '機器）');
+            document.querySelectorAll('[data-for-line]').forEach(function (el) {
+                el.hidden = el.dataset.forLine.split(' ').indexOf(currentLineId) === -1;
             });
+            if (toggleRepeat && simEngine.setContinuousRepeat) toggleRepeat.checked = Boolean(simEngine.state.continuousRepeat);
+            if (toggleInspect && simEngine.setSamplingInspectionMode) toggleInspect.checked = Boolean(simEngine.state.forceSamplingInspection);
 
             if (searchInput) searchInput.value = '';
-            if (speedSelect) speedSelect.value = String(simEngine.state.speedMultiplier);
-            lastActiveKey = '';
-
+            openAreas = {};
+            lastActiveKey = null;
+            pillSteps = null;
+            followedStep = null;
             renderEquipmentTree('');
-            renderCameraPresets();
-            renderStepPills();
-            renderEquipmentDetail(null);
+            renderViews();
+            monitor.setProfile(profile);
+            detail.render(null);
             switchRightTab('monitor');
             updateUI();
-            if (CAMERA_PRESETS.overview) {
-                sceneMgr.flyTo(CAMERA_PRESETS.overview.pos, CAMERA_PRESETS.overview.target, 700);
-            }
+            goView('overview');
         }
 
-        renderEquipmentTree('');
-        renderStepPills();
-        renderEquipmentDetail(null);
-        switchRightTab('monitor');
-        updateUI();
+        // ------------------------------------------------------------
+        // 11. キーボード操作
+        // ------------------------------------------------------------
+        const flip = function (box) { if (box) box.click(); };
+        Z.uiPreferences.bindShortcuts({
+            ' ': togglePlay,
+            ArrowLeft: function () { goStep(simEngine.state.stepIndex - 1, false); },
+            ArrowRight: function () { goStep(simEngine.state.stepIndex + 1, false); },
+            digit: function (i) { goView(Object.keys(CAMERA_PRESETS)[i - 1]); },
+            f: function () { flip(toggleFollow); },
+            l: function () { flip(toggleLabels); },
+            x: function () { flip(SEE_THROUGH.xray.box); },
+            e: function () { setPanelVisible('left', !isPanelOpen('left')); },
+            m: function () { setPanelVisible('right', !isPanelOpen('right')); },
+            '/': function () { setPanelVisible('left', true); if (searchInput) searchInput.focus(); },
+            '?': help.open,
+            Escape: function (el) {
+                if (popover.close(true)) return;
+                if (el === searchInput && searchInput.value) { searchInput.value = ''; renderEquipmentTree(''); return; }
+                if (interactionMgr.getSelectedId()) clearSelection();
+            }
+        }, help.isOpen);
+
+        // 最初に3D画面へ触れたら、操作の案内を消す
+        const hint = $('viewport-hint');
+        on(sceneMgr.renderer.domElement, 'pointerdown', function () { if (hint) hint.hidden = true; });
+
+        setPanelVisible('left', !isNarrow());
+        setPanelVisible('right', !isNarrow());
+        setLineContext({ id: 'zrm', areas: AREAS, equipmentList: EQUIPMENT_LIST, equipmentMap: EQUIPMENT_MAP, cameraPresets: CAMERA_PRESETS, engine: simEngine });
 
         return {
             updateUI: updateUI,
             renderEquipmentTree: renderEquipmentTree,
             switchRightTab: switchRightTab,
-            setLineContext: setLineContext
+            setLineContext: setLineContext,
+            goView: goView,
+            goStep: goStep,
+            setPanelVisible: function (side, visible) { if (side === 'left' || side === 'right') setPanelVisible(side, Boolean(visible)); },
+            theme: theme
         };
     }
 

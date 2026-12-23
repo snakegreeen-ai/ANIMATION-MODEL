@@ -1,7 +1,8 @@
 /**
  * PLTCM（連続酸洗・冷間タンデム圧延ライン）設備マスターデータ（全5エリア・48機器）
- * ・3箇所の運転室(入側/トリマー/TCM手前Z=+13.2)・各STD長ストローク組替台車5基＆縦型シャッター
- * ・溶接前後ループピット・4/2/4地下ルーパー・TR対面検査台＆直交出側WB/クレーン対応
+ * ・3箇所の運転室(入側/トリマー/TCM手前)・各STD個別のロール組替台車5基＆縦型シャッター
+ * ・溶接前後の上向きループ・4/2/4地下ルーパー・TR対面検査台＆直交出側WB/クレーン対応
+ * ・座標は js/lineLayout.js の PLTCM_LAYOUT に合わせる
  */
 (function (global) {
     'use strict';
@@ -32,9 +33,9 @@
                 { key: 'entryCraneX', label: 'クレーン走行位置', min: 0, max: 1, step: 0.02 },
                 { key: 'entryCraneHoist', label: 'ホイスト巻上高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-52.0, 9.8, 14.0],
-            cameraTarget: [-49.5, 4.0, 4.8],
-            labelPos: [-50.0, 8.6, 4.8]
+            cameraPos: [-46.5, 8.5, 13.5],
+            cameraTarget: [-52, 5.4, 4.8],
+            labelPos: [-52.5, 8.4, 4.8]
         },
         {
             id: 'pltcm_entry_wb',
@@ -48,9 +49,9 @@
                 { key: 'entryWbLift', label: '縦移動（持上げ高さ）', min: 0, max: 1, step: 0.05 },
                 { key: 'entryWbAdv', label: '横移動（送りストローク）', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-49.0, 4.4, 12.0],
-            cameraTarget: [-49.0, 1.2, 4.8],
-            labelPos: [-49.0, 2.5, 4.8]
+            cameraPos: [-50.6, 4.6, 11.6],
+            cameraTarget: [-48.2, 0.9, 4.8],
+            labelPos: [-49.2, 2.6, 4.8]
         },
         {
             id: 'pltcm_band_cutter',
@@ -63,24 +64,24 @@
             actions: [
                 { key: 'bandCutterAct', label: 'カッターヘッド下降・切断', min: 0, max: 1, step: 0.05, presets: [{ name: '待機', value: 0 }, { name: '切断実行', value: 1 }] }
             ],
-            cameraPos: [-48.0, 3.8, 10.0],
-            cameraTarget: [-48.5, 2.0, 4.8],
-            labelPos: [-48.5, 3.3, 4.8]
+            cameraPos: [-50.2, 4.2, 9.6],
+            cameraTarget: [-46.8, 2.2, 4.8],
+            labelPos: [-46.83, 4.2, 4.8]
         },
         {
             id: 'pltcm_skid_transfer',
             areaId: 'pltcm_entry_area',
-            name: '入側スキッド＆トランスファーカー',
+            name: '入側トランスファーカー（浅ピット横行・跳上げレール橋）',
             enName: 'Entry Coil Skid & Transfer Car',
             shortName: 'スキッド/トランスファーカー',
-            description: 'WBコンベヤ終端スキッドからコイルを受け取り、レール走行式トランスファーカーでコイルカー待機線へ横行移載します。',
-            specs: [{ label: '搬送経路', value: 'WB終端スキッド(Z=+4.8) ⇔ コイルカー待機線(Z=+2.6)' }],
+            description: 'ウォーキングビームの終端でコイルを受け取り、浅いピット内のレールを走って#1・#2リールの前まで横行します。コイルカーの支柱が通るときは、交差部のレール橋を跳ね上げて道を空けます。',
+            specs: [{ label: '搬送経路', value: 'WB終端(X=-44.5m) → #1前(X=-41.5m) / #2前(X=-37.2m)、Z=+4.8m' }],
             actions: [
                 { key: 'transferCarPos', label: 'トランスファーカー横行位置', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-43.5, 4.2, 9.8],
-            cameraTarget: [-44.5, 1.2, 3.4],
-            labelPos: [-44.5, 2.3, 3.4]
+            cameraPos: [-47.4, 4.4, 10.2],
+            cameraTarget: [-42.4, 0.4, 4.6],
+            labelPos: [-43.4, 1.4, 4.8]
         },
         {
             id: 'pltcm_entry_cars',
@@ -88,17 +89,17 @@
             name: '#1/#2 昇降式入側コイルカー（次コイル待機）',
             enName: 'Dual Elevating Entry Coil Cars',
             shortName: '#1/#2入側コイルカー',
-            description: '上段#1POR用・下段#2POR用の2台独立台車。油圧シザー昇降で各POR高さへ高さ調整し、次コイルを乗せて手前で待機・挿入します。',
-            specs: [{ label: '昇降対応', value: '上段用(Y=3.4m) / 下段用(Y=1.25m)' }],
+            description: '上段#1POR用・下段#2POR用の2台独立台車。深いピット内のレールを走り、多段伸縮の4本ガイドポストと中央シリンダーでVサドルを昇降します。コイル芯をリール芯へ合わせてから、操作側からマンドレルへ装入します。',
+            specs: [{ label: '昇降対応', value: '上段用(芯高3.55m) / 下段用(芯高1.25m)' }],
             actions: [
                 { key: 'car1Pos', label: '#1カー挿入進退', min: 0, max: 1, step: 0.02 },
                 { key: 'car1Lift', label: '#1カー油圧昇降高さ', min: 0, max: 1, step: 0.02 },
                 { key: 'car2Pos', label: '#2カー挿入進退', min: 0, max: 1, step: 0.02 },
                 { key: 'car2Lift', label: '#2カー油圧昇降高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-39.0, 4.8, 9.5],
-            cameraTarget: [-39.0, 2.0, 1.2],
-            labelPos: [-39.0, 2.7, 2.4]
+            cameraPos: [-46.6, 4.6, 9.4],
+            cameraTarget: [-40.6, 1.2, 2.2],
+            labelPos: [-41.5, 2.4, 3.2]
         },
         {
             id: 'pltcm_por1',
@@ -108,16 +109,16 @@
             shortName: '上段 #1 POR',
             description: '下段#2 PORより上流側（手前）にオフセットして2F相当へ配置。挿入後、微速回転で先端位置決め→口出しピラー進入→ピンチロール送板を行います。',
             specs: [
-                { label: '配置', value: '上段2F側 (X=-40.8m, Y=3.4m) 手前オフセット' },
-                { label: '機構', value: '先端支持・スナバー・口出しピラー・上下ピンチロール' }
+                { label: '配置', value: '上段架台上 (X=-41.5m, 芯高3.55m) 上流側オフセット' },
+                { label: '機構', value: '4分割拡縮マンドレル・旋回式先端支持・押えロール・口出し装置・ピンチロール' }
             ],
             actions: [
                 { key: 'por1Peeler', label: '#1 口出しピラー進入', min: 0, max: 1, step: 0.05 },
                 { key: 'por1Pinch', label: '#1 ピンチロール圧着', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-39.0, 5.2, 7.6],
-            cameraTarget: [-40.8, 3.4, 0],
-            labelPos: [-40.8, 4.8, 0]
+            cameraPos: [-45.4, 5.4, 6.4],
+            cameraTarget: [-41.2, 3.4, -0.2],
+            labelPos: [-41.5, 5, 0]
         },
         {
             id: 'pltcm_proc1',
@@ -127,9 +128,9 @@
             shortName: '上段 #1 プロセッサー',
             description: 'オープンフレーム内にピローブロック支持の大径デフ・ベンディング・5本千鳥レベラーロールを備え、先端反りを矯正します。',
             specs: [{ label: '構成', value: 'ベンディング＋5本レベラー＋入出側ピンチロール' }],
-            cameraPos: [-36.5, 5.2, 6.8],
-            cameraTarget: [-37.5, 3.6, 0],
-            labelPos: [-37.5, 4.8, 0]
+            cameraPos: [-40.2, 5.9, 6.6],
+            cameraTarget: [-38, 3.7, 0],
+            labelPos: [-38, 5.4, 0]
         },
         {
             id: 'pltcm_shear1',
@@ -142,9 +143,9 @@
             actions: [
                 { key: 'shear1Cut', label: '#1ギロチン上刃下降', min: 0, max: 1, step: 0.05, presets: [{ name: '上死点', value: 0 }, { name: 'せん断', value: 1 }] }
             ],
-            cameraPos: [-34.0, 5.2, 6.5],
+            cameraPos: [-32.6, 5.4, 5.4],
             cameraTarget: [-34.8, 3.6, 0],
-            labelPos: [-34.8, 4.9, 0]
+            labelPos: [-34.8, 5.5, 0]
         },
         {
             id: 'pltcm_por2',
@@ -158,9 +159,9 @@
                 { key: 'por2Peeler', label: '#2 口出しピラー進入', min: 0, max: 1, step: 0.05 },
                 { key: 'por2Pinch', label: '#2 ピンチロール圧着', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-36.0, 2.8, 6.8],
-            cameraTarget: [-37.2, 1.25, 0],
-            labelPos: [-37.2, 2.4, 0]
+            cameraPos: [-40.8, 2.5, 5.6],
+            cameraTarget: [-37.2, 1.1, 0],
+            labelPos: [-37.2, 2.4, 0.4]
         },
         {
             id: 'pltcm_proc2',
@@ -170,9 +171,9 @@
             shortName: '下段 #2 プロセッサー',
             description: '下段ラインのコイル先端反り矯正および連続ガイドを担当する露出多ロール式プロセッサーです。',
             specs: [{ label: '構成', value: 'オープンサイド5本レベラー＋ピンチロール' }],
-            cameraPos: [-33.5, 2.8, 6.5],
-            cameraTarget: [-34.2, 1.35, 0],
-            labelPos: [-34.2, 2.5, 0]
+            cameraPos: [-32, 2.5, 6.4],
+            cameraTarget: [-34.6, 1.4, 0],
+            labelPos: [-34.6, 2.4, 0.4]
         },
         {
             id: 'pltcm_shear2',
@@ -185,9 +186,9 @@
             actions: [
                 { key: 'shear2Cut', label: '#2ギロチン上刃下降', min: 0, max: 1, step: 0.05, presets: [{ name: '上死点', value: 0 }, { name: 'せん断', value: 1 }] }
             ],
-            cameraPos: [-31.2, 2.8, 6.2],
-            cameraTarget: [-32.0, 1.35, 0],
-            labelPos: [-32.0, 2.6, 0]
+            cameraPos: [-29.4, 3, 5],
+            cameraTarget: [-32, 1.5, 0],
+            labelPos: [-32, 3.1, 0]
         },
         {
             id: 'pltcm_welder',
@@ -197,17 +198,17 @@
             shortName: '溶接機＆上向きループ',
             description: '前後機器と十分間隔を空けて配置。溶接前に機前後で板を上方向（アーチ状）へ持ち上げて入側・出側の上方ループを形成し、異板幅/異板厚材を接合します。',
             specs: [
-                { label: '前後構成', value: '入側上方ループ(3.2m離隔) ＋ 溶接機 ＋ 出側上方ループ(3.2m離隔)' },
+                { label: '前後構成', value: '入側上方ループ ＋ C形フレーム溶接機 ＋ 出側上方ループ' },
                 { label: '接合能力', value: '異板幅(960⇔1300mm)・異板厚(2.4⇔3.6mm)接合' }
             ],
             actions: [
-                { key: 'welderActive', label: '溶接アーク点灯試験', min: 0, max: 1, step: 0.1, presets: [{ name: '待機', value: 0 }, { name: '溶接ON', value: 1 }] },
+                { key: 'welderActive', label: '溶接点灯試験', min: 0, max: 1, step: 0.1, presets: [{ name: '待機', value: 0 }, { name: '溶接ON', value: 1 }] },
                 { key: 'weldLoopIn', label: '溶接前 入側上方ループ高さ', min: 0, max: 1, step: 0.05 },
                 { key: 'weldLoopOut', label: '溶接前 出側上方ループ高さ', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-26.0, 4.8, 9.6],
-            cameraTarget: [-26.0, 2.4, 0],
-            labelPos: [-26.0, 4.4, 0]
+            cameraPos: [-21.4, 4.8, 8.6],
+            cameraTarget: [-26, 2.4, 0],
+            labelPos: [-26, 4.5, 0]
         },
 
         // ============================================================
@@ -219,11 +220,11 @@
             name: '#1 ブライドルロール（溶接機出側ループ後）',
             enName: '#1 Bridle Roll Unit (Welder Exit)',
             shortName: '#1 ブライドル',
-            description: '溶接機出側ループピットの後方に離隔配置。ピローブロック＆減速モーター付の3連S字張力ロールです。',
-            specs: [{ label: '配置', value: '溶接機出側ループ後方 / 3ロールS字' }],
-            cameraPos: [-20.5, 3.6, 5.8],
-            cameraTarget: [-20.5, 2.2, 0],
-            labelPos: [-20.5, 3.3, 0]
+            description: '溶接機出側ループの後方に置く4本ロールのブライドルです。板をロールの下・上・下・上の順に巻き付けて摩擦で保持し、入側の張力を切り離します。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '溶接機出側ループ後方' }],
+            cameraPos: [-18, 4.2, 6],
+            cameraTarget: [-20.9, 1.7, 0],
+            labelPos: [-20.9, 3.4, 0]
         },
         {
             id: 'pltcm_looper_entry',
@@ -237,9 +238,9 @@
             actions: [
                 { key: 'looperEntryPos', label: '入側キャリッジ貯蔵位置', min: 0.05, max: 0.95, step: 0.02 }
             ],
-            cameraPos: [-15.0, 2.5, 10.5],
-            cameraTarget: [-15.0, -1.8, 0],
-            labelPos: [-15.0, -0.5, 0]
+            cameraPos: [-8, -1, 7.4],
+            cameraTarget: [-14.6, -2.3, 0],
+            labelPos: [-14.7, -0.4, 0]
         },
         {
             id: 'pltcm_bridle2',
@@ -247,11 +248,11 @@
             name: '#2 ブライドルロール（2F テンションレベラー入側）',
             enName: '#2 Bridle Roll Unit (TL Entry)',
             shortName: '#2 ブライドル',
-            description: '地下ルーパー出口から2F高架デッキへ立ち上がった帯鋼を受け、テンションレベラー入側張力を確立します。',
-            specs: [{ label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
-            cameraPos: [-9.2, 6.2, 6.2],
-            cameraTarget: [-9.2, 4.55, 0],
-            labelPos: [-9.2, 5.8, 0]
+            description: '地下ルーパーから2Fデッキへ上がった帯鋼を4本のロールに巻き付け、テンションレベラーの入側張力を作ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
+            cameraPos: [-12.28, 6.6, 5.6],
+            cameraTarget: [-9.68, 4.6, 0],
+            labelPos: [-9.68, 5.9, 0]
         },
         {
             id: 'pltcm_tension_leveler',
@@ -261,9 +262,9 @@
             shortName: 'テンションレベラー',
             description: '2F高架上に配置。小径ワークロール＋バックアップロール群で高張力曲げ延伸を行い、スケールクラック付与＆平坦矯正を行います。',
             specs: [{ label: 'ロール構成', value: '露出フレーム・小径ワーク＋バックアップロール' }],
-            cameraPos: [-7.4, 6.4, 6.5],
-            cameraTarget: [-7.4, 4.55, 0],
-            labelPos: [-7.4, 6.0, 0]
+            cameraPos: [-9.76, 6.6, 5.2],
+            cameraTarget: [-7.76, 4.6, 0],
+            labelPos: [-7.76, 6.3, 0]
         },
         {
             id: 'pltcm_bridle3',
@@ -271,11 +272,11 @@
             name: '#3 ブライドルロール（2F テンションレベラー出側）',
             enName: '#3 Bridle Roll Unit (TL Exit)',
             shortName: '#3 ブライドル',
-            description: 'テンションレベラー出側で高延伸張力を切り離し、2F酸洗タンク群へ安定送板します。',
-            specs: [{ label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
-            cameraPos: [-5.6, 6.2, 6.2],
-            cameraTarget: [-5.6, 4.55, 0],
-            labelPos: [-5.6, 5.8, 0]
+            description: 'テンションレベラー出側の高い張力を4本のロールで切り離し、酸洗槽へ安定して送ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
+            cameraPos: [-3.44, 6.6, 5.6],
+            cameraTarget: [-5.84, 4.6, 0],
+            labelPos: [-5.84, 5.9, 0]
         },
         {
             id: 'pltcm_pickling',
@@ -283,11 +284,11 @@
             name: '酸洗タンク群＆熱風ドライヤー（2F高架）',
             enName: 'Pickling Tanks (#1-#3), Rinse & Dryer (2F)',
             shortName: '酸洗タンク・ドライヤー',
-            description: '2F高架上の#1〜#3塩酸槽・リンスタンク・絞りロール・配管バルブ・熱風ドライヤー。帯鋼は全槽を貫通して連続 acid pickling されます。',
-            specs: [{ label: '槽構成', value: '2Fデッキ配置 / 塩酸槽3基＋水洗＋熱風ドライヤー' }],
-            cameraPos: [-0.2, 7.2, 10.5],
-            cameraTarget: [-0.2, 4.8, 0],
-            labelPos: [-0.2, 6.4, 0]
+            description: '2F高架上の#1〜#3塩酸槽・リンスタンク・絞りロール・配管バルブ・熱風ドライヤー。帯鋼は全槽を連続で通り抜け、表面の酸化スケールを塩酸で除去します。',
+            specs: [{ label: '槽構成', value: '2Fデッキ配置 / 塩酸槽3基(各約5.9m)＋水洗＋熱風ドライヤー' }],
+            cameraPos: [-7.4, 9.4, 12.4],
+            cameraTarget: [4.6, 4.2, 0],
+            labelPos: [4.75, 6, 0]
         },
         {
             id: 'pltcm_pickling_fume',
@@ -297,9 +298,9 @@
             shortName: '酸洗ヒュームファン',
             description: '酸洗槽〜出側熱風ドライヤー上部に立ち昇る蒸気／酸ミストを排気フード・FRPダクト経由で吸引排気します。',
             specs: [{ label: '排気系', value: 'FRPフード＋耐酸ダクト＋遠心ヒュームファン' }],
-            cameraPos: [3.5, 8.5, 8.0],
-            cameraTarget: [3.2, 6.6, 0],
-            labelPos: [3.2, 7.8, 0]
+            cameraPos: [15, 10.2, 8.4],
+            cameraTarget: [7.6, 6.8, -1],
+            labelPos: [8, 8.8, -1]
         },
         {
             id: 'pltcm_bridle4',
@@ -307,11 +308,11 @@
             name: '#4 ブライドルロール（2F 酸洗タンク出側）',
             enName: '#4 Bridle Roll Unit (Pickling Exit)',
             shortName: '#4 ブライドル',
-            description: '酸洗ドライヤー出側の張力を引き取り、B1F地下の中間横ルーパーへ送り込みます。',
-            specs: [{ label: '配置', value: '2F高架デッキ終端 (Y=4.55m)' }],
-            cameraPos: [5.9, 6.2, 6.0],
-            cameraTarget: [5.9, 4.55, 0],
-            labelPos: [5.9, 5.8, 0]
+            description: '酸洗ドライヤー出側で帯鋼を4本のロールに巻き付けて引き取り、地下の中間ルーパーへ送り込みます。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ終端 (Y=4.55m)' }],
+            cameraPos: [24.05, 6.6, 5.6],
+            cameraTarget: [21.15, 4.6, 0],
+            labelPos: [21.15, 5.9, 0]
         },
         {
             id: 'pltcm_looper_mid',
@@ -325,21 +326,9 @@
             actions: [
                 { key: 'looperMidPos', label: '中間ルーパー位置', min: 0.05, max: 0.95, step: 0.02 }
             ],
-            cameraPos: [9.2, 2.0, 8.8],
-            cameraTarget: [9.2, -1.5, 0],
-            labelPos: [9.2, -0.5, 0]
-        },
-        {
-            id: 'pltcm_bridle5',
-            areaId: 'pltcm_pickling_area',
-            name: '#5 ブライドルロール（2F ノッチャー入側）',
-            enName: '#5 Bridle Roll Unit (Notcher Entry)',
-            shortName: '#5 ブライドル',
-            description: '2Fトリマーデッキ入側へ上昇した帯鋼を受け、ノッチャー・トリマー入側張力を安定させます。',
-            specs: [{ label: '配置', value: '2Fトリマーデッキ入側 (Y=4.55m)' }],
-            cameraPos: [12.7, 6.2, 6.0],
-            cameraTarget: [12.7, 4.55, 0],
-            labelPos: [12.7, 5.8, 0]
+            cameraPos: [31.4, 0.2, 8],
+            cameraTarget: [25, -1.9, 0],
+            labelPos: [25.2, -0.5, 0]
         },
         {
             id: 'pltcm_notcher',
@@ -349,9 +338,9 @@
             shortName: 'ノッチャー',
             description: '左右C型プレスフレーム・幅調整ボールねじスライド・上下パンチダイスにより溶接点前後の幅段差を切り欠きます。',
             specs: [{ label: '構造', value: 'C型プレスパンチ＋幅スライド機構' }],
-            cameraPos: [14.2, 6.4, 6.0],
-            cameraTarget: [14.2, 4.55, 0],
-            labelPos: [14.2, 6.0, 0]
+            cameraPos: [27.2, 6.5, 4.8],
+            cameraTarget: [29.2, 4.6, 0],
+            labelPos: [29.2, 6.2, 0]
         },
         {
             id: 'pltcm_trimmer',
@@ -361,21 +350,21 @@
             shortName: 'サイドトリマー',
             description: '左右独立アーバーハウジング＋上下噛み合い回転丸刃＋幅調整スクリュー＋下部スクラップチョッパードラム＆シュート構成です。',
             specs: [{ label: '構成', value: '回転丸刃アーバー＋スクラップチョッパー' }],
-            cameraPos: [16.0, 6.4, 6.5],
-            cameraTarget: [16.0, 4.55, 0],
-            labelPos: [16.0, 6.0, 0]
+            cameraPos: [33.2, 6.5, 4.8],
+            cameraTarget: [31, 4.6, 0],
+            labelPos: [31, 6.2, 0]
         },
         {
-            id: 'pltcm_bridle6',
+            id: 'pltcm_bridle5',
             areaId: 'pltcm_pickling_area',
-            name: '#6 ブライドルロール（2F トリマー出側）',
-            enName: '#6 Bridle Roll Unit (Trimmer Exit)',
-            shortName: '#6 ブライドル',
-            description: 'トリマー出側で帯鋼を引き抜き、B1F地下の出側横ルーパー（4ストランド）へ送り込みます。',
-            specs: [{ label: '配置', value: '2Fトリマーデッキ出側 (Y=4.55m)' }],
-            cameraPos: [17.6, 6.2, 6.0],
-            cameraTarget: [17.6, 4.55, 0],
-            labelPos: [17.6, 5.8, 0]
+            name: '#5 ブライドルロール（2F トリマー出側）',
+            enName: '#5 Bridle Roll Unit (Trimmer Exit)',
+            shortName: '#5 ブライドル',
+            description: 'サイドトリマーの出側で帯鋼を4本のロールに巻き付けて引き抜き、地下の出側ルーパーへ送り込みます。ノッチャーとトリマーの板は、パスラインの高さのまま水平に通ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2Fトリマーデッキ出側 (Y=4.55m)' }],
+            cameraPos: [36, 6.6, 5.6],
+            cameraTarget: [33.2, 4.6, 0],
+            labelPos: [33.2, 5.9, 0]
         },
         {
             id: 'pltcm_looper_pre_tcm',
@@ -389,9 +378,9 @@
             actions: [
                 { key: 'looperPreTcmPos', label: '出側キャリッジ位置', min: 0.05, max: 0.95, step: 0.02 }
             ],
-            cameraPos: [22.6, 2.5, 10.5],
-            cameraTarget: [22.6, -1.8, 0],
-            labelPos: [22.6, -0.5, 0]
+            cameraPos: [45.4, 0.4, 8.6],
+            cameraTarget: [38.6, -2.1, 0],
+            labelPos: [38.7, -0.4, 0]
         },
 
         // ============================================================
@@ -403,23 +392,23 @@
             name: 'IH 誘導加熱装置（高周波水冷コイル式）',
             enName: 'Induction Heater (IH)',
             shortName: 'IH誘導加熱',
-            description: '水冷銅管ヘリカルソレノイドコイルと電磁鋼板コアにより、TCM直前で鋼板を非接触急速予熱します。',
+            description: '水冷銅管コイルを断熱枠で囲んだ構造で、、TCM直前で鋼板を非接触急速予熱します。',
             specs: [{ label: '構成', value: '水冷銅巻線コイル＋高周波整合盤＋配管' }],
-            cameraPos: [28.2, 3.6, 6.2],
-            cameraTarget: [28.2, 1.65, 0],
-            labelPos: [28.2, 3.0, 0]
+            cameraPos: [41.8, 3.6, 5.6],
+            cameraTarget: [44.6, 1.4, -0.2],
+            labelPos: [44.6, 2.6, 0]
         },
         {
-            id: 'pltcm_bridle7',
+            id: 'pltcm_bridle6',
             areaId: 'pltcm_tcm_area',
-            name: '#7 ブライドルロール（TCM入側）',
-            enName: '#7 Bridle Roll Unit (TCM Entry)',
-            shortName: '#7 ブライドル',
-            description: 'TCM F1入側直前に配置された高張力ブライドルです。',
-            specs: [{ label: '配置', value: '1F TCM入側 (X=29.8m)' }],
-            cameraPos: [29.8, 3.6, 6.2],
-            cameraTarget: [29.8, 1.65, 0],
-            labelPos: [29.8, 3.0, 0]
+            name: '#6 ブライドルロール（TCM入側）',
+            enName: '#6 Bridle Roll Unit (TCM Entry)',
+            shortName: '#6 ブライドル',
+            description: '圧延機F1の入側で帯鋼を4本のロールに巻き付け、圧延に必要な高い張力を作ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '1F TCM入側' }],
+            cameraPos: [48.35, 3.8, 6],
+            cameraTarget: [46.55, 1.6, 0],
+            labelPos: [46.55, 3.1, 0]
         },
         {
             id: 'pltcm_tcm',
@@ -429,7 +418,8 @@
             shortName: 'TCM 6Hi 5STD',
             description: 'F1〜F5各スタンド操作側前面に縦型昇降シャッターを備え、通常時は閉じて飛散防止、「ハウジング透過」ONまたはロール組替時にシャッター開放・内部6Hi（WR/IMR/BUR・ベンダー・IMR/WRシフト・下側油圧圧下・上側ウェッジ/ロッカー）を確認できます。',
             specs: [
-                { label: 'スタンド構成', value: '6Hi × 5スタンド＋各STD縦型昇降シャッター' },
+                { label: 'スタンド構成', value: '6Hi × 5スタンド（中心間隔4.5m）＋各STD縦型昇降シャッター' },
+                { label: 'ロール径', value: 'WR φ425 / IMR φ490 / BUR φ1250 mm（公開仕様例を参考）' },
                 { label: '内部機構', value: 'WR/IMRベンダー・IMR/WRシフト・下側油圧圧下・上側ウェッジ/ロッカー' }
             ],
             insideMill: true,
@@ -441,9 +431,9 @@
                 { key: 'tcmBender', label: 'WR/IMR ベンダー加圧', min: -1, max: 1, step: 0.05 },
                 { key: 'tcmPasslineWedge', label: '上側ウェッジ＆ロッカー調整', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [37.0, 4.2, 8.8],
-            cameraTarget: [37.0, 1.9, 0],
-            labelPos: [37.0, 4.3, 0]
+            cameraPos: [53, 5, 12.4],
+            cameraTarget: [59, 2.2, 0],
+            labelPos: [60, 6.9, 2.9]
         },
         {
             id: 'pltcm_tcm_drives',
@@ -451,28 +441,28 @@
             name: 'TCM 主機駆動装置群（電動機・ピニオン・スピンドル）',
             enName: 'TCM Main Drive Motors & Spindles',
             shortName: 'TCM駆動装置群',
-            description: 'F1〜F5各スタンドを駆動側（Z<0）から高精度同期駆動する冷却フィン付大出力ACモーター・ピニオン・スピンドル群です。',
+            description: 'F1〜F5各スタンドを駆動側（Z<0）から駆動する主電動機・ピニオンスタンド・自在継手スピンドルです。スピンドルは上下に開いて2本のワークロールへ動力を渡します。',
             specs: [{ label: '総合出力', value: '合計 28,000 kW クラス' }],
-            cameraPos: [37.0, 5.2, -9.8],
-            cameraTarget: [37.0, 1.5, -3.5],
-            labelPos: [37.0, 2.8, -4.5]
+            cameraPos: [71.8, 6.2, -9.2],
+            cameraTarget: [61, 1.4, -5.8],
+            labelPos: [62.2, 3, -6.4]
         },
         {
             id: 'pltcm_tcm_roll_changer',
             areaId: 'pltcm_tcm_area',
-            name: '各STD個別 長ストロークロール組替台車×5基＆プッシュプラー',
+            name: '各STD個別 ロール組替台車×5基（横移動テーブル＋伸縮プッシュプラー）',
             enName: 'Per-Stand Long-Stroke Roll Changing Cars (5 Units) & Push-Pullers',
             shortName: '各STD組替台車(5基)',
-            description: 'F1〜F5各スタンドの操作側に1基ずつ配置された長ストローク（Z=+2.2〜+11.2m）ロール組替台車＆油圧プッシュプラー。縦型シャッターが開いたミル内部へ長いストロークで抜き差しします。',
-            specs: [{ label: '台車配置', value: 'F1〜F5 全5STD個別専用（各ストローク 約9.0m）' }],
+            description: '各スタンドの操作側に1基ずつ置いた組替台車です。ミル前まで前進し、3段伸縮のプッシュプラーで旧WR・IMRをチョックごと引き抜きます。テーブルを横へ動かして新ロールを芯に合わせ、押し込みます。シャッターが全開でないとプッシュプラーは防音カバーの手前で止まります。',
+            specs: [{ label: '台車配置', value: 'F1〜F5 個別専用（台車前進4.05m＋プッシュプラー5.25m）' }],
             actions: [
                 { key: 'tcmShutterOpen', label: '縦シャッター開度', min: 0, max: 1, step: 0.05 },
                 { key: 'rollChangerStroke', label: '全STD組替台車ストローク', min: 0, max: 1, step: 0.02 },
                 { key: 'pushPullerExt', label: 'プッシュプラー押出/引抜', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [37.0, 4.5, 13.5],
-            cameraTarget: [37.0, 1.4, 5.5],
-            labelPos: [37.0, 2.4, 7.2]
+            cameraPos: [54.2, 5.2, 16.4],
+            cameraTarget: [60, 1.3, 8.4],
+            labelPos: [60, 3.2, 9.3]
         },
         {
             id: 'pltcm_thickness_gauges',
@@ -482,9 +472,10 @@
             shortName: '板厚計(4箇所)',
             description: '1STD入側・1STD出側・4STD出側・5STD出側の4箇所に配置されたC型フレームX線板厚計群です。',
             specs: [{ label: '設置位置', value: '1STD入側 / 1STD出側 / 4STD出側 / 5STD出側（計4基）' }],
-            cameraPos: [37.0, 3.8, 6.5],
-            cameraTarget: [37.0, 2.1, 0],
-            labelPos: [31.6, 2.9, 0.8]
+            insideMill: true,
+            cameraPos: [54.6, 2.9, 3.6],
+            cameraTarget: [52.75, 1.6, 0.2],
+            labelPos: [52.75, 2.8, 0.5]
         },
         {
             id: 'pltcm_tension_meters',
@@ -494,9 +485,10 @@
             shortName: '張力計(6箇所)',
             description: 'ミル入側、各スタンド間（F1-F2〜F4-F5）、ミル出側の計6箇所で帯鋼張力をロードセル計測します。',
             specs: [{ label: '設置位置', value: 'ミル入側 + STD間4基 + ミル出側（計6基）' }],
-            cameraPos: [37.0, 2.8, 5.8],
-            cameraTarget: [37.0, 1.4, 0],
-            labelPos: [35.9, 1.2, 0.9]
+            insideMill: true,
+            cameraPos: [54.6, 2.4, 2.4],
+            cameraTarget: [53.35, 1.4, 0],
+            labelPos: [53.35, 2, 0.6]
         },
         {
             id: 'pltcm_shape_rolls',
@@ -506,9 +498,10 @@
             shortName: '形状計ロール(2箇所)',
             description: '多分割ローター内蔵センサーにより板幅方向張力分布（I-unit）を計測する形状計ロール（1STD出側・5STD出側）。',
             specs: [{ label: '設置位置', value: '1STD出側 / 5STD出側（計2基）' }],
-            cameraPos: [43.0, 2.8, 5.8],
-            cameraTarget: [43.0, 1.6, 0],
-            labelPos: [43.2, 2.5, 0.7]
+            insideMill: true,
+            cameraPos: [52.6, 2.4, 2.4],
+            cameraTarget: [53.85, 1.45, 0],
+            labelPos: [53.85, 2.1, 0.7]
         },
         {
             id: 'pltcm_tcm_coolant_sys',
@@ -519,9 +512,9 @@
             description: 'B1F地下ピットにリターンタンク・リターンポンプ・S1タンク・S2タンク・スプレーポンプを配置し、各スタンドのロールと板表面へ噴射します。',
             specs: [{ label: '構成', value: 'リターンタンク/ポンプ＋S1/S2タンク/スプレーポンプ＋板/ロール噴射' }],
             floorContext: 'basement',
-            cameraPos: [37.0, 2.2, 11.5],
-            cameraTarget: [37.0, -2.5, 4.0],
-            labelPos: [37.0, -2.2, 4.0]
+            cameraPos: [70.6, -0.9, 9.4],
+            cameraTarget: [61, -3, 4],
+            labelPos: [60, -1.6, 4]
         },
         {
             id: 'pltcm_tcm_fume',
@@ -531,9 +524,9 @@
             shortName: 'ミル上部ヒュームファン',
             description: '圧延熱で発生するクーラント蒸気をTCM 5スタンド上部フードから吸引し、回転インペラ付ヒュームファンで連続排煙します。',
             specs: [{ label: '装置', value: 'F1〜F5連結フード＋集合ダクト＋シロッコヒュームファン' }],
-            cameraPos: [37.0, 7.8, 9.8],
-            cameraTarget: [37.0, 5.5, 0],
-            labelPos: [37.0, 6.6, 0]
+            cameraPos: [70.6, 10, 7.6],
+            cameraTarget: [62.4, 7.4, -1.2],
+            labelPos: [62, 8.6, -1.2]
         },
 
         // ============================================================
@@ -550,9 +543,9 @@
             actions: [
                 { key: 'flyingShearCut', label: 'ロータリードラム回転位相差', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [44.2, 3.4, 6.2],
-            cameraTarget: [44.2, 1.65, 0],
-            labelPos: [44.2, 2.9, 0]
+            cameraPos: [72.6, 3.6, 5.6],
+            cameraTarget: [74.6, 1.6, 0],
+            labelPos: [74.6, 3.5, 0]
         },
         {
             id: 'pltcm_carousel_tr',
@@ -560,16 +553,16 @@
             name: '出側カローゼルテンションリール（先端支持・スナバー・ベルトラッパー付）',
             enName: 'Delivery Carousel TR (Outboard Support, Snubber & Belt Wrapper)',
             shortName: '出側カローゼルTR',
-            description: '2ドラム間隔2.16mの非干渉型カローゼル。上流側＝ベルトラッパー/スナバー/先端支持側の巻取位置から反転180°旋回し、下流コイルカー側でWS手前(+Z)方向へ抜き出します。',
-            specs: [{ label: '構成', value: '巻取側(精密ベルトラッパー/先端支持/スナバー) ⇔ 払出側(WS抜取カー)' }],
+            description: '前後2枚の円板に2本のマンドレルを貫通させた回転リールです。円板は受けローラーで支え、外周ギヤで180°旋回します。巻取を続けながら旋回し、切断後の新しい先端をベルトラッパーで空のマンドレルへ巻き付けます。満巻コイルは払出側でコイルカーが受け、操作側へ抜き出します。',
+            specs: [{ label: '構成', value: '円板φ3240mm・マンドレル間隔2.5m / 巻取側：ベルトラッパー・先端支持 / 払出側：尾端押えロール・コイルカー' }],
             actions: [
                 { key: 'carouselAngle', label: 'カローゼルタレット旋回角', min: 0, max: 1, step: 0.02, presets: [{ name: '位置A(0°)', value: 0 }, { name: '位置B(180°)', value: 1 }] },
-                { key: 'trBeltWrap', label: 'ベルトラッパー＆スナバー押付', min: 0, max: 1, step: 0.05 },
+                { key: 'trBeltWrap', label: 'ベルトラッパー前進・抱込み', min: 0, max: 1, step: 0.05 },
                 { key: 'trTipSupport', label: 'TR先端支持進退', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [48.8, 4.4, 8.2],
-            cameraTarget: [48.8, 1.6, 0],
-            labelPos: [48.8, 3.6, 0]
+            cameraPos: [87.2, 4.2, 8],
+            cameraTarget: [81.4, 1.6, -0.4],
+            labelPos: [82, 3.8, 0]
         },
         {
             id: 'pltcm_exit_coil_car',
@@ -581,12 +574,11 @@
             specs: [{ label: '搬送動線', value: 'TR払出(Z=0) → WB乗継(Z=+3.6) ⇔ WS側検査POR(Z=+7.8)' }],
             actions: [
                 { key: 'exitCarZ', label: 'WS(手前Z)抜取移動', min: 0, max: 1, step: 0.02 },
-                { key: 'exitCarX', label: '検査/WB微調整X移動', min: 0, max: 1, step: 0.02 },
                 { key: 'exitCarLift', label: '出側カー油圧昇降高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [52.0, 4.2, 9.8],
-            cameraTarget: [49.8, 1.2, 3.8],
-            labelPos: [49.8, 2.4, 2.4]
+            cameraPos: [88.6, 4.4, 8.8],
+            cameraTarget: [83.2, 0.6, 2],
+            labelPos: [83.25, 2, 1.6]
         },
         {
             id: 'pltcm_inspection_por',
@@ -596,9 +588,9 @@
             shortName: '検査用POR(WS側)',
             description: 'TRから抜き出された正面方向（WS側・奥行手前 Z=+7.8m）に配置。抜取検査対象のコイルのみ装着して隣接の検査台へ送り出し、点検後巻き戻します。',
             specs: [{ label: '配置/動作', value: 'WS側(Z=+7.8m) / 正転点検 → 逆転巻戻し → WB戻し' }],
-            cameraPos: [54.5, 4.2, 12.8],
-            cameraTarget: [50.0, 1.4, 7.8],
-            labelPos: [49.8, 2.8, 7.8]
+            cameraPos: [79, 3.6, 12.8],
+            cameraTarget: [83.2, 0.9, 8.6],
+            labelPos: [83.25, 2.3, 8.6]
         },
         {
             id: 'pltcm_inspection_table',
@@ -608,9 +600,9 @@
             shortName: '出側検査台(WS側)',
             description: 'WS手前側の検査用POR横に配置。抜取検査コイルのみ板を送り出して高照度LED下で点検し、巻戻して右方向WBコンベヤへ戻します。',
             specs: [{ label: '運用', value: '毎回ではなく抜取検査時のみWS手前検査台で点検' }],
-            cameraPos: [54.5, 4.4, 13.5],
-            cameraTarget: [53.2, 1.6, 7.8],
-            labelPos: [53.2, 3.2, 7.8]
+            cameraPos: [91.4, 4.4, 13.2],
+            cameraTarget: [86.8, 1.2, 7.8],
+            labelPos: [87, 3, 7.8]
         },
         {
             id: 'pltcm_exit_wb',
@@ -618,15 +610,15 @@
             name: '出側ウォーキングビームコンベヤ（右側下流流れ・4相矩形）',
             enName: 'Exit Walking Beam Conveyor (Downstream Rightward)',
             shortName: '出側WB(右流れ)',
-            description: 'TR払出前方(Z=+3.6m)からライン右側（下流 +X 方向：X=+50.5〜+58.5m）へコイルを順次送り出す4相矩形モーションコンベヤです。',
+            description: 'TR払出前方(Z=+3.6m)からライン右側（下流 +X 方向：X=+83.3〜+90.5m）へコイルを順次送り出す4相矩形モーションコンベヤです。',
             specs: [{ label: '搬送方向', value: '右側(+X下流方向)へ4相矩形ステップ搬送 / 最大30ton' }],
             actions: [
                 { key: 'exitWbLift', label: '出側WB縦上昇', min: 0, max: 1, step: 0.05 },
                 { key: 'exitWbAdv', label: '出側WB右送りストローク', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [55.0, 4.8, 11.2],
-            cameraTarget: [54.0, 1.1, 3.6],
-            labelPos: [54.2, 2.3, 3.6]
+            cameraPos: [93.8, 5, 9.4],
+            cameraTarget: [87, 0.8, 3.6],
+            labelPos: [87.2, 2.5, 3.6]
         },
         {
             id: 'pltcm_exit_crane',
@@ -640,9 +632,9 @@
                 { key: 'exitCraneX', label: '出側クレーン移動', min: 0, max: 1, step: 0.02 },
                 { key: 'exitCraneHoist', label: '出側ホイスト巻上', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [58.0, 9.6, 13.5],
-            cameraTarget: [57.2, 4.0, 3.6],
-            labelPos: [57.2, 8.8, 3.6]
+            cameraPos: [97.4, 8.4, 13.2],
+            cameraTarget: [90.4, 6, 3.6],
+            labelPos: [90.5, 9.4, 3.6]
         },
 
         // ============================================================
@@ -655,10 +647,10 @@
             enName: 'PLTCM Entry Operator Pulpit',
             shortName: '入側運転室',
             description: '上下2段POR・ギロチンシャー・溶接機および溶接前後フリー・ループを操作側（Z=+7.8m）から監視・操作するガラス張り運転室です。',
-            specs: [{ label: '配置', value: '操作側高架 (X=-32.0m, Y=3.8m, Z=+7.8m)' }],
-            cameraPos: [-32.0, 5.2, 13.5],
-            cameraTarget: [-33.0, 2.4, 0.5],
-            labelPos: [-32.0, 5.8, 7.8]
+            specs: [{ label: '配置', value: '操作側高架 (X=-32.0m, 床高3.8m, Z=+7.8m)' }],
+            cameraPos: [-26.4, 7, 14.4],
+            cameraTarget: [-32, 4.4, 6.4],
+            labelPos: [-32, 6.9, 7.8]
         },
         {
             id: 'pltcm_pulpit_trim',
@@ -667,22 +659,22 @@
             enName: 'PLTCM Trimmer & Pickling Operator Pulpit',
             shortName: 'トリマー運転室',
             description: '2F酸洗出側・ノッチャー・サイドトリマー・スクラップチョッパーを操作側（Z=+6.8m）から間近に監視・幅設定操作する2F運転室です。',
-            specs: [{ label: '配置', value: '操作側2F高架 (X=15.0m, Y=5.2m, Z=+6.8m)' }],
-            cameraPos: [15.0, 6.8, 12.5],
-            cameraTarget: [15.0, 4.6, 0.0],
-            labelPos: [15.0, 7.2, 6.8]
+            specs: [{ label: '配置', value: '操作側2F高架 (X=31.0m, 床高5.2m, Z=+6.8m)' }],
+            cameraPos: [36.8, 8.2, 13.4],
+            cameraTarget: [31, 5.6, 5.6],
+            labelPos: [31, 8.2, 6.8]
         },
         {
             id: 'pltcm_pulpit',
             areaId: 'pltcm_control_area',
-            name: 'TCM 運転室（長ストローク組替台車手前・Z=+13.2m）',
+            name: 'TCM 運転室（ロール組替台車の手前・高架）',
             enName: 'PLTCM TCM Central Operator Pulpit (Front Side)',
             shortName: 'TCM手前運転室',
-            description: '各STDの長ストローク組替台車レール（Z=+11.4m）よりもさらに手前側（Z=+13.2m）へ配置され、5スタンドの圧延・シャッター・組替全体を一望できる中央運転室です。',
-            specs: [{ label: '配置', value: '操作側最手前高架 (X=37.0m, Y=5.4m, Z=+13.2m)' }],
-            cameraPos: [37.0, 6.5, 18.5],
-            cameraTarget: [37.0, 2.2, 2.0],
-            labelPos: [37.0, 7.6, 13.2]
+            description: '各スタンドの組替台車レールよりもさらに手前側（Z=+14.2m）へ配置され、5スタンドの圧延・シャッター・組替全体を一望できる中央運転室です。',
+            specs: [{ label: '配置', value: '操作側最手前高架 (X=65.4m, 床高5.4m, Z=+14.2m)' }],
+            cameraPos: [72, 8.4, 6.6],
+            cameraTarget: [65.4, 6.4, 14.2],
+            labelPos: [65.4, 8.6, 14.22]
         },
         {
             id: 'pltcm_elec_room',
@@ -693,9 +685,9 @@
             description: '駆動側（Z<0）の電気室内に配置された高圧受配電盤・MCC・PLC・TCM主機VVVF盤・板厚/形状特殊計測器盤です。',
             specs: [{ label: '盤構成', value: '高圧盤・MCC盤・PLC盤・VVVFドライブ盤・計測器盤' }],
             floorContext: 'electrical',
-            cameraPos: [37.0, 4.8, -14.8],
-            cameraTarget: [37.0, 1.8, -9.6],
-            labelPos: [37.0, 3.8, -9.6]
+            cameraPos: [60, 7.8, -4.4],
+            cameraTarget: [60, 1.4, -12],
+            labelPos: [60, 4.9, -11.35]
         }
     ];
 

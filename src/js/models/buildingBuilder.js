@@ -19,27 +19,14 @@
         // 1. 地下B1F ピット室構造（Y = -4.0 ～ 0.0）
         // ============================================================
         const basementGroup = new THREE.Group();
-        const bFloorMat = new THREE.MeshStandardMaterial({
-            map: mats.floorTex.map,
-            roughnessMap: mats.floorTex.roughnessMap,
-            bumpMap: mats.floorTex.bumpMap,
-            bumpScale: 0.014,
-            color: 0x7b8694,
-            metalness: 0.12,
-            roughness: 0.88
-        });
+        const bFloorMat = mats.concreteMat;
         // 地下床スラブ (Y = -4.0)
         const bFloor = makeBox(32, 0.25, 18, bFloorMat, 0, -4.12, -4.5);
         bFloor.receiveShadow = true;
         basementGroup.add(bFloor);
 
-        // 地下室グリッド
-        const bGrid = new THREE.GridHelper(30, 30, 0x334155, 0x1e293b);
-        bGrid.position.set(0, -3.98, -4.5);
-        basementGroup.add(bGrid);
-
         // 地下ピット外周壁（背面と左右のみ・手前は視認用オープン）
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.2, roughness: 0.85 });
+        const wallMat = mats.concreteMat;
         basementGroup.add(makeBox(32, 4.0, 0.35, wallMat, 0, -2.0, -13.5));
         basementGroup.add(makeBox(0.35, 4.0, 18, wallMat, -16, -2.0, -4.5));
         basementGroup.add(makeBox(0.35, 4.0, 18, wallMat, 16, -2.0, -4.5));
@@ -54,25 +41,18 @@
         }
         basementGroup.add(makeHandrail([13.25, -3.7, -2.8], [13.25, 0.0, 0.8], 0.92, mats.safetyYellow));
         basementGroup.add(makeHandrail([14.35, -3.7, -2.8], [14.35, 0.0, 0.8], 0.92, mats.safetyYellow));
+        global.ZRM.compactGroup(basementGroup);
         scene.add(basementGroup);
 
         // ============================================================
         // 2. 1F 圧延フロア床面（PBRコンクリート＆オイル艶ムラ）
         // ============================================================
         const floor1Group = new THREE.Group();
-        const floor1SolidMat = new THREE.MeshStandardMaterial({
-            map: mats.floorTex.map,
-            roughnessMap: mats.floorTex.roughnessMap,
-            bumpMap: mats.floorTex.bumpMap,
-            bumpScale: 0.015,
-            color: 0x8c96a4,
-            metalness: 0.15,
-            roughness: 0.85
-        });
+        const floor1SolidMat = mats.epoxyFloorMat;
         const floor1TransMat = new THREE.MeshPhysicalMaterial({
-            color: 0x38bdf8,
+            color: 0x9cc7dc,
             transparent: true,
-            opacity: 0.16,
+            opacity: 0.18,
             depthWrite: false,
             side: THREE.DoubleSide
         });
@@ -86,10 +66,14 @@
         }
 
         // 1F床を左右・前後に分割配置（ライン中央・地下ピット上部を透過可能に）
-        addFloorSlab(46, 12.5, 0, 5.8);   // 操作側フロア (+Z)
-        addFloorSlab(46, 14.5, 0, -7.7);  // 駆動側・電気室フロア (-Z)
+        // コイルカー走行ピット(POR/LTR/RTR)の開口を避けて床板を分割する
+        const L = global.ZRM.ZRM_LAYOUT;
+        const pits = [L.POR_X, L.LTR_X, L.RTR_X].map(function (x) {
+            return { x0: x - L.PIT_HALF_W, x1: x + L.PIT_HALF_W, z0: L.PIT_Z0, z1: L.PIT_Z1 };
+        });
+        global.ZRM.tileFloor(-23, 23, -14.95, 12.05, pits, addFloorSlab);
         // 安全ライン（Z=0 中心線）
-        const centerStrip = makeBox(32, 0.015, 0.07, mats.safetyYellow, 0, 0.008, 0);
+        const centerStrip = makeBox(3.4, 0.015, 0.07, mats.safetyYellow, 0, 0.008, 0);
         floor1Group.add(centerStrip);
         scene.add(floor1Group);
 
@@ -97,27 +81,34 @@
         // 3. 工場建屋H形鋼柱・屋根トラス・天井クレーンガーダー・高天井LED灯具
         // ============================================================
         const frameGroup = new THREE.Group();
+        // 手前の柱と屋根梁は、建屋の外や上から見る時に隠せるよう別の組にする
+        const frontCols = new THREE.Group();
+        const roofFrame = new THREE.Group();
+        const COL_H = global.ZRM.ZRM_LAYOUT.BUILDING.eave - 0.1; // 柱の高さ（コイル搬送クレーンの上部に余裕を取る）
         [-16, -8, 0, 8, 16].forEach(function (x) {
-            const colF = makeIBeam(10.5, 0.44, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
-            colF.position.set(x, 5.25, 11.8);
-            const colB = makeIBeam(10.5, 0.44, 0.36, 0.04, 0.03, mats.frameBlue, 'y');
-            colB.position.set(x, 5.25, -14.8);
+            const colF = makeIBeam(COL_H, 0.44, 0.36, 0.04, 0.03, mats.structureSteel, 'y');
+            colF.position.set(x, COL_H / 2, 11.8);
+            const colB = makeIBeam(COL_H, 0.44, 0.36, 0.04, 0.03, mats.structureSteel, 'y');
+            colB.position.set(x, COL_H / 2, -14.8);
             // 柱脚ベースプレート
-            frameGroup.add(makeBox(0.62, 0.08, 0.62, mats.darkSteel, x, 0.04, 11.8));
+            frontCols.add(makeBox(0.62, 0.08, 0.62, mats.darkSteel, x, 0.04, 11.8));
             frameGroup.add(makeBox(0.62, 0.08, 0.62, mats.darkSteel, x, 0.04, -14.8));
             // クレーン受けブラケット＆屋根梁トラス
-            frameGroup.add(makeBox(0.32, 0.45, 0.72, mats.frameBlue, x, 7.95, 11.4));
+            frontCols.add(makeBox(0.32, 0.45, 0.72, mats.frameBlue, x, 7.95, 11.4));
             frameGroup.add(makeBox(0.32, 0.45, 0.72, mats.frameBlue, x, 7.95, -14.4));
             const rafter = makeIBeam(26.6, 0.36, 0.24, 0.03, 0.025, mats.darkSteel, 'z');
-            rafter.position.set(x, 10.35, -1.5);
-            frameGroup.add(colF, colB, rafter);
+            rafter.position.set(x, COL_H - 0.15, -1.5);
+            frontCols.add(colF);
+            roofFrame.add(rafter);
+            frameGroup.add(colB);
         });
         // 天井クレーンガーダー（I形鋼レール Y = 8.4）
         const railF = makeIBeam(36, 0.56, 0.36, 0.045, 0.03, mats.safetyYellow, 'x');
         railF.position.set(0, 8.4, 11.4);
         const railB = makeIBeam(36, 0.56, 0.36, 0.045, 0.03, mats.safetyYellow, 'x');
         railB.position.set(0, 8.4, -14.4);
-        frameGroup.add(railF, railB);
+        frontCols.add(railF);
+        frameGroup.add(railB);
         // 天井クレーンブリッジ＆トロリーホイスト
         const craneBridge = makeIBeam(26.0, 0.52, 0.42, 0.04, 0.03, mats.safetyOrange, 'z');
         craneBridge.position.set(-3.5, 8.95, -1.5);
@@ -130,28 +121,27 @@
         const ledFixtureMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
         [-12, -4, 4, 12].forEach(function (lx) {
             [-4, 4].forEach(function (lz) {
-                frameGroup.add(makeBox(1.1, 0.14, 0.48, mats.darkSteel, lx, 9.75, lz));
-                frameGroup.add(makeBox(0.95, 0.04, 0.38, ledFixtureMat, lx, 9.67, lz));
+                roofFrame.add(makeBox(1.1, 0.14, 0.48, mats.darkSteel, lx, COL_H - 0.75, lz));
+                roofFrame.add(makeBox(0.95, 0.04, 0.38, ledFixtureMat, lx, COL_H - 0.83, lz));
             });
         });
 
         // 1F床上の安全ボラード（設備保護ポール）
-        [[-12.6, 1.2], [-10.4, 1.2], [-7.7, 1.2], [-5.5, 1.2], [5.5, 1.2], [7.7, 1.2], [-1.8, 1.8], [1.8, 1.8]].forEach(function (bp) {
+        [[-15.3, 7.95], [-12.7, 7.95], [-7.9, 7.95], [-5.3, 7.95], [5.3, 7.95], [7.9, 7.95], [-1.9, 1.8], [2.75, 1.8]].forEach(function (bp) {
             const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.92, 12), mats.hazardStripe);
             bollard.position.set(bp[0], 0.46, bp[1]);
             frameGroup.add(bollard);
         });
-        scene.add(frameGroup);
+        [frameGroup, frontCols, roofFrame].forEach(function (g) {
+            global.ZRM.compactGroup(g);
+            scene.add(g);
+        });
 
         // ============================================================
         // 4. 電気室建屋（駆動側 Z = -9.0 ～ -14.6・壁透過切替対応）
         // ============================================================
         const elecRoomGroup = new THREE.Group();
-        const elecWallSolidMat = new THREE.MeshStandardMaterial({
-            color: 0x334155,
-            metalness: 0.25,
-            roughness: 0.72
-        });
+        const elecWallSolidMat = mats.panelWallMat.clone();
         const elecWallTransMat = new THREE.MeshPhysicalMaterial({
             color: 0x64748b,
             transparent: true,
@@ -245,14 +235,15 @@
         pulpitGroup.add(makeHandrail([3.32, 0.25, 1.8], [3.32, 3.55, -0.7], 0.92, mats.safetyYellow));
         pulpitGroup.add(makeHandrail([2.35, 3.65, 1.35], [3.35, 3.65, 1.35], 0.95, mats.safetyYellow));
 
+        global.ZRM.compactGroup(pulpitGroup);
         tag(pulpitGroup, 'operator_pulpit');
         scene.add(pulpitGroup);
 
         // 主要重量機器の接地影デカール（1F & 地下B1F）
         addContactShadow(scene, mats, 0, 0, 0, 4.4, 3.8);          // 20段ミル本体
-        addContactShadow(scene, mats, -11.5, 0, -0.6, 2.6, 3.6);    // POR
-        addContactShadow(scene, mats, -6.6, 0, -0.6, 2.6, 3.6);     // LTR
-        addContactShadow(scene, mats, 6.6, 0, -0.6, 2.6, 3.6);      // RTR
+        addContactShadow(scene, mats, L.POR_X, 0, -2.0, 2.6, 2.2);    // POR
+        addContactShadow(scene, mats, L.LTR_X, 0, -2.0, 2.6, 2.2);     // LTR
+        addContactShadow(scene, mats, L.RTR_X, 0, -2.0, 2.6, 2.2);      // RTR
         addContactShadow(scene, mats, 0, 0, -4.8, 2.8, 2.4);        // ピニオン
         addContactShadow(scene, mats, 0, 0, -7.0, 3.2, 4.2);        // 主電動機
         addContactShadow(scene, mats, 2.0, 0, 9.5, 5.4, 3.4);       // 2F運転室支柱
@@ -281,6 +272,12 @@
             floor1Group: floor1Group,
             elecRoomGroup: elecRoomGroup,
             pulpitGroup: pulpitGroup,
+            /** 建屋の外・上から見る時は、手前の柱と屋根梁を隠す */
+            updateView: function (camera) {
+                if (!camera || !camera.position) return;
+                frontCols.visible = camera.position.z < 12.6;
+                roofFrame.visible = camera.position.y < COL_H - 0.4;
+            },
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent
         };
