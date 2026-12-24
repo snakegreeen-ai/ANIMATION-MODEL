@@ -94,7 +94,7 @@
         const hx = L.HOLDDOWN_X;
         const D = L.DEFLECTOR;
         const HR = 0.14;
-        const DR = 0.18;
+        const DR = D.r;
         const pr = ctx.processRolls;
         const hold = [Z.addLineRoll(cr, cf, mats, hx, PASS + HR + HT, HR, { len: 1.46 }), Z.addLineRoll(cr, cf, mats, hx, PASS - HR - HT, HR, { len: 1.46, mat: mats.rubberBelt })];
         pr.push({ mesh: hold[0], radius: HR, inverted: true }, { mesh: hold[1], radius: HR });
@@ -105,15 +105,16 @@
             cf.add(Z.makePlate([[-0.30, 0.04], [0.30, 0.04], [0.20, 2.10], [-0.20, 2.10]], 0.09, mats.industrialGreenSteel, hx, 0, s * 0.96), box(0.80, 0.05, 0.32, mats.darkSteel, hx, 0.025, s * 0.96));
             cf.add(post(0.05, 0.26, mats.safetyOrange, hx, 2.22, s * 0.87, 18));
             // デフロール支柱（ベルトラッパーの走行範囲を外側でまたぐ）
-            cf.add(box(0.24, D.y - 0.14, 0.18, mats.industrialGreenSteel, D.x, (D.y - 0.14) / 2, s * 1.13), box(0.52, 0.05, 0.42, mats.darkSteel, D.x, 0.025, s * 1.17));
+            cf.add(box(0.24, 2.86, 0.18, mats.industrialGreenSteel, D.x, 1.43, s * 1.13), box(0.52, 0.05, 0.40, mats.darkSteel, D.x, 0.025, s * 1.20));
             cf.add(box(0.34, 0.10, 0.34, mats.industrialGreenSteel, D.x, D.y - 0.17, s * 1.05));
             cf.add(Z.makeCylinderBetween([D.x - 0.02, 1.95, s * 1.13], [hx + 0.14, 1.85, s * 1.00], 0.045, mats.industrialGreenSteel, 12));
             // 通板ガイドの支持腕
-            cf.add(Z.makeArmPlate([[D.x, D.y - 0.32], [D.x + 0.85, D.y - 0.44], [D.x + 1.75, D.y - 0.52]], 0.16, 0.08, 0.05, mats.industrialGreenSteel, s * 0.99));
+            cf.add(Z.makeArmPlate([[D.x, D.y - 0.03], [D.x + 0.85, D.y - 0.13], [D.x + 1.70, D.y - 0.27]], 0.14, 0.08, 0.05, mats.industrialGreenSteel, s * 0.99));
         });
-        cf.add(box(0.16, 0.16, 1.82, mats.industrialGreenSteel, hx, 2.02, 0), box(0.16, 0.18, 2.20, mats.industrialGreenSteel, D.x, 2.18, 0));
-        cf.add(Z.makePlate([[0.26, -0.09], [1.78, -0.45], [1.78, -0.475], [0.26, -0.115]], 1.36, mats.galvSteel, D.x, D.y, 0));
-        [0.50, 1.10, 1.66].forEach(function (d) { cf.add(box(0.05, 0.05, 1.98, mats.industrialGreenSteel, D.x + d, D.y - 0.09 - (d - 0.26) * 0.237 - 0.055, 0)); });
+        cf.add(box(0.16, 0.16, 1.82, mats.industrialGreenSteel, hx, 2.02, 0), box(0.16, 0.18, 2.44, mats.industrialGreenSteel, D.x, 2.90, 0));
+        // 通板ガイド：デフロールから巻取リールの頂部へ、帯鋼に沿って下がる
+        cf.add(Z.makePlate([[0.26, 0.075], [1.70, -0.200], [1.70, -0.222], [0.26, 0.053]], 1.36, mats.galvSteel, D.x, D.y, 0));
+        [0.50, 1.10, 1.62].forEach(function (d) { cf.add(box(0.05, 0.05, 1.98, mats.industrialGreenSteel, D.x + d, D.y + 0.053 - (d - 0.26) * 0.191 - 0.030, 0)); });
         const dm = Z.makeCoolingMotor(0.16, 0.36, mats.motorBody, mats.darkSteel);
         dm.position.set(D.x, D.y, -1.55);
         cf.add(dm, box(0.34, 0.08, 0.60, mats.industrialGreenSteel, D.x, D.y - 0.20, -1.48));
@@ -124,9 +125,13 @@
         const CX = L.CAROUSEL_X;
         const CY = L.CAROUSEL_Y;
         const TR = L.TURRET_R;
-        const MO = L.MANDREL_OFFSET;
-        const ZF = -0.97;            // 前側円板
-        const ZR = -2.35;            // 後側円板（外周ギア付き）
+        const MO = L.MANDREL_ORBIT;
+        const TILT = L.CAROUSEL_TILT;   // 停止時は、コイルカー側のマンドレルが巻取側より高い
+        const WY = L.WIND_Y;
+        const EY = L.EXIT_Y;
+        const ZF = -1.42;            // 前側円板（コイルカーピットの奥の壁より後ろ）
+        const ZR = -2.50;            // 後側円板（外周ギア付き）
+        const TL = ZF - ZR - 0.13;   // 円板間のつなぎの長さ
         const turretPivot = new THREE.Group();
         turretPivot.position.set(CX, CY, 0);
         const tf = new THREE.Group();
@@ -147,9 +152,9 @@
             }
         });
         // 円板間のつなぎ筒・マンドレル軸受筒・中心筒・補強箱
-        [-MO, MO].forEach(function (x) { tf.add(zroll(0.36, 1.25, mats.frameTeal, x, 0, (ZF + ZR) / 2, 36)); });
-        tf.add(zroll(0.34, 1.25, mats.frameTeal, 0, 0, (ZF + ZR) / 2, 36), box(1.70, 0.30, 1.22, mats.frameTeal, 0, 0, (ZF + ZR) / 2));
-        [[0, 1.45], [0, -1.45], [0.95, 0.98], [-0.95, 0.98], [0.95, -0.98], [-0.95, -0.98]].forEach(function (c) { tf.add(zroll(0.085, 1.25, mats.galvSteel, c[0], c[1], (ZF + ZR) / 2, 18)); });
+        [-MO, MO].forEach(function (x) { tf.add(zroll(0.36, TL, mats.frameTeal, x, 0, (ZF + ZR) / 2, 36)); });
+        tf.add(zroll(0.34, TL, mats.frameTeal, 0, 0, (ZF + ZR) / 2, 36), box(1.70, 0.30, TL - 0.03, mats.frameTeal, 0, 0, (ZF + ZR) / 2));
+        [[0, 1.45], [0, -1.45], [0.95, 0.98], [-0.95, 0.98], [0.95, -0.98], [-0.95, -0.98]].forEach(function (c) { tf.add(zroll(0.085, TL, mats.galvSteel, c[0], c[1], (ZF + ZR) / 2, 18)); });
         // 旋回リングギヤ
         const gear = Z.makeGear(TR - 0.10, 0.10, 88, mats.darkSteel, mats.darkSteel);
         gear.position.z = ZR - 0.14;
@@ -157,7 +162,7 @@
         Z.compactGroup(tf);
         turretPivot.add(tf);
         const mandrels = [-1, 1].map(function (s) {
-            const m = Z.createMandrel(mats, { radius: L.MANDREL_R, length: 1.36, backLen: 0.20, gripper: true });
+            const m = Z.createMandrel(mats, { radius: L.MANDREL_R, length: 1.36, backLen: 0.62, gripper: true });
             m.group.position.set(s * MO, 0, 0);
             turretPivot.add(m.group);
             return m;
@@ -168,17 +173,39 @@
         // 固定側：受けローラー、旋回駆動、主減速機、電動機
         const ang = 38 * Math.PI / 180;
         const rr = 0.18;
+        const PF = -L.TURRET_PIT.depth;     // 旋回ピットの床
         [ZF, ZR].forEach(function (z) {
             [-1, 1].forEach(function (s) {
                 const x = CX + s * Math.sin(ang) * (TR + rr);
                 const y = CY - Math.cos(ang) * (TR + rr);
-                cf.add(zroll(rr, 0.15, mats.galvSteel, x, y, z, 32), zroll(rr + 0.03, 0.02, mats.galvSteel, x, y, z + 0.095, 32), zroll(0.06, 0.40, mats.darkSteel, x, y, z, 18));
-                [-0.155, 0.155].forEach(function (dz) { cf.add(Z.makePlate([[-0.22, -y + 0.10], [0.22, -y + 0.10], [0.09, 0.11], [-0.09, 0.11]], 0.045, mats.darkSteel, x, y, z + dz)); });
-                cf.add(box(0.62, 0.10, 0.46, mats.darkSteel, x, 0.05, z));
+                cf.add(zroll(rr, 0.15, mats.galvSteel, x, y, z, 32), zroll(rr + 0.03, 0.02, mats.galvSteel, x, y, z + 0.095, 32), zroll(0.06, 0.36, mats.darkSteel, x, y, z, 18));
+                [-0.155, 0.155].forEach(function (dz) { cf.add(Z.makePlate([[-0.22, PF - y + 0.10], [0.22, PF - y + 0.10], [0.09, 0.11], [-0.09, 0.11]], 0.045, mats.darkSteel, x, y, z + dz)); });
+                cf.add(box(0.62, 0.10, 0.36, mats.darkSteel, x, PF + 0.05, z));
             });
-            // 前側はコイルカーピットの端をまたぐ桁で受ける
-            cf.add(box(4.60, 0.24, 0.34, mats.structureSteel, CX + 0.42, -0.13, z));
         });
+        // 旋回ピット・ラッパーの浅いピット
+        const pit = new THREE.Group();
+        const TP = L.TURRET_PIT;
+        const MP = L.MANDREL_PIT;
+        const WP = L.WRAPPER_PIT;
+        const conc = mats.concreteMat;
+        pit.add(box(TP.x1 - TP.x0 + 0.24, 0.12, TP.z1 - TP.z0 + 0.12, conc, (TP.x0 + TP.x1) / 2, PF - 0.06, (TP.z0 + TP.z1) / 2 - 0.06));
+        pit.add(box(TP.x1 - TP.x0 + 0.24, TP.depth - 0.02, 0.12, conc, (TP.x0 + TP.x1) / 2, PF / 2 - 0.01, TP.z0 - 0.06));
+        [[TP.x0 - 0.06, TP.z1], [TP.x1 + 0.06, TP.z1 + 0.18]].forEach(function (w) { pit.add(box(0.12, TP.depth - 0.02, w[1] - TP.z0, conc, w[0], PF / 2 - 0.01, (TP.z0 + w[1]) / 2)); });
+        pit.add(box(MP.x1 - MP.x0 + 0.12, 0.12, MP.z1 - MP.z0 + 0.12, conc, (MP.x0 + MP.x1) / 2 - 0.06, -MP.depth - 0.06, (MP.z0 + MP.z1) / 2 + 0.06));
+        pit.add(box(MP.x1 - MP.x0 + 0.12, MP.depth - 0.02, 0.12, conc, (MP.x0 + MP.x1) / 2 - 0.06, -MP.depth / 2 - 0.01, MP.z1 + 0.06));
+        // 浅いピットとの段差（満巻コイルの下端は床より少し低い）
+        pit.add(box(0.12, MP.depth - WP.depth, WP.z * 2, conc, MP.x0 - 0.06, -(MP.depth + WP.depth) / 2, 0), box(0.12, MP.depth - 0.02, MP.z0 * -1 - WP.z, conc, MP.x0 - 0.06, -MP.depth / 2 - 0.01, (MP.z0 - WP.z) / 2));
+        pit.add(box(MP.x0 - TP.x0, TP.depth - 0.02, 0.10, conc, (MP.x0 + TP.x0) / 2, PF / 2 - 0.01, TP.z1 + 0.05));
+        pit.add(box(WP.x1 - WP.x0 + 0.12, 0.12, WP.z * 2 + 0.24, conc, (WP.x0 + WP.x1) / 2 - 0.06, -WP.depth - 0.06, 0));
+        pit.add(box(0.12, WP.depth - 0.02, WP.z * 2 + 0.24, conc, WP.x0 - 0.06, -WP.depth / 2 - 0.01, 0));
+        [-1, 1].forEach(function (s) {
+            pit.add(box(WP.x1 - WP.x0, WP.depth - 0.02, 0.12, conc, (WP.x0 + WP.x1) / 2, -WP.depth / 2 - 0.01, s * (WP.z + 0.06)));
+            pit.add(box(WP.x1 - WP.x0, 0.02, 0.06, mats.hazardStripe, (WP.x0 + WP.x1) / 2, 0.006, s * (WP.z + 0.03)));
+        });
+        pit.add(box(MP.x1 - MP.x0, 0.02, 0.06, mats.hazardStripe, (MP.x0 + MP.x1) / 2, 0.006, MP.z1 + 0.03), box(TP.x1 - TP.x0, 0.02, 0.06, mats.hazardStripe, (TP.x0 + TP.x1) / 2, 0.006, TP.z0 - 0.03));
+        Z.compactGroup(pit);
+        cr.add(pit);
         const pa = Math.PI + 0.30;
         const px = CX + Math.cos(pa) * (TR + 0.16);
         const py = CY + Math.sin(pa) * (TR + 0.16);
@@ -188,7 +215,7 @@
         const tm = Z.makeCoolingMotor(0.17, 0.42, mats.motorBody, mats.darkSteel);
         tm.position.set(px - 0.04, py, ZR - 0.92);
         cf.add(tm, box(0.52, py - 0.25, 0.86, mats.darkSteel, px - 0.04, (py - 0.25) / 2, ZR - 0.72));
-        const gc = Z.buildGearcase(mats, { w: 3.10, h: 2.72, d: 0.95, shaftY: CY, bearingR: 0.42, mat: mats.frameBlue });
+        const gc = Z.buildGearcase(mats, { w: 3.10, h: 2.05, d: 0.95, shaftY: CY, bearingR: 0.42, mat: mats.frameBlue });
         gc.position.set(CX + 0.35, 0, -3.62);
         cf.add(gc, zroll(0.30, 0.62, mats.galvSteel, CX, CY, -2.86, 32), zroll(0.38, 0.16, mats.safetyYellow, CX, CY, -2.86, 36));
         [-0.85, 0.85].forEach(function (d) {
@@ -204,18 +231,19 @@
         [-1, 1].forEach(function (s) { cf.add(Z.makeHose([[CX + s * 0.12, CY + 0.62, -4.34], [CX + s * 0.5, CY + 0.55, -4.50], [CX + s * 0.9, 1.9, -4.28], [CX + s * 0.95, 1.2, -4.16]], 0.022, mats.hoseRubber, 18)); });
 
         // 先端支持（操作側スイング軸受）
-        const support = Z.createOutboardSupport(mats, CY, -1, 0.45);
+        const support = Z.createOutboardSupport(mats, WY, -1, 0.45);
         support.group.position.set(L.WIND_X, 0, 0.90);
         cr.add(support.group);
 
         // ベルトラッパー
-        const wrapper = Z.createBeltWrapper(mats, { type: 'under', side: -1, reelY: CY, mandrelR: L.MANDREL_R });
-        wrapper.group.position.set(L.WIND_X, 0, 0);
+        // 帯鋼の下をくぐって前進し、下からマンドレルを抱き込む（架台は浅いピットの中）
+        const wrapper = Z.createBeltWrapper(mats, { type: 'under', side: -1, reelY: WY + L.WRAPPER_PIT.depth, mandrelR: L.MANDREL_R });
+        wrapper.group.position.set(L.WIND_X, -L.WRAPPER_PIT.depth, 0);
         cr.add(wrapper.group);
 
         // 尾端押えロール（払出し位置。満巻コイルの旋回範囲の外側から降りる）
         const EX = L.EXIT_X;
-        const tailSnub = U.buildTailSnubber(cr, cf, EX, CY);
+        const tailSnub = U.buildTailSnubber(cr, cf, EX, EY);
         const setSnubber = tailSnub.set;
         const snRoll = tailSnub.roll;
         setSnubber(0, R);
@@ -229,6 +257,21 @@
          * 旋回中はラッパーを退避・先端支持を開へ、太いコイルが巻取位置にあるときはラッパー前進を禁止（インターロック）
          */
         const cpose = { angle: 0, belt: 0, tip: 1, wrapperAllowed: true };
+        // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー前進中・コイル通過中）から開度を決める
+        const doors = Z.buildPltcmCarouselDoors(root, mats);
+        const doorCmd = [0, 0];
+        let coilInDoor = false;
+        function updateDoors() {
+            const moving = cpose.angle > 0.002 && cpose.angle < 0.998;
+            doors.setDoors(cpose.belt > 0 ? 1 : (moving ? 0 : doorCmd[0]), coilInDoor ? 1 : (moving ? 0 : doorCmd[1]));
+        }
+        /** 安全ドアの開閉指令（0=閉 / 1=全開）。旋回中は開かず、ラッパー前進中・コイル通過中は閉まらない */
+        function setCarouselDoors(wrapperOpen, carOpen) {
+            if (isFinite(wrapperOpen)) doorCmd[0] = clamp01(wrapperOpen);
+            if (isFinite(carOpen)) doorCmd[1] = clamp01(carOpen);
+            updateDoors();
+            return doors.state;
+        }
         function setCarouselPose(angle, belt, tip) {
             const a = clamp01(angle);
             const moving = a > 0.002 && a < 0.998;
@@ -237,15 +280,16 @@
             const allowed = !moving && rw < 0.42;
             const b = allowed ? clamp01(belt === undefined ? 0 : belt) : 0;
             const t = moving ? 0 : clamp01(tip === undefined ? 1 : tip);
-            turretPivot.rotation.z = -a * Math.PI;
+            turretPivot.rotation.z = TILT - a * Math.PI;
             support.setOpen(1 - t);
             wrapper.setPose(Math.min(1, b * 2), Math.max(0, b * 2 - 1), b, rw);
             cpose.angle = a; cpose.belt = b; cpose.tip = t; cpose.wrapperAllowed = allowed;
+            updateDoors();
             return cpose;
         }
         /** 旋回角に応じたマンドレル中心（i=0:初期巻取側 / 1:初期払出側） */
         function mandrelCenter(i, angle) {
-            const a = -clamp01(angle) * Math.PI + (i ? 0 : Math.PI);
+            const a = TILT - clamp01(angle) * Math.PI + (i ? 0 : Math.PI);
             return [CX + Math.cos(a) * MO, CY + Math.sin(a) * MO];
         }
 
@@ -254,15 +298,15 @@
         // ============================================================
         const ecRoot = new THREE.Group();
         const ecPit = new THREE.Group();
-        Z.addCarPit(ecPit, mats, EX, -1.05, L.EXIT_PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W, { z0: L.EXIT_WB_Z - 0.62, z1: L.EXIT_WB_Z + 0.62, y: -0.52 });
+        Z.addCarPit(ecPit, mats, EX, -1.05, L.EXIT_PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W, { z0: L.EXIT_WB_Z - 0.62, z1: L.EXIT_WB_Z + 0.62, y: -0.52 }, { side: -1, z1: L.MANDREL_PIT.z1, y: -L.MANDREL_PIT.depth });
         Z.compactGroup(ecPit);
-        const reach = Z.saddleApexFor(CY, R);
-        const exitCar = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.0, reach: reach });
+        const reach = Z.saddleApexFor(EY, R);
+        const exitCar = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.0, reach: reach, low: -0.55 });   // 旋回する空マンドレルの下で待てる低さ
         exitCar.group.position.x = EX;
         ecRoot.add(ecPit, exitCar.group);
         tag(ecRoot, 'pltcm_exit_coil_car');
         root.add(ecRoot);
-        const exitCarCoil = coilAt(root, EX, CY, 0);
+        const exitCarCoil = coilAt(root, EX, EY, 0);
         const HALF_C = R / Math.cos(Z.SADDLE_ANGLE);
         /** 台車位置(0=巻取機下 / 1=検査リール)と昇降量(0=最下降 / 1=リール芯高さ)。戻り値はコイル芯高さ */
         function setExitCarPose(_x, zNorm, liftNorm) {
@@ -271,6 +315,9 @@
             const table = exitCar.setTable(exitCar.low + (reach - exitCar.low) * clamp01(liftNorm));
             const y = table + HALF_C;
             exitCarCoil.group.position.set(EX, y, z);
+            // コイル（または上げたサドル）が抜出し口を通る間は、安全ドアを閉められない
+            coilInDoor = table > -0.25 && Math.abs(z - L.SAFETY_DOOR.car.z) < 0.70;
+            updateDoors();
             return y;
         }
         /** コイル芯高さcyに対応する昇降量 */
@@ -398,7 +445,8 @@
         tail.mesh.name = 'pltcm_strip_tr';
         root.add(mill.mesh, tail.mesh);
         ctx.mainStrips.push(mill, tail);
-        const path0 = [P(cut, PASS), RL(hx, PASS + HR + HT, HR + HT, 1), RL(D.x, D.y, DR + HT, -1)];
+        const holdRoll = RL(hx, PASS + HR + HT, HR + HT, 1);
+        const deflRoll = RL(D.x, D.y, DR + HT, -1);
 
         const trimPath = Z.trimStripPath;
         /**
@@ -411,7 +459,11 @@
             const n = Number(q.radius);
             const r = isFinite(n) ? Math.max(L.MANDREL_R, Math.min(0.88, n)) : L.MANDREL_R;
             const c = mandrelCenter(i, q.angle);
-            const items = path0.concat([RL(c[0], c[1], r + 0.004, -1), P(c[0] + 0.30, c[1] - 3)]);
+            const coilRoll = RL(c[0], c[1], r + 0.004, -1);
+            // 旋回中でコイルが高い間は、帯鋼が押えロールから直接上がり、デフロールから離れる
+            const up = Z.circleTangent(holdRoll, coilRoll);
+            const yAt = up.p[1] + (up.q[1] - up.p[1]) * (D.x - up.p[0]) / (up.q[0] - up.p[0]);
+            const items = [P(cut, PASS), holdRoll].concat(yAt > PASS ? [] : [deflRoll], [coilRoll, P(c[0] + 0.30, c[1] - 3)]);
             const list = Z.solveStripPath(items);
             // 最後の仮想点への接線を除き、コイル外周へ少し巻き付けたところで止める
             const a0 = list.findIndex(function (p) { return Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - r - 0.004) < 1e-4; });
@@ -436,6 +488,8 @@
             setSnubber: setSnubber,
             snRoll: snRoll,
             setCarouselPose: setCarouselPose,
+            setCarouselDoors: setCarouselDoors,
+            carouselDoors: doors,
             getCarouselState: function () { return Object.assign({}, cpose, wrapper.getState()); },
             mandrelCenter: mandrelCenter,
             exitCar: exitCar,

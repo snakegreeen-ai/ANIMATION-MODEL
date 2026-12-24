@@ -162,6 +162,8 @@
         const oldProto = buildRollSet(mats, L, false);
         const newProto = buildRollSet(mats, L, true);
 
+        const wedgeSigns = [['ウェッジ', '#facc15', '#111827'], ['ロッカープレート', '#ea580c', '#ffffff']].map(function (s) { return Z.makeSignMaterial([s[0]], s[1], s[2], 0.50, 0.125); });
+
         function buildStand(st) {
             const sx = L.STAND_X[st];
             const g = new THREE.Group();
@@ -190,13 +192,35 @@
                 });
             });
             // 上部パスライン調整（ロッカープレート・段付きウェッジ・シリンダー）
-            const rockerPlate = box(1.10, 0.13, 2.60, mats.frameTeal, 0, 3.80 + 0.075, 0);
+            // 上から 受け座（固定）→ 段付きウェッジ（移動）→ ロッカープレート → 上BURチョック の順に重なる。
+            // 操作側の端はハウジング面より張り出し、シャッターを開けると正面から見える
+            const wedgeUnit = new THREE.Group();
+            const seat = Z.makePlate([[-0.67, 4.28], [-0.67, 4.075], [-0.27, 4.075], [-0.27, 4.115], [0.155, 4.115], [0.155, 4.155], [0.67, 4.155], [0.67, 4.28]], 3.26, mats.galvSteel, 0, 0, 0);
+            const rockerPlate = new THREE.Group();
+            // ロッカープレート：下面が緩い円弧で、チョックの傾きに合わせて揺動する
+            rockerPlate.add(Z.makePlate([[-0.55, 0.055], [-0.55, -0.045], [-0.30, -0.060], [0, -0.066], [0.30, -0.060], [0.55, -0.045], [0.55, 0.055]], 3.40, mats.safetyOrange, 0, 0, 0));
+            [-0.42, 0.42].forEach(function (x) { rockerPlate.add(zroll(0.022, 0.03, mats.darkSteel, x, 0.004, 1.715, 6)); });
+            Z.compactGroup(rockerPlate);
+            rockerPlate.position.set(0, 3.888, 0);
             const wedgeBlock = new THREE.Group();
-            wedgeBlock.add(Z.makePlate([[-0.62, 0], [0.62, 0.0], [0.62, 0.19], [0.21, 0.19], [0.21, 0.15], [-0.21, 0.15], [-0.21, 0.11], [-0.62, 0.11]], 2.50, mats.safetyYellow, 0, 0, 0));
-            wedgeBlock.position.set(0, 3.96, 0);
-            const wCyl = xroll(0.10, 0.52, mats.safetyOrange, -1.02, 4.05, 0, 22);
-            f.add(wCyl, xroll(0.05, 0.30, mats.workRoll, -0.72, 4.05, 0, 16));
-            g.add(rockerPlate, wedgeBlock);
+            wedgeBlock.add(Z.makePlate([[-0.61, 0], [0.61, 0.0], [0.61, 0.19], [0.21, 0.19], [0.21, 0.15], [-0.21, 0.15], [-0.21, 0.11], [-0.61, 0.11]], 3.46, mats.safetyYellow, 0, 0, 0));
+            // 移動シリンダーのロッドと継手（入側のセパレーターを貫通する）
+            [-0.55, 0.55].forEach(function (z) { wedgeBlock.add(xroll(0.045, 0.72, mats.workRoll, -0.95, 0.055, z, 18), xroll(0.075, 0.05, mats.darkSteel, -0.635, 0.055, z, 18)); });
+            wedgeBlock.add(box(0.05, 0.05, 0.20, mats.brass, -0.62, 0.055, 0));
+            Z.compactGroup(wedgeBlock);
+            wedgeBlock.position.set(0, 3.957, 0);
+            const wFix = new THREE.Group();
+            [-0.55, 0.55].forEach(function (z) {
+                wFix.add(xroll(0.105, 0.50, mats.waterPipe, -1.47, 4.012, z, 24), box(0.05, 0.30, 0.30, mats.darkSteel, -1.185, 4.012, z), xroll(0.122, 0.05, mats.darkSteel, -1.72, 4.012, z, 24));
+                wFix.add(Z.makeHose([[-1.62, 4.10, z], [-1.66, 4.30, z], [-1.40, 4.44, z], [-1.27, 4.50, z]], 0.016, mats.hoseRubber, 12));
+            });
+            // 位置検出器（ウェッジの移動量）と、正面の名札
+            wFix.add(xroll(0.030, 0.42, mats.galvSteel, -1.36, 4.012, 0, 14), box(0.10, 0.09, 0.09, mats.ledAmber, -1.60, 4.012, 0));
+            wFix.add(box(0.50, 0.125, 0.02, wedgeSigns[0], 0.98, 4.06, 1.612), box(0.50, 0.125, 0.02, wedgeSigns[1], 0.98, 3.89, 1.612));
+            wFix.add(seat);
+            Z.compactGroup(wFix);
+            wedgeUnit.add(wFix, rockerPlate, wedgeBlock);
+            g.add(wedgeUnit);
 
             // 下部油圧圧下シリンダー（HAGC）
             const hydGroup = new THREE.Group();
@@ -314,7 +338,7 @@
             const rec = {
                 group: g, x: sx, shutterDoor: shutterDoor,
                 wrU: wrU, wrL: wrL, imrU: imrU, imrL: imrL, buU: buU, buL: buL,
-                imrShiftRod: imrShiftRod, wrShiftRod: wrShiftRod, imrShiftRodL: imrShiftRodL, wrShiftRodL: wrShiftRodL, shiftRodZ: SHIFT_ROD_Z, wedgeBlock: wedgeBlock, rockerPlate: rockerPlate,
+                imrShiftRod: imrShiftRod, wrShiftRod: wrShiftRod, imrShiftRodL: imrShiftRodL, wrShiftRodL: wrShiftRodL, shiftRodZ: SHIFT_ROD_Z, wedgeUnit: wedgeUnit, wedgeBlock: wedgeBlock, rockerPlate: rockerPlate,
                 hydGroup: hydGroup, benderBlocks: benderBlocks, offsets: off, chocks: null
             };
             rec.setRollsVisible = function (v) {
@@ -341,6 +365,7 @@
         rcRoot.add(rcRails);
         Z.compactGroup(drives);
         tag(tcm, 'pltcm_tcm');
+        standList.forEach(function (st) { tag(st.wedgeUnit, 'pltcm_tcm_wedge'); });
         tag(drives, 'pltcm_tcm_drives');
         tag(rcRoot, 'pltcm_tcm_roll_changer');
         root.add(tcm, drives, rcRoot);

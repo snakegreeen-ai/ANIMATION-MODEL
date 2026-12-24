@@ -36,14 +36,14 @@
             return addStatic(Z.buildScaleSkid(mats, x, L.SKID_Z, L.SKID_CY, L.COIL_R, true), id);
         }
 
-        const REACH = Z.saddleApexFor(REEL_Y, L.COIL_R);
-        function createReelCar(x, id) {
+        /** minR: 受け取るコイルの最小半径（小さいほどサドルを高く上げる） */
+        function createReelCar(x, id, minR) {
             const root = new THREE.Group();
             const pit = new THREE.Group();
             Z.addCarPit(pit, mats, x, L.PIT_Z0, L.PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W);
             Z.compactGroup(pit);
             root.add(pit);
-            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: REACH });
+            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(REEL_Y, minR || L.COIL_R) });
             car.group.position.x = x;
             root.add(car.group);
             tag(root, id);
@@ -51,16 +51,21 @@
             return {
                 root: root,
                 car: car,
-                /** zNorm 0=スキッド / 1=リール、liftNorm 0=最下降 / 1=リール芯高さ */
-                setPose: function (zNorm, liftNorm) {
+                /**
+                 * zNorm 0=スキッド / 1=リール、liftNorm 0=最下降 / 1=リール芯高さ
+                 * coilR: 載せるコイルの半径（省略時は最大径）、onSkid=false: スキッドに載らず台車の上に残る
+                 */
+                setPose: function (zNorm, liftNorm, coilR, onSkid) {
+                    const r = isFinite(coilR) && coilR > 0 ? Math.min(L.COIL_R, coilR) : L.COIL_R;
+                    const rest = Z.skidRestY(L.SKID_CY, L.COIL_R, r);
                     const zn = clamp01(zNorm);
                     const ln = clamp01(liftNorm);
                     const z = L.SKID_Z * (1 - zn);
                     car.setZ(z);
-                    const table = car.setTable(car.low + (REACH - car.low) * ln);
-                    const carried = table + L.COIL_R / Math.cos(Z.SADDLE_ANGLE);
+                    const table = car.setTable(car.low + (Z.saddleApexFor(REEL_Y, r) - car.low) * ln);
+                    const carried = table + r / Math.cos(Z.SADDLE_ANGLE);
                     // スキッド上では、サドルが接触するまでコイルはスキッドに載ったまま
-                    const coilY = zn < 0.02 ? Math.max(L.SKID_CY, carried) : carried;
+                    const coilY = zn < 0.02 && onSkid !== false ? Math.max(rest, carried) : carried;
                     return { x: x, z: z, liftY: table - car.low, coilY: coilY, onSaddle: carried >= coilY - 1e-6 };
                 }
             };
@@ -350,7 +355,7 @@
         const entryScaleSkid = createScaleSkid(L.POR_X, 'entry_skid_scale');
         const exitScaleSkid = createScaleSkid(L.RTR_X, 'exit_skid_scale');
         const entryCoilCar = createReelCar(L.POR_X, 'entry_coil_car');
-        const leftCoilCar = createReelCar(L.LTR_X, 'left_coil_car');
+        const leftCoilCar = createReelCar(L.LTR_X, 'left_coil_car', 0.34);   // 分割後の小コイルも受ける
         const rightCoilCar = createReelCar(L.RTR_X, 'right_coil_car');
         const leftSkid = Z.compactGroup(Z.buildScaleSkid(mats, L.LTR_X, L.SKID_Z, L.SKID_CY, L.COIL_R, false));
         tag(leftSkid, 'left_coil_car');

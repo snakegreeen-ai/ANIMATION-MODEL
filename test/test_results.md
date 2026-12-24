@@ -1,7 +1,7 @@
 # 鉄鋼ライン 3Dシミュレーター テスト結果・不具合対策記録 (`test/test_results.md`)
 
 - **実施日時**: 2026-12-24（V10 カローゼル・安全ドア・ウェッジ・ルーパー視点・ZRMの分割とリワインド）
-- **対象**: `src/`（V10）で122件を実行し全合格。`public/` は V9 のまま（V9の109件で合格済み。V10は未反映・未実行）
+- **対象**: `src/` と `public/`（どちらも V10）。それぞれで122件を実行し全合格
 - **テストプログラム**: [test_runner.html](test_runner.html)、[test_suite.js](test_suite.js)、[test_suite_v7.js](test_suite_v7.js)、[test_suite_v8.js](test_suite_v8.js)、[test_suite_v9.js](test_suite_v9.js)、[test_suite_v10.js](test_suite_v10.js)、[run_tests.ps1](run_tests.ps1)
 
 ---

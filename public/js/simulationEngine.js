@@ -32,13 +32,6 @@
         return Math.sqrt(rIn * rIn + f * (rMax * rMax - rIn * rIn));
     }
 
-    /** コイル外周の接点（帯鋼がコイルへ食い込まない位置） */
-    function reelTangent(reelX, r, toX) {
-        // LTR/RTRは装着済みスリーブの外径より内側には巻かれない
-        const base = reelX === POR_X ? r : Math.max(r, LAYOUT.SLEEVE_R + 0.006);
-        return global.ZRM.upperTangent(reelX, REEL_Y, base, toX, PASSLINE_Y);
-    }
-
     /**
      * ペイオフリール〜ピンチロールの帯鋼経路。ベンディングロールのうち帯鋼に触れるロールだけを通す。
      * depth: 上ロール下端がパスラインより下がる量（負＝開）
@@ -99,6 +92,10 @@
         return profile;
     }
 
+    const WINDING_METHODS = Object.freeze(['sleeve', 'gripper']);
+    /** 左右リールの巻付け方式の既定値。右は製品を強く巻くためグリッパー、左はスリーブ */
+    const DEFAULT_WINDING = Object.freeze({ ltr: 'sleeve', rtr: 'gripper' });
+
     function createSimulationEngine(models) {
         const buildSteps = global.ZRM.buildRollingFlowSteps;
         const RC_PHASES = global.ZRM.ROLL_CHANGE_PHASES;
@@ -108,7 +105,8 @@
             isPlaying: true,
             speedMultiplier: 1.0,
             passCount: 5,
-            steps: buildSteps(5),
+            winding: { ltr: DEFAULT_WINDING.ltr, rtr: DEFAULT_WINDING.rtr },
+            steps: buildSteps(5, DEFAULT_WINDING),
             stepIndex: 0,
             stepElapsed: 0,
             rollChangeElapsed: 0,
@@ -171,17 +169,35 @@
 
         function setPassCount(count) {
             if (typeof count !== 'number' || !Number.isInteger(count)) return false;
-            const newSteps = buildSteps(count);
+            const newSteps = buildSteps(count, state.winding);
             if (!newSteps) return false;
             state.passCount = count;
+            state.telemetry.totalPasses = count;
+            restart(newSteps);
+            return true;
+        }
+
+        function restart(newSteps) {
             state.steps = newSteps;
             state.mode = 'rolling';
             state.stepIndex = 0;
             state.stepElapsed = 0;
-            state.telemetry.totalPasses = count;
             state.manualOverrides = {};
             applyVisualState(0);
             emitChange();
+        }
+
+        /**
+         * リールの巻付け方式を選ぶ。side: 'ltr' | 'rtr'、method: 'sleeve' | 'gripper'
+         * 途中で変えると帯鋼の状態と合わなくなるため、最初の工程からやり直す
+         */
+        function setReelWinding(side, method) {
+            if ((side !== 'ltr' && side !== 'rtr') || WINDING_METHODS.indexOf(method) < 0) return false;
+            if (state.winding[side] === method) return true;
+            state.winding[side] = method;
+            state.cycleCount = 0;
+            resetRollChangeVisuals();
+            restart(buildSteps(state.passCount, state.winding));
             return true;
         }
 
@@ -401,65 +417,36 @@
             er.rightSideUnits.setWiperGap(0);
         }
 
-        /**
-         * 無人搬送台車とクレーンによるコイルの受渡し。圧延と並行して行う。
-         * 入側：次のコイルを通板中にスキッドへ補充 ／ 出側：前サイクルの製品を次の搬入中に積み出す
-         */
-        function applyLogistics(step, t) {
-            const lg = models ? models.logistics : null;
-            const cs = models ? models.coilAndStrip : null;
-            if (!lg || !cs) return;
-            const K = global.ZRM.sequenceKit;
-            const ease = K.ease;
-            const isPass1 = step.type === 'rolling' && step.passInfo.pass === 1;
-            const p = { crane: [0, 1, false, 0], agvIn: [0, true] };
-            let entrySkid = step.type !== 'loading';
-            if (step.type === 'threading') {
-                entrySkid = false;
-                K.craneGrab(p, t, 0.03, 0.40, 1);
-                if (t >= 0.42) entrySkid = K.craneLoad(p, t, 0.42, 0.99);
-            } else if (isPass1) {
-                p.agvIn = t < 0.5 ? [1, false] : [1 - ease(t, 0.50, 0.75), true];
-            }
-            lg.setCrane(0, p.crane);
-            lg.setCarrier(0, p.agvIn);
-            if (step.type !== 'loading') {
-                cs.entryTransferCoil.group.position.set(POR_X, LAYOUT.SKID_CY, LAYOUT.SKID_Z);
-                cs.entryTransferCoil.setRadius(entrySkid ? MAX_OUTER_R : 0);
-            }
-
-            const product = state.cycleCount > 0;       // 前サイクルの製品コイルがあるか
-            let crane = [0, 1, false, 0];
-            let agvOut = [0, false];
-            let exitSkid = false;
-            if (step.type === 'loading' && product) {
-                const held = t >= 0.41 && t < 0.81;
-                exitSkid = t < 0.41;
-                crane = [
-                    ease(t, 0.04, 0.17) * (1 - ease(t, 0.52, 0.66)),
-                    1 - ease(t, 0.15, 0.31) + ease(t, 0.42, 0.54) - ease(t, 0.64, 0.80) + ease(t, 0.89, 1),
-                    held,
-                    1.55 * (ease(t, 0, 0.06) - ease(t, 0.32, 0.40) + ease(t, 0.82, 0.89) - ease(t, 0.96, 1))
-                ];
-                agvOut = [0, t >= 0.81];
-            } else if (step.type === 'threading' && product) {
-                agvOut = [ease(t, 0.05, 0.32), true];
-            } else if (isPass1 && product) {
-                agvOut = [1 - ease(t, 0.10, 0.40), false];
-            }
-            lg.setCrane(1, crane);
-            lg.setCarrier(1, agvOut);
-            if (step.type !== 'unloading') {
-                cs.exitTransferCoil.group.position.set(RTR_X, LAYOUT.SKID_CY, LAYOUT.SKID_Z);
-                cs.exitTransferCoil.setRadius(exitSkid ? MAX_OUTER_R : 0);
-            }
-        }
-
         /** 帯鋼の尾端(tailX)より下流側だけを表示する */
         function drawFrom(seg, tailX, x1, y1, x2, y2, thick) {
             if (tailX >= x2 - 0.02) { seg.hide(); return; }
             const xs = Math.max(tailX, x1);
             seg.setBetween(xs, y1 + (y2 - y1) * (xs - x1) / (x2 - x1), x2, y2, thick, 0, 0);
+        }
+
+        /** 帯鋼の先端(headX)より上流側だけを表示する */
+        function drawUpTo(seg, headX, x1, y1, x2, y2, thick) {
+            if (headX <= x1 + 0.02) { seg.hide(); return; }
+            const xe = Math.min(headX, x2);
+            seg.setBetween(x1, y1, xe, y1 + (y2 - y1) * (xe - x1) / (x2 - x1), thick, 0, 0);
+        }
+
+        /** コイル外周の接点（帯鋼がコイルへ食い込まない位置） */
+        function reelTangent(reelX, r, toX) {
+            // スリーブ方式ではスリーブ外径、グリッパー方式ではマンドレル外径より内側には巻かれない
+            const sleeve = reelX === LTR_X ? state.winding.ltr === 'sleeve' : state.winding.rtr === 'sleeve';
+            const base = reelX === POR_X ? r : Math.max(r, (sleeve ? LAYOUT.SLEEVE_R : INNER_R) + 0.006);
+            return global.ZRM.upperTangent(reelX, REEL_Y, base, toX, PASSLINE_Y);
+        }
+
+        /** 帯鋼の先端が届く位置へ、マンドレルのグリッパー溝を回して合わせる */
+        function seatGripper(reel, reelX, point, simDt) {
+            const target = Math.atan2(point[1] - REEL_Y, point[0] - reelX) - Math.PI / 2;
+            const z = reel.drumGroup.rotation;
+            const turn = Math.PI * 2;
+            const d = ((target - z.z) % turn + turn * 1.5) % turn - Math.PI;
+            const lim = simDt > 0 ? 1.2 * simDt : Infinity;
+            z.z += Math.max(-lim, Math.min(lim, d));
         }
 
         /** シャーの刃：区間 [a, b] の中央で下りきり、元へ戻る */
@@ -507,11 +494,13 @@
             let rtrFrac = 0;
             let flatnessI = 0;
             if (er) restPose(er);
-            applyLogistics(step, t);
+            finish.logistics(step, t);
+            const slvL = state.winding.ltr === 'sleeve';
+            const slvR = state.winding.rtr === 'sleeve';
 
             if (step.type === 'loading') {
                 tel.currentPass = 0;
-                tel.directionText = '正面搬入＆RTRスリーブ装着';
+                tel.directionText = slvR ? '正面搬入＆RTRスリーブ装着' : '正面搬入中';
                 tel.lineSpeedMpm = 0;
                 tel.hInMm = 3.00;
                 tel.hOutMm = 3.00;
@@ -527,17 +516,18 @@
                     er.leftBeltWrapper.setPose(0, 0, 0);
                     er.rightBeltWrapper.setPose(0, 0, 0);
 
-                    // RTRへ並行してスリーブ装着（先端支持を開いてから旋回→挿入→後退→旋回戻り）
-                    er.rtrReel.setOutboardOpen(lerp(0, 1, span(t, 0, 0.12)) * (1 - lerp(0, 1, span(t, 0.88, 1))));
+                    // スリーブ方式のとき、RTRへ並行してスリーブ装着（先端支持を開いてから旋回→挿入→後退→旋回戻り）
+                    er.rtrReel.setOutboardOpen(slvR ? lerp(0, 1, span(t, 0, 0.12)) * (1 - lerp(0, 1, span(t, 0.88, 1))) : 0);
                     er.rtrReel.setExpand(span(t, 0.53, 0.56));
                     er.rtrReel.setGripper(0);
+                    if (!slvR) seatGripper(er.rtrReel, RTR_X, reelTangent(RTR_X, 0, DEF_X), simDt);     // 溝を通板の位置へ
                     er.ltrReel.setExpand(0);
                     er.ltrReel.setGripper(0);
-                    er.rtrReel.setSleeve(t >= 0.54);
+                    er.rtrReel.setSleeve(slvR && t >= 0.54);
                     er.ltrReel.setSleeve(false);
-                    er.rtrSleeveInserter.setLoaded(t < 0.54);
+                    er.rtrSleeveInserter.setLoaded(!slvR || t < 0.54);
                     er.ltrSleeveInserter.setLoaded(true);
-                    er.rtrSleeveInserter.setPose(
+                    if (slvR) er.rtrSleeveInserter.setPose(
                         lerp(0, 1, span(t, 0.10, 0.28)) * (1 - lerp(0, 1, span(t, 0.72, 0.88))),
                         lerp(0, 1, span(t, 0.30, 0.52)) * (1 - lerp(0, 1, span(t, 0.56, 0.72)))
                     );
@@ -586,7 +576,7 @@
                     er.ltrReel.setGripper(0);
                     er.ltrReel.setSleeve(false);
                     er.ltrSleeveInserter.setLoaded(true);
-                    er.rtrSleeveInserter.setLoaded(false);
+                    er.rtrSleeveInserter.setLoaded(!slvR);
                     er.leftBeltWrapper.setPose(0, 0, 0);
                     er.setPorSnubber(t < 0.4 ? 1 : 1 - lerp(0, 1, span(t, 0.4, 0.75)), calcCoilRadius(porFrac));
                     // ピーラー昇降＆スイング口出し
@@ -600,10 +590,17 @@
                     // 右ベルトラッパー（スイング進入・上下アーム抱込・ベルト張力）
                     const bwEng = lerp(0, 1, span(t, 0.46, 0.62)) * (1 - lerp(0, 1, span(t, 0.90, 1)));
                     const bwArm = lerp(0, 1, span(t, 0.62, 0.74)) * (1 - lerp(0, 1, span(t, 0.84, 0.90)));
-                    er.rightBeltWrapper.setPose(bwEng, bwArm, bwArm, Math.max(LAYOUT.SLEEVE_R + (t > 0.76 ? 0.014 : 0), calcCoilRadius(rtrFrac)));
-                    er.rtrReel.setSleeve(true);
-                    er.rightBeltWrapper.advance(t > 0.76 ? 0.50 * simDt : 0);
-                    er.rtrReel.setGripper(t > 0.78 ? 1 : 0);
+                    er.rtrReel.setSleeve(slvR);
+                    if (slvR) {
+                        er.rightBeltWrapper.setPose(bwEng, bwArm, bwArm, Math.max(LAYOUT.SLEEVE_R + (t > 0.76 ? 0.014 : 0), calcCoilRadius(rtrFrac)));
+                        er.rightBeltWrapper.advance(t > 0.76 ? 0.50 * simDt : 0);
+                        er.rtrReel.setGripper(0);
+                    } else {
+                        // グリッパー方式：溝を先端の来る位置へ合わせて待ち、差し込まれた先端を把持してから回る
+                        er.rightBeltWrapper.setPose(0, 0, 0);
+                        er.rtrReel.setGripper(span(t, 0.77, 0.80));
+                        if (t < 0.77) seatGripper(er.rtrReel, RTR_X, reelTangent(RTR_X, 0, DEF_X), simDt);
+                    }
                     er.rtrReel.setExpand(1);
                     // 低速通板 30 m/min = 0.50 m/s（実周速準拠）
                     er.rotateLineRolls(simDt, feed, 1);
@@ -645,7 +642,7 @@
                 const move = out ? 2.4 * span(k, 0, 0.15) * (1 - span(k, 0.85, 1)) : (u > 0.36 ? 0.6 : 0);
                 const dir = out ? 1 : -1;
                 tel.currentPass = 1;
-                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : 'LTRスリーブ＆尻端巻付中');
+                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : (slvL ? 'LTRスリーブ＆尻端巻付中' : 'LTRグリッパーで尻端を把持・巻付中'));
                 tel.lineSpeedMpm = Math.round(move * 60);
                 tel.hInMm = pass1.hOut;
                 tel.hOutMm = pass1.hOut;
@@ -665,23 +662,25 @@
                     er.rightBeltWrapper.setPose(0, 0, 0);
                     er.leftSideUnits.setWiperGap(1 - span(k, 0, 0.3));
                     er.rightSideUnits.setWiperGap(1 - span(k, 0, 0.3));
-                    er.ltrReel.setOutboardOpen(lerp(0, 1, span(u, 0, 0.08)) * (1 - lerp(0, 1, span(u, 0.46, 0.54))));
-                    er.ltrSleeveInserter.setPose(
+                    er.ltrReel.setOutboardOpen(slvL ? lerp(0, 1, span(u, 0, 0.08)) * (1 - lerp(0, 1, span(u, 0.46, 0.54))) : 0);
+                    if (slvL) er.ltrSleeveInserter.setPose(
                         lerp(0, 1, span(u, 0.06, 0.16)) * (1 - lerp(0, 1, span(u, 0.38, 0.48))),
                         lerp(0, 1, span(u, 0.16, 0.26)) * (1 - lerp(0, 1, span(u, 0.28, 0.38)))
                     );
                     const bwL = lerp(0, 1, span(u, 0.44, 0.56)) * (1 - lerp(0, 1, span(u, 0.90, 1)));
                     const bwLArm = lerp(0, 1, span(u, 0.56, 0.66)) * (1 - lerp(0, 1, span(u, 0.84, 0.90)));
-                    er.leftBeltWrapper.setPose(bwL, bwLArm, bwLArm, Math.max(LAYOUT.SLEEVE_R + (u > 0.58 ? 0.014 : 0), calcCoilRadius(ltrFrac)));
-                    er.ltrReel.setSleeve(u >= 0.27);
-                    er.ltrSleeveInserter.setLoaded(u < 0.27);
-                    er.rtrSleeveInserter.setLoaded(false);
-                    er.leftBeltWrapper.advance(u > 0.64 ? 0.6 * simDt : 0);
-                    er.ltrReel.setGripper(u > 0.7 ? 1 : 0);
+                    if (!slvL) er.leftBeltWrapper.setPose(0, 0, 0);
+                    else er.leftBeltWrapper.setPose(bwL, bwLArm, bwLArm, Math.max(LAYOUT.SLEEVE_R + (u > 0.58 ? 0.014 : 0), calcCoilRadius(ltrFrac)));
+                    er.ltrReel.setSleeve(slvL && u >= 0.27);
+                    er.ltrSleeveInserter.setLoaded(!slvL || u < 0.27);
+                    er.rtrSleeveInserter.setLoaded(!slvR);
+                    er.leftBeltWrapper.advance(slvL && u > 0.64 ? 0.6 * simDt : 0);
+                    er.ltrReel.setGripper(slvL ? 0 : span(u, 0.62, 0.66));
                     er.ltrReel.setExpand(span(u, 0.27, 0.34));
-                    er.rtrReel.setSleeve(true);
+                    if (!slvL && !out && u < 0.62) seatGripper(er.ltrReel, LTR_X, reelTangent(LTR_X, 0, -DEF_X), simDt);
+                    er.rtrReel.setSleeve(slvR);
                     er.rtrReel.setExpand(1);
-                    er.rtrReel.setGripper(1);
+                    er.rtrReel.setGripper(slvR ? 0 : 1);
                     er.porReel.setExpand(1);
                     er.leftShear.setCut(bladeStroke(u, 0.02, 0.12));
                     er.leftShear.setCrop(-1, span(u, 0.07, 0.26));
@@ -752,9 +751,11 @@
                     ltrFrac = lerp(p.pass === 2 ? 0.07 : 0.06, 0.94, t);
                     porFrac = 0;
                 } else {
-                    ltrFrac = lerp(0.94, 0.06, t);
-                    // 途中のパスは次パスの開始量に、最終パスは巻上げ工程の開始量に合わせる
-                    rtrFrac = lerp(0.06, p.pass < state.passCount ? 0.93 : 0.95, t);
+                    // 途中のパスは次パスの開始量に合わせる。最終パスは左リールに小コイルを残して止める
+                    const isLast = p.pass === state.passCount;
+                    const remain = global.ZRM.ZRM_FINISH_VOLUME.REMAIN;
+                    ltrFrac = lerp(0.94, isLast ? remain : 0.06, t);
+                    rtrFrac = lerp(0.06, isLast ? 1 - remain : 0.93, t);
                     porFrac = 0;
                 }
 
@@ -772,15 +773,16 @@
                     const wiper = p.pass <= 2 ? span(t, 0, 0.06) : 1;   // 通板・巻付けの直後だけ閉じ動作を見せる
                     er.leftSideUnits.setWiperGap(wiper);
                     er.rightSideUnits.setWiperGap(wiper);
-                    er.rtrReel.setSleeve(true);
+                    er.rtrReel.setSleeve(slvR);
                     er.rtrReel.setExpand(1);
-                    er.rtrReel.setGripper(1);
+                    er.rtrReel.setGripper(slvR ? 0 : 1);
                     er.porReel.setExpand(1);
-                    er.ltrReel.setSleeve(p.pass > 1);
+                    er.ltrReel.setSleeve(slvL && p.pass > 1);
                     er.ltrReel.setExpand(p.pass > 1 ? 1 : 0);
-                    er.ltrReel.setGripper(p.pass > 1 ? 1 : 0);
-                    er.rtrSleeveInserter.setLoaded(p.pass > 2 || (p.pass === 2 && t > 0.5)); // 次コイル用のスリーブを補充
-                    er.ltrSleeveInserter.setLoaded(p.pass < 2);
+                    er.ltrReel.setGripper(!slvL && p.pass > 1 ? 1 : 0);
+                    // 使ったスリーブの次の1本を補充（右は次コイル用、左はリワインド用）
+                    er.rtrSleeveInserter.setLoaded(!slvR || p.pass > 2 || (p.pass === 2 && t > 0.5));
+                    er.ltrSleeveInserter.setLoaded(!slvL || p.pass < 2 || p.pass > 3 || (p.pass === 3 && t > 0.5));
                     er.rotateLineRolls(simDt, visualSpeed, p.dir);
                 }
                 if (drv) drv.rotateDrives(simDt, visualSpeed, p.dir);
@@ -817,94 +819,11 @@
                     if (ltrFrac > 0) turnReel(cs.ltrCoil, er && er.ltrReel, rLtr, visualSpeed, p.dir, simDt);
                     if (rtrFrac > 0) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, visualSpeed, p.dir, simDt);
                 }
-            } else if (step.type === 'unloading') {
-                tel.currentPass = state.passCount;
-                // 前半 k: 左リールから尾端が抜けて右リールへ巻き終わる ／ 後半 u: 抜出しと搬送
-                const k = Math.min(1, state.stepElapsed / step.tailOutSec);
-                const u = Math.max(0, (state.stepElapsed - step.tailOutSec) / (step.durationSec - step.tailOutSec));
-                // 尾端は右シャーで止まり、不良部を切り落としてから巻き終わる
-                const move = k < 0.62 ? 2.6 * span(k, 0, 0.10) * (1 - span(k, 0.54, 0.62)) : (k < 0.80 ? 0 : 1.2 * span(k, 0.80, 0.84) * (1 - span(k, 0.95, 1)));
-                const wound = 0.9 * span(k, 0, 0.62) + 0.1 * span(k, 0.80, 1);
-                tel.directionText = k >= 0.62 && k < 0.80 ? '右シャーで尾端の不良部を切断中' : k < 1 ? '最終パスの尾端を右リールへ巻取り中' : 'ストリッパー押出＆正面搬出中';
-                tel.lineSpeedMpm = Math.round(move * 60);
-                tel.hInMm = 0.40;
-                tel.hOutMm = 0.40;
-                tel.reductionPct = 86.7;
-                tel.tensionInKn = 0;
-                tel.tensionOutKn = 0;
-                tel.rollingForceKn = 0;
-                tel.hydraulicMpa = 14.5;
-                tel.coolantLpm = 0;
-
-                ltrFrac = 0.06 * (1 - span(k, 0, 0.28));
-                if (cs) {
-                    const vThick = thicknessToVisual(0.40);
-                    const lOut = reelTangent(LTR_X, calcCoilRadius(ltrFrac), -DEF_X);
-                    const rWind = calcCoilRadius(0.95 + 0.05 * wound);
-                    const rIn = reelTangent(RTR_X, rWind, DEF_X);
-                    const tailX = k <= 0.71 ? lerp(lOut[0], SHEAR_X - CROP, span(k, 0.28, 0.62)) : lerp(SHEAR_X, rIn[0], span(k, 0.80, 1));
-                    cs.segPorToPinch.hide();
-                    cs.segPinchToDefL.hide();
-                    drawFrom(cs.segLtrToDefL, tailX, lOut[0], lOut[1], -DEF_X, PASSLINE_Y, vThick);
-                    drawFrom(cs.segDefLToMill, tailX, -DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick);
-                    drawFrom(cs.segMillToDefR, tailX, 0, PASSLINE_Y, DEF_X, PASSLINE_Y, vThick);
-                    drawFrom(cs.segDefRToRtr, tailX, DEF_X, PASSLINE_Y, rIn[0], rIn[1], vThick);
-                    if (ltrFrac > 0) turnReel(cs.ltrCoil, er && er.ltrReel, calcCoilRadius(ltrFrac), move, 1, simDt);
-                    turnReel(cs.rtrCoil, er && er.rtrReel, rWind, move, 1, simDt);
-                    cs.updateFlowArrows(simDt, move > 0 ? 1 : 0, 0.2, Math.max(-4.0, Math.min(tailX, 3.0)), 4.0);
-                }
-                if (mill) mill.rotateRolls(simDt, move, 1);
-                if (drv) drv.rotateDrives(simDt, move, 1);
-                if (er) {
-                    er.leftBeltWrapper.setPose(0, 0, 0);
-                    er.rightBeltWrapper.setPose(0, 0, 0);
-                    er.leftSideUnits.setWiperGap(1 - span(k, 0, 0.3));
-                    er.rightSideUnits.setWiperGap(1 - span(k, 0, 0.3));
-                    er.rotateLineRolls(simDt, move, 1);
-                    er.rightShear.setCut(bladeStroke(k, 0.65, 0.77));
-                    er.rightShear.setCrop(-1, span(k, 0.71, 0.99));
-                    er.porReel.setExpand(0);
-                    er.rtrSleeveInserter.setLoaded(true);
-
-                    // 左リールの空スリーブを装着装置で抜き取り、次のコイルで再使用する
-                    er.ltrReel.setOutboardOpen(lerp(0, 1, span(u, 0.10, 0.20)) * (1 - lerp(0, 1, span(u, 0.74, 0.86))));
-                    er.ltrSleeveInserter.setPose(
-                        lerp(0, 1, span(u, 0.18, 0.30)) * (1 - lerp(0, 1, span(u, 0.60, 0.74))),
-                        lerp(0, 1, span(u, 0.30, 0.42)) * (1 - lerp(0, 1, span(u, 0.46, 0.60)))
-                    );
-                    er.ltrReel.setExpand(1 - span(u, 0.42, 0.45));
-                    er.ltrReel.setGripper(k < 0.3 ? 1 : 0);
-                    er.ltrReel.setSleeve(u < 0.455);
-                    er.ltrSleeveInserter.setLoaded(u >= 0.455);
-
-                    // 台車進入(下降位置)→サドル上昇でコイルを支持→先端支持を開放→マンドレル縮小
-                    // →押出しプレートと台車が同調して抜出し→計量スキッドへ搬送→下降着座
-                    const lift = lerp(0, 1, span(u, 0.14, 0.24)) * (1 - lerp(0, 1, span(u, 0.88, 0.98)));
-                    const strip = lerp(0, 1, span(u, 0.34, 0.52));
-                    const face = 0.645;                                     // コイル半幅＋当て板厚
-                    er.rtrReel.setOutboardOpen(lerp(0, 1, span(u, 0.24, 0.31)) * (1 - lerp(0, 1, span(u, 0.88, 1))));
-                    er.rtrReel.setExpand(1 - span(u, 0.30, 0.34));
-                    er.rtrReel.setGripper(u < 0.24 ? 1 : 0);
-                    er.rtrReel.setSleeve(u < 0.34);
-                    er.rtrReel.setStripper(strip * (1 - lerp(0, 1, span(u, 0.56, 0.80))));
-                    const pushedZ = u < 0.52 ? Math.max(0, er.rtrReel.stripperFaceZ() + face) : 0;
-                    const endZ = Math.max(0, -0.96 + 1.45 + 0.05 + face);   // 押出し完了時のコイル中心Z
-                    let carZ;
-                    if (u < 0.14) carZ = LAYOUT.SKID_Z * (1 - lerp(0, 1, span(u, 0, 0.14)));
-                    else if (u < 0.52) carZ = pushedZ;
-                    else carZ = lerp(endZ, LAYOUT.SKID_Z, span(u, 0.52, 0.86));
-                    const pose = er.rightCoilCar.setPose(1 - carZ / LAYOUT.SKID_Z, lift);
-                    const onMandrel = u < 0.34;
-                    rtrFrac = onMandrel ? 0.95 + 0.05 * wound : 0;
-                    if (cs) {
-                        if (onMandrel) {
-                            cs.exitTransferCoil.setRadius(0);
-                        } else {
-                            cs.exitTransferCoil.group.position.set(pose.x, pose.coilY, pose.z);
-                            cs.exitTransferCoil.setRadius(MAX_OUTER_R);
-                        }
-                    }
-                }
+            } else if (finish.handles(step.type)) {
+                const f = finish.apply(step, t, simDt);
+                porFrac = f.por;
+                ltrFrac = f.ltr;
+                rtrFrac = f.rtr;
             }
 
             // テレメトリ板形状反映
@@ -1037,6 +956,10 @@
             }
         }
 
+        const finish = global.ZRM.createZrmFinishSequence({
+            state: state, models: models, lerp: lerp, span: span, calcR: calcCoilRadius, reelTangent: reelTangent, thick: thicknessToVisual,
+            drawFrom: drawFrom, drawUpTo: drawUpTo, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
+        });
         applyVisualState(0);
 
         return {
@@ -1046,6 +969,7 @@
             togglePlay: togglePlay,
             setSpeedMultiplier: setSpeedMultiplier,
             setPassCount: setPassCount,
+            setReelWinding: setReelWinding,
             jumpToStep: jumpToStep,
             startRollChange: startRollChange,
             setHousingType: setHousingType,

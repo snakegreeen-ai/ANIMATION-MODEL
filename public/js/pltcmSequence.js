@@ -43,6 +43,7 @@
                 loops: [0.05, 0.05], looper: [0.6, 0.55, 0.55],
                 weld: 0,                              // 溶接点の進み
                 tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 1], line: 0, head: 1, snub: 0 },
+                doors: [0, 0],                        // カローゼルの安全ドア [ラッパー側, コイルカー側]
                 shear: 0,
                 exitCar: [0, 0, false], exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
                 agvIn: [0, true], agvOut: [0, false],      // 無人搬送台車 [離れ量, コイル有無]
@@ -214,24 +215,27 @@
                 p.wbW = [B.w, A.w, B.w];
                 const c = p.tr;
                 c.angle = ease(t, 0.02, 0.30);
-                c.tip = t < 0.02 ? 1 - t / 0.02 : ease(t, 0.31, 0.38);
-                c.snub = ease(t, 0.30, 0.36) * (1 - ease(t, 0.60, 0.68));
-                p.shear = seg(t, 0.32, 0.40);
+                c.tip = t < 0.02 ? 1 - t / 0.02 : ease(t, 0.30, 0.36);
+                c.snub = ease(t, 0.30, 0.36) * (1 - ease(t, 0.62, 0.70));
+                p.shear = seg(t, 0.42, 0.50);
                 // 尾端が抜ける → 新先端がラッパーに案内されて巻き付く
-                if (t < 0.36) { c.line = 0; c.head = 1; }
-                else if (t < 0.42) { c.line = 0; c.head = 1; c.tail = seg(t, 0.36, 0.42); }
-                else { c.line = 1; c.head = seg(t, 0.42, 0.53); }
-                c.belt = t < 0.60 ? 0.5 * ease(t, 0.36, 0.45) + 0.5 * ease(t, 0.45, 0.50) : 0.5 * (1 - ease(t, 0.70, 0.76)) + 0.5 * (1 - ease(t, 0.76, 0.86));
-                c.frac = [t < 0.42 ? mix(0.99, 1, seg(t, 0, 0.42)) : 1, t < 0.53 ? 0 : (t < 0.72 ? mix(0.005, 0.075, seg(t, 0.53, 0.72)) : mix(0.075, 0.24, seg(t, 0.72, 1)))];
+                if (t < 0.46) { c.line = 0; c.head = 1; }
+                else if (t < 0.52) { c.line = 0; c.head = 1; c.tail = seg(t, 0.46, 0.52); }
+                else { c.line = 1; c.head = seg(t, 0.52, 0.62); }
+                // 公転が終わるとすぐ、ラッパーが空マンドレルを下から抱き込み、切断を待つ
+                c.belt = t < 0.70 ? 0.5 * ease(t, 0.335, 0.385) + 0.5 * ease(t, 0.385, 0.43) : 0.5 * (1 - ease(t, 0.75, 0.80)) + 0.5 * (1 - ease(t, 0.80, 0.88));
+                c.frac = [t < 0.52 ? mix(0.99, 1, seg(t, 0, 0.52)) : 1, t < 0.62 ? 0 : (t < 0.77 ? mix(0.005, 0.075, seg(t, 0.62, 0.77)) : mix(0.075, 0.24, seg(t, 0.77, 1)))];
                 p.trB = B.w;
                 // 出側コイルカー：コイル下へ進入 → 受け → マンドレル縮径 → 操作側へ抜出し
-                const take = t >= 0.60;
-                c.expand[0] = 1 - ease(t, 0.62, 0.70);
+                const take = t >= 0.62;
+                c.expand[0] = 1 - ease(t, 0.64, 0.72);
                 if (take) c.frac[0] = 0;
-                p.exitCar = [0.36 * ease(t, 0.72, 1), t < 0.60 ? ease(t, 0.42, 0.60) : 1, take];
+                p.exitCar = [0.36 * ease(t, 0.74, 1), t < 0.62 ? ease(t, 0.46, 0.62) : 1, take];
                 p.exitCarW = A.w;
+                // 安全ドア：旋回中は両方閉。止まってから、使う側だけを開ける
+                p.doors = [pulse(t, 0.30, 0.335, 0.885, 0.93), ease(t, 0.65, 0.73)];
                 p.speed = [900, 13000, 4300];
-                p.text = 'カローゼル180°旋回(巻取継続) → ロータリーシャー走間切断 → 新先端をベルトラッパーで巻付 → 満巻コイル抜出';
+                p.text = 'カローゼル180°旋回(安全ドア閉・巻取継続) → ベルトラッパーが下から抱き込み待機 → 走間切断 → 新先端を巻付 → 満巻コイル抜出';
             } else if (step.type === 'inspect_wb_exit_crane') {
                 p.entry = 8.2; p.proc = 8.2; p.active = true;
                 lane(fol, true);
@@ -243,13 +247,14 @@
                 p.wbW = [B.w, A.w, B.w];
                 p.tr = { angle: 1, belt: 0, tip: 1, frac: [0, mix(0.24, 0.60, t)], expand: [1, 1], line: 1, head: 1, snub: 0 };
                 p.exitW = [A.w, B.w, A.w, B.w];
+                p.doors = [0, 1 - ease(t, 0.06, 0.13)];      // コイルが通り過ぎたら閉める
                 let w0; let w1; let c0; let c1;     // コンベヤ送り／クレーンの時間帯
                 if (doInspect) {
                     const onReel = t >= 0.18 && t < 0.53;
                     let z; let cy;
                     if (t < 0.18) {
                         z = t < 0.11 ? mix(0.36, 0.73, ease(t, 0, 0.09)) : mix(0.73, 1, ease(t, 0.13, 0.17));
-                        cy = mix(L.CAROUSEL_Y, L.INSPECTION_Y, ease(t, 0.09, 0.13));
+                        cy = mix(L.EXIT_Y, L.INSPECTION_Y, ease(t, 0.09, 0.13));
                     } else if (onReel) {
                         z = 1;
                         cy = L.INSPECTION_Y - 0.36 * pulse(t, 0.18, 0.21, 0.49, 0.53);
@@ -264,7 +269,7 @@
                     p.text = '【抜取検査】WS手前対面検査POR→検査台点検・巻戻し → 右流出側WB(+X) → 出側クレーン搬出';
                 } else {
                     const down = t >= 0.18;
-                    p.exitCar = [mix(0.36, N_WB, ease(t, 0, 0.10)), down ? lowLift(L.CONVEYOR_CY) * (1 - ease(t, 0.18, 0.24)) : lowLift(mix(L.CAROUSEL_Y, L.CONVEYOR_CY, ease(t, 0.09, 0.18))), !down];
+                    p.exitCar = [mix(0.36, N_WB, ease(t, 0, 0.10)), down ? lowLift(L.CONVEYOR_CY) * (1 - ease(t, 0.18, 0.24)) : lowLift(mix(L.EXIT_Y, L.CONVEYOR_CY, ease(t, 0.09, 0.18))), !down];
                     w0 = 0.25; w1 = 0.58; c0 = 0.60; c1 = 0.98;
                     p.text = '【通常直行】WS検査台スキップ → 右流出側WB(+X方向)矩形搬送 → 出側天井クレーン搬出';
                 }
@@ -364,6 +369,7 @@
                 h.group.scale.z = i ? (p.trB || 1) : p.trW;
                 m.mandrels[i].setExpand(c.expand[i]);
             });
+            m.setCarouselDoors(p.doors[0], p.doors[1]);
             m.setCarouselPose(c.angle, c.belt, c.tip);
             m.setTrSnubber(c.snub, rt[0] || R);
             m.setTrLine({ mandrel: c.line, radius: rt[c.line], angle: c.angle, head: c.head, tail: c.tail });
@@ -385,8 +391,10 @@
             m.rotateContinuousRolls(dt, p.entry, p.proc, p.lanes);
             if (p.proc > 0) {
                 const wind = c.line;
+                // 抱き込んで待つ間も、空マンドレルをライン速度に合わせて回しておく
+                if (c.belt > 0.4 && !wind) m.rotateTr(dt, 1, p.proc);
                 if (c.head >= 1 && !c.tail) m.rotateTr(dt, wind, p.proc);
-                else if (c.belt > 0.4) m.rotateTr(dt, 1, p.proc);
+                else if (c.belt > 0.4 && wind) m.rotateTr(dt, 1, p.proc);
             }
             return { por: rp, tr: rt };
         }

@@ -9,7 +9,7 @@
     const CGL_CAMERA_PRESETS = {
         overview: { short: '全体', name: 'CGL全体', pos: [-20, 30, 64], target: [31, 1, -2] },
         entry: { short: '入側', name: '入側・リール2段', pos: [-52.5, 7.6, 14.5], target: [-42, 1.8, 1.4] },
-        entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-31, 7.6, 15.5], target: [-19.5, 4.6, 0] },
+        entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-20.5, 6.0, 17.0], target: [-20.0, 5.2, 0] },
         cleaning: { short: '洗浄', name: 'クリーニング・電解', pos: [-12.5, 9.4, 13.5], target: [-1.5, 3.4, 0] },
         furnace: { short: '焼鈍炉', name: '縦型焼鈍炉', pos: [11.5, 12, 24], target: [21.5, 6.4, 0] },
         pot: { short: 'めっき', name: '亜鉛ポット・エアナイフ', pos: [35.3, 1.95, 5.4], target: [35.7, 1.0, 0], xray: true, floor: true },

@@ -43,7 +43,10 @@
         return schedules[passCount] || null;
     }
 
-    function buildRollingFlowSteps(passCount) {
+    /** winding: 左右リールの巻付け方式 { ltr, rtr }（'sleeve' | 'gripper'）。右がグリッパーのとき、最後にリワインドを行う */
+    function buildRollingFlowSteps(passCount, winding) {
+        const sleeveL = !winding || winding.ltr !== 'gripper';
+        const sleeveR = Boolean(winding) && winding.rtr === 'sleeve';
         const passes = buildPassSchedules(passCount);
         if (!passes) return null;
 
@@ -51,26 +54,25 @@
             {
                 id: 'sleeve_and_loading',
                 type: 'loading',
-                label: '1. スリーブ装着＆正面コイル搬入（計量スキッド → 正面コイルカー → POR）',
-                shortLabel: 'スリーブ/正面搬入',
+                label: sleeveR ? '1. スリーブ装着＆正面コイル搬入（計量スキッド → 正面コイルカー → POR）' : '1. 正面コイル搬入（計量スキッド → 正面コイルカー → POR）',
+                shortLabel: sleeveR ? 'スリーブ/正面搬入' : '正面搬入',
                 durationSec: 24.0,
                 activeEquipment: [
                     'entry_skid_scale', 'entry_coil_car', 'por', 'por_outboard', 'por_snubber',
-                    'rtr_sleeve_inserter', 'rtr_outboard', 'aux_valve_stand', 'hpu_unit', 'zrm_er_mcc1',
-                    'zrm_overhead_crane', 'exit_skid_scale'
-                ]
+                    'aux_valve_stand', 'hpu_unit', 'zrm_er_mcc1', 'zrm_overhead_crane'
+                ].concat(sleeveR ? ['rtr_sleeve_inserter', 'rtr_outboard', 'exit_skid_scale'] : ['left_coil_car'])
             },
             {
                 id: 'peeler_and_threading',
                 type: 'threading',
-                label: '2. ピーラー口出し＆通板（POR口出し → ベンディングロール → ピンチ → 左シャーで先端切断 → ミル → 右ベルトラッパー → RTR）',
+                label: '2. ピーラー口出し＆通板（POR口出し → ベンディングロール → ピンチ → 左シャーで先端切断 → ミル → ' + (sleeveR ? '右ベルトラッパー' : '右グリッパーで把持') + ' → RTR）',
                 shortLabel: '口出し・通板',
                 durationSec: 26.0,
                 activeEquipment: [
                     'por', 'por_drive', 'por_snubber', 'por_peeler', 'por_bender', 'pinch_roll', 'line_sensors',
                     'left_deflector', 'left_shear', 'mill_housing', 'wr_rolls', 'right_deflector',
-                    'right_belt_wrapper', 'rtr', 'rtr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'
-                ]
+                    'rtr', 'rtr_drive', 'aux_valve_stand'
+                ].concat(sleeveR ? ['right_belt_wrapper'] : [])
             }
         ];
 
@@ -95,7 +97,7 @@
                 active.push('ltr', 'ltr_drive', 'ltr_outboard');
             }
             if (p.pass === 1) {
-                active.push('ltr', 'ltr_sleeve_inserter');
+                active.push('zrm_overhead_crane');
             }
 
             steps.push({
@@ -112,24 +114,33 @@
                 steps.push({
                     id: 'tail_transfer_ltr',
                     type: 'tail_transfer',
-                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → 左シャーで尾端切断 → スリーブ装着 → 左ベルトラッパー抱込 → グリッパー把持）',
+                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → 左シャーで尾端切断 → ' + (sleeveL ? 'スリーブ装着 → 左ベルトラッパー巻付け' : '左グリッパーで把持・巻付け') + '）',
                     shortLabel: 'LTR巻付',
                     durationSec: 22.0,          // 先頭6秒: ペイオフリールから尾端が抜けて左シャーで停止
                     tailOutSec: 6.0,
-                    activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'left_belt_wrapper', 'ltr', 'ltr_drive', 'ltr_sleeve_inserter', 'aux_valve_stand']
+                    activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'ltr', 'ltr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'].concat(sleeveL ? ['left_belt_wrapper', 'ltr_sleeve_inserter'] : [])
                 });
             }
         });
 
-        steps.push({
-            id: 'coil_unloading',
-            type: 'unloading',
-            label: (steps.length + 1) + '. 巻上げ＆正面搬出（尾端巻取り → 右シャーで尾端切断 → ストリッパー押出 → 右正面コイルカー → 出側重量計スキッド）',
-            shortLabel: '正面搬出・計量',
-            durationSec: 33.0,          // 先頭9秒: 左リールから尾端が抜け、右シャーで切ってから右リールへ巻き終わる
-            tailOutSec: 9.0,
-            activeEquipment: ['ltr', 'right_shear', 'ltr_stripper', 'ltr_sleeve_inserter', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'aux_valve_stand', 'hpu_unit']
-        });
+        const add = function (id, type, text, shortLabel, sec, active, extra) {
+            steps.push(Object.assign({ id: id, type: type, label: (steps.length + 1) + '. ' + text, shortLabel: shortLabel, durationSec: sec, activeEquipment: active }, extra || {}));
+        };
+        const bySleeve = sleeveL ? 'スリーブごと' : 'コイルだけを';
+        add('strip_dividing', 'dividing', '帯鋼の分割（ミル開放 → 右シャーで切断 → 未圧延部を含む端は左の小コイルへ、製品は右リールへ）', '分割', 22.0,
+            ['mill_housing', 'right_shear', 'ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'left_deflector', 'right_deflector', 'aux_valve_stand']);
+        add('small_coil_unloading', 'unload_small', '小コイル払出し（左リールに残った小コイルを' + bySleeve + '抜き出し → 左コイルカー）', '小コイル払出し', 22.0,
+            ['ltr', 'ltr_outboard', 'ltr_stripper', 'left_coil_car', 'aux_valve_stand', 'hpu_unit']);
+        if (sleeveR) {
+            // 右がスリーブ方式なら、製品は右リールからスリーブごと直接抜ける
+            add('coil_unloading', 'unloading', '製品払出し（右リール → ストリッパー押出 → スリーブごと右コイルカー → 出側重量計スキッド）', '製品払出し・計量', 26.0,
+                ['rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'rtr' });
+        } else {
+            add('rewinding', 'rewind', 'リワインド運転（' + (sleeveL ? '左リールへ新しいスリーブ装着 → ' : '') + '右の製品コイルを、開いたミルを通して左リールへ巻き直し）', 'リワインド', 42.0,
+                ['ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'mill_housing', 'left_deflector', 'right_deflector', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand'].concat(sleeveL ? ['ltr_sleeve_inserter', 'left_belt_wrapper', 'ltr_outboard'] : []));
+            add('coil_unloading', 'unload_left', '製品払出し（左リール → ストリッパー押出 → ' + bySleeve + '左コイルカー → 左スキッド）', '製品払出し', 26.0,
+                ['ltr', 'ltr_outboard', 'ltr_stripper', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'ltr' });
+        }
 
         return steps;
     }
@@ -188,7 +199,9 @@
         mill_cluster: { short: 'ロール', name: '20段ロール拡大', pos: [1.9, 2.9, -2.0], target: [0, 1.6, 0], xray: true },
         front: { short: 'ミル正面', name: '正面（操作側）', pos: [0, 3.0, 8.0], target: [0, 1.7, 0] },
         basement: { short: '地下', name: '地下B1F(油圧/油)', pos: [-10.5, -0.7, -10.4], target: [0.5, -3.0, -5.2], floor: true },
-        roll_change: { short: 'ロール組替', name: 'ロール組替装置', pos: [-4.2, 3.8, 7.6], target: [1.2, 1.0, 3.8], xray: true }
+        roll_change: { short: 'ロール組替', name: 'ロール組替装置', pos: [-4.2, 3.8, 7.6], target: [1.2, 1.0, 3.8], xray: true },
+        left_exit: { short: '左払出し', name: '左リール・小コイルと製品の払出し', pos: [-10.5, 5.0, 9.5], target: [-6.6, 1.1, 2.5] },
+        both_reels: { short: '左右リール', name: '左右リールとミル（分割・リワインド）', pos: [0, 11.6, 9.6], target: [0, 0.8, -0.4] }
     };
 
     global.ZRM.COIL_SPEC = COIL_SPEC;
