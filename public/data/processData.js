@@ -56,7 +56,7 @@
                 durationSec: 24.0,
                 activeEquipment: [
                     'entry_skid_scale', 'entry_coil_car', 'por', 'por_outboard', 'por_snubber',
-                    'rtr_sleeve_inserter', 'rtr_outboard', 'aux_valve_stand', 'hpu_unit', 'elec_mcc_panel',
+                    'rtr_sleeve_inserter', 'rtr_outboard', 'aux_valve_stand', 'hpu_unit', 'zrm_er_mcc1',
                     'zrm_overhead_crane', 'exit_skid_scale'
                 ]
             },
@@ -85,7 +85,7 @@
                 'left_rough_wiper', 'left_finish_wiper', 'left_xray', 'left_shape_roll', 'left_deflector',
                 'right_rough_wiper', 'right_finish_wiper', 'right_xray', 'right_shape_roll', 'right_deflector',
                 'spindles', 'pinion_stand', 'main_motor', 'rtr', 'rtr_drive', 'line_sensors', 'operator_pulpit',
-                'elec_hv_panel', 'elec_mcc_panel', 'elec_dist_panel', 'elec_plc_panel', 'elec_drive_panels', 'elec_gauge_panel',
+                'zrm_er_drv_conv1', 'zrm_er_drv_inv1', 'zrm_er_plc_hs1', 'zrm_er_inst1', 'zrm_er_inst2',
                 'hpu_unit', 'servo_valve_stand', 'hydraulic_piping',
                 'coolant_tank', 'coolant_pump', 'coolant_filter', 'coolant_cooler', 'coolant_piping', 'fume_exhaust'
             ];
@@ -188,7 +188,6 @@
         mill_cluster: { short: 'ロール', name: '20段ロール拡大', pos: [1.9, 2.9, -2.0], target: [0, 1.6, 0], xray: true },
         front: { short: 'ミル正面', name: '正面（操作側）', pos: [0, 3.0, 8.0], target: [0, 1.7, 0] },
         basement: { short: '地下', name: '地下B1F(油圧/油)', pos: [-10.5, -0.7, -10.4], target: [0.5, -3.0, -5.2], floor: true },
-        electrical: { short: '電気室', name: '電気室内部', pos: [4.8, 3.8, -19.2], target: [3.6, 1.2, -11.8], elec: true },
         roll_change: { short: 'ロール組替', name: 'ロール組替装置', pos: [-4.2, 3.8, 7.6], target: [1.2, 1.0, 3.8], xray: true }
     };
 

@@ -375,7 +375,7 @@
         }
 
         // ============================================================
-        // 6. 出側天井クレーン・運転室・電気室
+        // 6. 出側天井クレーン・運転室
         // ============================================================
         const crane = Z.createCoilCrane(mats, { x: ST[3], z: WZ, yLow: L.CONVEYOR_CY, yHigh: 5.4, railY: 9.72, z0: -13.2, z1: 14.2 });
         tag(crane.group, 'pltcm_exit_crane');
@@ -386,8 +386,6 @@
         root.add(carrier.group);
 
         U.buildOperatorPulpit(L.PULPIT.x, L.PULPIT.y, L.PULPIT.z, 5.4, 3.0, -1, 'pltcm_pulpit');
-
-        U.buildElecRoom(L.ELEC_ROOM, 'pltcm_elec_room');
 
         // ============================================================
         // 7. 圧延部〜カローゼルの連続帯鋼

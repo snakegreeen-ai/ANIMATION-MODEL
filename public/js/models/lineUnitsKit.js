@@ -1,7 +1,7 @@
 /**
  * V7 連続ライン共用機械キット（PLTCM / CGL 共用）
  * ・ペイオフリール、レベラー、クロップシャー、溶接機フレーム、ブライドル、サイドトリマー、尾端押えロール
- * ・運転室、電気室、現場操作盤、蒸気・排気ファン、高架デッキ
+ * ・運転室、現場操作盤、蒸気・排気ファン、高架デッキ
  * 座標・機器IDは引数で受け取り、特定ラインの配置には依存しない。
  */
 (function (global) {
@@ -9,7 +9,7 @@
 
     global.ZRM = global.ZRM || {};
 
-    /** ctx: { entryRolls, processRolls, elecWallMeshes } 回転・透過の対象を登録する配列 */
+    /** ctx: { entryRolls, processRolls } 回転の対象を登録する配列 */
     function createLineUnits(root, mats, ctx) {
         const Z = global.ZRM;
         const makeBox = Z.makeBox;
@@ -626,40 +626,6 @@
             return { set: setSnubber, roll: snRoll };
         }
 
-        /** 電気室（出入口2か所・列盤）。ER: { x, z, w, d } */
-        function buildElecRoom(ER, id) {
-            const el = new THREE.Group();
-            el.position.set(ER.x, 0, ER.z);
-            const eMat = mats.panelWallMat.clone();
-            const ew = new THREE.Group();
-            const EH = 4.2;
-            // 正面は出入口2か所を開けた壁
-            const hw = ER.w / 2;
-            const hd = ER.d / 2;
-            [[-hw, -5.2], [-4.0, 4.0], [5.2, hw]].forEach(function (s) { ew.add(box(s[1] - s[0], EH, 0.18, eMat, (s[0] + s[1]) / 2, EH / 2, hd)); });
-            [-4.6, 4.6].forEach(function (x) { ew.add(box(1.2, EH - 2.3, 0.18, eMat, x, (EH + 2.3) / 2, hd)); });
-            ew.add(box(ER.w, EH, 0.18, eMat, 0, EH / 2, -hd), box(ER.w + 0.3, 0.22, ER.d + 0.4, eMat, 0, EH + 0.11, 0));
-            [-1, 1].forEach(function (s) { ew.add(box(0.18, EH, ER.d, eMat, s * (hw - 0.09), EH / 2, 0)); });
-            Z.compactGroup(ew);
-            ew.traverse(function (m) { if (m.isMesh) ctx.elecWallMeshes.push(m); });
-            el.add(ew);
-            const ei = new THREE.Group();
-            [-4.6, 4.6].forEach(function (x) { [-0.29, 0.29].forEach(function (d) { ei.add(box(0.56, 2.24, 0.06, mats.panelPaint, x + d, 1.13, hd), box(0.03, 0.14, 0.08, mats.darkSteel, x + d * 0.2, 1.05, hd + 0.05)); }); });
-            // 列盤（主機インバータ・受電盤・PLC盤）
-            for (let i = 0; i < 16; i++) {
-                const x = -7.35 + i * 0.98;
-                const hv = i < 4;
-                ei.add(box(0.96, 2.35, 0.95, hv ? (mats.hvCabinet || mats.panelCabinet) : mats.panelCabinet, x, 1.275, -1.10), box(0.96, 0.10, 0.99, mats.darkSteel, x, 0.05, -1.10));
-                ei.add(box(0.84, 2.10, 0.02, mats.panelPaint, x, 1.30, -0.615), box(0.03, 0.18, 0.03, mats.darkSteel, x + 0.36, 1.25, -0.595));
-                ei.add(box(0.40, 0.22, 0.012, mats.glassPanel, x, 2.02, -0.600), zroll(0.022, 0.02, mats.ledGreen, x - 0.24, 1.72, -0.60, 10), zroll(0.022, 0.02, i % 3 ? mats.ledGreen : mats.ledAmber, x - 0.14, 1.72, -0.60, 10));
-            }
-            ei.add(box(ER.w - 0.6, 0.10, 0.50, mats.galvSteel, 0, 3.15, -1.10), box(ER.w - 0.4, 0.02, ER.d - 0.4, mats.rubberBelt, 0, 0.012, 0));
-            Z.compactGroup(ei);
-            el.add(ei);
-            tag(el, id);
-            root.add(el);
-        }
-
         function addDeck(o) {
             const d = new THREE.Group();
             const w = o.x1 - o.x0;
@@ -705,7 +671,6 @@
             addWelderFrame: addWelderFrame,
             buildTrimmer: buildTrimmer,
             buildTailSnubber: buildTailSnubber,
-            buildElecRoom: buildElecRoom,
             addDeck: addDeck
         };
     }

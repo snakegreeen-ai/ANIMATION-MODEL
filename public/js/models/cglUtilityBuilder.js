@@ -1,7 +1,7 @@
 /**
  * V7 CGL 付帯設備ビルダー
  * ・地下：アルカリ循環装置、油圧ユニット、冷却水循環装置
- * ・1F：ポット・合金化炉の誘導加熱電源、蛇行検出器、トリマー屑処理、ラベリングロボット、電気室、中央運転室
+ * ・1F：ポット・合金化炉の誘導加熱電源、蛇行検出器、トリマー屑処理、ラベリングロボット、中央運転室
  */
 (function (global) {
     'use strict';
@@ -20,7 +20,6 @@
         const between = Z.makeCylinderBetween;
         const U = ctx.units;
 
-        U.buildElecRoom(L.ELEC_ROOM, 'cgl_elec_room');
         U.buildOperatorPulpit(L.PULPITS.process.x, L.PULPITS.process.y, L.PULPITS.process.z, 5.2, 3.0, -1, 'cgl_pulpit_process');
 
         function pump(g, x, z, s, mat) {

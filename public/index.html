@@ -33,6 +33,7 @@
                     <label class="switch-row"><input type="checkbox" id="toggle-xray"><span>圧延機のハウジングを透かす</span><kbd>X</kbd></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-floor1"><span>床を透かす（地下設備）</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-elec"><span>電気室の壁を透かす</span></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-elec-doors"><span>盤の扉をすべて開く</span></label>
                     <label class="switch-row" data-for-line="zrm"><input type="checkbox" id="toggle-split-housing"><span>分割ハウジング型にする</span></label>
                     <h2>機器の見せ方</h2>
                     <label class="switch-row"><input type="checkbox" id="toggle-labels"><span>機器名を3D画面に出す</span><kbd>L</kbd></label>
@@ -74,12 +75,15 @@
             <div id="viewport-container" class="viewport-container"></div>
             <div id="label-3d-layer" class="label-3d-layer"></div>
 
+            <div class="viewport-head">
             <nav id="camera-presets" class="view-bar" aria-label="視点の切替"></nav>
+            <nav id="elec-bar" class="elec-bar" aria-label="電気室の中の移動" hidden></nav>
 
             <div id="selection-chip" class="selection-chip" hidden>
                 <span id="selection-name"></span>
                 <button type="button" id="btn-open-detail" class="btn-ghost-sm">詳細</button>
                 <button type="button" id="btn-clear-selection" class="btn-icon" aria-label="機器の選択を解除"><svg><use href="#i-close"/></svg></button>
+            </div>
             </div>
 
             <div class="viewport-foot">
@@ -181,6 +185,8 @@
                     <dt>ホイール</dt><dd>拡大・縮小</dd>
                     <dt>機器をクリック</dt><dd>解説を表示</dd>
                     <dt>工程をクリック</dt><dd>その工程の場所へ移動</dd>
+                    <dt>電気室の盤をクリック</dt><dd>扉を開けて中を表示</dd>
+                    <dt>盤の中の部品をクリック</dt><dd>部品の名前と役割を表示</dd>
                 </dl>
             </section>
             <section>
@@ -211,6 +217,8 @@
     <script src="data/cglProcessData.js"></script>
     <script src="data/uiProfileData.js"></script>
     <script src="js/lineLayout.js"></script>
+    <script src="data/electricalPartsData.js"></script>
+    <script src="data/electricalData.js"></script>
     <script src="js/geometryKit.js"></script>
     <script src="js/materialRealism.js"></script>
     <script src="js/materials.js"></script>
@@ -238,6 +246,14 @@
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
     <script src="js/models/pltcmTcmBuilder.js"></script>
     <script src="js/models/pltcmMillAndDeliveryBuilder.js"></script>
+    <script src="js/models/elecFaceAtlas.js"></script>
+    <script src="js/models/elecPartsKit.js"></script>
+    <script src="js/models/elecPowerPanels.js"></script>
+    <script src="js/models/elecControlPanels.js"></script>
+    <script src="js/models/elecCabinetKit.js"></script>
+    <script src="js/models/elecCableKit.js"></script>
+    <script src="js/models/elecHmiKit.js"></script>
+    <script src="js/models/elecRoomBuilder.js"></script>
     <script src="js/models/facilityBuilder.js"></script>
     <script src="js/models/zrmLogisticsBuilder.js"></script>
     <script src="js/models/zrmDetailBuilder.js"></script>
@@ -264,6 +280,7 @@
     <script src="js/cglEngine.js"></script>
     <script src="js/interactionManager.js"></script>
     <script src="js/uiMonitor.js"></script>
+    <script src="js/uiElecPanel.js"></script>
     <script src="js/uiDetailPanel.js"></script>
     <script src="js/uiPreferences.js"></script>
     <script src="js/uiController.js"></script>

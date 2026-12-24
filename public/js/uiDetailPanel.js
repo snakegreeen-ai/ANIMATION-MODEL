@@ -8,13 +8,14 @@
     global.ZRM = global.ZRM || {};
 
     /**
-     * @param {Object} opt { getEngine, getAreas, onFocus(eq), onHousingChange(isSplit) }
+     * @param {Object} opt { getEngine, getAreas, getElecRooms, onFocus(eq), onHousingChange(isSplit) }
      */
     function createDetailPanel(opt) {
         const make = global.ZRM.uiKit.make;
         const root = document.getElementById('detail-content');
         let current = null;
         let statusEl = null;
+        let interior = null;        // 電気室の盤を選んだ時の「盤の中身」
 
         function button(className, text, onClick) {
             const b = make('button', className, text);
@@ -73,6 +74,7 @@
             if (!root) return;
             current = eq || null;
             statusEl = null;
+            interior = null;
             root.textContent = '';
             if (!eq) { renderEmpty(); return; }
 
@@ -87,6 +89,9 @@
             root.appendChild(make('h2', 'detail-name', eq.name));
             root.appendChild(make('div', 'detail-en', eq.enName));
             root.appendChild(make('p', 'detail-desc', eq.description));
+
+            interior = opt.getElecRooms ? global.ZRM.createElecInterior(eq, opt.getElecRooms()) : null;
+            if (interior) root.appendChild(interior.element);
 
             if (Array.isArray(eq.actions) && eq.actions.length) {
                 const box = make('div', 'standalone-box');
@@ -119,12 +124,14 @@
 
         function updateStatus() {
             if (!current || !statusEl) return;
-            const on = (opt.getEngine().state.telemetry.activeEquipment || []).indexOf(current.id) !== -1;
+            // 電気室の盤は、ラインの工程にかかわらず電気が入っている
+            const powered = current.alwaysOn === true;
+            const on = powered || (opt.getEngine().state.telemetry.activeEquipment || []).indexOf(current.id) !== -1;
             statusEl.className = 'status-pill ' + (on ? 'is-running' : 'is-standby');
-            statusEl.textContent = on ? '稼働中' : '待機中';
+            statusEl.textContent = powered ? '通電中' : on ? '稼働中' : '待機中';
         }
 
-        return { render: render, updateStatus: updateStatus, getCurrent: function () { return current; } };
+        return { render: render, updateStatus: updateStatus, getCurrent: function () { return current; }, showPart: function (i) { return Boolean(interior) && interior.showPart(i); } };
     }
 
     global.ZRM.createDetailPanel = createDetailPanel;

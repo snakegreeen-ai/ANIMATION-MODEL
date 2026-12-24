@@ -44,6 +44,7 @@
         PIT_Z1: 7.55,
         // 建屋・コイル搬送（天井クレーンと無人搬送台車）
         BUILDING: Object.freeze({ xMin: -23, xMax: 23, zMin: -15.15, zMax: 12.25, eave: 12.2, ridgeY: 14.1, ridgeZ: -1.5 }),
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'zrm_er', name: '電気室', cx: 0 })]),   // 電気室棟（駆動側の屋外）
         CRANE_RAIL_Y: 8.68,     // クレーンレール上面
         CARRIER_IN_X: -18.35,   // 無人搬送台車の受渡し位置（入側・出側）
         CARRIER_OUT_X: 10.0,
@@ -142,7 +143,8 @@
         INSPECTION_TABLE_X: EXIT_X + 3.75,
         // 運転室・電気室
         PULPIT: Object.freeze({ x: standX[2] + 5.4, y: 5.4, z: 14.22 }),
-        ELEC_ROOM: Object.freeze({ x: standX[2], z: -11.35, w: 16.5, d: 4.0 })
+        // 電気室棟（駆動側の屋外）。cx は棟の中心X
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'pltcm_er1', name: '入側電気室', cx: -24 }), Object.freeze({ id: 'pltcm_er2', name: '出側電気室', cx: 62 })])
     });
 
     // ------------------------------------------------------------
@@ -267,7 +269,8 @@
         PULPITS: Object.freeze({
             entry: Object.freeze({ x: -31.0, y: 3.8, z: 7.9 }), process: Object.freeze({ x: 40.0, y: 3.4, z: 8.6 }), exit: Object.freeze({ x: 86.4, y: 4.4, z: 7.4 })
         }),
-        ELEC_ROOM: Object.freeze({ x: -1.0, z: -11.35, w: 16.5, d: 4.0 })
+        // 電気室棟（駆動側の屋外）。cx は棟の中心X
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'cgl_er1', name: '入側電気室', cx: -24 }), Object.freeze({ id: 'cgl_er2', name: '出側電気室', cx: 85 })])
     });
 
     /**
@@ -298,6 +301,36 @@
         }
     }
 
+    // ------------------------------------------------------------
+    // 電気室棟（3ライン共通の寸法）
+    // 棟の中の座標は、正面（見る側）を +Z、工場側の壁を z=0 とする。棟は工場の駆動側へ180度回して置く。
+    // ------------------------------------------------------------
+    const ELEC_LAYOUT = Object.freeze({
+        W: 30.0,                // 間口（X −15〜+15）
+        D: 10.5,                // 奥行き
+        GAP: 0.35,              // 工場の壁との離れ
+        WALL: 0.20,
+        SLAB: 0.25,             // 床の厚さ（床面から下へ）
+        B1_Y: -3.30,            // 地下ケーブル室の床
+        F1_Y: 0.0,              // 1F 電力室の床
+        MID_Y: 3.65,            // 1Fと2Fの間のケーブル室の床
+        F2_Y: 5.90,             // 2F 制御室の床
+        ROOF_Y: 8.95,           // 屋根スラブの上面
+        ROW1_Z: 1.3,            // 盤の1列目（工場側）の中心
+        ROW2_Z: 5.9,            // 盤の2列目の中心
+        STAIR_X: -12.0,         // 階段室と各部屋の境
+        ROOMS: Object.freeze({  // 各部屋の範囲（X）
+            hv: [-12, -4], tr: [-4, 0.6], drive: [0.6, 8.8], lv: [8.8, 15],
+            plc: [-12, -1], pcs: [-1, 5], inst: [5, 11], ups: [11, 15]
+        }),
+        SHAFT: Object.freeze({ x: 14.45, z: 7.4 })      // 中間階と地下をつなぐケーブル立坑
+    });
+
+    /** 棟の中の座標を、ラインの座標へ直す */
+    function elecToWorld(building, zMin, p) {
+        return [building.cx - p[0], p[1], zMin - ELEC_LAYOUT.GAP - p[2]];
+    }
+
     /** 点Pから円(中心C, 半径r)へ引いた接線の、上側の接点を返す（帯鋼がコイルへ食い込まないようにする） */
     function upperTangent(cx, cy, r, px, py) {
         const d = Math.hypot(px - cx, py - cy);
@@ -313,5 +346,7 @@
     global.ZRM.ZRM_LAYOUT = ZRM_LAYOUT;
     global.ZRM.PLTCM_LAYOUT = PLTCM_LAYOUT;
     global.ZRM.CGL_LAYOUT = CGL_LAYOUT;
+    global.ZRM.ELEC_LAYOUT = ELEC_LAYOUT;
+    global.ZRM.elecToWorld = elecToWorld;
     global.ZRM.tileFloor = tileFloor;
 })(window);

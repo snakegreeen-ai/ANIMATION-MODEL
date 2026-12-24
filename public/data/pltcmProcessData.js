@@ -15,8 +15,7 @@
         roll_change: { short: 'ロール組替', name: 'ロール組替台車', pos: [50.5, 6.8, 15.5], target: [59.5, 1.6, 4.4] },
         tcm_pulpit: { short: '運転室', name: 'TCM手前運転室視点', pos: [65.4, 7.25, 14.75], target: [62.6, 2.2, 1] },
         delivery_car: { short: '巻取・搬出', name: 'カローゼル・WS検査・右流WB', pos: [92.5, 8.2, 14.5], target: [83.6, 1.2, 2.6] },
-        basement_coolant: { short: '地下', name: '地下(ルーパー/クーラント)', pos: [74, -0.6, 10.4], target: [61, -3, 3.4], floor: true },
-        electrical: { short: '電気室', name: '電気室内部', pos: [60, 7.8, -4.4], target: [60, 1.4, -12], elec: true }
+        basement_coolant: { short: '地下', name: '地下(ルーパー/クーラント)', pos: [74, -0.6, 10.4], target: [61, -3, 3.4], floor: true }
     };
 
     function buildPltcmFlowSteps() {

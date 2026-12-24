@@ -24,12 +24,11 @@
             K.buildShell(root, mats, Object.assign({}, base, { xMin: B.highX1, xMax: B.xMax, eave: B.eave, ridgeY: B.ridgeY, trussStart: B.highX1 + 5, ends: ['none', 'full'] }))
         ];
         const ap = new THREE.Group();
-        ap.add(K.makeApron(mats, B));
+        ap.add(K.makeApron(mats, Object.assign({ pits: Z.elecGroundHoles(L) }, B)));
         K.markBackground(ap, true);
         Z.finishDetail(root, ap, id);
 
-        K.addPipeRack(root, mats, { x0: -30, x1: L.ELEC_ROOM.x - L.ELEC_ROOM.w / 2 - 0.6, y: 5.3, z: -12.6, id: 'cgl_pipe_rack' });
-        K.addPipeRack(root, mats, { x0: L.ELEC_ROOM.x + L.ELEC_ROOM.w / 2 + 0.6, x1: 78, y: 5.3, z: -12.6, id: 'cgl_pipe_rack' });
+        K.addPipeRack(root, mats, { x0: -30, x1: 78, y: 5.3, z: -12.6, id: 'cgl_pipe_rack' });
 
         // --- 高層棟のプロセスクレーン（ポットロール・浴中機器の交換用） ---
         const cr = new THREE.Group();

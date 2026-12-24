@@ -1,6 +1,5 @@
 /**
- * V2 主電動機・スピンドル・ピニオンスタンド・リール駆動 および
- * 電気室機器（高圧受配電盤・MCC・分電盤・PLC盤・VVVFドライブ盤・特殊計測器盤）ビルダー
+ * V2 主電動機・スピンドル・ピニオンスタンド・リール駆動ビルダー（電気室の盤は elecRoomBuilder.js）
  */
 (function (global) {
     'use strict';
@@ -125,39 +124,6 @@
         const ltrDrive = createReelDrive(L.LTR_X, 'ltr_drive', 1.0);
         const rtrDrive = createReelDrive(L.RTR_X, 'rtr_drive', 1.0);
         createReelDrive(L.POR_X, 'por_drive', 0.86);
-
-        // ============================================================
-        // 5. 電気室内部の盤列（Z = -10.5 ＆ Z = -12.8）
-        // ============================================================
-        function createCabinetLineup(xCenter, zPos, count, widthPer, height, depth, bodyMat, ledMat, eqId, hasScreen) {
-            const g = new THREE.Group();
-            g.position.set(xCenter, 0.18, zPos);
-            g.add(makeBox(count * widthPer + 0.25, 0.10, depth + 0.25, mats.darkSteel, 0, 0.05, 0));
-            const startX = -((count - 1) * widthPer) * 0.5;
-            for (let i = 0; i < count; i++) {
-                const x = startX + i * widthPer;
-                g.add(makeBox(widthPer - 0.06, height, depth, bodyMat, x, height * 0.5 + 0.1, 0));
-                g.add(makeBox(0.08, 0.08, 0.04, ledMat, x + widthPer * 0.25, height - 0.22, depth * 0.5 + 0.02));
-                if (hasScreen) {
-                    const scrMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.48 });
-                    g.add(makeBox(widthPer * 0.44, 0.24, 0.04, scrMat, x, height * 0.68, depth * 0.5 + 0.02));
-                }
-            }
-            global.ZRM.compactGroup(g);
-            tag(g, eqId);
-            scene.add(g);
-            return g;
-        }
-
-        // 前列 (Z = -10.5): VVVFドライブ盤（左〜中央） ＋ 特殊計測器盤（右）
-        createCabinetLineup(-2.0, -10.5, 5, 0.96, 2.35, 0.90, mats.panelCabinet, mats.ledGreen, 'elec_drive_panels', true);
-        createCabinetLineup(3.2, -10.5, 3, 0.96, 2.25, 0.85, mats.frameTeal, mats.ledAmber, 'elec_gauge_panel', true);
-
-        // 後列 (Z = -12.8): 高圧受配電盤 / MCC / 分電盤 / PLC・AGC盤
-        createCabinetLineup(-5.5, -12.8, 3, 1.05, 2.45, 1.05, mats.hvCabinet, mats.ledRed, 'elec_hv_panel', false);
-        createCabinetLineup(-1.8, -12.8, 3, 0.95, 2.30, 0.85, mats.panelCabinet, mats.ledGreen, 'elec_mcc_panel', false);
-        createCabinetLineup(1.8, -12.8, 2, 0.90, 2.15, 0.75, mats.frameBlue, mats.ledGreen, 'elec_dist_panel', false);
-        createCabinetLineup(4.8, -12.8, 3, 0.95, 2.25, 0.85, mats.panelCabinet, mats.ledAmber, 'elec_plc_panel', true);
 
         function rotateDrives(dt, surfaceSpeed, dir) {
             if (!surfaceSpeed || !dir) return;

@@ -15,7 +15,7 @@
         { id: 'cgl_coating_area', name: '4. めっき・合金化・冷却塔', color: '#eab308' },
         { id: 'cgl_finishing_area', name: '5. 調質圧延・レベラー・コーター・ルーパー', color: '#10b981' },
         { id: 'cgl_exit_area', name: '6. 出側（トリマー・検査・シャー・リール）', color: '#a855f7' },
-        { id: 'cgl_utility_area', name: '7. 運転室・電気・地下設備', color: '#ec4899' },
+        { id: 'cgl_utility_area', name: '7. 運転室・誘導加熱電源・地下設備', color: '#ec4899' },
         { id: 'cgl_facility_area', name: '8. 建屋・共通設備', color: '#94a3b8' }
     ];
 
@@ -267,8 +267,6 @@
             '炉・亜鉛ポット・エアナイフ・調質圧延機を監視します。', [['見える範囲', 'ポット〜調質圧延機']], [[47, 7.4, 14.6], [40, 4.8, 8.6], [40, 6.4, 8.6]]),
         eq('cgl_pulpit_exit', 'utility', '出側運転室', 'Exit Operator Pulpit', '出側運転室',
             '検査・切断・リール切替・搬出を操作します。', [['見える範囲', 'トリマー〜テンションリール']], [[93.4, 8.6, 13.2], [86.4, 5.6, 7.4], [86.4, 7.4, 7.4]]),
-        eq('cgl_elec_room', 'utility', '電気室（受配電盤・制御盤）', 'Electrical Room', '電気室',
-            '受配電盤・モーター制御盤・制御装置・インバーターを収めた部屋です。', [['盤', '高圧盤・MCC・PLC・インバーター']], [[-1, 7.8, -4.4], [-1, 1.4, -12], [-1, 4.9, -11.35]], { floor: 'electrical' }),
         eq('cgl_pot_power', 'utility', '誘導加熱電源盤（ポット・合金化炉）', 'Induction Heating Power Supply', '誘導加熱電源',
             '亜鉛ポットの保温と合金化炉の加熱に使う高周波電力を作り、銅母線で送ります。', [['構成', 'インバーター盤5面・銅母線']], [[42, 4.8, -5.4], [36.3, 1.4, -9.2], [36.3, 3, -9.2]]),
         eq('cgl_alkali_circulation', 'utility', 'アルカリ循環装置（地下）', 'Alkali Circulation System', 'アルカリ循環',

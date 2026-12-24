@@ -23,11 +23,11 @@
         const coat = { strip: mats.stripZinc.clone(), zone: mats.stripZinc.clone(), coil: mats.coilZinc.clone() };
         const exitMats = Object.assign({}, mats, { coilSteel: coat.coil });
         const ctx = {
-            floor1Meshes: [], housingMeshes: [], elecWallMeshes: [],
+            floor1Meshes: [], housingMeshes: [],
             entryRolls: [], processRolls: [], exitRolls: [], loopRolls: [],
             mainStrips: [], upstreamStrips: [], coatMats: coat
         };
-        const units = function (m, rolls) { return Z.createLineUnits(root, m, { entryRolls: rolls, processRolls: rolls, elecWallMeshes: ctx.elecWallMeshes }); };
+        const units = function (m, rolls) { return Z.createLineUnits(root, m, { entryRolls: rolls, processRolls: rolls }); };
         ctx.unitsEntry = units(mats, ctx.entryRolls);
         ctx.units = units(mats, ctx.processRolls);
         ctx.unitsExit = units(exitMats, ctx.exitRolls);
@@ -41,6 +41,7 @@
         const de = Z.buildCglDelivery(root, exitMats, ctx);
         Z.buildCglUtilities(root, mats, ctx);
         const facility = Z.buildCglFacility(root, mats);
+        const elec = Z.buildElecRooms(root, mats, 'cgl', L);
         const coilMeshes = [];
         root.traverse(function (o) { if (o.isMesh && o.material === coat.coil) coilMeshes.push(o); });
 
@@ -245,7 +246,8 @@
             furnaceTempAt: fu.furnaceTempAt,
             setHousingTransparent: function (flag) { setTransparent(ctx.housingMeshes, flag, 0.20); },
             setFloor1Transparent: function (flag) { setTransparent(ctx.floor1Meshes, flag, 0.22); },
-            setElecWallTransparent: function (flag) { setTransparent(ctx.elecWallMeshes, flag, 0.16); }
+            setElecWallTransparent: elec.setWallTransparent,
+            elec: elec
         };
     }
 
