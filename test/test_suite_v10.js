@@ -83,21 +83,23 @@
         runCase('N-64', '正常系(V10安全ドア)', '旋回中は両方のドアが閉じ、止まってから使う側だけ開き、旋回の直後にラッパーが空マンドレルを抱き込むこと', function () {
             const c = open('pltcm');
             const i = stepOf(c, 'rotary_shear_carousel');
+            const j = stepOf(c, 'inspect_wb_exit_crane');
             const d = c.model.carouselDoors.state;
-            for (let k = 0; k <= 30; k++) {
-                pose(c, i, k / 100);
+            // V11：旋回は、製品を払い出した後の工程で行う
+            for (let k = 0; k <= 28; k++) {
+                pose(c, j, k / 100);
                 assert(d.wrapper < 0.002 && d.car < 0.002, '旋回中にドアが開いています t=' + k / 100);
             }
             // ラッパーが前にいる間はラッパー側、抜出し中はコイルカー側が開いている
-            [0.40, 0.50, 0.65, 0.80].forEach(function (t) { pose(c, i, t); assert(d.wrapper === 1, 'ラッパー側ドアが開いていません t=' + t); });
-            [0.75, 0.90, 0.999].forEach(function (t) { pose(c, i, t); assert(d.car === 1, 'コイルカー側ドアが開いていません t=' + t); });
-            pose(c, i, 0.96);
+            [0.0, 0.2, 0.4, 0.6].forEach(function (t) { pose(c, i, t); assert(d.wrapper === 1, 'ラッパー側ドアが開いていません t=' + t); });
+            [0.55, 0.70, 0.85].forEach(function (t) { pose(c, i, t); assert(d.car === 1, 'コイルカー側ドアが開いていません t=' + t); });
+            pose(c, i, 0.80);
             assert(d.wrapper === 0, 'ラッパー側ドアが閉まりません');
-            pose(c, stepOf(c, 'inspect_wb_exit_crane'), 0.3);
+            pose(c, i, 0.999);
             assert(d.wrapper === 0 && d.car === 0, '抜出し後にコイルカー側ドアが閉まりません');
-            // 旋回直後の準備：切断が終わる前に、ベルトが空マンドレルを抱き込んでいる
-            const ready = function (t) { pose(c, i, t); const s = c.model.getCarouselState(); return s.angle === 1 && s.belt > 0.99 && s.wrapDeg > 120; };
-            assert(!ready(0.28) && ready(0.44), '旋回の直後にベルトラッパーが準備状態になりません: ' + JSON.stringify(c.model.getCarouselState()));
+            // 旋回直後の準備：次の切断のかなり前に、ベルトが空マンドレルを抱き込んでいる
+            const ready = function (n, t) { pose(c, n, t); const s = c.model.getCarouselState(); return s.angle === 1 && s.belt > 0.99 && s.wrapDeg > 120; };
+            assert(!ready(j, 0.28) && ready(j, 0.60) && ready(i, 0), '旋回の後にベルトラッパーが準備状態になりません: ' + JSON.stringify(c.model.getCarouselState()));
             assert(c.Z.PLTCM_EQUIPMENT_MAP.pltcm_carousel_doors && meshesOf(c.root, 'pltcm_carousel_doors').length > 5, '安全ドアが機器として登録されていません');
             close(c);
         });
@@ -323,7 +325,7 @@
                 e.setManualOverride('trCarDoor', v);
                 assert(isFinite(d.car) && isFinite(d.wrapper), 'ドア開度が数値ではありません');
             });
-            pose(c, stepOf(c, 'rotary_shear_carousel'), 0.16);
+            pose(c, stepOf(c, 'inspect_wb_exit_crane'), 0.16);
             e.setManualOverride('trCarDoor', 1);
             e.setManualOverride('trWrapperDoor', 1);
             assert(d.car < 0.002 && d.wrapper < 0.002, '旋回中にドアが開きました: ' + d.car + ',' + d.wrapper);

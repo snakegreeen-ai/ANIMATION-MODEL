@@ -1,4 +1,4 @@
-﻿# ZRM / PLTCM / CGL 3Dシミュレーター 自動テスト実行スクリプト
+﻿# ZRM / PLTCM / CGL / 製銑・製鋼 / 熱延 3Dシミュレーター 自動テスト実行スクリプト
 # 静的検証 ＋ 実ブラウザ（ヘッドレス）での回帰テスト・想定外テスト
 #   -TargetDir : 試験対象フォルダー（src または public。既定 src）
 #   -Parts     : 並列分割数（既定 3）
@@ -15,7 +15,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $TargetPath = Join-Path $Root $TargetDir
 $RunnerUri = ([System.Uri](Join-Path $Root "test\test_runner.html")).AbsoluteUri
 
-Write-Output "=== ZRM / PLTCM / CGL Simulator テスト実行開始 (対象: $TargetDir) ==="
+Write-Output "=== ZRM / PLTCM / CGL / 製銑・製鋼 / 熱延 Simulator テスト実行開始 (対象: $TargetDir) ==="
 
 # ------------------------------------------------------------
 # 1. 静的整合性・セキュリティ検証
@@ -139,10 +139,10 @@ if (@($reports | Where-Object { $_.target -ne "../$TargetDir/index.html" }).Coun
 $all = @($reports | ForEach-Object { $_.results } | Sort-Object { $_.id -replace '^E', 'Z' })
 $failed = @($all | Where-Object { $_.status -ne "PASS" })
 $unexpected = @($all | Where-Object { $_.category -like "*想定外*" })
-if (@($all | Group-Object id | Where-Object { $_.Count -gt 1 }).Count -gt 0) { throw "同じテストIDが重複して実行されました。" }
 Write-Output ("合計: {0}件 / 合格: {1}件 / 失敗: {2}件 / 想定外テスト: {3}件 / 所要: {4:N1}秒" -f $all.Count, ($all.Count - $failed.Count), $failed.Count, $unexpected.Count, $sw.Elapsed.TotalSeconds)
 foreach ($r in $all) {
     Write-Output ("  [{0}] {1} ({2}): {3} ({4}ms) {5}" -f $r.status, $r.id, $r.category, $r.title, $r.durationMs, $r.detail)
 }
+if (@($all | Group-Object id | Where-Object { $_.Count -gt 1 }).Count -gt 0) { throw "同じテストIDが重複して実行されました。" }
 if ($failed.Count -gt 0) { throw "テスト失敗が $($failed.Count) 件あります。" }
 Write-Output "=== 全テスト合格 ==="

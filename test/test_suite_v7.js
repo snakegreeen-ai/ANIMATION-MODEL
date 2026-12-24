@@ -6,10 +6,11 @@
     'use strict';
 
     global.runV7Tests = function (runCase, assert, getApp, meshesOf) {
-        const LINES = ['zrm', 'pltcm', 'cgl'];
+        const LINES = ['zrm', 'pltcm', 'cgl', 'steel', 'hsm'];
+        const RC_LINES = LINES.filter(function (l) { return l !== 'steel'; });     // 製銑・製鋼にはロール組替がない
 
-        function engineOf(app, line) { return { zrm: app.simEngine, pltcm: app.pltcmEngine, cgl: app.cglEngine }[line]; }
-        function rootOf(app, line) { return { zrm: app.models.root, pltcm: app.pltcmModel.root, cgl: app.cglModel && app.cglModel.root }[line]; }
+        function engineOf(app, line) { return { zrm: app.simEngine, pltcm: app.pltcmEngine, cgl: app.cglEngine, steel: app.steelEngine, hsm: app.hsmEngine }[line]; }
+        function rootOf(app, line) { return (line === 'zrm' ? app.models : app[line + 'Model'] || {}).root; }
         function open(line) {
             const ctx = getApp();
             ctx.app.switchLine(line);
@@ -185,8 +186,8 @@
             });
         });
 
-        runCase('N-38', '正常系(ロール組替)', '3ラインとも、組替の後は中断した工程・時刻から運転を再開すること（2回連続）', function () {
-            LINES.forEach(function (line) {
+        runCase('N-38', '正常系(ロール組替)', '組替のある4ラインとも、組替の後は中断した工程・時刻から運転を再開すること（2回連続）', function () {
+            RC_LINES.forEach(function (line) {
                 const c = open(line);
                 const e = c.engine;
                 for (let k = 1; k <= 2; k++) {
@@ -211,14 +212,14 @@
                 const check = function (when) {
                     assert(c.app.getActiveLineId() === line, line + ' から勝手に切り替わりました: ' + when);
                     LINES.forEach(function (o) {
-                        if (o === 'cgl' && !c.app.cglModel) return;
+                        if (!rootOf(c.app, o)) return;      // まだ組み立てていないライン
                         assert(rootOf(c.app, o).visible === (o === line), line + ' 表示中に ' + o + ' の表示が不正です: ' + when);
                         assert(o === line || !engineOf(c.app, o).state.isPlaying, line + ' 表示中に ' + o + ' が動いています');
                     });
                 };
                 for (let s = 0; s < 300; s++) c.engine.update(0.1);
                 check('300秒運転後');
-                c.engine.startRollChange();
+                if (c.engine.startRollChange) c.engine.startRollChange();
                 for (let s = 0; s < 80; s++) c.engine.update(0.1);
                 check('組替後');
                 c.engine.setSpeedMultiplier(1);
@@ -240,8 +241,9 @@
         // 画面
         // ============================================================
         runCase('N-41', '正常系(UI ライン別項目)', 'ラインごとに必要な操作だけが出て、工程と視点の名前が画面幅に収まること', function () {
-            const want = { zrm: ['pass-count-select'], pltcm: ['toggle-inspection', 'toggle-repeat'], cgl: ['toggle-repeat', '[data-product]'] };
-            const all = ['pass-count-select', 'toggle-inspection', 'toggle-repeat', '[data-product]'];
+            const want = { zrm: ['pass-count-select'], pltcm: ['toggle-inspection', 'toggle-repeat'], cgl: ['toggle-repeat', '[data-product]'], steel: ['toggle-repeat'], hsm: ['toggle-repeat', 'btn-roll-change'] };
+            ['zrm', 'pltcm', 'cgl'].forEach(function (l) { want[l].push('btn-roll-change'); });
+            const all = ['pass-count-select', 'toggle-inspection', 'toggle-repeat', '[data-product]', 'btn-roll-change'];
             LINES.forEach(function (line) {
                 const c = open(line);
                 all.forEach(function (id) {
@@ -251,7 +253,7 @@
                 const pills = c.doc.getElementById('step-pills');
                 assert(pills.children.length === c.engine.state.steps.length, line + ': 工程ボタンの数が違います');
                 assert(pills.scrollWidth <= pills.clientWidth + 1, line + ': 工程が横にはみ出しています');
-                const keys = Object.keys({ zrm: c.win.ZRM.CAMERA_PRESETS, pltcm: c.win.ZRM.PLTCM_CAMERA_PRESETS, cgl: c.win.ZRM.CGL_CAMERA_PRESETS }[line]);
+                const keys = Object.keys({ zrm: c.win.ZRM.CAMERA_PRESETS, pltcm: c.win.ZRM.PLTCM_CAMERA_PRESETS, cgl: c.win.ZRM.CGL_CAMERA_PRESETS, steel: c.win.ZRM.STEEL_CAMERA_PRESETS, hsm: c.win.ZRM.HSM_CAMERA_PRESETS }[line]);
                 assert(c.doc.querySelectorAll('#camera-presets .btn-view').length === keys.length, line + ': 視点ボタンの数が違います');
                 c.engine.state.steps.forEach(function (st) {
                     const task = c.win.ZRM.UI_PROFILES[line].task[st.type];
@@ -322,8 +324,8 @@
         });
 
         runCase('N-44', '正常系(UI 透過の自動復帰)', '地下・電気室の視点で自動的に透けた床や壁が、他の視点で元へ戻り、手動の設定は残ること', function () {
-            const views = { zrm: ['basement', 'electrical'], pltcm: ['basement_coolant', 'electrical'], cgl: ['basement', 'electrical'] };
-            LINES.forEach(function (line) {
+            const views = { zrm: ['basement', 'electrical'], pltcm: ['basement_coolant', 'electrical'], cgl: ['basement', 'electrical'], hsm: ['coiler', 'electrical'] };
+            Object.keys(views).forEach(function (line) {
                 const c = open(line);
                 const im = c.app.interactionMgr;
                 const ui = c.app.uiCtrl;

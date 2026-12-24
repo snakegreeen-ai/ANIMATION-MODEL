@@ -103,23 +103,23 @@
             {
                 id: 'pltcm_step_6',
                 type: 'rotary_shear_carousel',
-                shortLabel: '6.カローゼル旋回→ラッパー待機→切断→巻付→抜取',
-                label: '安全ドアを閉じ、巻取を続けながらカローゼル180°旋回 → ベルトラッパーが下から抱き込み待機 → 走間切断 → 新先端を巻付 → 満巻コイルをコイルカーで抜取',
+                shortLabel: '6.切断→巻付→満巻コイル払出し',
+                label: 'シャー前ピンチロールで挟んで走間切断 → 待機中のベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉',
                 durationSec: 12.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm',
                     'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
-                    'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'
+                    'pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'
                 ]
             },
             {
                 id: 'pltcm_step_7',
                 type: 'inspect_wb_exit_crane',
-                shortLabel: '7.WS抜取→右流WBコンベヤ(抜取検査分岐)→クレーン',
-                label: 'TRからWS側(+Z)抜取：通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
+                shortLabel: '7.カローゼル自動公転＆製品搬出(抜取検査分岐)',
+                label: 'コイルカーが干渉しない位置へ離れるとカローゼルが自動で180°公転し、ラッパーが次の先端を待つ／製品は、通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
                 durationSec: 16.0,
                 activeEquipment: [
-                    'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_coolant_sys', 'pltcm_carousel_tr',
+                    'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_coolant_sys', 'pltcm_carousel_tr', 'pltcm_carousel_doors',
                     'pltcm_exit_coil_car', 'pltcm_inspection_por', 'pltcm_inspection_table',
                     'pltcm_exit_wb', 'pltcm_exit_crane'
                 ]
@@ -135,7 +135,7 @@
                 shortLabel: 'RC1.ミル停止＆縦型シャッター全開',
                 label: '圧延ライン停止・クーラント停止 → F1〜F5 全5STDの縦型保護シャッターを上方へ全開',
                 durationSec: 5.0,
-                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_changer', 'pltcm_pulpit']
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_changer', 'pltcm_mill_pinch', 'pltcm_shear_pinch', 'pltcm_pulpit']
             },
             {
                 id: 'pltcm_rc_2',

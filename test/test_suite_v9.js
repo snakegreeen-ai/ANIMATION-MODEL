@@ -6,15 +6,15 @@
     'use strict';
 
     global.runV9Tests = function (runCase, assert, getApp, meshesOf) {
-        const LINES = ['zrm', 'pltcm', 'cgl'];
-        const BUILDINGS = { zrm: ['zrm_er'], pltcm: ['pltcm_er1', 'pltcm_er2'], cgl: ['cgl_er1', 'cgl_er2'] };
+        const LINES = ['zrm', 'pltcm', 'cgl', 'steel', 'hsm'];
+        const BUILDINGS = { zrm: ['zrm_er'], pltcm: ['pltcm_er1', 'pltcm_er2'], cgl: ['cgl_er1', 'cgl_er2'], steel: ['steel_er1', 'steel_er2'], hsm: ['hsm_er1', 'hsm_er2'] };
         function open(line) {
             const c = getApp();
             c.app.switchLine(line);
-            const e = { zrm: c.app.simEngine, pltcm: c.app.pltcmEngine, cgl: c.app.cglEngine }[line];
+            const e = { zrm: c.app.simEngine, pltcm: c.app.pltcmEngine, cgl: c.app.cglEngine, steel: c.app.steelEngine, hsm: c.app.hsmEngine }[line];
             e.setPlaying(false);
             c.app.interactionMgr.setElecWallTransparent(false);
-            const root = { zrm: c.app.models.root, pltcm: c.app.pltcmModel && c.app.pltcmModel.root, cgl: c.app.cglModel && c.app.cglModel.root }[line];
+            const root = (line === 'zrm' ? c.app.models : c.app[line + 'Model']).root;
             return { win: c.win, app: c.app, doc: c.win.document, Z: c.win.ZRM, T: c.win.THREE, engine: e, root: root, rooms: c.app.interactionMgr.getElecRooms(), im: c.app.interactionMgr, sm: c.app.sceneMgr };
         }
         function close(c) {
@@ -53,10 +53,10 @@
         // ============================================================
         // 正常系
         // ============================================================
-        runCase('N-54', '正常系(V9棟構成)', '電気室がZRM 1棟、PLTCM・CGLは入側と出側の2棟で、地下・中間のケーブル室と8つの部屋を持つこと', function () {
+        runCase('N-54', '正常系(V9棟構成)', '電気室がZRM 1棟、ほかの4ラインは2棟ずつで、地下・中間のケーブル室と8つの部屋を持つこと', function () {
             LINES.forEach(function (line) {
                 const c = open(line);
-                const L = { zrm: c.Z.ZRM_LAYOUT, pltcm: c.Z.PLTCM_LAYOUT, cgl: c.Z.CGL_LAYOUT }[line];
+                const L = { zrm: c.Z.ZRM_LAYOUT, pltcm: c.Z.PLTCM_LAYOUT, cgl: c.Z.CGL_LAYOUT, steel: c.Z.STEEL_LAYOUT, hsm: c.Z.HSM_LAYOUT }[line];
                 const E = c.Z.ELEC_LAYOUT;
                 assert(c.rooms.buildings.map(function (b) { return b.id; }).join() === BUILDINGS[line].join(), line + ' の棟が違います');
                 assert(E.B1_Y < 0 && E.F1_Y === 0 && E.MID_Y > 2.5 && E.F2_Y - E.MID_Y > 1.8 && E.ROOF_Y - E.F2_Y > 2.6, '階の高さが不正です');
@@ -273,7 +273,7 @@
         runCase('N-61', '正常系(V9 HMI端末)', '各棟の4か所にHMI端末があり、画面が運転状態に合わせて描き替わること', function () {
             LINES.forEach(function (line) {
                 const c = open(line);
-                const map = { zrm: c.Z.EQUIPMENT_MAP, pltcm: c.Z.PLTCM_EQUIPMENT_MAP, cgl: c.Z.CGL_EQUIPMENT_MAP }[line];
+                const map = { zrm: c.Z.EQUIPMENT_MAP, pltcm: c.Z.PLTCM_EQUIPMENT_MAP, cgl: c.Z.CGL_EQUIPMENT_MAP, steel: c.Z.STEEL_EQUIPMENT_MAP, hsm: c.Z.HSM_EQUIPMENT_MAP }[line];
                 BUILDINGS[line].forEach(function (b) {
                     ['plc', 'pcs', 'inst', 'drive'].forEach(function (k) { const id = b + '_hmi_' + k; assert(map[id] && meshesOf(c.root, id).length, 'HMI端末がありません: ' + id); });
                 });
@@ -296,7 +296,7 @@
         runCase('N-62', '正常系(V9旧電気室)', '建屋内の旧電気室が残っておらず、地面のふたが壁の透過と一緒に開閉すること', function () {
             LINES.forEach(function (line) {
                 const c = open(line);
-                const map = { zrm: c.Z.EQUIPMENT_MAP, pltcm: c.Z.PLTCM_EQUIPMENT_MAP, cgl: c.Z.CGL_EQUIPMENT_MAP }[line];
+                const map = { zrm: c.Z.EQUIPMENT_MAP, pltcm: c.Z.PLTCM_EQUIPMENT_MAP, cgl: c.Z.CGL_EQUIPMENT_MAP, steel: c.Z.STEEL_EQUIPMENT_MAP, hsm: c.Z.HSM_EQUIPMENT_MAP }[line];
                 ['elec_mcc_panel', 'elec_room', 'pltcm_elec_room', 'cgl_elec_room'].forEach(function (id) { assert(!map[id] && !meshesOf(c.root, id).length, '旧電気室が残っています: ' + id); });
                 const b = c.rooms.buildings[0];
                 const lids = meshesOf(c.root, b.id + '_building').filter(function (m) { return m.geometry.type === 'ShapeGeometry'; });

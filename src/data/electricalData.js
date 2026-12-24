@@ -106,6 +106,70 @@
             pcs: PCS('付着量モデル計算（1系）', '付着量モデル計算（2系）'),
             inst: { row1: [['inst', '付着量計（蛍光X線）', 0], ['inst', 'ポット温度・合金化温度', 2], ['inst', '伸び率計・張力計', 1], ['inst', '表面検査・塗油量計', 4]] },
             ups: UPS
+        },
+        hsm_er1: {
+            hv: { row1: HV_ROW1, row2: [['hv_in', '主変圧器二次'], ['hv_fd', '低圧変圧器'], ['hv_st', 'デスケーリングポンプ'], ['hv_st', '加熱炉送風機'], ['hv_sc', '力率改善']] },
+            tr: TR,
+            drive: {
+                row1: [['drv_ctl', '粗圧延R1・R2主機'], ['drv_conv', '共通コンバータ'], ['drv_cap', '共通直流母線'], ['drv_inv', 'R1 上下主電動機'], ['drv_inv', 'R2 上下主電動機', 1], ['drv_inv', 'エッジャーE1・E2']],
+                row2: [['vvvf', '装入・炉前テーブル', 0], ['vvvf', '粗圧延テーブル', 1], ['vvvf', 'ウォーキングビーム油圧', 2], ['vvvf', 'スラブクレーン・抽出機', 0], ['drv_aux', '補機インバータ用']]
+            },
+            lv: LV(['加熱炉の燃焼・送風', 'デスケーリング', 'スラブ搬送'], ['油圧・潤滑', '換気・照明']),
+            plc: {
+                row1: [['plc_cpu', '加熱炉の自動燃焼制御'], ['plc_cpu', '粗圧延の自動運転', 1], ['plc_hs', '粗圧下・幅制御'], ['plc_io', '加熱炉の温度・流量', 0], ['plc_io', 'R1・E1', 1], ['plc_io', 'R2・E2', 2]],
+                row2: [['plc_io', 'スラブ搬送・抽出機', 0], ['ry', '機器間の連動'], ['safety', '燃焼安全・ガス遮断'], ['net', '制御LAN・光幹線']]
+            },
+            pcs: PCS('スラブ加熱モデル（1系）', 'スラブ加熱モデル（2系）'),
+            inst: { row1: [['inst', '炉温・排ガス酸素濃度', 2], ['inst', '放射温度計（R1・R2出側）', 0], ['inst', '板幅計・位置検出', 3], ['inst', '圧延荷重計', 1]] },
+            ups: UPS
+        },
+        hsm_er2: {
+            hv: { row1: HV_ROW1, row2: [['hv_in', '主変圧器二次'], ['hv_fd', '低圧変圧器'], ['hv_st', '冷却水ポンプ'], ['hv_st', '集じんファン'], ['hv_sc', '力率改善']] },
+            tr: TR,
+            drive: {
+                row1: [['drv_ctl', '仕上F1〜F7主機'], ['drv_conv', '共通コンバータ'], ['drv_cap', '共通直流母線'], ['drv_inv', 'F1〜F3'], ['drv_inv', 'F4・F5', 1], ['drv_inv', 'F6・F7'], ['drv_inv', '巻取機1・2']],
+                row2: [['vvvf', 'ランアウトテーブル', 0], ['vvvf', 'クロップシャー', 1], ['vvvf', 'ピンチロール・ラッパーロール', 2], ['vvvf', 'コイル搬送・ロール組替', 0], ['drv_aux', '補機インバータ用']]
+            },
+            lv: LV(['ロール冷却・水処理', '油圧・潤滑', 'コイル搬出'], ['ロール組替', '換気・照明']),
+            plc: {
+                row1: [['plc_cpu', '仕上圧延の自動運転'], ['plc_cpu', '冷却・巻取り', 1], ['plc_hs', '自動板厚制御（AGC）'], ['plc_hs', 'ルーパー・張力制御'], ['plc_io', 'F1〜F4', 0], ['plc_io', 'F5〜F7', 1]],
+                row2: [['plc_io', '水冷ヘッダー・巻取機', 2], ['ry', '機器間の連動'], ['safety', '非常停止・安全柵'], ['net', '制御LAN・光幹線']]
+            },
+            pcs: PCS('仕上設定・巻取温度計算（1系）', '仕上設定・巻取温度計算（2系）'),
+            inst: { row1: [['inst', 'X線板厚計・板幅計', 0], ['inst', '形状計・平坦度', 1], ['inst', '仕上・巻取温度計', 2], ['inst', '圧延荷重・ルーパー張力', 4]] },
+            ups: UPS
+        },
+        steel_er1: {
+            hv: { row1: HV_ROW1, row2: [['hv_in', '主変圧器二次'], ['hv_fd', '低圧変圧器'], ['hv_st', '高炉ガス集じん'], ['hv_st', '炉体冷却水ポンプ'], ['hv_sc', '力率改善']] },
+            tr: TR,
+            drive: {
+                row1: [['drv_ctl', 'コークス炉・高炉巻上機'], ['drv_conv', '共通コンバータ'], ['drv_cap', '共通直流母線'], ['drv_inv', 'スキップ巻上機'], ['drv_inv', '押出機・ガイド車', 1], ['drv_inv', '消火電車']],
+                row2: [['vvvf', '装炭車', 0], ['vvvf', '原料ホッパー・コンベヤ', 1], ['vvvf', '炉頂ベル・旋回', 2], ['vvvf', '出銑機・閉塞機', 0], ['drv_aux', '補機インバータ用']]
+            },
+            lv: LV(['コークス炉の燃焼', '熱風炉の弁', '原料輸送'], ['油圧・潤滑', '換気・照明']),
+            plc: {
+                row1: [['plc_cpu', 'コークス炉の自動運転'], ['plc_cpu', '高炉の原料装入', 1], ['plc_hs', '熱風炉切替・送風制御'], ['plc_io', '装炭車・押出機', 0], ['plc_io', '炉体温度・圧力', 1], ['plc_io', '熱風炉の弁', 2]],
+                row2: [['plc_io', '冷却水・ガス清浄', 0], ['ry', '機器間の連動'], ['safety', 'ガス検知・遮断'], ['net', '制御LAN・光幹線']]
+            },
+            pcs: PCS('高炉操業モデル（1系）', '高炉操業モデル（2系）'),
+            inst: { row1: [['inst', '炉頂ガス分析計', 2], ['inst', '炉体温度計・圧力計', 4], ['inst', '原料の秤量', 3], ['inst', '溶銑温度計', 0]] },
+            ups: UPS
+        },
+        steel_er2: {
+            hv: { row1: HV_ROW1, row2: [['hv_in', '主変圧器二次'], ['hv_fd', '低圧変圧器'], ['hv_st', '転炉ガス回収ファン'], ['hv_st', '冷却水ポンプ'], ['hv_sc', '力率改善']] },
+            tr: TR,
+            drive: {
+                row1: [['drv_ctl', '転炉傾動・鋳造機'], ['drv_conv', '共通コンバータ'], ['drv_cap', '共通直流母線'], ['drv_inv', '転炉傾動装置'], ['drv_inv', '酸素ランス昇降', 1], ['drv_inv', '鋳片引抜きロール']],
+                row2: [['vvvf', '取鍋旋回台', 0], ['vvvf', '鋳型振動装置', 1], ['vvvf', '切断・搬出テーブル', 2], ['vvvf', '取鍋クレーン', 0], ['drv_aux', '補機インバータ用']]
+            },
+            lv: LV(['転炉の副原料', '二次精錬の真空', '鋳造の二次冷却'], ['油圧・潤滑', '換気・照明']),
+            plc: {
+                row1: [['plc_cpu', '転炉の自動吹錬'], ['plc_cpu', '連続鋳造の自動運転', 1], ['plc_hs', '鋳型湯面制御'], ['plc_io', '転炉・ランス', 0], ['plc_io', '二次精錬', 1], ['plc_io', '鋳造機・切断', 2]],
+                row2: [['plc_io', '冷却水・ガス回収', 0], ['ry', '機器間の連動'], ['safety', '傾動・酸素の安全連動'], ['net', '制御LAN・光幹線']]
+            },
+            pcs: PCS('吹錬終点・凝固計算（1系）', '吹錬終点・凝固計算（2系）'),
+            inst: { row1: [['inst', '溶鋼温度・炭素の測定', 0], ['inst', '排ガス分析計', 2], ['inst', '鋳型湯面計', 3], ['inst', '取鍋の秤量', 1]] },
+            ups: UPS
         }
     };
 
@@ -141,7 +205,9 @@
     const LINES = [
         { layout: Z.ZRM_LAYOUT, areas: Z.EQUIPMENT_AREAS, list: Z.EQUIPMENT_LIST, map: Z.EQUIPMENT_MAP, views: Z.CAMERA_PRESETS },
         { layout: Z.PLTCM_LAYOUT, areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, views: Z.PLTCM_CAMERA_PRESETS },
-        { layout: Z.CGL_LAYOUT, areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, views: Z.CGL_CAMERA_PRESETS }
+        { layout: Z.CGL_LAYOUT, areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, views: Z.CGL_CAMERA_PRESETS },
+        { layout: Z.STEEL_LAYOUT, areas: Z.STEEL_AREAS, list: Z.STEEL_EQUIPMENT_LIST, map: Z.STEEL_EQUIPMENT_MAP, views: Z.STEEL_CAMERA_PRESETS },
+        { layout: Z.HSM_LAYOUT, areas: Z.HSM_AREAS, list: Z.HSM_EQUIPMENT_LIST, map: Z.HSM_EQUIPMENT_MAP, views: Z.HSM_CAMERA_PRESETS }
     ];
     const FLOOR_AREAS = [['f1', '1F 電力室', '#f59e0b'], ['f2', '2F 制御室', '#38bdf8'], ['cable', 'ケーブル室・建屋', '#a78bfa']];
     const BUILDINGS = {};
@@ -225,7 +291,7 @@
             BUILDINGS[bd.id] = Object.freeze({ id: bd.id, name: bd.name, cx: bd.cx, zMin: zMin, panels: Object.freeze(panels.map(Object.freeze)), views: Object.freeze(views) });
         });
 
-        // 視点バーのボタン：ZRMは1棟、PLTCMとCGLは入側・出側の2棟
+        // 視点バーのボタン：ZRMは1棟、それ以外は2棟
         line.layout.ELEC_BUILDINGS.forEach(function (bd, i) {
             const v = BUILDINGS[bd.id].views[0];
             line.views[i ? 'electrical_exit' : 'electrical'] = { short: bd.name, name: bd.name + '（全体の断面）', pos: v.pos, target: v.target, elec: true, building: bd.id };

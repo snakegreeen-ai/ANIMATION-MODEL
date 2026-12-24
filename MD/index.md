@@ -1,6 +1,6 @@
 # 鉄鋼ライン 3Dシミュレーター ソースコード・ファイル構成インデックス (`MD/index.md`)
 
-本ドキュメントは、ZRM・PLTCM・CGL の3ラインを収めた3Dシミュレーターの全ソース・テスト・配布ファイルの機能を要約します（全ファイル3,000行以内）。`src/` と `public/` はどちらも V10 です。
+本ドキュメントは、ZRM・PLTCM・CGL・製銑・製鋼・熱延の5ラインを収めた3Dシミュレーターの全ソース・テスト・配布ファイルの機能を要約します（全ファイル3,000行以内）。`src/` と `public/` はどちらも V11 です。
 
 ---
 
@@ -11,7 +11,7 @@
 | `doc/` | 20段リバースミル設備仕様・座標系基準資料 (`zrm_specification.md`)・配置と造形の根拠資料 (`layout_basis.md`)・操作マニュアル (`user_manual.md`) |
 | `rule/` | 本プロジェクト独自の開発・3D座標・ID規約 (`project_rules.md`) |
 | `src/` | V2 開発用ソースコード一式（ビルド不要・オフライン完結） |
-| `public/` | 実アプリ配布用フォルダー（V10 を反映済み） |
+| `public/` | 実アプリ配布用フォルダー（V11 を反映済み） |
 | `test/` | 想定テスト・想定外テストプログラムおよび結果レポート |
 | `MD/` | 本ファイル (`index.md`) 等の開発管理用ドキュメント |
 
@@ -33,7 +33,7 @@
 | `src/js/materials.js` | 約1013行 | PBR質感、CAD機械要素の部品、銘板・計量表示器・運転監視画面のテクスチャ。 |
 | `src/js/geometryKit.js` | 約468行 | V5 面取り箱/円柱、静止部品の結合（`compactGroup`/`mergeDirect`）、小物の影の除外、ホース・はしご・グレーチング・ポンプ・タンク等の共通部品。 |
 | `src/js/materialRealism.js` | 約563行 | V5 質感調整。汚れ・塗装剥がれシェーダー、昼間工場の環境反射、標識・コンクリート・折板壁などの生成テクスチャ。 |
-| `src/js/lineLayout.js` | 約368行 | 3ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
+| `src/js/lineLayout.js` | 約463行 | 5ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`/`STEEL_LAYOUT`/`HSM_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
 | `src/js/detailCulling.js` | 約102行 | V6 見えない部品の描画省略（遠方の小部品、閉じた防音カバーの内側）。 |
 | `src/js/renderQuality.js` | 約252行 | 画質3段階（軽量/標準/高画質）と描画パイプライン。画質ごとに省略する部品の大きさも定義。 |
 | `src/js/sceneManager.js` | 約251行 | Three.jsシーン、照明、注視点に追従する影、カメラ移動、描画省略の呼び出し（`setCullingScope`）。 |
@@ -104,6 +104,30 @@
 | `src/js/models/elecCableKit.js` | 約259行 | V9 電圧の区分ごとのケーブルトレイと配線。 |
 | `src/js/models/elecHmiKit.js` | 約187行 | V9 HMI端末と、運転状態を映す4種類の画面。 |
 | `src/js/models/elecRoomBuilder.js` | 約458行 | V9 電気室棟（建屋・階段・空調・消火）と、表示の切替・選択・照明のまとめ役。 |
+| `src/data/steelEquipmentData.js` | 約212行 | V11 製銑・製鋼 7エリア・82機器のマスターデータ（電気室の124機器は `electricalData.js`）。 |
+| `src/data/steelProcessData.js` | 約52行 | V11 製銑・製鋼 10工程と12視点。 |
+| `src/data/hsmEquipmentData.js` | 約217行 | V11 熱延の機器マスターデータ。 |
+| `src/data/hsmProcessData.js` | 約62行 | V11 熱延 7工程・ロール組替3工程と13視点。 |
+| `src/js/keyTrackKit.js` | 約69行 | V11 時刻と値の表から滑らかな動きを作る共用関数（`track`/`cruise`/`timeline`）。 |
+| `src/js/hotLineEngine.js` | 約171行 | V11 製銑・製鋼と熱延で共用する運転の状態管理（工程送り・組替・単独動作）。 |
+| `src/js/steelSequence.js` | 約441行 | V11 製銑・製鋼の工程ごとの姿勢計算と、単独動作の安全連動。 |
+| `src/js/hsmSequence.js` | 約510行 | V11 熱延の工程ごとの姿勢計算（体積一定の板厚・板長、通板、水冷、巻取り）。 |
+| `src/js/models/hotMetalKit.js` | 約600行 | V11 赤熱・溶融した材料の色、湯面、流れ、煙、ローラーテーブル、天井クレーン、機側の制御盤。 |
+| `src/js/models/hotMillKit.js` | 約286行 | V11 熱間圧延機のスタンド・ロール・駆動部。 |
+| `src/js/models/steelCokeBuilder.js` | 約329行 | V11 コークス炉・装炭車・押出機・ガイド車・消火電車・消火塔。 |
+| `src/js/models/steelBlastFurnaceBuilder.js` | 約500行 | V11 高炉・熱風炉・原料搬送・出銑場・溶銑台車。 |
+| `src/js/models/steelConverterBuilder.js` | 約422行 | V11 溶銑予備処理・転炉・取鍋・真空脱ガス。 |
+| `src/js/models/steelCasterBuilder.js` | 約361行 | V11 連続鋳造機・切断機・スラブ搬出。 |
+| `src/js/models/steelFacilityBuilder.js` | 約162行 | V11 製銑・製鋼の床・建屋・運転室・共通設備。 |
+| `src/js/models/steelBuilder.js` | 約42行 | V11 製銑・製鋼全体の統合。 |
+| `src/js/models/hsmFurnaceBuilder.js` | 約321行 | V11 スラブヤード・加熱炉・抽出機。 |
+| `src/js/models/hsmRoughingBuilder.js` | 約151行 | V11 デスケーラー・粗圧延機・クロップシャー。 |
+| `src/js/models/hsmFinishingBuilder.js` | 約228行 | V11 仕上圧延機7基・ルーパー・ロール組替装置。 |
+| `src/js/models/hsmCoilerBuilder.js` | 約355行 | V11 水冷・地下巻取機2基・コイルカー・コンベヤ・結束機。 |
+| `src/js/models/hsmFloorBuilder.js` | 約88行 | V11 熱延の床・ピット。 |
+| `src/js/models/hsmFacilityBuilder.js` | 約126行 | V11 熱延の建屋・運転室・共通設備。 |
+| `src/js/models/hsmBuilder.js` | 約88行 | V11 熱延全体の統合。 |
+| `src/js/models/pltcmShearUnitsBuilder.js` | 約89行 | V11 PLTCM のシャー前ピンチロールと、ミル入側のピンチロール・ギロチンシャー。 |
 
 ---
 
@@ -117,6 +141,7 @@
 | `test/test_suite_v8.js` | V8 追加分（4本ブライドルと板の高さ、ZRMのベンディングロール・シャー、縦型検査台）14件。`test_suite.js` から呼ばれる。 |
 | `test/test_suite_v9.js` | V9 追加分（電気室棟、盤の中身、ケーブル、HMI端末、案内バー）15件。`test_suite.js` から呼ばれる。 |
 | `test/test_suite_v10.js` | V10 追加分（カローゼルと安全ドア、ウェッジ、ルーパー視点、ZRMの分割・リワインド・巻付け方式）13件。`test_suite.js` から呼ばれる。 |
+| `test/test_suite_v11.js` | V11 追加分（製銑・製鋼、熱延、PLTCMの自動公転・ピンチロール・入側シャー）17件。`test_suite.js` から呼ばれる。 |
 | `test/run_tests.ps1` | 静的チェックおよび自動テスト実行用のPowerShellスクリプト。`-TargetDir public` で配布版を試験する。 |
 | `test/test_results.md` | テスト実施結果および検出バグの原因・対策・再発防止記録。 |
 
@@ -151,3 +176,5 @@
 - 2026-12-24: V9 を `public/` へ反映。配布版でも109件すべて合格。
 - 2026-12-24: V10 PLTCMのカローゼルの高さ差・安全ドア・ウェッジとロッカープレート、ルーパーの視点、ZRMの分割・小コイル払出し・リワインドと巻付け方式の選択を追加。ZRM 148・PLTCM 202・CGL 210＝560機器。テスト122件。
 - 2026-12-24: V10 を `public/` へ反映。配布版でも122件すべて合格。
+- 2026-12-24: V11 製銑・製鋼（206機器）と熱延（205機器）のラインを追加。PLTCMは、コイルカーが離れてからのカローゼル自動公転、シャー前ピンチロール、ミル入側のギロチンシャーとピンチロールを追加（205機器）。テスト139件。
+- 2026-12-24: V11 を `public/` へ反映。配布版でも139件すべて合格。

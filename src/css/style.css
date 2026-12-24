@@ -522,6 +522,10 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; border: 2px solid var(--bg-panel); }
 
 /* --- 画面幅への対応。パネルは3D画面の横に置き、820px以下の時だけ上へ重ねる --- */
+/* ラインが5つ並ぶため、幅が足りない時は選択中のラインだけ副題を出す */
+@media (max-width: 1500px) {
+    .btn-line:not(.is-active) span { display: none; }
+}
 @media (max-width: 1360px) {
     .top-bar h1 { visibility: hidden; }
 }

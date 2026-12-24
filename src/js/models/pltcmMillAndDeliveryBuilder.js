@@ -28,6 +28,7 @@
         const U = ctx.units;
 
         const tcm = Z.buildPltcmTcm(root, mats, ctx);
+        const shearUnits = Z.buildPltcmShearUnits(root, mats, ctx);
 
         function coilAt(parent, x, y, z) {
             const c = Z.createCoilHolder(mats, 1.24, RB);
@@ -255,7 +256,9 @@
         /**
          * カローゼル姿勢。angle 0〜1 で時計回り180°、belt 0〜0.5:前進 0.5〜1:抱込、tip 1:先端支持閉。
          * 旋回中はラッパーを退避・先端支持を開へ、太いコイルが巻取位置にあるときはラッパー前進を禁止（インターロック）
+         * コイルカーが払出し範囲から離れるまでは旋回しない（carBlocks）
          */
+        let carBlocks = false;
         const cpose = { angle: 0, belt: 0, tip: 1, wrapperAllowed: true };
         // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー前進中・コイル通過中）から開度を決める
         const doors = Z.buildPltcmCarouselDoors(root, mats);
@@ -273,7 +276,8 @@
             return doors.state;
         }
         function setCarouselPose(angle, belt, tip) {
-            const a = clamp01(angle);
+            const want = clamp01(angle);
+            const a = carBlocks ? Math.round(want) : want;
             const moving = a > 0.002 && a < 0.998;
             const wind = a > 0.5 ? 1 : 0;            // 巻取位置にあるマンドレル
             const rw = trCoils[wind].getRadius();
@@ -316,6 +320,7 @@
             const y = table + HALF_C;
             exitCarCoil.group.position.set(EX, y, z);
             // コイル（または上げたサドル）が抜出し口を通る間は、安全ドアを閉められない
+            carBlocks = table > exitCar.low + 0.05 && z < L.CAR_CLEAR_Z;
             coilInDoor = table > -0.25 && Math.abs(z - L.SAFETY_DOOR.car.z) < 0.70;
             updateDoors();
             return y;
@@ -490,6 +495,8 @@
             setCarouselPose: setCarouselPose,
             setCarouselDoors: setCarouselDoors,
             carouselDoors: doors,
+            isCarouselFree: function () { return !carBlocks; },
+            shearUnits: shearUnits,
             getCarouselState: function () { return Object.assign({}, cpose, wrapper.getState()); },
             mandrelCenter: mandrelCenter,
             exitCar: exitCar,

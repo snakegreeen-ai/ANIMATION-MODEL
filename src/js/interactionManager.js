@@ -137,6 +137,7 @@
             });
         }
 
+        /** selfLit の部品（赤熱した鋼など）は、温度で光り方を変え続けるため、ここでは光を書き換えない */
         function applyHighlightStyles() {
             allEquipmentMeshes.forEach(function (mesh) {
                 const eqId = mesh.userData.equipmentId;
@@ -145,19 +146,19 @@
                 if (!orig || !mesh.material) return;
 
                 if (!selectedEquipmentId) {
-                    if (mesh.material.emissive) {
+                    if (mesh.material.emissive && !mesh.userData.selfLit) {
                         mesh.material.emissive.setHex(orig.emissiveHex);
                         mesh.material.emissiveIntensity = orig.emissiveIntensity;
                     }
                     setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                 } else if (eqId === selectedEquipmentId) {
-                    if (mesh.material.emissive && !mesh.userData.noTint) {
+                    if (mesh.material.emissive && !mesh.userData.noTint && !mesh.userData.selfLit) {
                         mesh.material.emissive.setHex(0x0ea5e9);
                         mesh.material.emissiveIntensity = 0.36; // 元の色や凹凸が残る強さ
                     }
                     setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                 } else {
-                    if (mesh.material.emissive) {
+                    if (mesh.material.emissive && !mesh.userData.selfLit) {
                         mesh.material.emissive.setHex(orig.emissiveHex);
                         mesh.material.emissiveIntensity = orig.emissiveIntensity;
                     }

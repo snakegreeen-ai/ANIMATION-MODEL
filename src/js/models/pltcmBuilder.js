@@ -348,6 +348,8 @@
             setCarouselPose: md.setCarouselPose,
             setCarouselDoors: md.setCarouselDoors,
             carouselDoors: md.carouselDoors,
+            isCarouselFree: md.isCarouselFree,
+            shearUnits: md.shearUnits,
             getCarouselState: md.getCarouselState,
             setTrSnubber: md.setSnubber,
             setTrLine: md.setTrLine,
