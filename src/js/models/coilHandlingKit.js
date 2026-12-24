@@ -148,8 +148,9 @@
     /**
      * コイルカー走行ピット（側壁・床・レール・ケーブルチェーン・開口縁・端部ストッパー）。
      * notch {z0,z1,y}: 横行台車やビームが横切る区間の側壁上端を高さyまで下げる
+     * cut {side,z1,y}: 旋回ピットにつながる場合。side側の側壁(z1まで)と奥の端壁を高さyまで下げる
      */
-    function addCarPit(g, mats, x, z0, z1, pit, half, notch) {
+    function addCarPit(g, mats, x, z0, z1, pit, half, notch, cut) {
         const len = z1 - z0;
         const cz = (z0 + z1) / 2;
         const spans = notch ? [[z0 - 0.18, notch.z0], [notch.z1, z1 + 0.18]].filter(function (s) { return s[1] - s[0] > 0.05; }) : [[z0 - 0.18, z1 + 0.18]];
@@ -159,8 +160,15 @@
                 const h = pit + notch.y;
                 g.add(Z.makeBox(0.18, h, notch.z1 - notch.z0, mats.concreteMat, x + s * (half + 0.09), -pit + h / 2, (notch.z0 + notch.z1) / 2));
             }
-            spans.forEach(function (sp) {
+            const low = cut && cut.side === s;
+            if (low) {
+                const h = pit + cut.y;
+                g.add(Z.makeBox(0.18, h, cut.z1 - z0 + 0.18, mats.concreteMat, x + s * (half + 0.09), -pit + h / 2, (cut.z1 + z0 - 0.18) / 2));
+            }
+            spans.forEach(function (sq) {
+                const sp = low ? [Math.max(sq[0], cut.z1), sq[1]] : sq;
                 const l = sp[1] - sp[0];
+                if (l < 0.02) return;
                 const c = (sp[0] + sp[1]) / 2;
                 g.add(Z.makeBox(0.18, pit - 0.02, l, mats.concreteMat, x + s * (half + 0.09), -pit / 2 - 0.01, c));
                 g.add(Z.makeBox(0.09, 0.02, l, mats.hazardStripe, x + s * (half + 0.045), 0.006, c));
@@ -173,8 +181,10 @@
             for (let z = z0 + 0.4; z < z1; z += 0.8) g.add(Z.makeBox(0.24, 0.035, 0.09, mats.galvSteel, rx, -pit + 0.03, z));
             [z0 + 0.02, z1 - 0.02].forEach(function (z) { g.add(Z.makeBox(0.12, 0.30, 0.05, mats.safetyYellow, x + s * 0.44, -pit + 0.30, z)); });
         });
-        [z0 - 0.09, z1 + 0.09].forEach(function (z) {
-            g.add(Z.makeBox(half * 2 + 0.36, pit - 0.02, 0.18, mats.concreteMat, x, -pit / 2 - 0.01, z), Z.makeBox(half * 2, 0.02, 0.09, mats.hazardStripe, x, 0.006, z));
+        [z0 - 0.09, z1 + 0.09].forEach(function (z, i) {
+            const h = cut && i === 0 ? pit + cut.y : pit - 0.02;
+            g.add(Z.makeBox(half * 2 + 0.36, h, 0.18, mats.concreteMat, x, -pit + h / 2, z));
+            if (!(cut && i === 0)) g.add(Z.makeBox(half * 2, 0.02, 0.09, mats.hazardStripe, x, 0.006, z));
         });
         // 可動ケーブルチェーン
         for (let z = z0 + 0.3; z < z1 - 0.3; z += 0.075) g.add(Z.makeBox(0.10, 0.055, 0.062, mats.hoseRubber, x - half + 0.09, -pit + 0.05, z));
@@ -447,7 +457,8 @@
      * 無人搬送台車（低床AGV）。原点は床面・コイル直下。
      * setPose(x, コイル有無, 幅の倍率)
      */
-    function createCoilCarrier(mats, cy, r) {
+    /** opts.small: 小径コイルも載せる台車（荷台の中央に低い車止めを付ける） */
+    function createCoilCarrier(mats, cy, r, opts) {
         const g = new THREE.Group();
         const b = new THREE.Group();
         const len = 2.10;
@@ -468,8 +479,12 @@
             const top = cy - ny * (r + t) - 0.10;
             b.add(Z.makeBox(0.26, Math.max(0.05, top - 0.26), 1.16, mats.safetyYellow, s * nx * (r + t), 0.26 + Math.max(0.05, top - 0.26) / 2, 0));
         });
+        const DECK = 0.28;
+        if (opts && opts.small) [-1, 1].forEach(function (s) { b.add(Z.makeBox(0.07, 0.045, 1.10, mats.urethane || mats.rubberBelt, s * 0.205, DECK + 0.0225, 0)); });
         Z.compactGroup(b);
         g.add(b);
+        /** 半径rrのコイル芯の高さ。V形受け台に届かない小径コイルは、荷台の車止めの間に載る */
+        const centerY = function (rr) { return Math.max(cy - (r - rr) / Math.cos(0.62), DECK + rr); };
         const coil = createHollowCoilHolder(mats, 1.24, 0.254);
         coil.group.position.y = cy;
         coil.setRadius(0);
@@ -477,9 +492,12 @@
         return {
             group: g,
             coil: coil,
-            setPose: function (x, hasCoil, w) {
+            centerY: centerY,
+            setPose: function (x, hasCoil, w, coilR) {
                 if (isFinite(x)) g.position.x = x;
-                coil.setRadius(hasCoil ? r : 0);
+                const rr = isFinite(coilR) && coilR > 0 ? Math.min(r, coilR) : r;
+                coil.group.position.y = centerY(rr);
+                coil.setRadius(hasCoil ? rr : 0);
                 if (isFinite(w) && w > 0) coil.group.scale.z = w;
             }
         };
@@ -493,6 +511,34 @@
         return { group: g, mesh: c.mesh, setRadius: c.setRadius, getRadius: c.getRadius, rotate: function (a) { if (isFinite(a)) c.mesh.rotation.z += a; } };
     }
 
+    /** コイルの内側に残るスリーブ（紙管・鋼製筒）。parentはコイル芯を原点とするグループ。戻り値で表示を切り替える */
+    function attachSleeve(mats, parent, outerR) {
+        const g = new THREE.Group();
+        const len = 1.27;
+        const bore = outerR - 0.018;            // コイル内面より内側にして、中をのぞいたときに見えるようにする
+        const skin = mats.sleeveSkin || mats.lineWhite;
+        const inner = mats.sleeveInner || mats.lineWhite;
+        [[outerR, skin], [bore, inner]].forEach(function (c) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(c[0], c[0], len, 48, 1, true), c[1]);
+            m.rotation.x = Math.PI / 2;
+            g.add(m);
+        });
+        [-1, 1].forEach(function (s) {
+            const m = new THREE.Mesh(new THREE.RingGeometry(bore, outerR, 48), inner);
+            m.position.z = s * len / 2;
+            if (s < 0) m.rotation.y = Math.PI;
+            g.add(m);
+        });
+        g.visible = false;
+        parent.add(g);
+        return function (on) { g.visible = Boolean(on); };
+    }
+
+    /** 固定スキッド（中心高さcy・半径rのコイル用）に、半径rrのコイルを載せたときの芯の高さ */
+    function skidRestY(cy, r, rr) { return cy - (r - rr) / Math.cos(SKID_ANGLE); }
+
+    Z.attachSleeve = attachSleeve;
+    Z.skidRestY = skidRestY;
     Z.SADDLE_ANGLE = SADDLE_ANGLE;
     Z.saddleApexFor = saddleApexFor;
     Z.createCoilCar = createCoilCar;

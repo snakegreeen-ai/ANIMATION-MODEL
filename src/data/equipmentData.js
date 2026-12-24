@@ -192,7 +192,7 @@
             enName: 'Left Tension Reel (Mandrel & Gripper)',
             shortName: 'LTR本体',
             floorContext: '1f',
-            description: '油圧拡縮ドラムと内蔵スロットグリッパーを備え、尻端／先端を強力に噛み込んで偶数パス巻取・奇数パス巻戻しを行う主要リールです。',
+            description: '油圧拡縮ドラムと内蔵スロットグリッパーを備え、偶数パスの巻取りと奇数パスの巻戻しを行う主要リールです。スリーブに巻く方式と、グリッパーで板端をつかんで巻く方式を選べます。最終パスでは小コイルが残り、リワインドでは製品を巻き取ります。',
             specs: [
                 { label: 'ドラム径', value: 'φ508 mm（油圧ウェッジ拡縮）' },
                 { label: 'グリッパー', value: 'くさび式油圧クランプ内蔵' },
@@ -254,7 +254,7 @@
             enName: 'LTR Sleeve Insertion System',
             shortName: 'LTRスリーブ挿入',
             floorContext: '1f',
-            description: '薄板・高級表面材の巻き疵（グリッパー段差疵）を防ぐため、鋼製または紙製スリーブを待機台からLTRドラムへ自動旋回・挿入する装置です。',
+            description: '薄板・高級表面材の巻き疵（グリッパー段差疵）を防ぐため、鋼製または紙製スリーブを待機台からLTRドラムへ自動旋回・挿入する装置です。リワインドの前にも新しいスリーブを装着します。',
             specs: [
                 { label: '動作軸', value: '旋回スイング＋Z軸油圧プッシャー' },
                 { label: '適用スリーブ', value: 'スチール / ペーパースリーブ φ508mm' }
@@ -297,7 +297,7 @@
             enName: 'Left Front Coil Car & Scale Skid',
             shortName: '左コイルカー/計量台',
             floorContext: '1f',
-            description: 'LTR正面（+Z）ピット上をZ軸走行し、高さ調整シザーで点検時や分割コイルの搬出・計量を行う正面挿入式コイルカーとロードセルスキッドです。',
+            description: 'LTR正面（+Z）ピット上をZ軸走行し、昇降テーブルで分割後の小コイルや、リワインド後の製品コイルをスリーブごと受け取って搬出・計量する正面挿入式コイルカーとロードセルスキッドです。',
             specs: [
                 { label: '挿入方式', value: '正面（+Z）Z軸走行＋油圧高さ調整' },
                 { label: 'スキッド重量計', value: 'ロードセル内蔵 30 ton' }
@@ -715,7 +715,7 @@
             enName: 'Right Shear (Mill Exit Side)',
             shortName: '右シャー',
             floorContext: '1f',
-            description: '右テンションリール側のミル出口にあるシャーです。最終パスの後に帯鋼の尾端を切り落とし、製品コイルの巻き終わりを整えます。',
+            description: '右テンションリール側のミル出口にあるシャーです。最終パスの後にミルを開いて止め、帯鋼を左の小コイル側と右の製品コイル側に分割します。',
             specs: [
                 { label: '方式', value: '油圧ギロチン式（固定下刃＋傾斜上刃）' },
                 { label: '切り端の処理', value: '刃の下の回収箱へ落下' }
@@ -752,7 +752,7 @@
             enName: 'Right Tension Reel (Mandrel & Gripper)',
             shortName: 'RTR本体',
             floorContext: '1f',
-            description: '奇数パスおよび最終製品コイルの巻取を行う右側テンションリール。油圧拡縮ドラムとグリッパーを備えます。',
+            description: '奇数パスおよび最終製品コイルの巻取を行う右側テンションリール。標準ではグリッパーで先端をつかんで直接巻き、最後に左リールのスリーブへ巻き直します。スリーブ方式も選べ、その場合は右からスリーブごと払い出します。',
             specs: [
                 { label: 'ドラム径', value: 'φ508 mm（油圧ウェッジ拡縮）' },
                 { label: '最大張力', value: '350 kN' }
@@ -809,7 +809,7 @@
             enName: 'RTR Sleeve Insertion System',
             shortName: 'RTRスリーブ挿入',
             floorContext: '1f',
-            description: '製品巻取前にRTRドラムへ保護スリーブを自動装着する旋回＋油圧プッシャー式スリーブ挿入装置です。',
+            description: '製品巻取前にRTRドラムへ保護スリーブを自動装着する旋回＋油圧プッシャー式スリーブ挿入装置です。右リールをスリーブ方式にしたときに使います。',
             specs: [{ label: '動作軸', value: '旋回スイング＋Z軸油圧プッシャー' }],
             actions: [
                 { key: 'rtrSleeveSwing', label: 'スリーブ旋回位置', min: 0, max: 1, step: 0.05, unit: '旋回', presets: [{ name: '待機位置', value: 0 }, { name: 'リール軸心', value: 1 }] },
@@ -827,7 +827,7 @@
             enName: 'Right Belt Wrapper (Swing / Arms / Tensioner)',
             shortName: '右ベルトラッパー',
             floorContext: '1f',
-            description: 'スイング動作・上下アーム独立開閉・ベルト張力調整シリンダーを備え、第1パス通板時の先端をRTRへ確実に巻き付けます。',
+            description: 'スイング動作・上下アーム独立開閉・ベルト張力調整シリンダーを備え、第1パス通板時の先端をRTRへ確実に巻き付けます。右リールをスリーブ方式にしたときに使います。',
             specs: [
                 { label: '機構', value: '台車進退＋スイング＋上下アーム開閉＋ベルト張力シリンダー' }
             ],

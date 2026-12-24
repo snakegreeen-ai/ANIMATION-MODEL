@@ -211,6 +211,7 @@
             if (ov.carouselAngle !== undefined || ov.trBeltWrap !== undefined || ov.trTipSupport !== undefined) {
                 model.setCarouselPose(ov.carouselAngle || 0, ov.trBeltWrap, ov.trTipSupport);
             }
+            if (ov.trWrapperDoor !== undefined || ov.trCarDoor !== undefined) model.setCarouselDoors(ov.trWrapperDoor, ov.trCarDoor);
             if (ov.exitCarZ !== undefined || ov.exitCarLift !== undefined) {
                 model.setExitCarPose(0, ov.exitCarZ || 0, ov.exitCarLift || 0);
             }

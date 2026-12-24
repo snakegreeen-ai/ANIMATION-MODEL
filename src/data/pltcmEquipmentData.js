@@ -436,6 +436,27 @@
             labelPos: [60, 6.9, 2.9]
         },
         {
+            id: 'pltcm_tcm_wedge',
+            areaId: 'pltcm_tcm_area',
+            name: 'パスライン調整装置（上部ウェッジ＆ロッカープレート）',
+            enName: 'Pass Line Adjusting Wedge & Rocker Plate (Top of Mill)',
+            shortName: 'パスラインウェッジ',
+            description: '各スタンドの最上部にあり、ロールの摩耗や研削で変わる径の差を埋めて、パスラインの高さを一定に保ちます。上から順に、ハウジングに固定した受け座、段付きウェッジ（黄）、ロッカープレート（橙）、上バックアップロールのチョックが重なります。シリンダーでウェッジを水平に動かして厚みの違う段を選び、すぐ下のロッカープレートが緩い円弧の面で揺動して、荷重を均等にチョックへ伝えます。',
+            specs: [
+                { label: '設置', value: '5スタンドのハウジング窓の上端' },
+                { label: '重なる順（上から）', value: '受け座 → 段付きウェッジ → ロッカープレート → 上BURチョック' },
+                { label: '駆動', value: '油圧シリンダー2本＋位置検出器（代表構成）' }
+            ],
+            insideMill: true,
+            actions: [
+                { key: 'tcmPasslineWedge', label: 'ウェッジの移動', min: 0, max: 1, step: 0.05, presets: [{ name: '薄い段', value: 0 }, { name: '中間', value: 0.4 }, { name: '厚い段', value: 1 }] },
+                { key: 'tcmShutterOpen', label: '全STD 縦型シャッター開閉', min: 0, max: 1, step: 0.05, presets: [{ name: '閉止', value: 0 }, { name: '全開', value: 1 }] }
+            ],
+            cameraPos: [57.1, 3.75, 5.6],
+            cameraTarget: [55.6, 3.75, 1.2],
+            labelPos: [55.4, 4.5, 1.9]
+        },
+        {
             id: 'pltcm_tcm_drives',
             areaId: 'pltcm_tcm_area',
             name: 'TCM 主機駆動装置群（電動機・ピニオン・スピンドル）',
@@ -553,8 +574,11 @@
             name: '出側カローゼルテンションリール（先端支持・スナバー・ベルトラッパー付）',
             enName: 'Delivery Carousel TR (Outboard Support, Snubber & Belt Wrapper)',
             shortName: '出側カローゼルTR',
-            description: '前後2枚の円板に2本のマンドレルを貫通させた回転リールです。円板は受けローラーで支え、外周ギヤで180°旋回します。巻取を続けながら旋回し、切断後の新しい先端をベルトラッパーで空のマンドレルへ巻き付けます。満巻コイルは払出側でコイルカーが受け、操作側へ抜き出します。',
-            specs: [{ label: '構成', value: '円板φ3240mm・マンドレル間隔2.5m / 巻取側：ベルトラッパー・先端支持 / 払出側：尾端押えロール・コイルカー' }],
+            description: '前後2枚の円板に2本のマンドレルを貫通させた回転リールです。円板は受けローラーで支え、外周ギヤで180°旋回します。停止位置では、コイルカー側のマンドレルがベルトラッパー側より高くなります。帯鋼はパスラインと平行か、少し下がりながら巻取側の上へ入ります。旋回が終わるとすぐにベルトラッパーが空のマンドレルを下から抱き込んで待ち、切断後の新しい先端を巻き付けます。満巻コイルは払出側でコイルカーが受け、操作側へ抜き出します。',
+            specs: [
+                { label: '構成', value: '円板φ3240mm・マンドレル間隔2.5m / 巻取側：ベルトラッパー・先端支持 / 払出側：尾端押えロール・コイルカー' },
+                { label: 'マンドレル芯高さ', value: '巻取側 FL+0.80m / 払出側 FL+1.25m（差0.45m・本モデルの設定値）' }
+            ],
             actions: [
                 { key: 'carouselAngle', label: 'カローゼルタレット旋回角', min: 0, max: 1, step: 0.02, presets: [{ name: '位置A(0°)', value: 0 }, { name: '位置B(180°)', value: 1 }] },
                 { key: 'trBeltWrap', label: 'ベルトラッパー前進・抱込み', min: 0, max: 1, step: 0.05 },
@@ -563,6 +587,26 @@
             cameraPos: [87.2, 4.2, 8],
             cameraTarget: [81.4, 1.6, -0.4],
             labelPos: [82, 3.8, 0]
+        },
+        {
+            id: 'pltcm_carousel_doors',
+            areaId: 'pltcm_delivery_area',
+            name: 'カローゼル安全ドア（ベルトラッパー側・コイルカー側）',
+            enName: 'Carousel Safety Doors (Belt Wrapper Side & Coil Car Side)',
+            shortName: 'カローゼル安全ドア',
+            description: '旋回するカローゼルに人や機器が近づけないようにする引き戸です。旋回中は両方とも閉じます。ベルトラッパー側は、旋回が止まってラッパーが前進する間だけ開きます。コイルカー側は、満巻コイルを抜き出す間だけ開き、コイルが通り過ぎると閉じます。表示灯は、緑が閉（旋回できる）、赤が開（旋回できない）です。',
+            specs: [
+                { label: 'ベルトラッパー側', value: '帯鋼の下を仕切る引き戸（駆動側へ引込み）' },
+                { label: 'コイルカー側', value: '操作側の窓付き引き戸（下流側へ引込み）＋固定柵' },
+                { label: 'インターロック', value: '旋回中は開かない／ラッパー前進中・コイル通過中は閉まらない' }
+            ],
+            actions: [
+                { key: 'trWrapperDoor', label: 'ベルトラッパー側ドア開度', min: 0, max: 1, step: 0.05, presets: [{ name: '閉', value: 0 }, { name: '全開', value: 1 }] },
+                { key: 'trCarDoor', label: 'コイルカー側ドア開度', min: 0, max: 1, step: 0.05, presets: [{ name: '閉', value: 0 }, { name: '全開', value: 1 }] }
+            ],
+            cameraPos: [85.4, 4.4, 8.6],
+            cameraTarget: [81.6, 1.1, 0.8],
+            labelPos: [82.2, 2.9, 2.0]
         },
         {
             id: 'pltcm_exit_coil_car',

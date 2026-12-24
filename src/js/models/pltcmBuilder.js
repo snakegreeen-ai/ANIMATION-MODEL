@@ -346,6 +346,8 @@
             setCarPose: ep.setCarPose,
             setWeldLoops: setWeldLoops,
             setCarouselPose: md.setCarouselPose,
+            setCarouselDoors: md.setCarouselDoors,
+            carouselDoors: md.carouselDoors,
             getCarouselState: md.getCarouselState,
             setTrSnubber: md.setSnubber,
             setTrLine: md.setTrLine,

@@ -23,6 +23,13 @@
         });
         holes.push({ x0: L.MILL_PIT.x0, x1: L.MILL_PIT.x1, z0: -L.MILL_PIT.z, z1: L.MILL_PIT.z, mill: true });
         holes.push({ x0: L.EXIT_X - h, x1: L.EXIT_X + h, z0: -1.05, z1: L.EXIT_PIT_Z1 });
+        // カローゼルの旋回ピット（コイルカーピットとつながる）とベルトラッパーの浅いピット
+        const TP = L.TURRET_PIT;
+        const MP = L.MANDREL_PIT;
+        const WP = L.WRAPPER_PIT;
+        holes.push({ x0: TP.x0, x1: TP.x1, z0: TP.z0, z1: -1.05 });
+        holes.push({ x0: MP.x0, x1: L.EXIT_X - h, z0: -1.05, z1: MP.z1 });
+        holes.push({ x0: WP.x0, x1: WP.x1, z0: -WP.z, z1: WP.z });
         holes.push({ x0: L.EXIT_X + h, x1: L.EXIT_WB_X1, z0: L.EXIT_WB_Z - 0.65, z1: L.EXIT_WB_Z + 0.65 });
         return holes;
     }
@@ -79,15 +86,20 @@
                 });
             }
         });
-        // 作業区画（赤茶床）と区画線
+        // 作業区画（赤茶床）と区画線（床の透過に合わせて一緒に透ける）
+        const zone = new THREE.Group();
+        const redMat = mats.factoryRedFloorMat.clone();
+        const lineMat = mats.lineWhite.clone();
         [[-10.0, 6.4, 12.0], [22.0, 6.4, 12.0]].forEach(function (b) {
-            const p = box(b[2], 0.015, 5.0, mats.factoryRedFloorMat, b[0], 0.008, b[1]);
-            civil.add(p);
-            [-2.5, 2.5].forEach(function (dz) { civil.add(box(b[2], 0.017, 0.08, mats.lineWhite, b[0], 0.010, b[1] + dz)); });
-            [-b[2] / 2, b[2] / 2].forEach(function (dx) { civil.add(box(0.08, 0.017, 5.0, mats.lineWhite, b[0] + dx, 0.010, b[1])); });
+            const p = box(b[2], 0.015, 5.0, redMat, b[0], 0.008, b[1]);
+            zone.add(p);
+            [-2.5, 2.5].forEach(function (dz) { zone.add(box(b[2], 0.017, 0.08, lineMat, b[0], 0.010, b[1] + dz)); });
+            [-b[2] / 2, b[2] / 2].forEach(function (dx) { zone.add(box(0.08, 0.017, 5.0, lineMat, b[0] + dx, 0.010, b[1])); });
         });
+        Z.compactGroup(zone);
+        zone.traverse(function (m) { if (m.isMesh) { m.receiveShadow = true; ctx.floor1Meshes.push(m); } });
         Z.compactGroup(civil);
-        root.add(civil);
+        root.add(civil, zone);
 
         // --- 予備ロール／治具ラック（作業区画内） ---
         const rack = new THREE.Group();

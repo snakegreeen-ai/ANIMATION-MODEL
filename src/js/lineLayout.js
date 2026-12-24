@@ -59,7 +59,10 @@
     const STAND_PITCH = 4.5;    // 6Hiタンデムの一般的なスタンド間隔
     const standX = [0, 1, 2, 3, 4].map(function (i) { return STAND_X0 + STAND_PITCH * i; });
     const CAROUSEL_X = 82.0;
-    const MANDREL_OFFSET = 1.25;
+    const MANDREL_OFFSET = 1.25;            // 旋回中心から停止位置のマンドレルまでの水平距離
+    // カローゼルの高さ。巻取側は、満巻でも帯鋼がパスラインより上がらない高さ（空の時は少し下がりながら巻き付く）
+    const WIND_Y = 0.80;
+    const EXIT_Y = 1.25;                    // コイルカー側は巻取側より高い
     const EXIT_X = CAROUSEL_X + MANDREL_OFFSET;
     const EXIT_PITCH = 2.4;
     const ENTRY_S0 = -51.5;
@@ -126,9 +129,22 @@
         // 出側
         SHEAR_X: 74.6,
         HOLDDOWN_X: 76.05,
-        DEFLECTOR: Object.freeze({ x: 77.6, y: 2.62 }),
+        DEFLECTOR: Object.freeze({ x: 77.6, y: PASS_Y - 0.187, r: 0.18 }),  // 帯鋼を持ち上げず、パスラインの高さで受ける
         CAROUSEL_X: CAROUSEL_X,
-        CAROUSEL_Y: 1.70,
+        CAROUSEL_Y: (WIND_Y + EXIT_Y) / 2,
+        WIND_Y: WIND_Y,
+        EXIT_Y: EXIT_Y,
+        MANDREL_ORBIT: Math.hypot(MANDREL_OFFSET, (EXIT_Y - WIND_Y) / 2),       // マンドレルの公転半径
+        CAROUSEL_TILT: Math.atan2((EXIT_Y - WIND_Y) / 2, MANDREL_OFFSET),       // 停止時の円板の傾き
+        // 旋回ピット（円板の下端と、下を通る空マンドレルの逃げ）と、ラッパー・満巻コイル下の浅いピット
+        TURRET_PIT: Object.freeze({ x0: 80.54, x1: 83.55, z0: -2.95, z1: -1.23, depth: 0.95 }),
+        MANDREL_PIT: Object.freeze({ x0: 80.80, x1: CAROUSEL_X + 0.21, z0: -1.23, z1: 1.0, depth: 0.80 }),
+        WRAPPER_PIT: Object.freeze({ x0: 76.62, x1: 80.80, z: 0.985, depth: 0.25 }),
+        // 安全ドア。wrapper=ベルトラッパーと巻取リールの間（帯鋼の下）、car=コイルカーの抜出し口（操作側）
+        SAFETY_DOOR: Object.freeze({
+            wrapper: Object.freeze({ x: 79.74, half: 1.02, y0: 0.05, y1: 1.12, notchY: 0.86, notchZ: 0.78, travel: 2.08 }),
+            car: Object.freeze({ x0: EXIT_X - 0.96, x1: EXIT_X + 0.96, y0: 0.05, y1: 2.30, z: 2.0, travel: 1.98, fenceX0: 78.85 })
+        }),
         TURRET_R: 1.62,         // タレットドラム半径（φ3240）
         MANDREL_OFFSET: MANDREL_OFFSET,
         WIND_X: CAROUSEL_X - MANDREL_OFFSET,

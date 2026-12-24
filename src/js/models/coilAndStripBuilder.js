@@ -24,12 +24,15 @@
             const mesh = coil.mesh;
             group.add(mesh);
             scene.add(group);
+            const setSleeve = global.ZRM.attachSleeve(mats, group, L.SLEEVE_R);
 
             return {
                 group: group,
                 mesh: mesh,
                 getRadius: coil.getRadius,
                 setRadius: function (r) { group.visible = coil.setRadius(r); },
+                /** スリーブごと払い出したコイルか */
+                setSleeve: setSleeve,
                 rotate: function (dAngle) {
                     if (isFinite(dAngle)) mesh.rotation.z += dAngle;
                 }
@@ -41,11 +44,13 @@
         const ltrCoil = createDynamicCoil(L.LTR_X, REEL_Y, 0);
         const rtrCoil = createDynamicCoil(L.RTR_X, REEL_Y, 0);
         const exitTransferCoil = createDynamicCoil(L.RTR_X, L.SKID_CY, L.SKID_Z);
+        const leftTransferCoil = createDynamicCoil(L.LTR_X, L.SKID_CY, L.SKID_Z);     // 左から払い出す製品
+        const smallTransferCoil = createDynamicCoil(L.LTR_X, REEL_Y, L.SKID_Z);       // 分割で残る小コイル
 
         porCoil.setRadius(0);
         ltrCoil.setRadius(0);
         rtrCoil.setRadius(0);
-        exitTransferCoil.setRadius(0);
+        [exitTransferCoil, leftTransferCoil, smallTransferCoil].forEach(function (c) { c.setRadius(0); });
 
         // ============================================================
         // 形状波形変形対応メッシュストリップビルダー
@@ -135,6 +140,7 @@
         const segDefLToMill = createStripSegment(true);
         const segMillToDefR = createStripSegment(true);
         const segDefRToRtr = createStripSegment(false);
+        const segShearToDefR = createStripSegment(false);       // 分割した製品側の端
 
         // 進行方向アニメーション矢印
         const arrowsGroup = new THREE.Group();
@@ -181,6 +187,7 @@
             segDefLToMill.hide();
             segMillToDefR.hide();
             segDefRToRtr.hide();
+            segShearToDefR.hide();
             arrowsGroup.visible = false;
         }
 
@@ -190,12 +197,15 @@
             ltrCoil: ltrCoil,
             rtrCoil: rtrCoil,
             exitTransferCoil: exitTransferCoil,
+            leftTransferCoil: leftTransferCoil,
+            smallTransferCoil: smallTransferCoil,
             segPorToPinch: segPorToPinch,
             segPinchToDefL: segPinchToDefL,
             segLtrToDefL: segLtrToDefL,
             segDefLToMill: segDefLToMill,
             segMillToDefR: segMillToDefR,
             segDefRToRtr: segDefRToRtr,
+            segShearToDefR: segShearToDefR,
             hideAllStrips: hideAllStrips,
             updateFlowArrows: updateFlowArrows,
             getWavePhase: function () { return stripWavePhase; }

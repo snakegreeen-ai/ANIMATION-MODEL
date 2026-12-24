@@ -10,8 +10,11 @@
         overview: { short: '全体', name: 'PLTCM全体', pos: [-60, 25, 40], target: [-4, 0, -2] },
         entry: { short: '入側', name: '入側WB・POR2段', pos: [-52.5, 7.6, 14.5], target: [-42, 1.8, 1.4] },
         welder_loops: { short: '溶接', name: '溶接上向きループ・ブライドル', pos: [-20, 6, 11.5], target: [-25.8, 2.2, 0] },
+        weld_looper: { short: '溶接+ルーパー', name: '溶接機と、払い出し中の地下ルーパー', pos: [-26.6, 4.3, 12.6], target: [-20.2, 0.1, 0], floor: true },
+        entry_looper: { short: 'ルーパー', name: '入側ルーパー（地下4層）', pos: [-15.2, -1.4, 8.4], target: [-15.2, -1.9, 0], floor: true },
         pickling_trim: { short: '酸洗', name: '2F iBox酸洗・トリマー水平', pos: [-11.5, 10, 14], target: [6, 4.2, 0] },
         tcm_6hi: { short: '圧延機', name: 'TCM防音カバー/5シャッター', pos: [50.6, 5.2, 15], target: [60.5, 1.8, 2.4] },
+        tcm_wedge: { short: 'ウェッジ', name: 'パスライン調整ウェッジ・ロッカープレート（ミル上部）', pos: [57.1, 3.75, 5.6], target: [55.6, 3.75, 1.2], xray: true },
         roll_change: { short: 'ロール組替', name: 'ロール組替台車', pos: [50.5, 6.8, 15.5], target: [59.5, 1.6, 4.4] },
         tcm_pulpit: { short: '運転室', name: 'TCM手前運転室視点', pos: [65.4, 7.25, 14.75], target: [62.6, 2.2, 1] },
         delivery_car: { short: '巻取・搬出', name: 'カローゼル・WS検査・右流WB', pos: [92.5, 8.2, 14.5], target: [83.6, 1.2, 2.6] },
@@ -100,13 +103,13 @@
             {
                 id: 'pltcm_step_6',
                 type: 'rotary_shear_carousel',
-                shortLabel: '6.カローゼル旋回→切断→ベルト巻付→抜取',
-                label: '巻取を続けながらカローゼル180°旋回 → ロータリーシャー走間切断 → 新先端をベルトラッパーで巻付 → 満巻コイルをコイルカーで抜取',
+                shortLabel: '6.カローゼル旋回→ラッパー待機→切断→巻付→抜取',
+                label: '安全ドアを閉じ、巻取を続けながらカローゼル180°旋回 → ベルトラッパーが下から抱き込み待機 → 走間切断 → 新先端を巻付 → 満巻コイルをコイルカーで抜取',
                 durationSec: 12.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm',
                     'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
-                    'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_exit_coil_car'
+                    'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'
                 ]
             },
             {

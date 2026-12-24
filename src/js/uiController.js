@@ -396,6 +396,19 @@
             simEngine.setPassCount(Number(passCountSelect.value));
             updateUI();
         });
+        /** リールの巻付け方式の選択欄を、エンジンの状態に合わせる */
+        const windingSelects = Array.from(document.querySelectorAll('select[data-winding]'));
+        const syncWinding = function () {
+            const w = simEngine.state.winding;
+            if (w) windingSelects.forEach(function (s) { if (s.value !== w[s.dataset.winding]) s.value = w[s.dataset.winding]; });
+        };
+        windingSelects.forEach(function (s) {
+            on(s, 'change', function () {
+                if (simEngine.setReelWinding) simEngine.setReelWinding(s.dataset.winding, s.value);
+                syncWinding();
+                updateUI();
+            });
+        });
         on(toggleRepeat, 'change', function () { if (simEngine.setContinuousRepeat) simEngine.setContinuousRepeat(toggleRepeat.checked); });
         on(toggleInspect, 'change', function () { if (simEngine.setSamplingInspectionMode) simEngine.setSamplingInspectionMode(toggleInspect.checked); });
         productButtons.forEach(function (b) {

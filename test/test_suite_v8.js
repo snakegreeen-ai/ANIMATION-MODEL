@@ -178,14 +178,13 @@
             return hit[0] || null;
         }
 
-        runCase('N-50', '正常系(V8 シャー動作)', '通板の先端・1パス目の尾端は左シャー、最終パスの尾端は右シャーで、止めてから切ること', function () {
+        runCase('N-50', '正常系(V8 シャー動作)', '通板の先端・1パス目の尾端を、左シャーで止めてから切ること（右シャーの分割はV10で確認）', function () {
             const c = open('zrm');
             const e = c.engine;
             const L = c.win.ZRM.ZRM_LAYOUT;
             const cases = [
                 { step: TYPE.threading, id: 'left_shear', side: 'max', x: -L.SHEAR_X, end: 1 },
-                { step: TYPE.tail, id: 'left_shear', side: 'min', x: -L.SHEAR_X, end: -1 },
-                { step: e.state.steps.length - 1, id: 'right_shear', side: 'min', x: L.SHEAR_X, end: -1 }
+                { step: TYPE.tail, id: 'left_shear', side: 'min', x: -L.SHEAR_X, end: -1 }
             ];
             cases.forEach(function (k) {
                 let cutAt = -1;

@@ -166,6 +166,18 @@
                         <option value="7">7パス</option>
                     </select>
                 </label>
+                <label class="select-wrap" data-for-line="zrm" title="左リールの巻付け方式。変えると最初の工程からやり直します"><span>左リール</span>
+                    <select id="winding-ltr-select" data-winding="ltr">
+                        <option value="sleeve" selected>スリーブ</option>
+                        <option value="gripper">グリッパー</option>
+                    </select>
+                </label>
+                <label class="select-wrap" data-for-line="zrm" title="右リールの巻付け方式。グリッパーのときは最後にリワインドを行います。変えると最初の工程からやり直します"><span>右リール</span>
+                    <select id="winding-rtr-select" data-winding="rtr">
+                        <option value="sleeve">スリーブ</option>
+                        <option value="gripper" selected>グリッパー</option>
+                    </select>
+                </label>
                 <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
                 <label class="check-wrap" data-for-line="pltcm cgl" title="オンの間、次のコイルをつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
                 <button type="button" id="btn-roll-change" class="btn-secondary">ロール組替</button>
@@ -245,6 +257,7 @@
     <script src="js/models/pltcmEntryUnitsBuilder.js"></script>
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
     <script src="js/models/pltcmTcmBuilder.js"></script>
+    <script src="js/models/pltcmCarouselDoorBuilder.js"></script>
     <script src="js/models/pltcmMillAndDeliveryBuilder.js"></script>
     <script src="js/models/elecFaceAtlas.js"></script>
     <script src="js/models/elecPartsKit.js"></script>
@@ -272,6 +285,7 @@
     <script src="js/models/cglUtilityBuilder.js"></script>
     <script src="js/models/cglFacilityBuilder.js"></script>
     <script src="js/models/cglBuilder.js"></script>
+    <script src="js/zrmFinishSequence.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
     <script src="js/pltcmSequence.js"></script>

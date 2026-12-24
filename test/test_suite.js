@@ -111,12 +111,12 @@
             assert(r0 < rHalf && rHalf < r1, '単調増加していません');
         });
 
-        runCase('N-04', '正常系(回帰)', '拡張自動圧延フロー全工程完走（搬入→口出し→多パス→正面搬出）', function () {
+        runCase('N-04', '正常系(回帰)', '拡張自動圧延フロー全工程完走（搬入→口出し→多パス→分割→リワインド→払出し）', function () {
             const eng = global.ZRM.createSimulationEngine(null);
             eng.setPassCount(3);
             eng.setPlaying(true);
             let guard = 0;
-            while (eng.state.cycleCount < 1 && guard < 2500) {
+            while (eng.state.cycleCount < 1 && guard < 4000) {
                 eng.update(0.1);
                 guard++;
             }
@@ -228,9 +228,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 200機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 200,
-                'PLTCM機器数が200ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 202機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 202,
+                'PLTCM機器数が202ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
 
@@ -259,7 +259,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('200機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('202機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
 
@@ -813,7 +813,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '全558機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '全560機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -838,7 +838,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 558, '機器数が558ではありません: ' + list.length);
+            assert(list.length === 560, '機器数が560ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -1088,6 +1088,8 @@
         global.runV8Tests(runCase, assert, getApp, meshesOf);
         // V9 追加分（test_suite_v9.js）
         global.runV9Tests(runCase, assert, getApp, meshesOf);
+        // V10 追加分（test_suite_v10.js）
+        global.runV10Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {

@@ -24,11 +24,14 @@
             crane.coil.setRadius(L.COIL_R);
             Z.tagEquipment(crane.group, 'zrm_overhead_crane');
             root.add(crane.group);
-            const carrier = Z.createCoilCarrier(mats, L.CARRIER_CY, L.COIL_R);
+            const carrier = Z.createCoilCarrier(mats, L.CARRIER_CY, L.COIL_R, { small: true });
             carrier.group.position.set(s.station, 0, L.SKID_Z);
             Z.tagEquipment(carrier.group, 'zrm_coil_yard');
             root.add(carrier.group);
-            return { station: s.station, skid: s.skid, out: s.out, crane: crane, carrier: carrier };
+            return {
+                station: s.station, skid: s.skid, out: s.out, crane: crane, carrier: carrier,
+                craneSleeve: Z.attachSleeve(mats, crane.coil.group, L.SLEEVE_R), carrierSleeve: Z.attachSleeve(mats, carrier.coil.group, L.SLEEVE_R)
+            };
         });
 
         // 無人搬送台車の出入口（のれん状シート）
@@ -42,19 +45,30 @@
         Z.finishDetail(root, gates, 'zrm_building_shell');
         gates.traverse(function (o) { if (o.isMesh) o.userData.noPick = true; });
 
-        /** クレーン。pose=[位置 0:台車側〜1:スキッド側, 高さ 0:受渡し〜1:走行, コイル有無, フック抜き量] */
-        function setCrane(i, pose) {
+        /**
+         * クレーン。pose=[位置 0:台車側〜1:スキッド側, 高さ 0:受渡し〜1:走行, コイル有無, フック抜き量]
+         * load={ r:半径, sleeve:スリーブ付きか, skidX, skidY:吊り上げ（下ろし）位置のコイル芯 }。省略時は母材コイル
+         */
+        function setCrane(i, pose, load) {
             const s = sides[i === 1 ? 1 : 0];
             const x = clamp01(pose[0]);
+            const r = load ? load.r : L.COIL_R;
+            const skidX = load ? load.skidX : s.skid;
             // 台車上とスキッド上ではコイル芯の高さが違うため、下限を位置に合わせる
-            const low = (L.CARRIER_CY - L.SKID_CY) * (1 - x) / (HIGH - L.SKID_CY);
-            s.crane.setPose(s.station + (s.skid - s.station) * x, low + (1 - low) * clamp01(pose[1]), pose[2], Math.max(0, Math.min(1.8, pose[3])));
+            const a = s.carrier.centerY(r);
+            const b = load ? load.skidY : L.SKID_CY;
+            const y = a + (b - a) * x;
+            const low = (y - L.SKID_CY) / (HIGH - L.SKID_CY);
+            s.crane.coil.setRadius(r);
+            s.craneSleeve(load && load.sleeve);
+            s.crane.setPose(s.station + (skidX - s.station) * x, low + (1 - low) * clamp01(pose[1]), pose[2], Math.max(0, Math.min(1.8, pose[3])));
         }
         /** 無人搬送台車。pose=[離れ量 0:受渡し位置〜1:建屋外（表示しない）, コイル有無] */
-        function setCarrier(i, pose) {
+        function setCarrier(i, pose, load) {
             const s = sides[i === 1 ? 1 : 0];
             const k = clamp01(pose[0]);
-            s.carrier.setPose(s.station + (s.out - s.station) * k, pose[1]);
+            s.carrier.setPose(s.station + (s.out - s.station) * k, pose[1], undefined, load ? load.r : L.COIL_R);
+            s.carrierSleeve(load && load.sleeve && pose[1]);
             s.carrier.group.visible = k < 0.995;
         }
         setCrane(0, [0, 1, false, 0]);
@@ -63,6 +77,8 @@
         setCarrier(1, [0, false]);
 
         return {
+            /** 半径rのコイルがスキッドに載ったときの芯の高さ */
+            skidRestY: function (r) { return Z.skidRestY(L.SKID_CY, L.COIL_R, r); },
             setCrane: setCrane,
             setCarrier: setCarrier,
             cranes: sides.map(function (s) { return s.crane; }),
