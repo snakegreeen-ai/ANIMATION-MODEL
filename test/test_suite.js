@@ -68,12 +68,12 @@
         // ============================================================
         // 想定テスト（正常系：11件）
         // ============================================================
-        runCase('N-01', '正常系', '全9エリア・91機器マスターデータの完全性とID一意性', function () {
+        runCase('N-01', '正常系', '全12エリア・148機器マスターデータの完全性とID一意性', function () {
             const areas = global.ZRM.EQUIPMENT_AREAS;
             const list = global.ZRM.EQUIPMENT_LIST;
             const map = global.ZRM.EQUIPMENT_MAP;
-            assert(Array.isArray(areas) && areas.length === 9, 'エリア数が9ではありません');
-            assert(Array.isArray(list) && list.length === 91, '機器数が91ではありません: ' + list.length);
+            assert(Array.isArray(areas) && areas.length === 12, 'エリア数が12ではありません');
+            assert(Array.isArray(list) && list.length === 148, '機器数が148ではありません: ' + list.length);
             const ids = new Set();
             list.forEach(function (eq) {
                 assert(eq.id && !ids.has(eq.id), '重複または空のID: ' + eq.id);
@@ -148,14 +148,14 @@
             assert(eng.state.speedMultiplier === 2.0, '速度倍率不一致');
         });
 
-        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全91機器タグ付け・ハウジング自動透過', function () {
+        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全148機器タグ付け・ハウジング自動透過', function () {
             const iframe = document.getElementById('app-frame');
             const appWin = iframe && iframe.contentWindow;
             assert(appWin && appWin.ZRM && appWin.ZRM.app, '実アプリ(src/index.html)が起動していません');
 
             const app = appWin.ZRM.app;
             const indexedIds = app.interactionMgr.getIndexedEquipmentIds();
-            assert(indexedIds.length === 91, '3Dシーンにタグ付けされた機器数が91ではありません: ' + indexedIds.length);
+            assert(indexedIds.length === 148, '3Dシーンにタグ付けされた機器数が148ではありません: ' + indexedIds.length);
 
             app.interactionMgr.setHousingTransparent(false);
             assert(app.interactionMgr.selectEquipment('wr_rolls', false) === true, 'wr_rolls選択失敗');
@@ -220,7 +220,7 @@
             assert(app.interactionMgr.getFloor1Transparent() === true, '地下B1F機器選択時に1F床が自動透過されませんでした');
 
             app.interactionMgr.setElecWallTransparent(false);
-            app.interactionMgr.selectEquipment('elec_mcc_panel', false);
+            app.interactionMgr.selectEquipment('zrm_er_mcc1', false);
             assert(app.interactionMgr.getElecWallTransparent() === true, '電気室機器選択時に電気室壁が自動透過されませんでした');
 
             app.interactionMgr.setFloor1Transparent(false);
@@ -228,9 +228,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 74機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 74,
-                'PLTCM機器数が74ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 200機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 200,
+                'PLTCM機器数が200ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
 
@@ -259,7 +259,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('74機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('200機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
 
@@ -267,7 +267,7 @@
             app.switchLine('zrm');
             assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
             assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
-            assert(leftTitle && leftTitle.textContent.indexOf('91機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+            assert(leftTitle && leftTitle.textContent.indexOf('148機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
         });
 
         runCase('N-14', '正常系(PLTCM高度機能)', '連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証', function () {
@@ -624,7 +624,13 @@
             geo.computeBoundingBox();
             assert(Math.abs(geo.boundingBox.max.x - 5.5) < 1e-4, '結合で位置がずれました');
             let count = 0;
-            ctx.app.pltcmModel.root.traverse(function (o) { if (o.isMesh) count += 1; });
+            // 電気室棟の中身は、見る時だけ描くため別に数える（test_suite_v9.js の N-60）
+            const rooms = ctx.app.pltcmModel.elec.buildings.map(function (b) { return b.group; });
+            (function walk(o) {
+                if (rooms.indexOf(o) !== -1) return;
+                if (o.isMesh) count += 1;
+                o.children.forEach(walk);
+            })(ctx.app.pltcmModel.root);
             assert(count < 2300, 'PLTCMの描画部品が多すぎます: ' + count);
         });
 
@@ -807,7 +813,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '全251機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '全558機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -832,7 +838,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 251, '機器数が251ではありません: ' + list.length);
+            assert(list.length === 558, '機器数が558ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -914,6 +920,7 @@
             app.interactionMgr.selectEquipment(null, false);
             app.interactionMgr.setHousingTransparent(false);
             app.interactionMgr.setFloor1Transparent(false);
+            s.update(5);        // ライン切替で始まった視点移動を終わらせてから、カメラを置く
             const L = pm.layout;
             s.camera.position.set(L.STAND_X[2], 3, 11);
             s.controls.target.set(L.STAND_X[2], 1.6, 0);
@@ -1079,6 +1086,8 @@
         global.runV7Tests(runCase, assert, getApp, meshesOf);
         // V8 追加分（test_suite_v8.js）
         global.runV8Tests(runCase, assert, getApp, meshesOf);
+        // V9 追加分（test_suite_v9.js）
+        global.runV9Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {

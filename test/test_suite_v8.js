@@ -13,7 +13,7 @@
             const e = engineOf(ctx.app, line);
             e.reset();
             e.setPlaying(false);
-            const root = { zrm: ctx.app.models.root, pltcm: ctx.app.pltcmModel.root, cgl: ctx.app.cglModel.root }[line];
+            const root = { zrm: ctx.app.models.root, pltcm: ctx.app.pltcmModel.root, cgl: ctx.app.cglModel && ctx.app.cglModel.root }[line];
             return { win: ctx.win, app: ctx.app, engine: e, root: root };
         }
         function close(c) {

@@ -1,6 +1,6 @@
 # 鉄鋼ライン 3Dシミュレーター ソースコード・ファイル構成インデックス (`MD/index.md`)
 
-本ドキュメントは、ZRM・PLTCM・CGL の3ラインを収めた3Dシミュレーターの全ソース・テスト・配布ファイルの機能を要約します（全ファイル3,000行以内）。`src/` と `public/` はどちらも V8 です。
+本ドキュメントは、ZRM・PLTCM・CGL の3ラインを収めた3Dシミュレーターの全ソース・テスト・配布ファイルの機能を要約します（全ファイル3,000行以内）。`src/` と `public/` はどちらも V9 です。
 
 ---
 
@@ -11,7 +11,7 @@
 | `doc/` | 20段リバースミル設備仕様・座標系基準資料 (`zrm_specification.md`)・配置と造形の根拠資料 (`layout_basis.md`)・操作マニュアル (`user_manual.md`) |
 | `rule/` | 本プロジェクト独自の開発・3D座標・ID規約 (`project_rules.md`) |
 | `src/` | V2 開発用ソースコード一式（ビルド不要・オフライン完結） |
-| `public/` | 実アプリ配布用フォルダー（V8 を反映済み） |
+| `public/` | 実アプリ配布用フォルダー（V9 を反映済み） |
 | `test/` | 想定テスト・想定外テストプログラムおよび結果レポート |
 | `MD/` | 本ファイル (`index.md`) 等の開発管理用ドキュメント |
 
@@ -21,61 +21,61 @@
 
 | ファイルパス | 行数目安 | 機能要約 |
 | :--- | :---: | :--- |
-| `src/index.html` | 約272行 | 画面の部品（ライン切替、視点、表示設定、機器一覧、運転モニタ、工程、操作方法）とスクリプトの読込順。 |
-| `src/css/style.css` | 約520行 | V7 画面の見た目。黒基調・白基調の配色を変数で定義し、文字色は背景に合わせて切り替わる。画面幅への対応。 |
+| `src/index.html` | 約289行 | 画面の部品（ライン切替、視点、表示設定、機器一覧、運転モニタ、工程、操作方法）とスクリプトの読込順。 |
+| `src/css/style.css` | 約550行 | V7 画面の見た目。黒基調・白基調の配色を変数で定義し、文字色は背景に合わせて切り替わる。画面幅への対応。 |
 | `src/lib/three.min.js` | 同梱OSS | Three.js r147 非モジュール本体（MITライセンス・ローカル同梱）。 |
 | `src/lib/OrbitControls.js` | 同梱OSS | Three.js r147 OrbitControls（MITライセンス・ローカル同梱）。 |
-| `src/data/equipmentData.js` | 約1325行 | ZRM 全8エリア・69機器マスターデータ（配置階層・単独動作 `actions`・諸元・視点）。V6でPOR周辺の視点を新配置へ更新。 |
+| `src/data/equipmentData.js` | 約1225行 | ZRM の機器マスターデータ（電気室の盤は `electricalData.js`）（配置階層・単独動作 `actions`・諸元・視点）。V6でPOR周辺の視点を新配置へ更新。 |
 | `src/data/processData.js` | 約200行 | ZRM 実寸準拠コイル諸元（φ508〜1,760mm）、拡張自動フロー、カメラプリセット定義。 |
-| `src/data/pltcmEquipmentData.js` | 約702行 | PLTCM 全5エリア・47機器マスターデータ。V6で全機器の視点・諸元を新配置へ更新。 |
+| `src/data/pltcmEquipmentData.js` | 約689行 | PLTCM 全5エリア・47機器マスターデータ。V6で全機器の視点・諸元を新配置へ更新。 |
 | `src/data/pltcmProcessData.js` | 約160行 | PLTCM 7ステップ連続通板＆リピート循環フロー・3段階ロール組替シーケンス(`RC1`〜`RC3`)・9視点プリセット定義。 |
 | `src/data/detailEquipmentData.js` | 約267行 | V5 追加詳細設備マスターデータ（ZRM +19＝V8で ZRM 計91機器／PLTCM +28＝V8で計74機器）と新エリア「建屋・共通設備」。既存リストへ重複を防いで追記する。 |
 | `src/js/materials.js` | 約1013行 | PBR質感、CAD機械要素の部品、銘板・計量表示器・運転監視画面のテクスチャ。 |
 | `src/js/geometryKit.js` | 約468行 | V5 面取り箱/円柱、静止部品の結合（`compactGroup`/`mergeDirect`）、小物の影の除外、ホース・はしご・グレーチング・ポンプ・タンク等の共通部品。 |
 | `src/js/materialRealism.js` | 約563行 | V5 質感調整。汚れ・塗装剥がれシェーダー、昼間工場の環境反射、標識・コンクリート・折板壁などの生成テクスチャ。 |
-| `src/js/lineLayout.js` | 約317行 | 3ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
+| `src/js/lineLayout.js` | 約352行 | 3ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
 | `src/js/detailCulling.js` | 約102行 | V6 見えない部品の描画省略（遠方の小部品、閉じた防音カバーの内側）。 |
 | `src/js/renderQuality.js` | 約252行 | 画質3段階（軽量/標準/高画質）と描画パイプライン。画質ごとに省略する部品の大きさも定義。 |
-| `src/js/sceneManager.js` | 約234行 | Three.jsシーン、照明、注視点に追従する影、カメラ移動、描画省略の呼び出し（`setCullingScope`）。 |
+| `src/js/sceneManager.js` | 約251行 | Three.jsシーン、照明、注視点に追従する影、カメラ移動、描画省略の呼び出し（`setCullingScope`）。 |
 | `src/js/models/machineKit.js` | 約398行 | V6 機械の共通部品（拡縮マンドレル・先端支持・減速機・シリンダー等）。 |
 | `src/js/models/coilHandlingKit.js` | 約507行 | V6 コイル搬送の共通部品（多段昇降コイルカー・ピット・ウォーキングビーム・Cフッククレーン・無人搬送台車）。 |
 | `src/js/models/beltWrapperKit.js` | 約382行 | V6 ベルトラッパー（抱込みアーム・プーリー・無端ベルト）。 |
 | `src/js/models/stripPathKit.js` | 約296行 | 帯鋼の経路計算（ロール巻付き・接線）と帯鋼メッシュ。払出しレーンの先端・尾端を長さの割合で表す `createPayoffLane`。 |
-| `src/js/models/buildingBuilder.js` | 約287行 | ZRM の地下室・床・鉄骨・電気室・2F運転室。外や上から見る時は手前の柱と屋根梁を隠す（`updateView`）。 |
+| `src/js/models/buildingBuilder.js` | 約246行 | ZRM の地下室・床・鉄骨・2F運転室。外や上から見る時は手前の柱と屋根梁を隠す（`updateView`）。 |
 | `src/js/models/millStandBuilder.js` | 約523行 | モノブロック/分割ハウジング切替、20段ロール、1st IMRシフト、圧下/AS-U、スプレー、前面扉。 |
 | `src/js/models/entryAndReelsBuilder.js` | 約406行 | V6 ZRM のPOR/LTR/RTR（拡縮マンドレル・先端支持・押えロール・ストリッパー）、口出し、ピット走行コイルカー、ベルトラッパー、スリーブ挿入装置。 |
 | `src/js/models/zrmBenderShearBuilder.js` | 約140行 | V8 ZRM ペイオフリール出口のベンディングロール（3本）と、ミル前後のシャー（切り端の落下を含む）。 |
 | `src/js/models/zrmLineUnitsBuilder.js` | 約221行 | V6 ZRM ミル前後の計測器・形状計ロール・デフレクターロール・ワイパー。 |
 | `src/js/models/rollChangerBuilder.js` | 約210行 | V6 ZRM ロール組替台車（走行・横移動・抽出フォーク）、レール、新旧ロールラック。 |
-| `src/js/models/driveSystemBuilder.js` | 約180行 | 4軸スピンドル、ピニオンスタンド、主電動機、リール駆動系、および電気室内6盤群（高圧盤・MCC・分電盤・PLC盤・VVVF盤・特殊計測器盤）を構築。 |
+| `src/js/models/driveSystemBuilder.js` | 約147行 | 4軸スピンドル、ピニオンスタンド、主電動機、リール駆動系を構築。 |
 | `src/js/models/utilitySystemsBuilder.js` | 約257行 | 地下B1F配置の油圧装置（HPU・サーボ弁台・補助弁台）・クーラント装置（2槽タンク・ポンプ・濾過・熱交換器）、1F貫通ライザー配管、ヒューム排気設備を構築。 |
 | `src/js/models/coilAndStripBuilder.js` | 約206行 | 渦巻きテクスチャ付き動的コイル、板形状（耳波・中伸び・平坦）の3D波形変形対応メッシュストリップ、進行方向矢印を構築。 |
 | `src/js/models/zrmDetailBuilder.js` | 約367行 | V5 ZRM詳細設備（偏心調整・スラスト受け・通板ガイド・油圧マニホールド・点検歩廊・オイルパン・スピンドル支持・通風・潤滑・ブレーキ・操作デスク・ロール保管）。 |
 | `src/js/models/pltcmFloorBuilder.js` | 約137行 | V6 PLTCM の1F床（ピット開口）・地下。 |
 | `src/js/models/pltcmEntryUnitsBuilder.js` | 約165行 | V6 PLTCM 入側（クレーン・コンベヤ・バンドカッター・横行台車・コイルカー・上下リール・シャー・溶接機）。 |
-| `src/js/models/facilityBuilder.js` | 約670行 | 両ライン共用の建屋外装、配管ラック、CO2消火、安全柵・標識、コイルヤード、作業員、無人搬送台車の出入口。 |
+| `src/js/models/facilityBuilder.js` | 約677行 | 両ライン共用の建屋外装、配管ラック、CO2消火、安全柵・標識、コイルヤード、作業員、無人搬送台車の出入口。 |
 | `src/js/models/pltcmEntryAndPicklingBuilder.js` | 約367行 | PLTCM ブライドル・地下ルーパー・テンションレベラー・酸洗槽・ノッチャー・トリマー・運転室。 |
 | `src/js/models/pltcmTcmBuilder.js` | 約455行 | V6 PLTCM 6Hi 5スタンド本体・防音カバー・シャッター・主電動機・組替台車・クーラント。 |
-| `src/js/models/pltcmMillAndDeliveryBuilder.js` | 約460行 | V6 PLTCM シャー・押えロール・カローゼル・ベルトラッパー・出側コイルカー・検査リール/検査台・出側コンベヤ・クレーン・運転室・電気室。 |
+| `src/js/models/pltcmMillAndDeliveryBuilder.js` | 約460行 | V6 PLTCM シャー・押えロール・カローゼル・ベルトラッパー・出側コイルカー・検査リール/検査台・出側コンベヤ・クレーン・運転室。 |
 | `src/js/models/pltcmTcmDetailBuilder.js` | 約221行 | TCM詳細設備（チョック・ベンディング・HAGC・スタンド間ガイド・減速機・電動機冷却・ヘッダー・歩廊・ろ過装置）。 |
 | `src/js/models/pltcmProcessDetailBuilder.js` | 約356行 | 入側・酸洗・出側の詳細設備（ブレーキ・レーザー発振器・ウインチ・CPC・酸循環・リンス・酸貯槽・スクラバー・屑搬出・塗油・結束・ラベル）。 |
 | `src/js/models/pltcmBuilder.js` | 約376行 | V6 PLTCM全体の統合と操作API。姿勢設定は全て範囲制限付き。シャッター未開時は組替プッシュプラーを制限。 |
 | `src/js/simulationEngine.js` | 約1063行 | ZRM の圧延フロー、板形状計算、単独動作、コイル搬送クレーン・台車、尾端抜け、組替後の中断位置からの再開。 |
 | `src/js/pltcmEngine.js` | 約303行 | V6 PLTCM運転の状態管理（工程送り・リピート/単発・検査分岐・手動操作）。姿勢の計算は `pltcmSequence.js`。 |
 | `src/js/pltcmSequence.js` | 約441行 | V6 PLTCM の工程ごとの姿勢計算（圧延・組替）。同じ進捗には必ず同じ姿勢を返す。 |
-| `src/js/interactionManager.js` | 約342行 | 3Dクリック選択、ラベル、選択強調と他機器の減光、階層別の自動透過、前面扉の透過。 |
-| `src/js/uiController.js` | 約547行 | V7 画面全体のまとめ役。機器一覧と検索、視点、透過の自動復帰、工程の操作、ライン切替時の入替え。 |
-| `src/js/main.js` | 約210行 | 起動とライン定義（`LINES`）。ライン切替 `switchLine`、CGLの初回構築、直前のラインの記憶、描画装置の復帰、描画ループ。 |
-| `src/data/cglEquipmentData.js` | 約310行 | V7 CGL 8エリア・86機器マスターデータ（解説・諸元・視点・単独動作）。 |
+| `src/js/interactionManager.js` | 約362行 | 3Dクリック選択、ラベル、選択強調と他機器の減光、階層別の自動透過、前面扉の透過。 |
+| `src/js/uiController.js` | 約568行 | V7 画面全体のまとめ役。機器一覧と検索、視点、透過の自動復帰、工程の操作、ライン切替時の入替え。 |
+| `src/js/main.js` | 約219行 | 起動とライン定義（`LINES`）。ライン切替 `switchLine`、CGLの初回構築、直前のラインの記憶、描画装置の復帰、描画ループ。 |
+| `src/data/cglEquipmentData.js` | 約310行 | V7 CGL 8エリアマスターデータ（解説・諸元・視点・単独動作）。 |
 | `src/data/cglProcessData.js` | 約68行 | V7 CGL 7工程と調質圧延機ロール組替3工程、13視点。 |
 | `src/data/uiProfileData.js` | 約110行 | V7 ラインごとの画面設定（工程の短い名前と視点、運転モニタの項目）。 |
 | `src/js/cglEngine.js` | 約256行 | V7 CGL 運転の状態管理（工程送り、GI/GA切替、組替、単独動作）。 |
 | `src/js/cglSequence.js` | 約459行 | V7 CGL の工程ごとの姿勢計算。同じ進捗には必ず同じ姿勢を返す。 |
 | `src/js/sequenceKit.js` | 約63行 | V7 工程計算の共用関数（補間、クレーン動作、払出し帯鋼の先端・尾端 `payoffStrip`）。 |
 | `src/js/uiMonitor.js` | 約156行 | V7 運転モニタ。項目は `uiProfileData.js` から組み立てる。 |
-| `src/js/uiDetailPanel.js` | 約131行 | V7 機器詳細と単独動作。文字はHTMLとして解釈させない。 |
+| `src/js/uiDetailPanel.js` | 約138行 | V7 機器詳細と単独動作。文字はHTMLとして解釈させない。 |
 | `src/js/uiPreferences.js` | 約106行 | V7 配色の切替、表示設定メニュー、操作方法、キーボード操作。 |
-| `src/js/models/lineUnitsKit.js` | 約714行 | V7 連続ライン共用の機械（ペイオフリール、シャー、溶接機、4本ロールのブライドル、トリマー、運転室、電気室など）。 |
+| `src/js/models/lineUnitsKit.js` | 約680行 | V7 連続ライン共用の機械（ペイオフリール、シャー、溶接機、4本ロールのブライドル、トリマー、運転室など）。 |
 | `src/js/models/coilTransferKit.js` | 約252行 | V7 コイル搬送一式（横行台車、コイルカー、コンベヤ、バンドカッター）。PLTCM・CGL共用。 |
 | `src/js/models/millRollKit.js` | 約167行 | V7 圧延ロール・軸受箱・ロール組替台車。PLTCM・CGL共用。 |
 | `src/js/models/verticalLooperKit.js` | 約175行 | V7 縦型ルーパー（鉄塔・昇降台車・帯鋼の貯蔵計算）。 |
@@ -88,9 +88,20 @@
 | `src/js/models/cglCoatingBuilder.js` | 約493行 | V7 CGL 亜鉛ポット、エアナイフ、合金化炉、冷却塔、水冷槽。 |
 | `src/js/models/cglFinishingBuilder.js` | 約381行 | V7 CGL 調質圧延機と組替台車、テンションレベラー、ロールコーター、出側縦型ルーパー。 |
 | `src/js/models/cglDeliveryBuilder.js` | 約379行 | V7 CGL 出側（トリマー、縦型検査台、オイラー、シャー、固定リール2基、搬出）。 |
-| `src/js/models/cglUtilityBuilder.js` | 約163行 | V7 CGL 運転室・電気室・地下設備。 |
+| `src/js/models/cglUtilityBuilder.js` | 約163行 | V7 CGL 運転室・地下設備。 |
 | `src/js/models/cglFacilityBuilder.js` | 約134行 | V7 CGL 建屋外装と共通設備。 |
 | `src/js/models/cglBuilder.js` | 約253行 | V7 CGL 全体の統合と操作API。 |
+| `src/data/electricalPartsData.js` | 約201行 | V9 盤の種類（大きさ・電圧・つながるケーブル）、盤の部品の名前と役割、部屋・HMI端末・ケーブル区分の解説。 |
+| `src/data/electricalData.js` | 約236行 | V9 5棟の盤の並びと、そこから作る機器データ・視点。`lineLayout.js` の後に読み込む。 |
+| `src/js/uiElecPanel.js` | 約181行 | V9 電気室の案内バーと、機器詳細の「盤の中身」（扉の開閉・部品の一覧と役割）。 |
+| `src/js/models/elecFaceAtlas.js` | 約269行 | V9 盤と部品の表面の絵柄（銘板・計器・モジュール・ケーブル札）を1枚にまとめた生成テクスチャ。 |
+| `src/js/models/elecPartsKit.js` | 約479行 | V9 盤内部品の造形（PLC・I/O・リレー・電源・遮断器・ヒューズ・端子台・ダクト・配線）。 |
+| `src/js/models/elecPowerPanels.js` | 約356行 | V9 受変電・ドライブ・低圧の盤の中身。 |
+| `src/js/models/elecControlPanels.js` | 約195行 | V9 PLC・I/O・リレー・計算機・計装・電源の盤の中身。 |
+| `src/js/models/elecCabinetKit.js` | 約298行 | V9 盤の外箱と扉の開閉、クリック位置からの部品の特定。 |
+| `src/js/models/elecCableKit.js` | 約259行 | V9 電圧の区分ごとのケーブルトレイと配線。 |
+| `src/js/models/elecHmiKit.js` | 約187行 | V9 HMI端末と、運転状態を映す4種類の画面。 |
+| `src/js/models/elecRoomBuilder.js` | 約458行 | V9 電気室棟（建屋・階段・空調・消火）と、表示の切替・選択・照明のまとめ役。 |
 
 ---
 
@@ -102,6 +113,7 @@
 | `test/test_suite.js` | 想定テスト＋想定外テストを定義した自動テストスイート。 |
 | `test/test_suite_v7.js` | V7 追加分（CGL、工程の推移、ライン切替、画面操作）22件。`test_suite.js` から呼ばれる。 |
 | `test/test_suite_v8.js` | V8 追加分（4本ブライドルと板の高さ、ZRMのベンディングロール・シャー、縦型検査台）14件。`test_suite.js` から呼ばれる。 |
+| `test/test_suite_v9.js` | V9 追加分（電気室棟、盤の中身、ケーブル、HMI端末、案内バー）15件。`test_suite.js` から呼ばれる。 |
 | `test/run_tests.ps1` | 静的チェックおよび自動テスト実行用のPowerShellスクリプト。`-TargetDir public` で配布版を試験する。 |
 | `test/test_results.md` | テスト実施結果および検出バグの原因・対策・再発防止記録。 |
 
@@ -132,3 +144,5 @@
 - 2026-12-24: V7 を `public/` へ反映。配布版でも80件すべて合格。
 - 2026-12-24: V8 PLTCM・CGLのブライドルを4本ロール化（板の高さをパスラインに一致）、PLTCMの#5ブライドルをトリマー出側へ移しノッチャー入側を廃止（全6基）、ZRMにベンディングロールと左右シャーを追加、CGLの検査台を縦型に変更。ZRM 91・PLTCM 74・CGL 86＝251機器。テスト94件。
 - 2026-12-24: V8 を `public/` へ反映。配布版でも94件すべて合格。
+- 2026-12-24: V9 電気室を別棟（地下ケーブル室・1F・中間ケーブル室・2F）へ作り直し。ZRM 1棟、PLTCM・CGLは入側と出側の2棟。盤の扉と中身、電圧別のケーブル、HMI端末、案内バーを追加。ZRM 148・PLTCM 200・CGL 210＝558機器。テスト109件。
+- 2026-12-24: V9 を `public/` へ反映。配布版でも109件すべて合格。

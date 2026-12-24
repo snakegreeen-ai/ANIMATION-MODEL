@@ -44,6 +44,13 @@
         hole.lineTo(o.xMax, -o.zMax); hole.lineTo(o.xMin, -o.zMax);
         hole.closePath();
         ground.holes.push(hole);
+        // 電気室棟の地下を見せる範囲もくり抜く（ふたは elecRoomBuilder.js が受け持つ）
+        (o.pits || []).forEach(function (p) {
+            const pit = new THREE.Path();
+            pit.moveTo(p.x0, -p.z1); pit.lineTo(p.x1, -p.z1); pit.lineTo(p.x1, -p.z0); pit.lineTo(p.x0, -p.z0);
+            pit.closePath();
+            ground.holes.push(pit);
+        });
         const gGeo = new THREE.ShapeGeometry(ground);
         const guv = gGeo.attributes.uv;
         for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) / 12, guv.getY(i) / 12);
@@ -452,7 +459,7 @@
         const signs = buildSigns(mats);
         const shell = buildShell(scene, mats, {
             xMin: B.xMin, xMax: B.xMax, zMin: B.zMin, zMax: B.zMax, eave: B.eave, ridgeY: B.ridgeY, ridgeZ: B.ridgeZ,
-            bay: 8, trussStart: -20, id: 'zrm_building_shell'
+            bay: 8, trussStart: -20, id: 'zrm_building_shell', pits: Z.elecGroundHoles(Z.ZRM_LAYOUT)
         });
 
         // 天井クレーン付帯（サドル・歩廊・給電ケーブル・ペンダント）
@@ -506,7 +513,7 @@
             horn.rotation.z = p[0] > 0 ? -0.35 : 0.35;
             fire.add(horn);
         });
-        [[-18, 11.9, Math.PI], [16.5, 11.9, Math.PI], [-14.5, -8.75, 0], [9.6, -8.9, 0]].forEach(function (p) {
+        [[-18, 11.9, Math.PI], [16.5, 11.9, Math.PI], [-14.5, -14.75, 0], [11.7, -14.75, 0]].forEach(function (p) {
             const e = makeExtinguisher(mats, signs.fire);
             e.position.set(p[0], 0, p[1]);
             e.rotation.y = p[2];
@@ -536,7 +543,7 @@
         const banner = Z.makeBox(4.6, 1.2, 0.05, signs.safety, -9.5, 5.6, -7.05);
         safe.add(banner);
         [-11.6, -7.4].forEach(function (x) { safe.add(Z.makePost(0.02, 0.6, mats.galvSteel, x, 5.0, -7.1, 8)); });
-        safe.add(Z.makeBox(1.1, 0.7, 0.03, signs.keepOut, -3.6, 2.4, -8.88));
+        safe.add(Z.makeBox(1.1, 0.7, 0.03, signs.keepOut, 11.2, 2.4, -15.08));
         Z.finishDetail(scene, safe, 'zrm_safety_facilities');
 
         addCoilYard(scene, mats, [
@@ -565,7 +572,7 @@
         const signs = buildSigns(mats);
         const shell = buildShell(root, mats, {
             xMin: B.xMin, xMax: B.xMax, zMin: B.zMin, zMax: B.zMax, eave: 12.4, ridgeY: 14.6, ridgeZ: 0.5,
-            bay: 7, trussStart: -54, id: 'pltcm_building_shell'
+            bay: 7, trussStart: -54, id: 'pltcm_building_shell', pits: Z.elecGroundHoles(L)
         });
 
         addPipeRack(root, mats, { x0: -31, x1: E.x0 - 1.5, y: 5.3, z: -12.6, skip: [[6.4, 11.0]], id: 'pltcm_pipe_rack' });

@@ -90,8 +90,11 @@
             cgl: { spot: 0, a: [53.0, -0.8, 1.5, 1.4], b: [-2.0, -0.7, -0.5, 1.4], c: [-1.0, 3.2, -9.0, 1.1] }
         };
 
+        let roomLit = false;
+        let lineLit = 'zrm';
         function setLineLighting(lineId) {
             const cfg = Object.prototype.hasOwnProperty.call(LINE_LIGHTS, lineId) ? LINE_LIGHTS[lineId] : LINE_LIGHTS.zrm;
+            lineLit = lineId;
             millSpot.intensity = cfg.spot;
             [[lampA, cfg.a], [lampB, cfg.b], [lampC, cfg.c]].forEach(function (p) {
                 p[0].position.set(p[1][0], p[1][1], p[1][2]);
@@ -99,6 +102,19 @@
             });
         }
         setLineLighting('zrm');
+
+        /** 電気室の中を見る間だけ、局所照明を室内へ移す。lamps は [x, y, z, 強さ] を3つ、戻す時は null */
+        function setRoomLamps(lamps) {
+            if (!Array.isArray(lamps) || lamps.length !== 3) {
+                if (roomLit) { roomLit = false; setLineLighting(lineLit); }
+                return;
+            }
+            roomLit = true;
+            [lampA, lampB, lampC].forEach(function (l, i) {
+                l.position.set(lamps[i][0], lamps[i][1], lamps[i][2]);
+                l.intensity = lamps[i][3];
+            });
+        }
 
         // 注視点と視距離に合わせて影の範囲を更新（影の揺れを防ぐため画素単位で位置を丸める）
         const lightQuat = new THREE.Quaternion().setFromRotationMatrix(
@@ -226,7 +242,8 @@
             culler: culler,
             setCullingScope: setCullingScope,
             mainLight: mainDirLight,
-            setLineLighting: setLineLighting
+            setLineLighting: setLineLighting,
+            setRoomLamps: setRoomLamps
         };
     }
 

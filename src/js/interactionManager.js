@@ -35,8 +35,10 @@
                     if (!meshIndex[eqId]) meshIndex[eqId] = [];
                     meshIndex[eqId].push(obj);
                     allEquipmentMeshes.push(obj);
-                    if (!obj.userData.noPick) pickableMeshes.push(obj);
+                    if (!obj.userData.noPick || obj.userData.pickBlock) pickableMeshes.push(obj);
 
+                    // noTint かつ noDim の部品（電気室の盤など）は、選択で見た目を変えないので材質を共有したままにする
+                    if (obj.userData.noTint && obj.userData.noDim) return;
                     if (obj.material && !Array.isArray(obj.material) && eqId !== 'mill_housing') {
                         obj.material = obj.material.clone();
                         originalStates.set(obj, {
@@ -62,6 +64,8 @@
         let focusOnPick = true;     // 3D画面で機器をクリックした時、その機器へ視点を寄せるか
         let showLabels = false;
         const selectListeners = [];
+        const partListeners = [];   // 盤の中の部品をクリックした時の通知先
+        let elecRooms = null;       // 表示中のラインの電気室
 
         /** ラインの3Dモデルを登録し、現在の透過設定を合わせる */
         function addLineModel(m) {
@@ -147,7 +151,7 @@
                     }
                     setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
                 } else if (eqId === selectedEquipmentId) {
-                    if (mesh.material.emissive) {
+                    if (mesh.material.emissive && !mesh.userData.noTint) {
                         mesh.material.emissive.setHex(0x0ea5e9);
                         mesh.material.emissiveIntensity = 0.36; // 元の色や凹凸が残る強さ
                     }
@@ -178,6 +182,7 @@
             }
             selectedEquipmentId = eqId;
             const eq = eqId ? EQUIPMENT_MAP[eqId] : null;
+            if (elecRooms) elecRooms.setSelected(eqId);
 
             // 階層・内部構造の自動透過連動
             if (eq) {
@@ -237,12 +242,19 @@
                 }
                 if (!vis) continue;
 
-                const hitEqId = hits[i].object.userData.equipmentId;
+                const data = hits[i].object.userData;
+                if (data.pickBlock) return;             // 電気室の床や壁の向こう側は選ばない
+                if (data.noPick) continue;
+                const hitEqId = data.equipmentId;
                 if (isHousingTransparent && hitEqId === 'mill_housing') {
                     continue;
                 }
                 if (hitEqId && EQUIPMENT_MAP[hitEqId]) {
-                    selectEquipment(hitEqId, focusOnPick);
+                    // 扉の開いた盤では、中の部品まで特定する。選択中の盤なら視点は動かさない
+                    const part = elecRooms && !data.isDoor ? elecRooms.pickPart(hitEqId, raycaster.ray) : -1;
+                    if (part < 0 && hitEqId === selectedEquipmentId && !data.isDoor && elecRooms && elecRooms.isOpen(hitEqId)) return;    // 部品の無い所
+                    if (hitEqId !== selectedEquipmentId || part < 0) selectEquipment(hitEqId, focusOnPick);
+                    if (part >= 0) partListeners.forEach(function (fn) { fn(hitEqId, part); });
                     return;
                 }
             }
@@ -303,6 +315,11 @@
                     item.el.style.display = 'none';
                     continue;
                 }
+                // 電気室は盤が多いため、近くの名前だけを出す
+                if (item.eq.elec && item.eq.elecKind !== 'building' && selectedEquipmentId !== item.eq.id && item.pos3d.distanceTo(camera.position) > 13) {
+                    item.el.style.display = 'none';
+                    continue;
+                }
                 projVec.copy(item.pos3d).project(camera);
                 if (projVec.z > 1 || projVec.z < -1) {
                     item.el.style.display = 'none';
@@ -328,6 +345,9 @@
             setFocusOnPick: function (flag) { focusOnPick = Boolean(flag); },
             updateLabels: updateLabels,
             onSelect: onSelect,
+            onPart: function (fn) { if (typeof fn === 'function') partListeners.push(fn); },
+            setElecRooms: function (rooms) { if (elecRooms) elecRooms.setSelected(null); elecRooms = rooms || null; },
+            getElecRooms: function () { return elecRooms; },
             getSelectedId: function () { return selectedEquipmentId; },
             getHousingTransparent: function () { return isHousingTransparent; },
             getFloor1Transparent: function () { return isFloor1Transparent; },

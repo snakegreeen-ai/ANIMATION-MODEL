@@ -14,7 +14,7 @@
         { id: 'pltcm_pickling_area', name: '2. 地下ルーパー(4/2/4)・ブライドル・2F酸洗/トリマー', color: '#10b981' },
         { id: 'pltcm_tcm_area', name: '3. IH・TCM 6Hi(5STD)・縦シャッター/組替台車5基・計測/クーラント', color: '#f59e0b' },
         { id: 'pltcm_delivery_area', name: '4. ロータリーシャー・カローゼルTR・対面検査台/POR・出側クレーン', color: '#a855f7' },
-        { id: 'pltcm_control_area', name: '5. 3箇所運転室（入側/トリマー/TCM手前）・電気室盤群', color: '#ec4899' }
+        { id: 'pltcm_control_area', name: '5. 3箇所運転室（入側/トリマー/TCM手前）', color: '#ec4899' }
     ];
 
     const PLTCM_EQUIPMENT_LIST = [
@@ -638,7 +638,7 @@
         },
 
         // ============================================================
-        // 5. 3箇所運転室（入側・トリマー・TCM手前）・電気室制御盤群
+        // 5. 3箇所運転室（入側・トリマー・TCM手前）
         // ============================================================
         {
             id: 'pltcm_pulpit_entry',
@@ -675,19 +675,6 @@
             cameraPos: [72, 8.4, 6.6],
             cameraTarget: [65.4, 6.4, 14.2],
             labelPos: [65.4, 8.6, 14.22]
-        },
-        {
-            id: 'pltcm_elec_room',
-            areaId: 'pltcm_control_area',
-            name: 'PLTCM 電気室盤群（高圧盤・MCC・PLC・VVVF・計測器盤）',
-            enName: 'PLTCM Electrical Room Panels',
-            shortName: '電気室盤群',
-            description: '駆動側（Z<0）の電気室内に配置された高圧受配電盤・MCC・PLC・TCM主機VVVF盤・板厚/形状特殊計測器盤です。',
-            specs: [{ label: '盤構成', value: '高圧盤・MCC盤・PLC盤・VVVFドライブ盤・計測器盤' }],
-            floorContext: 'electrical',
-            cameraPos: [60, 7.8, -4.4],
-            cameraTarget: [60, 1.4, -12],
-            labelPos: [60, 4.9, -11.35]
         }
     ];
 

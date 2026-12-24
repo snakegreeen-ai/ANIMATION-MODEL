@@ -20,7 +20,6 @@
         const ctx = {
             floor1Meshes: [],
             housingMeshes: [],
-            elecWallMeshes: [],
             entryRolls: [],
             processRolls: [],
             tcmRolls: []
@@ -32,6 +31,7 @@
         Z.buildPltcmTcmDetails(root, mats, md);
         const pd = Z.buildPltcmProcessDetails(root, mats);
         const facility = Z.buildPltcmFacility(root, mats);
+        const elec = Z.buildElecRooms(root, mats, 'pltcm', L);
 
         let steamTime = 0;
 
@@ -57,7 +57,6 @@
         let floorClear = false;
         function setHousingTransparent(flag) { housingClear = Boolean(flag); setTransparent(ctx.housingMeshes, flag, 0.20); }
         function setFloor1Transparent(flag) { floorClear = Boolean(flag); setTransparent(ctx.floor1Meshes, flag, 0.22); }
-        function setElecWallTransparent(flag) { setTransparent(ctx.elecWallMeshes, flag, 0.16); }
 
         // ------------------------------------------------------------
         // 入側搬送
@@ -333,7 +332,8 @@
             standList: md.standList,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
-            setElecWallTransparent: setElecWallTransparent,
+            setElecWallTransparent: elec.setWallTransparent,
+            elec: elec,
             setEntryCranePose: setEntryCranePose,
             setLaneScale: function (i, w, t) { ep.lanes[i ? 1 : 0].setScale(w, t); },
             /** 組替の回数に応じて新旧ロール受台の左右を入れ替える */

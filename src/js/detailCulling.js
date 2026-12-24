@@ -43,6 +43,7 @@
         function collect() {
             items.forEach(show);
             items = [];
+            scene.updateMatrixWorld(true);      // 一度も描いていないラインでも、最初の判定から正しい位置を使う
             const add = function (m) {
                 // 形が変わる部品（帯鋼など）は常に描く
                 if (!m.isMesh || m.isInstancedMesh || m.frustumCulled === false || !m.geometry || m.userData.noCull) return;

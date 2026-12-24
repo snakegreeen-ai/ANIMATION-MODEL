@@ -64,8 +64,10 @@
             coilAndStrip: Z.buildCoilAndStrip(zrmRoot, mats),
             logistics: Z.buildZrmLogistics(zrmRoot, mats),
             details: Z.buildZrmDetails(zrmRoot, mats, millModel),
-            facility: Z.buildZrmFacility(zrmRoot, mats)
+            facility: Z.buildZrmFacility(zrmRoot, mats),
+            elec: Z.buildElecRooms(zrmRoot, mats, 'zrm', Z.ZRM_LAYOUT)
         };
+        buildingModel.setElecWallTransparent = models.elec.setWallTransparent;
 
         const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, mats);
         pltcmModel.root.visible = false;
@@ -76,6 +78,7 @@
         pltcmEngine.setPlaying(false);
         const interactionMgr = Z.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
         interactionMgr.addLineModel(pltcmModel);
+        interactionMgr.setElecRooms(models.elec);
         const uiCtrl = Z.createUIController(sceneMgr, simEngine, interactionMgr);
 
         // ------------------------------------------------------------
@@ -84,22 +87,23 @@
         const LINES = {
             zrm: {
                 title: '冷間圧延 20段リバースミル（ZRM）', root: zrmRoot, engine: simEngine,
-                facility: { updateView: function (camera) { models.facility.updateView(camera); buildingModel.updateView(camera); } }, enclosure: null,
+                facility: { updateView: function (camera) { models.facility.updateView(camera); buildingModel.updateView(camera); } }, elec: models.elec, enclosure: null,
                 areas: Z.EQUIPMENT_AREAS, list: Z.EQUIPMENT_LIST, map: Z.EQUIPMENT_MAP, cameras: Z.CAMERA_PRESETS
             },
             pltcm: {
-                title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, enclosure: pltcmModel.getClosedEnclosure,
+                title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, elec: pltcmModel.elec, enclosure: pltcmModel.getClosedEnclosure,
                 areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, cameras: Z.PLTCM_CAMERA_PRESETS
             },
             // CGLは部品が多いため、初めて選ばれた時に構築する（起動時間を延ばさない）
             cgl: {
-                title: '連続溶融亜鉛めっきライン（CGL）', root: null, engine: null, facility: null, enclosure: null,
+                title: '連続溶融亜鉛めっきライン（CGL）', root: null, engine: null, facility: null, elec: null, enclosure: null,
                 areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, cameras: Z.CGL_CAMERA_PRESETS,
                 build: function () {
                     const model = Z.buildCglLine(sceneMgr.scene, mats);
                     Z.trimShadowCasters(model.root, 0.07);
                     this.root = model.root;
                     this.facility = model.facility;
+                    this.elec = model.elec;
                     interactionMgr.addLineModel(model);
                     this.engine = Z.createCglEngine(model);
                     Z.app.cglModel = model;
@@ -129,6 +133,7 @@
             const mainTitleEl = document.getElementById('app-main-title');
             if (mainTitleEl) mainTitleEl.textContent = next.title;
             document.title = next.title + ' 3Dシミュレーター';
+            interactionMgr.setElecRooms(next.elec);
             interactionMgr.setLineCatalog(next.list, next.map);
             uiCtrl.setLineContext({ id: lineId, areas: next.areas, equipmentList: next.list, equipmentMap: next.map, cameraPresets: next.cameras, engine: next.engine });
             next.engine.setPlaying(true);
@@ -181,6 +186,8 @@
         let prevTime = performance.now();
         let uiAccum = 0;
 
+        function getActiveState() { return active.engine.state; }
+
         function animate(now) {
             requestAnimationFrame(animate);
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
@@ -190,6 +197,8 @@
             sceneMgr.update(dt);
             interactionMgr.updateLabels();
             active.facility.updateView(sceneMgr.camera);
+            active.elec.update(dt, sceneMgr.camera, getActiveState);
+            sceneMgr.setRoomLamps(active.elec.getLamps());
             sceneMgr.render();
 
             uiAccum += dt;

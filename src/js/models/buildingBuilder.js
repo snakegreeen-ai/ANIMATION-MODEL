@@ -1,6 +1,6 @@
 /**
  * V2 建屋階層ビルダー
- * 1F圧延フロア（透過切替）・地下B1Fピット室・電気室（壁透過切替）・2F運転室（階段・操作卓・モニター付）を構築する。
+ * 1F圧延フロア（透過切替）・地下B1Fピット室・2F運転室（階段・操作卓・モニター付）を構築する。電気室は elecRoomBuilder.js が受け持つ。
  */
 (function (global) {
     'use strict';
@@ -138,39 +138,7 @@
         });
 
         // ============================================================
-        // 4. 電気室建屋（駆動側 Z = -9.0 ～ -14.6・壁透過切替対応）
-        // ============================================================
-        const elecRoomGroup = new THREE.Group();
-        const elecWallSolidMat = mats.panelWallMat.clone();
-        const elecWallTransMat = new THREE.MeshPhysicalMaterial({
-            color: 0x64748b,
-            transparent: true,
-            opacity: 0.14,
-            depthWrite: false,
-            side: THREE.DoubleSide
-        });
-        const elecWallMeshes = [];
-
-        function addElecWall(w, h, d, x, y, z) {
-            const m = makeBox(w, h, d, elecWallSolidMat, x, y, z);
-            elecRoomGroup.add(m);
-            elecWallMeshes.push(m);
-        }
-
-        // 電気室区画床（少し嵩上げ・ケーブルピット付）
-        elecRoomGroup.add(makeBox(16.5, 0.18, 5.6, mats.darkSteel, 0, 0.09, -11.8));
-        // 前壁（ライン側 Z = -9.0）・天井・左右壁・背面壁
-        addElecWall(16.5, 3.6, 0.16, 0, 1.8, -9.0);
-        addElecWall(16.5, 0.16, 5.6, 0, 3.68, -11.8);
-        addElecWall(0.16, 3.6, 5.6, -8.25, 1.8, -11.8);
-        addElecWall(0.16, 3.6, 5.6, 8.25, 1.8, -11.8);
-        addElecWall(16.5, 3.6, 0.16, 0, 1.8, -14.6);
-        // 電気室扉（外枠装飾）
-        elecRoomGroup.add(makeBox(1.3, 2.3, 0.2, mats.safetyYellow, -7.0, 1.15, -8.98));
-        scene.add(elecRoomGroup);
-
-        // ============================================================
-        // 5. 2F 運転室（オペレーターパルピット：組替台車の手前 Z = +9.4, Y = +3.6）
+        // 4. 2F 運転室（オペレーターパルピット：組替台車の手前 Z = +9.4, Y = +3.6）
         // ============================================================
         const pulpitGroup = new THREE.Group();
         pulpitGroup.position.set(2.0, 0, 9.5);
@@ -260,17 +228,9 @@
             });
         }
 
-        function setElecWallTransparent(isTrans) {
-            elecWallMeshes.forEach(function (m) {
-                m.material = isTrans ? elecWallTransMat : elecWallSolidMat;
-                m.castShadow = !isTrans;
-            });
-        }
-
         return {
             basementGroup: basementGroup,
             floor1Group: floor1Group,
-            elecRoomGroup: elecRoomGroup,
             pulpitGroup: pulpitGroup,
             /** 建屋の外・上から見る時は、手前の柱と屋根梁を隠す */
             updateView: function (camera) {
@@ -278,8 +238,7 @@
                 frontCols.visible = camera.position.z < 12.6;
                 roofFrame.visible = camera.position.y < COL_H - 0.4;
             },
-            setFloor1Transparent: setFloor1Transparent,
-            setElecWallTransparent: setElecWallTransparent
+            setFloor1Transparent: setFloor1Transparent
         };
     }
 

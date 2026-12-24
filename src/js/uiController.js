@@ -159,6 +159,7 @@
         const detail = Z.createDetailPanel({
             getEngine: function () { return simEngine; },
             getAreas: function () { return AREAS; },
+            getElecRooms: interactionMgr.getElecRooms,
             onFocus: function (eq) { flyTo(eq.cameraPos, eq.cameraTarget, 650); },
             onHousingChange: function (isSplit) { if (toggleSplitHousing) toggleSplitHousing.checked = isSplit; }
         });
@@ -204,8 +205,23 @@
                 b.setAttribute('aria-pressed', String(active));
             });
         }
+        // 電気室の中の移動。視点の切替と同じく、選択を外し、壁を透かしてから移る
+        const elecBar = Z.createElecBar($('elec-bar'), {
+            doorBox: $('toggle-elec-doors'),
+            onGo: function (v) {
+                if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+                applySeeThrough(v);
+                sceneMgr.flyTo(v.pos, v.target, 750);
+                markView(null);
+            }
+        });
+        interactionMgr.onPart(function (id, index) {
+            const cur = detail.getCurrent();
+            if (cur && cur.id === id) { detail.showPart(index); switchRightTab('detail'); }
+        });
         function flyTo(pos, target, ms) {
             markView(null);
+            elecBar.clearMark();
             sceneMgr.flyTo(pos, target, ms);
         }
         function goView(key) {
@@ -216,6 +232,7 @@
             applySeeThrough(v);
             sceneMgr.flyTo(v.pos, v.target, 750);
             markView(key);
+            elecBar.mark(v.building, v.building ? 'all' : null);
             return true;
         }
         function renderViews() {
@@ -232,7 +249,7 @@
             });
             markView(currentView);
         }
-        sceneMgr.controls.addEventListener('start', function () { markView(null); });
+        sceneMgr.controls.addEventListener('start', function () { markView(null); elecBar.clearMark(); });
 
         // ------------------------------------------------------------
         // 6. 機器の選択
@@ -256,6 +273,7 @@
             detail.render(eq);
             if (!eq) return;
             markView(null);
+            elecBar.clearMark();
             setGroupOpen(eq.areaId, true);
             if (itemButtonMap[eq.id]) itemButtonMap[eq.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             switchRightTab('detail');
@@ -420,6 +438,7 @@
         }
 
         function updateUI() {
+            elecBar.update();
             const st = simEngine.state;
             const tel = st.telemetry;
             const manual = Object.keys(st.manualOverrides).length > 0;
@@ -493,6 +512,7 @@
             followedStep = null;
             renderEquipmentTree('');
             renderViews();
+            elecBar.setRooms(interactionMgr.getElecRooms());
             monitor.setProfile(profile);
             detail.render(null);
             switchRightTab('monitor');
@@ -537,6 +557,7 @@
             switchRightTab: switchRightTab,
             setLineContext: setLineContext,
             goView: goView,
+            goElecRoom: elecBar.go,
             goStep: goStep,
             setPanelVisible: function (side, visible) { if (side === 'left' || side === 'right') setPanelVisible(side, Boolean(visible)); },
             theme: theme

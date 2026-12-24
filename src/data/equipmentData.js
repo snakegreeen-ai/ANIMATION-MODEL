@@ -13,7 +13,7 @@
         { id: 'mill', name: '3. 20段ミル本体（2種ハウジング・機構・スプレー）', color: '#f59e0b' },
         { id: 'right', name: '4. 右テンションリール側（RTR・計測・水切り）', color: '#34d399' },
         { id: 'rollchange', name: '5. ロール組替・2F運転室・センサー', color: '#f472b6' },
-        { id: 'drive', name: '6. 主電動機・電気室（高圧・MCC・PLC・計器盤）', color: '#a78bfa' },
+        { id: 'drive', name: '6. 主電動機・駆動装置', color: '#a78bfa' },
         { id: 'hydraulic', name: '7. 地下B1F 油圧装置（HPU・弁台・配管）', color: '#fb7185' },
         { id: 'coolant', name: '8. 地下B1F クーラント・排気装置', color: '#2dd4bf' }
     ];
@@ -965,7 +965,7 @@
         },
 
         // ============================================================
-        // 6. 主電動機・電気室 (Drive & Electrical Room)
+        // 6. 主電動機・駆動装置（電気室棟は electricalData.js）
         // ============================================================
         {
             id: 'spindles',
@@ -1049,106 +1049,6 @@
             cameraPos: [-12, 2.8, -5.4],
             cameraTarget: [-14, 1, -3.1],
             labelPos: [-14, 2.1, -3],
-            insideMill: false
-        },
-        {
-            id: 'elec_hv_panel',
-            areaId: 'drive',
-            name: '電気室：高圧受配電盤（スイッチギア）',
-            enName: 'Electrical Room: High-Voltage Switchgear',
-            shortName: '高圧盤',
-            floorContext: 'electrical',
-            description: '工場特高・6.6kV系統から圧延ライン主変圧器・大容量ドライブ盤へ電力を供給・遮断保護する高圧受配電盤列です。',
-            specs: [
-                { label: '定格電圧', value: 'AC 6.6 kV / VCB真空遮断器内蔵' },
-                { label: '設置場所', value: '電気室 1F（Z = -12.8m）' }
-            ],
-            cameraPos: [-3.5, 3.2, -16.8],
-            cameraTarget: [-5.5, 1.3, -12.8],
-            labelPos: [-5.5, 2.75, -12.8],
-            insideMill: false
-        },
-        {
-            id: 'elec_mcc_panel',
-            areaId: 'drive',
-            name: '電気室：MCC（モーターコントロールセンター）',
-            enName: 'Electrical Room: Motor Control Center (MCC)',
-            shortName: 'MCC盤',
-            floorContext: 'electrical',
-            description: '地下B1Fの油圧ポンプ・クーラントポンプ・排気ファン・デフレクター/形状ロール小型モーター等の補機動力群を集中制御するMCC盤です。',
-            specs: [
-                { label: '定格回路', value: 'AC 400V / ユニット引出形多段盤' },
-                { label: '対象補機', value: '油圧/クーラントポンプ・排気ブロワ・補機モーター' }
-            ],
-            cameraPos: [0.5, 3.2, -16.8],
-            cameraTarget: [-1.8, 1.3, -12.8],
-            labelPos: [-1.8, 2.75, -12.8],
-            insideMill: false
-        },
-        {
-            id: 'elec_dist_panel',
-            areaId: 'drive',
-            name: '電気室：動力・計装分電盤',
-            enName: 'Electrical Room: Power & Instrumentation Distribution Board',
-            shortName: '分電盤',
-            floorContext: 'electrical',
-            description: '制御電源（AC200V/100V・DC24V）、センサー電源、2F運転室HMIおよび建屋照明系統へ分岐供給する分電盤です。',
-            specs: [
-                { label: '供給系統', value: 'AC200V/100V・DC24V無停電電源(UPS)併用' }
-            ],
-            cameraPos: [3.8, 3.2, -16.8],
-            cameraTarget: [1.8, 1.3, -12.8],
-            labelPos: [1.8, 2.75, -12.8],
-            insideMill: false
-        },
-        {
-            id: 'elec_plc_panel',
-            areaId: 'drive',
-            name: '電気室：PLC・AGC/形状制御盤',
-            enName: 'Electrical Room: PLC & AGC/Flatness Control Panel',
-            shortName: 'PLC制御盤',
-            floorContext: 'electrical',
-            description: 'ラインシーケンス制御、油圧AGC（自動板厚制御）、AFC（自動形状制御：AS-U/IMRシフト演算）、ロール組替自動シーケンスを担うPLCラック群です。',
-            specs: [
-                { label: '制御周期', value: 'AGC/AFC 1 ms 高速同期制御' },
-                { label: 'ネットワーク', value: '光産業イーサネット二重化' }
-            ],
-            cameraPos: [6.8, 3.2, -16.8],
-            cameraTarget: [4.8, 1.3, -12.8],
-            labelPos: [4.8, 2.75, -12.8],
-            insideMill: false
-        },
-        {
-            id: 'elec_drive_panels',
-            areaId: 'drive',
-            name: '電気室：VVVFインバーター・ドライブ盤',
-            enName: 'Electrical Room: VVVF Inverter Drive Cabinets',
-            shortName: 'ドライブ盤',
-            floorContext: 'electrical',
-            description: '主電動機およびPOR/LTR/RTRモーターを協調駆動する電力回生型大容量IGBTインバーター盤列です。',
-            specs: [
-                { label: '容量', value: '計 8,000 kVA 電源回生コンバータ＋インバータ' }
-            ],
-            cameraPos: [-1.5, 3.2, -15.5],
-            cameraTarget: [-2.0, 1.3, -10.5],
-            labelPos: [-2.0, 2.75, -10.5],
-            insideMill: false
-        },
-        {
-            id: 'elec_gauge_panel',
-            areaId: 'drive',
-            name: '電気室：特殊計測器盤（X線板厚計・形状計演算盤）',
-            enName: 'Electrical Room: X-Ray & Shape Meter Processor Cabinets',
-            shortName: '特殊計測器盤',
-            floorContext: 'electrical',
-            description: '左右のX線板厚計高圧電源・信号処理ユニット、および形状計ロール52ゾーンのI-unit歪み演算・プロファイル処理装置を収容した専用計測盤です。',
-            specs: [
-                { label: '収容機器', value: 'X線板厚計演算盤×2 / 形状計信号処理ラック×2' },
-                { label: '出力', value: 'PLC・2F運転室HMIへリアルタイム伝送' }
-            ],
-            cameraPos: [5.2, 3.2, -15.5],
-            cameraTarget: [3.2, 1.3, -10.5],
-            labelPos: [3.2, 2.75, -10.5],
             insideMill: false
         },
 

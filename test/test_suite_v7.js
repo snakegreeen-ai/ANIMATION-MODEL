@@ -9,7 +9,7 @@
         const LINES = ['zrm', 'pltcm', 'cgl'];
 
         function engineOf(app, line) { return { zrm: app.simEngine, pltcm: app.pltcmEngine, cgl: app.cglEngine }[line]; }
-        function rootOf(app, line) { return { zrm: app.models.root, pltcm: app.pltcmModel.root, cgl: app.cglModel.root }[line]; }
+        function rootOf(app, line) { return { zrm: app.models.root, pltcm: app.pltcmModel.root, cgl: app.cglModel && app.cglModel.root }[line]; }
         function open(line) {
             const ctx = getApp();
             ctx.app.switchLine(line);
@@ -90,11 +90,11 @@
         // ============================================================
         // CGL
         // ============================================================
-        runCase('N-31', '正常系(CGL構成)', 'CGL 86機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
+        runCase('N-31', '正常系(CGL構成)', 'CGL 210機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
             const c = open('cgl');
             const Z = c.win.ZRM;
             const L = Z.CGL_LAYOUT;
-            assert(Z.CGL_EQUIPMENT_LIST.length === 86 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 86, '機器数が86ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
+            assert(Z.CGL_EQUIPMENT_LIST.length === 210 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 210, '機器数が210ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
             const none = Z.CGL_EQUIPMENT_LIST.filter(function (eq) { return !meshesOf(c.root, eq.id).length || eq.description.length < 20 || !eq.specs.length; });
             assert(!none.length, 'モデルまたは解説がありません: ' + none.map(function (e) { return e.id; }).join(','));
             c.root.traverse(function (o) { assert(!o.isMesh || !o.userData.equipmentId || Z.CGL_EQUIPMENT_MAP[o.userData.equipmentId], '未登録の機器ID: ' + o.userData.equipmentId); });
@@ -252,7 +252,7 @@
                 assert(pills.children.length === c.engine.state.steps.length, line + ': 工程ボタンの数が違います');
                 assert(pills.scrollWidth <= pills.clientWidth + 1, line + ': 工程が横にはみ出しています');
                 const keys = Object.keys({ zrm: c.win.ZRM.CAMERA_PRESETS, pltcm: c.win.ZRM.PLTCM_CAMERA_PRESETS, cgl: c.win.ZRM.CGL_CAMERA_PRESETS }[line]);
-                assert(c.doc.querySelectorAll('.btn-view').length === keys.length, line + ': 視点ボタンの数が違います');
+                assert(c.doc.querySelectorAll('#camera-presets .btn-view').length === keys.length, line + ': 視点ボタンの数が違います');
                 c.engine.state.steps.forEach(function (st) {
                     const task = c.win.ZRM.UI_PROFILES[line].task[st.type];
                     assert(task && keys.indexOf(task.view) !== -1, line + ': 工程の視点がありません ' + st.type);
