@@ -220,11 +220,11 @@
             name: '#1 ブライドルロール（溶接機出側ループ後）',
             enName: '#1 Bridle Roll Unit (Welder Exit)',
             shortName: '#1 ブライドル',
-            description: '溶接機出側ループピットの後方に離隔配置。ピローブロック＆減速モーター付の3連S字張力ロールです。',
-            specs: [{ label: '配置', value: '溶接機出側ループ後方 / 3ロールS字' }],
-            cameraPos: [-17.6, 4.2, 6],
-            cameraTarget: [-20.5, 1.7, 0],
-            labelPos: [-20.5, 3.4, 0]
+            description: '溶接機出側ループの後方に置く4本ロールのブライドルです。板をロールの下・上・下・上の順に巻き付けて摩擦で保持し、入側の張力を切り離します。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '溶接機出側ループ後方' }],
+            cameraPos: [-18, 4.2, 6],
+            cameraTarget: [-20.9, 1.7, 0],
+            labelPos: [-20.9, 3.4, 0]
         },
         {
             id: 'pltcm_looper_entry',
@@ -248,11 +248,11 @@
             name: '#2 ブライドルロール（2F テンションレベラー入側）',
             enName: '#2 Bridle Roll Unit (TL Entry)',
             shortName: '#2 ブライドル',
-            description: '地下ルーパー出口から2F高架デッキへ立ち上がった帯鋼を受け、テンションレベラー入側張力を確立します。',
-            specs: [{ label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
-            cameraPos: [-11.8, 6.6, 5.6],
-            cameraTarget: [-9.2, 4.6, 0],
-            labelPos: [-9.2, 5.9, 0]
+            description: '地下ルーパーから2Fデッキへ上がった帯鋼を4本のロールに巻き付け、テンションレベラーの入側張力を作ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
+            cameraPos: [-12.28, 6.6, 5.6],
+            cameraTarget: [-9.68, 4.6, 0],
+            labelPos: [-9.68, 5.9, 0]
         },
         {
             id: 'pltcm_tension_leveler',
@@ -262,9 +262,9 @@
             shortName: 'テンションレベラー',
             description: '2F高架上に配置。小径ワークロール＋バックアップロール群で高張力曲げ延伸を行い、スケールクラック付与＆平坦矯正を行います。',
             specs: [{ label: 'ロール構成', value: '露出フレーム・小径ワーク＋バックアップロール' }],
-            cameraPos: [-9.4, 6.6, 5.2],
-            cameraTarget: [-7.4, 4.6, 0],
-            labelPos: [-7.4, 6.3, 0]
+            cameraPos: [-9.76, 6.6, 5.2],
+            cameraTarget: [-7.76, 4.6, 0],
+            labelPos: [-7.76, 6.3, 0]
         },
         {
             id: 'pltcm_bridle3',
@@ -272,11 +272,11 @@
             name: '#3 ブライドルロール（2F テンションレベラー出側）',
             enName: '#3 Bridle Roll Unit (TL Exit)',
             shortName: '#3 ブライドル',
-            description: 'テンションレベラー出側で高延伸張力を切り離し、2F酸洗タンク群へ安定送板します。',
-            specs: [{ label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
-            cameraPos: [-3.2, 6.6, 5.6],
-            cameraTarget: [-5.6, 4.6, 0],
-            labelPos: [-5.6, 5.9, 0]
+            description: 'テンションレベラー出側の高い張力を4本のロールで切り離し、酸洗槽へ安定して送ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ (Y=4.55m)' }],
+            cameraPos: [-3.44, 6.6, 5.6],
+            cameraTarget: [-5.84, 4.6, 0],
+            labelPos: [-5.84, 5.9, 0]
         },
         {
             id: 'pltcm_pickling',
@@ -308,11 +308,11 @@
             name: '#4 ブライドルロール（2F 酸洗タンク出側）',
             enName: '#4 Bridle Roll Unit (Pickling Exit)',
             shortName: '#4 ブライドル',
-            description: '酸洗ドライヤー出側の張力を引き取り、B1F地下の中間横ルーパーへ送り込みます。',
-            specs: [{ label: '配置', value: '2F高架デッキ終端 (Y=4.55m)' }],
-            cameraPos: [24.8, 6.6, 5.6],
-            cameraTarget: [21.9, 4.6, 0],
-            labelPos: [21.9, 5.9, 0]
+            description: '酸洗ドライヤー出側で帯鋼を4本のロールに巻き付けて引き取り、地下の中間ルーパーへ送り込みます。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2F高架デッキ終端 (Y=4.55m)' }],
+            cameraPos: [24.05, 6.6, 5.6],
+            cameraTarget: [21.15, 4.6, 0],
+            labelPos: [21.15, 5.9, 0]
         },
         {
             id: 'pltcm_looper_mid',
@@ -331,18 +331,6 @@
             labelPos: [25.2, -0.5, 0]
         },
         {
-            id: 'pltcm_bridle5',
-            areaId: 'pltcm_pickling_area',
-            name: '#5 ブライドルロール（2F ノッチャー入側）',
-            enName: '#5 Bridle Roll Unit (Notcher Entry)',
-            shortName: '#5 ブライドル',
-            description: '2Fトリマーデッキ入側へ上昇した帯鋼を受け、ノッチャー・トリマー入側張力を安定させます。',
-            specs: [{ label: '配置', value: '2Fトリマーデッキ入側 (Y=4.55m)' }],
-            cameraPos: [26, 6.6, 5.6],
-            cameraTarget: [28.7, 4.6, 0],
-            labelPos: [28.7, 5.9, 0]
-        },
-        {
             id: 'pltcm_notcher',
             areaId: 'pltcm_pickling_area',
             name: 'ノッチャー（2F・C型油圧幅段差切欠装置）',
@@ -350,9 +338,9 @@
             shortName: 'ノッチャー',
             description: '左右C型プレスフレーム・幅調整ボールねじスライド・上下パンチダイスにより溶接点前後の幅段差を切り欠きます。',
             specs: [{ label: '構造', value: 'C型プレスパンチ＋幅スライド機構' }],
-            cameraPos: [28.2, 6.5, 4.8],
-            cameraTarget: [30.2, 4.6, 0],
-            labelPos: [30.2, 6.2, 0]
+            cameraPos: [27.2, 6.5, 4.8],
+            cameraTarget: [29.2, 4.6, 0],
+            labelPos: [29.2, 6.2, 0]
         },
         {
             id: 'pltcm_trimmer',
@@ -362,21 +350,21 @@
             shortName: 'サイドトリマー',
             description: '左右独立アーバーハウジング＋上下噛み合い回転丸刃＋幅調整スクリュー＋下部スクラップチョッパードラム＆シュート構成です。',
             specs: [{ label: '構成', value: '回転丸刃アーバー＋スクラップチョッパー' }],
-            cameraPos: [34.2, 6.5, 4.8],
-            cameraTarget: [32, 4.6, 0],
-            labelPos: [32, 6.2, 0]
+            cameraPos: [33.2, 6.5, 4.8],
+            cameraTarget: [31, 4.6, 0],
+            labelPos: [31, 6.2, 0]
         },
         {
-            id: 'pltcm_bridle6',
+            id: 'pltcm_bridle5',
             areaId: 'pltcm_pickling_area',
-            name: '#6 ブライドルロール（2F トリマー出側）',
-            enName: '#6 Bridle Roll Unit (Trimmer Exit)',
-            shortName: '#6 ブライドル',
-            description: 'トリマー出側で帯鋼を引き抜き、B1F地下の出側横ルーパー（4ストランド）へ送り込みます。',
-            specs: [{ label: '配置', value: '2Fトリマーデッキ出側 (Y=4.55m)' }],
-            cameraPos: [36.4, 6.6, 5.6],
-            cameraTarget: [33.6, 4.6, 0],
-            labelPos: [33.6, 5.9, 0]
+            name: '#5 ブライドルロール（2F トリマー出側）',
+            enName: '#5 Bridle Roll Unit (Trimmer Exit)',
+            shortName: '#5 ブライドル',
+            description: 'サイドトリマーの出側で帯鋼を4本のロールに巻き付けて引き抜き、地下の出側ルーパーへ送り込みます。ノッチャーとトリマーの板は、パスラインの高さのまま水平に通ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '2Fトリマーデッキ出側 (Y=4.55m)' }],
+            cameraPos: [36, 6.6, 5.6],
+            cameraTarget: [33.2, 4.6, 0],
+            labelPos: [33.2, 5.9, 0]
         },
         {
             id: 'pltcm_looper_pre_tcm',
@@ -411,16 +399,16 @@
             labelPos: [44.6, 2.6, 0]
         },
         {
-            id: 'pltcm_bridle7',
+            id: 'pltcm_bridle6',
             areaId: 'pltcm_tcm_area',
-            name: '#7 ブライドルロール（TCM入側）',
-            enName: '#7 Bridle Roll Unit (TCM Entry)',
-            shortName: '#7 ブライドル',
-            description: 'TCM F1入側直前に配置された高張力ブライドルです。',
-            specs: [{ label: '配置', value: '1F TCM入側 (X=46.2m)' }],
-            cameraPos: [48, 3.8, 6],
-            cameraTarget: [46.2, 1.6, 0],
-            labelPos: [46.2, 3.1, 0]
+            name: '#6 ブライドルロール（TCM入側）',
+            enName: '#6 Bridle Roll Unit (TCM Entry)',
+            shortName: '#6 ブライドル',
+            description: '圧延機F1の入側で帯鋼を4本のロールに巻き付け、圧延に必要な高い張力を作ります。',
+            specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '1F TCM入側' }],
+            cameraPos: [48.35, 3.8, 6],
+            cameraTarget: [46.55, 1.6, 0],
+            labelPos: [46.55, 3.1, 0]
         },
         {
             id: 'pltcm_tcm',

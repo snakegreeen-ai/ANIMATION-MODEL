@@ -1,5 +1,5 @@
 /**
- * V6 PLTCM 圧延部ビルダー（IH・#7ブライドル・6Hi 5スタンド）
+ * V6 PLTCM 圧延部ビルダー（IH・#6ブライドル・6Hi 5スタンド）
  * ・実寸ロール径（WR φ425 / IMR φ490 / BUR φ1250）と、それに見合うハウジング・チョック窓
  * ・防音カバー・縦型シャッター・主機駆動（ピニオンスタンド・スピンドル・電動機）
  * ・ロール組替台車5基（2ポジション横移動台＋3段伸縮プッシュプラー＋WR/IMRチョック一体組）
@@ -75,7 +75,7 @@
         }
 
         // ============================================================
-        // 1. IH 誘導加熱・#7ブライドル
+        // 1. IH 誘導加熱・#6ブライドル
         // ============================================================
         const ih = new THREE.Group();
         const ix = L.IH_X;
@@ -93,7 +93,7 @@
         Z.compactGroup(ih);
         tag(ih, 'pltcm_ih');
         root.add(ih);
-        const br7 = ctx.units.buildBridleUnit(L.BRIDLE7_X, PASS, 0, 'pltcm_bridle7');
+        const br6 = ctx.units.buildBridleUnit(L.BRIDLES[5], PASS, 0, 'pltcm_bridle6');
 
         // ============================================================
         // 2. 防音カバー（パネル目地・点検窓・縦型シャッター間口）
@@ -445,7 +445,7 @@
             sprayConeMeshes: spray,
             tcmSteam: steam,
             tcmFumeFan: fumeFan,
-            br7: br7
+            br6: br6
         };
     }
 

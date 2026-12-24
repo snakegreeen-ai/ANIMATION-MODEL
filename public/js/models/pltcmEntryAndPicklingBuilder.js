@@ -189,7 +189,6 @@
         const br3 = buildBridleUnit(BX[2], DY, DF, 'pltcm_bridle3');
         const br4 = buildBridleUnit(BX[3], DY, DF, 'pltcm_bridle4');
         const br5 = buildBridleUnit(BX[4], DY, DF, 'pltcm_bridle5');
-        const br6 = buildBridleUnit(BX[5], DY, DF, 'pltcm_bridle6');
         U.buildLeveler(L.LEVELER_X, DY, DF, 'pltcm_tension_leveler', undefined, {
             kx: 0.86, registry: processRolls,
             rolls: [[-0.62, -0.09, 0.075, false], [-0.38, 0.083, 0.075, true], [-0.14, -0.083, 0.075, false], [0.10, 0.083, 0.075, true], [0.34, -0.083, 0.075, false], [0.58, 0.083, 0.075, true]]
@@ -329,10 +328,10 @@
         const paths = [
             [P(L.LOOP_OUT[1], L.WELD_Y)].concat(br1, [corner('rd', LE.x0, L.WELD_Y, 0), P(LE.x0, 0.25)]),
             [P(LE.x1, 0.25), corner('ur', LE.x1, DY, DF)].concat(br2, br3, br4, [corner('rd', LM.x0, DY, DF), P(LM.x0, 0.25)]),
-            [P(LM.x1, 0.25), corner('ur', LM.x1, DY, DF)].concat(br5, br6, [corner('rd', LP.x0, DY, DF), P(LP.x0, 0.25)])
+            [P(LM.x1, 0.25), corner('ur', LM.x1, DY, DF)].concat(br5, [corner('rd', LP.x0, DY, DF), P(LP.x0, 0.25)])
         ];
         const mainStrips = paths.map(function (p, i) {
-            const s = Z.createStrip(mats, 150);
+            const s = Z.createStrip(mats, 340);
             s.setPoints(Z.solveStripPath(p));
             s.mesh.name = 'pltcm_strip_process_' + (i + 1);
             root.add(s.mesh);

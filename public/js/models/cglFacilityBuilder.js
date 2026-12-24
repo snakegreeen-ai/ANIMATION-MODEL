@@ -104,7 +104,7 @@
 
         K.addWorkers(root, mats, [
             [L.WELDER_X + 1.55, 0, 2.85, Math.PI, 'panel'], [-48.6, 0, 8.0, -2.6, 'point'], [6.0, L.DECK_Y + 0.01, 2.15, Math.PI, 'panel'],
-            [L.POT_X + 3.0, 0, 5.4, -2.5, 'point'], [L.TL_X + 1.4, 0, 2.65, Math.PI, 'panel'], [L.INSPECT_X + 0.1, L.EXIT_DECK_Y + 0.01, 1.62, Math.PI, 'point'],
+            [L.POT_X + 3.0, 0, 5.4, -2.5, 'point'], [L.TL_X + 1.4, 0, 2.65, Math.PI, 'panel'], [L.INSPECT_BRIDGE.x0 + 0.50, L.INSPECT_BRIDGE.y + 0.005, 0.10, Math.PI / 2, 'point'], [L.INSPECT_X + 0.25, L.EXIT_DECK_Y + 0.005, 0.20, -Math.PI / 2, 'stand'],
             [L.SPM_X - 4.4, 0, 8.6, 2.4, 'stand'], [24.0, 0, 12.4, Math.PI / 2, 'stand'], [L.DIP_X + 3.5, -4.12, -2.2, Math.PI, 'panel']
         ], 'cgl_workers');
 

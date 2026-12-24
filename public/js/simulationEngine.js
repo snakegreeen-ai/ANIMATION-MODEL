@@ -19,6 +19,8 @@
     const LTR_X = LAYOUT.LTR_X;
     const RTR_X = LAYOUT.RTR_X;
     const DEF_X = LAYOUT.DEFLECTOR_X;
+    const SHEAR_X = LAYOUT.SHEAR_X;
+    const CROP = LAYOUT.CROP_LEN;
 
     function calcCoilRadius(volumeFraction, innerR, maxOuterR) {
         const rIn = (typeof innerR === 'number' && isFinite(innerR) && innerR > 0) ? innerR : INNER_R;
@@ -35,6 +37,33 @@
         // LTR/RTRは装着済みスリーブの外径より内側には巻かれない
         const base = reelX === POR_X ? r : Math.max(r, LAYOUT.SLEEVE_R + 0.006);
         return global.ZRM.upperTangent(reelX, REEL_Y, base, toX, PASSLINE_Y);
+    }
+
+    /**
+     * ペイオフリール〜ピンチロールの帯鋼経路。ベンディングロールのうち帯鋼に触れるロールだけを通す。
+     * depth: 上ロール下端がパスラインより下がる量（負＝開）
+     */
+    function porPath(r, depth) {
+        const Z = global.ZRM;
+        const c = LAYOUT.BEND_R + LAYOUT.STRIP_HT;
+        const BX = LAYOUT.BEND_X;
+        const coil = Z.stripRoll(POR_X, REEL_Y, r, -1);
+        const end = Z.stripPoint(PINCH_X, PASSLINE_Y);
+        const heightAt = function (a, b, x) {
+            const t = Z.circleTangent(a, b);
+            return t.p[1] + (t.q[1] - t.p[1]) * (x - t.p[0]) / (t.q[0] - t.p[0]);
+        };
+        const low = function (s) { return Z.stripRoll(BX + s * LAYOUT.BEND_PITCH, PASSLINE_Y - c, c, -1); };
+        const pressed = heightAt(coil, end, BX) > PASSLINE_Y - depth;
+        const mid = pressed ? Z.stripRoll(BX, PASSLINE_Y - depth + c, c, 1) : null;
+        const items = [coil];
+        if (heightAt(coil, mid || end, BX - LAYOUT.BEND_PITCH) < PASSLINE_Y - 1e-4) items.push(low(-1));
+        if (mid) {
+            items.push(mid);
+            if (heightAt(mid, end, BX + LAYOUT.BEND_PITCH) < PASSLINE_Y - 1e-4) items.push(low(1));
+        }
+        items.push(end);
+        return Z.solveStripPath(items);
     }
 
     /** 区間 [a, b] を 0..1 に正規化（範囲外は端で止める） */
@@ -324,6 +353,9 @@
                 if (ov.porPeelerPillar !== undefined || ov.porPeelerSwing !== undefined) {
                     er.setPorPeeler(ov.porPeelerPillar !== undefined ? ov.porPeelerPillar : 0, ov.porPeelerSwing !== undefined ? ov.porPeelerSwing : 0);
                 }
+                if (ov.porBender !== undefined) er.setPorBender(ov.porBender);
+                if (ov.leftShearCut !== undefined) er.leftShear.setCut(ov.leftShearCut);
+                if (ov.rightShearCut !== undefined) er.rightShear.setCut(ov.rightShearCut);
                 if (ov.ltrExpand !== undefined) er.ltrReel.setExpand(ov.ltrExpand);
                 if (ov.ltrGripper !== undefined) er.ltrReel.setGripper(ov.ltrGripper);
                 if (ov.ltrOutboard !== undefined) er.ltrReel.setOutboardOpen(ov.ltrOutboard);
@@ -363,6 +395,8 @@
             er.rtrSleeveInserter.setPose(0, 0);
             er.setPorPeeler(0, 0);
             er.setPorSnubber(0);
+            er.setPorBender(0);
+            [er.leftShear, er.rightShear].forEach(function (s) { s.setCut(0); s.setCrop(1, 0); });
             er.leftSideUnits.setWiperGap(0);
             er.rightSideUnits.setWiperGap(0);
         }
@@ -426,6 +460,18 @@
             if (tailX >= x2 - 0.02) { seg.hide(); return; }
             const xs = Math.max(tailX, x1);
             seg.setBetween(xs, y1 + (y2 - y1) * (xs - x1) / (x2 - x1), x2, y2, thick, 0, 0);
+        }
+
+        /** シャーの刃：区間 [a, b] の中央で下りきり、元へ戻る */
+        function bladeStroke(t, a, b) {
+            const m = (a + b) / 2;
+            return lerp(0, 1, span(t, a, m)) * (1 - lerp(0, 1, span(t, m, b)));
+        }
+
+        /** ベンディングロールの曲げ深さ（単独操作中はその値に合わせ、帯鋼とロールを一致させる） */
+        function bendOf(v) {
+            const o = state.manualOverrides.porBender;
+            return global.ZRM.zrmBendDepth(o !== undefined ? o : v);
         }
 
         /** 帯鋼の送りに合わせて回るコイルとマンドレル */
@@ -516,8 +562,13 @@
                 }
             } else if (step.type === 'threading') {
                 tel.currentPass = 1;
-                tel.directionText = '口出し・通板中（POR → RTR）';
-                tel.lineSpeedMpm = 30;
+                // 先端はミル手前の左シャーで一度止まり、不良部を切り落としてから進む
+                const cutting = t >= 0.34 && t < 0.46;
+                const feed = 0.50 * (t < 0.40 ? 1 - span(t, 0.31, 0.34) : span(t, 0.46, 0.49));
+                const cropped = t > 0.39;       // 切り端の表示開始と同時に板端を切り替える
+                const bend = lerp(0, 1, span(t, 0.12, 0.18)) * (1 - lerp(0, 1, span(t, 0.52, 0.64)));
+                tel.directionText = cutting ? '左シャーで先端の不良部を切断中' : '口出し・通板中（POR → RTR）';
+                tel.lineSpeedMpm = Math.round(feed * 60);
                 tel.hInMm = 3.00;
                 tel.hOutMm = 3.00;
                 tel.reductionPct = 0;
@@ -527,7 +578,7 @@
                 tel.hydraulicMpa = 16.0;
                 tel.coolantLpm = 300;
                 porFrac = 1.0 - t * 0.04;
-                rtrFrac = Math.max(0, (t - 0.72) / 0.28) * 0.04;
+                rtrFrac = Math.max(0, (t - 0.76) / 0.24) * 0.04;
 
                 if (er) {
                     er.porReel.setExpand(1);
@@ -542,20 +593,23 @@
                     const peelP = t < 0.2 ? t / 0.2 : (t < 0.55 ? 1 : 1 - (t - 0.55) / 0.45);
                     const peelS = t < 0.15 ? 0 : (t < 0.35 ? (t - 0.15) / 0.2 : (t < 0.55 ? 1 - (t - 0.35) / 0.2 : 0));
                     er.setPorPeeler(peelP, peelS);
+                    er.setPorBender(bend);
+                    er.leftShear.setCut(bladeStroke(t, 0.36, 0.42));
+                    er.leftShear.setCrop(1, span(t, 0.39, 0.52));
 
                     // 右ベルトラッパー（スイング進入・上下アーム抱込・ベルト張力）
                     const bwEng = lerp(0, 1, span(t, 0.46, 0.62)) * (1 - lerp(0, 1, span(t, 0.90, 1)));
                     const bwArm = lerp(0, 1, span(t, 0.62, 0.74)) * (1 - lerp(0, 1, span(t, 0.84, 0.90)));
-                    er.rightBeltWrapper.setPose(bwEng, bwArm, bwArm, Math.max(LAYOUT.SLEEVE_R + (t > 0.72 ? 0.014 : 0), calcCoilRadius(rtrFrac)));
+                    er.rightBeltWrapper.setPose(bwEng, bwArm, bwArm, Math.max(LAYOUT.SLEEVE_R + (t > 0.76 ? 0.014 : 0), calcCoilRadius(rtrFrac)));
                     er.rtrReel.setSleeve(true);
-                    er.rightBeltWrapper.advance(t > 0.72 ? 0.50 * simDt : 0);
+                    er.rightBeltWrapper.advance(t > 0.76 ? 0.50 * simDt : 0);
                     er.rtrReel.setGripper(t > 0.78 ? 1 : 0);
                     er.rtrReel.setExpand(1);
                     // 低速通板 30 m/min = 0.50 m/s（実周速準拠）
-                    er.rotateLineRolls(simDt, 0.50, 1);
+                    er.rotateLineRolls(simDt, feed, 1);
                 }
-                if (mill) mill.rotateRolls(simDt, 0.50, 1);
-                if (drv) drv.rotateDrives(simDt, 0.50, 1);
+                if (mill) mill.rotateRolls(simDt, feed, 1);
+                if (drv) drv.rotateDrives(simDt, feed, 1);
 
                 if (cs) {
                     const vThick = thicknessToVisual(3.0);
@@ -563,7 +617,7 @@
                     const rRtr = calcCoilRadius(rtrFrac);
                     const pOut = reelTangent(POR_X, rPor, PINCH_X);
                     const pIn = reelTangent(RTR_X, rRtr, DEF_X);
-                    const headX = lerp(pOut[0], pIn[0], Math.min(1, t / 0.78));
+                    const headX = !cropped ? lerp(pOut[0], CROP - SHEAR_X, span(t, 0, 0.34)) : lerp(-SHEAR_X, pIn[0], span(t, 0.46, 0.77));
                     // 板先端(headX)まで、区間[x1,x2]の帯鋼を順に表示する
                     const drawTo = function (seg, x1, y1, x2, y2) {
                         if (headX <= x1 + 0.02) { seg.hide(); return; }
@@ -571,19 +625,19 @@
                         seg.setBetween(x1, y1, xe, y1 + (y2 - y1) * (xe - x1) / (x2 - x1), vThick, 0, 0);
                     };
                     cs.segLtrToDefL.hide();
-                    drawTo(cs.segPorToPinch, pOut[0], pOut[1], PINCH_X, PASSLINE_Y);
+                    cs.segPorToPinch.setPath(porPath(rPor, bendOf(bend)), -Infinity, headX, vThick);
                     drawTo(cs.segPinchToDefL, PINCH_X, PASSLINE_Y, -DEF_X, PASSLINE_Y);
                     drawTo(cs.segDefLToMill, -DEF_X, PASSLINE_Y, 0, PASSLINE_Y);
                     drawTo(cs.segMillToDefR, 0, PASSLINE_Y, DEF_X, PASSLINE_Y);
                     drawTo(cs.segDefRToRtr, DEF_X, PASSLINE_Y, pIn[0], pIn[1]);
-                    turnReel(cs.porCoil, er && er.porReel, rPor, 0.50, 1, simDt);
-                    if (t > 0.78) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, 0.50, 1, simDt);
+                    turnReel(cs.porCoil, er && er.porReel, rPor, feed, 1, simDt);
+                    if (t > 0.77) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, feed, 1, simDt);
 
-                    cs.updateFlowArrows(simDt, 1, 0.25, PINCH_X + 0.2, Math.max(PINCH_X + 1.5, Math.min(headX, 4.0)));
+                    cs.updateFlowArrows(simDt, feed > 0 ? 1 : 0, 0.25, PINCH_X + 0.2, Math.max(PINCH_X + 1.5, Math.min(headX, 4.0)));
                 }
             } else if (step.type === 'tail_transfer') {
-                // 前半 k: ペイオフリールから尾端が抜け、左デフレクター手前で止まる
-                // 後半 u: 左リールへスリーブを装着し、逆送りした帯端をベルトラッパーで巻き付ける
+                // 前半 k: ペイオフリールから尾端が抜け、左シャーで止まる
+                // 後半 u: 尾端の不良部を切り落とし、左リールへスリーブを装着して、逆送りした帯端をベルトラッパーで巻き付ける
                 const pass1 = state.steps.find(function (s) { return s.id === 'pass_1'; }).passInfo;
                 const k = Math.min(1, state.stepElapsed / step.tailOutSec);
                 const u = Math.max(0, (state.stepElapsed - step.tailOutSec) / (step.durationSec - step.tailOutSec));
@@ -591,7 +645,7 @@
                 const move = out ? 2.4 * span(k, 0, 0.15) * (1 - span(k, 0.85, 1)) : (u > 0.36 ? 0.6 : 0);
                 const dir = out ? 1 : -1;
                 tel.currentPass = 1;
-                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : 'LTRスリーブ＆尻端巻付中';
+                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : 'LTRスリーブ＆尻端巻付中');
                 tel.lineSpeedMpm = Math.round(move * 60);
                 tel.hInMm = pass1.hOut;
                 tel.hOutMm = pass1.hOut;
@@ -629,6 +683,8 @@
                     er.rtrReel.setExpand(1);
                     er.rtrReel.setGripper(1);
                     er.porReel.setExpand(1);
+                    er.leftShear.setCut(bladeStroke(u, 0.02, 0.12));
+                    er.leftShear.setCrop(-1, span(u, 0.07, 0.26));
                     er.rotateLineRolls(simDt, move, dir);
                 }
                 if (mill) mill.rotateRolls(simDt, move, dir);
@@ -642,14 +698,19 @@
                     const pOut = reelTangent(POR_X, rPor, PINCH_X);
                     const lIn = reelTangent(LTR_X, rLtr, -DEF_X);
                     const rOut = reelTangent(RTR_X, rRtr, DEF_X);
-                    const tailX = lerp(pOut[0], -DEF_X, span(k, 0.45, 1));
-                    drawFrom(cs.segPorToPinch, tailX, pOut[0], pOut[1], PINCH_X, PASSLINE_Y, vThick);
-                    drawFrom(cs.segPinchToDefL, tailX, PINCH_X, PASSLINE_Y, -DEF_X, PASSLINE_Y, vThick);
+                    // 尾端：シャーで停止 → 切断後は切り口から左リールへ逆送り
                     const reach = span(u, 0.36, 0.62);
-                    if (reach > 0.02) {
-                        cs.segLtrToDefL.setBetween(-DEF_X + (lIn[0] + DEF_X) * reach, PASSLINE_Y + (lIn[1] - PASSLINE_Y) * reach, -DEF_X, PASSLINE_Y, vThick);
-                    } else cs.segLtrToDefL.hide();
-                    cs.segDefLToMill.setBetween(-DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick, 0, 0);
+                    const tailX = u <= 0.07 ? lerp(pOut[0], -SHEAR_X - CROP, span(k, 0.45, 1)) : -SHEAR_X + (lIn[0] + SHEAR_X) * reach;
+                    if (out) cs.segPorToPinch.setPath(porPath(rPor, bendOf(0)), tailX, Infinity, vThick);
+                    else cs.segPorToPinch.hide();
+                    if (out) {
+                        drawFrom(cs.segPinchToDefL, tailX, PINCH_X, PASSLINE_Y, -DEF_X, PASSLINE_Y, vThick);
+                        cs.segLtrToDefL.hide();
+                    } else {
+                        cs.segPinchToDefL.hide();
+                        drawFrom(cs.segLtrToDefL, tailX, lIn[0], lIn[1], -DEF_X, PASSLINE_Y, vThick);
+                    }
+                    drawFrom(cs.segDefLToMill, tailX, -DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick);
                     cs.segMillToDefR.setBetween(0, PASSLINE_Y, DEF_X, PASSLINE_Y, vThick, 0, 0);
                     cs.segDefRToRtr.setBetween(DEF_X, PASSLINE_Y, rOut[0], rOut[1], vThick);
                     if (porFrac > 0) turnReel(cs.porCoil, er && er.porReel, rPor, move, dir, simDt);
@@ -736,8 +797,7 @@
                     const ph = cs.getWavePhase();
 
                     if (p.from === 'por') {
-                        const pOut = reelTangent(POR_X, rPor, PINCH_X);
-                        cs.segPorToPinch.setBetween(pOut[0], pOut[1], PINCH_X, PASSLINE_Y, thickLeft);
+                        cs.segPorToPinch.setPath(porPath(rPor, bendOf(0)), -Infinity, Infinity, thickLeft);
                         cs.segPinchToDefL.setBetween(PINCH_X, PASSLINE_Y, -DEF_X, PASSLINE_Y, thickLeft);
                         cs.segLtrToDefL.hide();
                     } else {
@@ -762,8 +822,10 @@
                 // 前半 k: 左リールから尾端が抜けて右リールへ巻き終わる ／ 後半 u: 抜出しと搬送
                 const k = Math.min(1, state.stepElapsed / step.tailOutSec);
                 const u = Math.max(0, (state.stepElapsed - step.tailOutSec) / (step.durationSec - step.tailOutSec));
-                const move = k < 1 ? 2.6 * span(k, 0, 0.12) * (1 - span(k, 0.9, 1)) : 0;
-                tel.directionText = k < 1 ? '最終パスの尾端を右リールへ巻取り中' : 'ストリッパー押出＆正面搬出中';
+                // 尾端は右シャーで止まり、不良部を切り落としてから巻き終わる
+                const move = k < 0.62 ? 2.6 * span(k, 0, 0.10) * (1 - span(k, 0.54, 0.62)) : (k < 0.80 ? 0 : 1.2 * span(k, 0.80, 0.84) * (1 - span(k, 0.95, 1)));
+                const wound = 0.9 * span(k, 0, 0.62) + 0.1 * span(k, 0.80, 1);
+                tel.directionText = k >= 0.62 && k < 0.80 ? '右シャーで尾端の不良部を切断中' : k < 1 ? '最終パスの尾端を右リールへ巻取り中' : 'ストリッパー押出＆正面搬出中';
                 tel.lineSpeedMpm = Math.round(move * 60);
                 tel.hInMm = 0.40;
                 tel.hOutMm = 0.40;
@@ -774,13 +836,13 @@
                 tel.hydraulicMpa = 14.5;
                 tel.coolantLpm = 0;
 
-                ltrFrac = 0.06 * (1 - span(k, 0, 0.35));
+                ltrFrac = 0.06 * (1 - span(k, 0, 0.28));
                 if (cs) {
                     const vThick = thicknessToVisual(0.40);
                     const lOut = reelTangent(LTR_X, calcCoilRadius(ltrFrac), -DEF_X);
-                    const rWind = calcCoilRadius(0.95 + 0.05 * k);
+                    const rWind = calcCoilRadius(0.95 + 0.05 * wound);
                     const rIn = reelTangent(RTR_X, rWind, DEF_X);
-                    const tailX = lerp(lOut[0], rIn[0], span(k, 0.35, 1));
+                    const tailX = k <= 0.71 ? lerp(lOut[0], SHEAR_X - CROP, span(k, 0.28, 0.62)) : lerp(SHEAR_X, rIn[0], span(k, 0.80, 1));
                     cs.segPorToPinch.hide();
                     cs.segPinchToDefL.hide();
                     drawFrom(cs.segLtrToDefL, tailX, lOut[0], lOut[1], -DEF_X, PASSLINE_Y, vThick);
@@ -799,6 +861,8 @@
                     er.leftSideUnits.setWiperGap(1 - span(k, 0, 0.3));
                     er.rightSideUnits.setWiperGap(1 - span(k, 0, 0.3));
                     er.rotateLineRolls(simDt, move, 1);
+                    er.rightShear.setCut(bladeStroke(k, 0.65, 0.77));
+                    er.rightShear.setCrop(-1, span(k, 0.71, 0.99));
                     er.porReel.setExpand(0);
                     er.rtrSleeveInserter.setLoaded(true);
 
@@ -831,7 +895,7 @@
                     else carZ = lerp(endZ, LAYOUT.SKID_Z, span(u, 0.52, 0.86));
                     const pose = er.rightCoilCar.setPose(1 - carZ / LAYOUT.SKID_Z, lift);
                     const onMandrel = u < 0.34;
-                    rtrFrac = onMandrel ? 0.95 + 0.05 * k : 0;
+                    rtrFrac = onMandrel ? 0.95 + 0.05 * wound : 0;
                     if (cs) {
                         if (onMandrel) {
                             cs.exitTransferCoil.setRadius(0);

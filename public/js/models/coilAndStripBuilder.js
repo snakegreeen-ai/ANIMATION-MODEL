@@ -112,7 +112,24 @@
             };
         }
 
-        const segPorToPinch = createStripSegment(false);
+        // ペイオフリール〜ピンチロール間：ベンディングロールに沿って曲がるため、点列で形を作る
+        const porBase = L.STRIP_HT * 2;
+        const porStrip = global.ZRM.createStrip(mats, 72, porBase, COIL_WIDTH);
+        porStrip.mesh.visible = false;
+        porStrip.mesh.name = 'zrm_strip_por';
+        scene.add(porStrip.mesh);
+        const segPorToPinch = {
+            mesh: porStrip.mesh,
+            /** 点列のうち xFrom〜xTo の範囲だけを表示する */
+            setPath: function (list, xFrom, xTo, thick) {
+                const pts = global.ZRM.clipPathX(list, xFrom, xTo);
+                porStrip.mesh.visible = Boolean(pts);
+                if (!pts) return;
+                porStrip.setPoints(pts);
+                porStrip.setScale(1, thick / porBase);
+            },
+            hide: function () { porStrip.mesh.visible = false; }
+        };
         const segPinchToDefL = createStripSegment(false);
         const segLtrToDefL = createStripSegment(false);
         const segDefLToMill = createStripSegment(true);

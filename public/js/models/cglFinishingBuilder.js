@@ -360,7 +360,7 @@
         looper.strip.mesh.material = ctx.coatMats.strip;
         looper.strip.mesh.name = 'cgl_strip_exit_looper';
 
-        const strip = Z.createStrip(mats, 240);
+        const strip = Z.createStrip(mats, 460);
         strip.mesh.name = 'cgl_strip_finish';
         strip.mesh.material = ctx.coatMats.strip;
         strip.setPoints(Z.solveStripPath([P(L.BRIDLES.b4 - 0.95, PASS)].concat(br4, br5, tlRolls, br6, [cUp, RL(topX[0], TY, tc, -1), RL(topX[1], TY, tc, -1), cDn, P(looper.xa - 0.35, PASS)])));

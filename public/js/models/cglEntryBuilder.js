@@ -130,7 +130,7 @@
         // ============================================================
         const strips = {};
         ['lane1Reel', 'lane1', 'lane2Reel', 'lane2', 'weld'].forEach(function (k) {
-            strips[k] = Z.createStrip(mats, k === 'weld' ? 60 : 24);
+            strips[k] = Z.createStrip(mats, k === 'weld' ? 140 : 24);
             strips[k].mesh.name = 'cgl_strip_' + k;
             root.add(strips[k].mesh);
         });

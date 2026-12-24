@@ -166,6 +166,8 @@
                 const ok = Array.isArray(list) ? list : [];
                 // 非有限の点は取り除く（1点でも混ざると描画が壊れるため）
                 pts = ok.every(finitePoint) ? ok : ok.filter(finitePoint);
+                // 点が用意した上限を超えると、下流側の帯鋼が欠ける。試験で検出できるよう記録する
+                mesh.userData.stripOverflow = Math.max(0, pts.length - N);
                 rebuild();
             },
             getPoints: function () { return pts; },
@@ -205,6 +207,22 @@
             s0 = s1;
         }
         return out.length > 1 && pathLength(out) > 0.02 ? out : null;
+    }
+
+    /** 左から右へ進む点列のうち、X が xa〜xb の範囲を取り出す。範囲が空なら null */
+    function clipPathX(list, xa, xb) {
+        if (!Array.isArray(list) || !(xb - xa > 0.02)) return null;
+        const out = [];
+        for (let i = 1; i < list.length; i++) {
+            const p = list[i - 1];
+            const q = list[i];
+            const d = q[0] - p[0];
+            if (!(d > 1e-9) || q[0] <= xa || p[0] >= xb) continue;
+            const at = function (x) { return [x, p[1] + (q[1] - p[1]) * (x - p[0]) / d]; };
+            if (!out.length) out.push(p[0] >= xa ? p : at(xa));
+            out.push(q[0] <= xb ? q : at(xb));
+        }
+        return out.length > 1 && out[out.length - 1][0] - out[0][0] > 0.02 ? out : null;
     }
 
     /**
@@ -267,6 +285,7 @@
     Z.STRIP_BASE_WIDTH = BASE_WIDTH;
     Z.stripPoint = pt;
     Z.stripRoll = rl;
+    Z.clipPathX = clipPathX;
     Z.solveStripPath = solveStripPath;
     Z.trimStripPath = trimStripPath;
     Z.splitStripPath = splitStripPath;

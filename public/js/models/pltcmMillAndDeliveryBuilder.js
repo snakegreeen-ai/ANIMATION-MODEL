@@ -393,9 +393,9 @@
         // 7. 圧延部〜カローゼルの連続帯鋼
         // ============================================================
         const cut = 75.6;
-        const mill = Z.createStrip(mats, 120);
+        const mill = Z.createStrip(mats, 200);
         mill.mesh.name = 'pltcm_strip_mill';
-        mill.setPoints(Z.solveStripPath([P(L.LOOPERS.pre.x1, 0.25), ctx.riserCorner].concat(tcm.br7, [P(cut, PASS)])));
+        mill.setPoints(Z.solveStripPath([P(L.LOOPERS.pre.x1, 0.25), ctx.riserCorner].concat(tcm.br6, [P(cut, PASS)])));
         const tail = Z.createStrip(mats, 110);
         tail.mesh.name = 'pltcm_strip_tr';
         root.add(mill.mesh, tail.mesh);

@@ -42,8 +42,8 @@
                     'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_bridle1',
                     'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
-                    'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle6',
-                    'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7', 'pltcm_tcm',
+                    'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',
+                    'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle6', 'pltcm_tcm',
                     'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume', 'pltcm_carousel_tr'
                 ]
             },
@@ -59,8 +59,8 @@
                     'pltcm_band_cutter', 'pltcm_skid_transfer', 'pltcm_entry_cars',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
-                    'pltcm_looper_mid', 'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer',
-                    'pltcm_bridle6', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7',
+                    'pltcm_looper_mid', 'pltcm_notcher', 'pltcm_trimmer',
+                    'pltcm_bridle5', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle6',
                     'pltcm_tcm', 'pltcm_tcm_drives', 'pltcm_thickness_gauges',
                     'pltcm_tension_meters', 'pltcm_shape_rolls', 'pltcm_tcm_coolant_sys',
                     'pltcm_tcm_fume', 'pltcm_carousel_tr', 'pltcm_pulpit_entry', 'pltcm_pulpit_trim', 'pltcm_pulpit'
@@ -76,8 +76,8 @@
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_welder',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
-                    'pltcm_looper_mid', 'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer',
-                    'pltcm_bridle6', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7',
+                    'pltcm_looper_mid', 'pltcm_notcher', 'pltcm_trimmer',
+                    'pltcm_bridle5', 'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle6',
                     'pltcm_tcm', 'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
                     'pltcm_carousel_tr', 'pltcm_pulpit_entry'
                 ]
@@ -92,8 +92,8 @@
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_welder', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_bridle1', 'pltcm_looper_entry',
                     'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
-                    'pltcm_bridle5', 'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle6',
-                    'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle7', 'pltcm_tcm',
+                    'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',
+                    'pltcm_looper_pre_tcm', 'pltcm_ih', 'pltcm_bridle6', 'pltcm_tcm',
                     'pltcm_tcm_drives', 'pltcm_thickness_gauges', 'pltcm_tension_meters',
                     'pltcm_shape_rolls', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume', 'pltcm_carousel_tr'
                 ]

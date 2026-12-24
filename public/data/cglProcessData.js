@@ -16,7 +16,7 @@
         tower: { short: '冷却塔', name: '合金化炉・冷却塔', pos: [27.5, 16.5, 23], target: [39, 9.4, 0] },
         finishing: { short: '調質圧延', name: '調質圧延・レベラー', pos: [47.6, 5.4, 12.5], target: [53.6, 1.7, 0] },
         coater: { short: 'コーター', name: 'ロールコーター・出側ルーパー', pos: [57.5, 6.6, 16.5], target: [67.6, 5, 0] },
-        exit: { short: '検査・切断', name: 'トリマー・検査・シャー', pos: [77.0, 8.2, 11.5], target: [84.6, 3.2, 0] },
+        exit: { short: '検査・切断', name: 'トリマー・検査・シャー', pos: [76.4, 9.4, 12.2], target: [84.4, 4.2, 0] },
         reels: { short: '巻取・搬出', name: '固定リール2基・搬出', pos: [90.6, 8.4, 14.2], target: [99.2, 1.4, 1.6] },
         basement: { short: '地下', name: '地下(循環装置・油圧)', pos: [2, -1.2, 10.5], target: [-3, -3, -2], floor: true },
         electrical: { short: '電気室', name: '電気室内部', pos: [-1, 7.8, -4.4], target: [-1, 1.4, -12], elec: true }

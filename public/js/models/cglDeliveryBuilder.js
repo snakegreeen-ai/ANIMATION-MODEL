@@ -1,6 +1,6 @@
 /**
  * V7 CGL 出側ビルダー（出側ルーパー以降）
- * #7ブライドル → サイドトリマー → 検査台 → 静電オイラー → クロップシャー → 振分けゲート → 固定テンションリール2基
+ * #7ブライドル → サイドトリマー → 縦型検査台 → 静電オイラー → クロップシャー → 振分けゲート → 固定テンションリール2基
  * リールは旋回しない固定式。2基を交互に使い、満巻コイルは床下レールの横行台車で搬出する。
  */
 (function (global) {
@@ -43,35 +43,71 @@
         U.buildTrimmer(L.TRIMMER_X, DY, DF, 'cgl_trimmer');
 
         // ============================================================
-        // 1. 検査台（通板したまま表裏を目視・カメラで検査する）
+        // 1. 縦型検査台（帯鋼を縦に立ち上げ、板の面を正面から見る）
+        //    水平 → 上昇 → 頂部 → 下降 → 水平。上流側の足場から表面、縦パスの間から裏面を検査する
         // ============================================================
+        const xU = L.INSPECT_UP_X;
+        const xD = L.INSPECT_DOWN_X;
+        const TY = L.INSPECT_TOP_Y;
+        const BG = L.INSPECT_BRIDGE;
         const ix = L.INSPECT_X;
+        const green = mats.industrialGreenSteel;
+        const lamp = mats.windowGlow || mats.lineWhite;
+        const inspCorners = Z.createCornerSet(root, mats, reg, 'cgl_inspection_corners');
+        const inspPath = [
+            inspCorners.add('ru', xU, DY, DF), inspCorners.add('ur', xU, TY),
+            inspCorners.add('rd', xD, TY), inspCorners.add('dr', xD, DY, DF)
+        ];
+        inspCorners.finish('cgl_inspection');
         const ig = new THREE.Group();
         const f = new THREE.Group();
-        const x0 = ix - 1.55;
-        const x1 = ix + 1.55;
-        [-0.80, 0.80].forEach(function (z) {
-            f.add(box(x1 - x0, 0.14, 0.09, mats.industrialGreenSteel, ix, DY - 0.17, z));
-            [x0 + 0.1, ix, x1 - 0.1].forEach(function (x) { f.add(box(0.11, DY - 0.24 - DF, 0.11, mats.industrialGreenSteel, x, (DY - 0.24 + DF) / 2, z)); });
+        const cxs = [inspPath[1].x, inspPath[2].x];        // 頂部ロールの中心＝柱の位置
+        const beamY = inspPath[1].y - 0.19;
+        [-0.86, 0.86].forEach(function (z) {
+            f.add(box(cxs[1] - cxs[0] + 0.70, 0.16, 0.16, green, ix, beamY, z));
+            cxs.forEach(function (x) { f.add(box(0.15, beamY - 0.08 - DF, 0.15, green, x, (beamY - 0.08 + DF) / 2, z), box(0.36, 0.05, 0.30, mats.darkSteel, x, DF + 0.025, z)); });
+            // 照明の取付腕と、縦長のLED照明（表面側・裏面側）
+            [DY + 0.80, TY - 0.75].forEach(function (y) { f.add(box(cxs[0] - xU + 0.40, 0.06, 0.06, mats.frameBlue, (cxs[0] + xU - 0.40) / 2, y, z)); });
+            f.add(box(0.12, 2.10, 0.12, mats.frameBlue, xU - 0.42, DY + 1.72, z), box(0.02, 1.96, 0.08, lamp, xU - 0.352, DY + 1.72, z));
+            f.add(box(0.10, 2.10, 0.09, mats.frameBlue, cxs[0] + 0.02, DY + 1.72, z - Math.sign(z) * 0.12), box(0.02, 1.96, 0.07, lamp, cxs[0] - 0.04, DY + 1.72, z - Math.sign(z) * 0.12));
+            // カメラの取付腕（下降パスの外側）
+            f.add(box(xD + 0.62 - cxs[1], 0.07, 0.07, mats.frameBlue, (xD + 0.62 + cxs[1]) / 2, DY + 1.95, z));
         });
-        for (let x = x0 + 0.15; x < x1; x += 0.40) {
-            const r = zroll(0.050, 1.46, mats.chromeRoll, x, DY - 0.050 - HT, 0, 18);
-            ig.add(r);
-            reg.push({ mesh: r, radius: 0.050 });
-        }
-        f.add(box(x1 - x0 - 0.3, 0.015, 1.42, mats.lineWhite, ix, DY - 0.115, 0));
-        // 検査ブース（門形・線状照明・ゼブラ板・鏡・カメラ）
-        [x0 + 0.05, x1 - 0.05].forEach(function (x) { [-1.02, 1.02].forEach(function (z) { f.add(box(0.09, 2.35, 0.09, mats.frameBlue, x, DF + 1.175, z)); }); f.add(box(0.10, 0.10, 2.14, mats.frameBlue, x, DF + 2.36, 0)); });
-        [-0.42, 0.42].forEach(function (z) { f.add(box(x1 - x0 - 0.2, 0.08, 0.14, mats.frameBlue, ix, DF + 2.34, z), box(x1 - x0 - 0.5, 0.04, 0.22, mats.windowGlow || mats.lineWhite, ix, DF + 2.27, z)); });
-        for (let i = 0; i < 9; i++) f.add(box(0.04, 0.62, 0.02, i % 2 ? mats.hoseRubber : mats.lineWhite, ix - 0.16 + i * 0.04, DF + 1.62, -0.98));
-        f.add(box(0.60, 0.10, 0.10, mats.frameBlue, ix, DF + 1.98, -0.99));
-        f.add(box(0.34, 0.22, 1.24, mats.darkSteel, x1 - 0.42, DF + 2.12, 0), box(0.05, 0.03, 1.10, mats.glassPanel, x1 - 0.42, DF + 2.0, 0));
-        [-0.35, 0, 0.35].forEach(function (z) { f.add(post(0.05, 0.10, mats.hoseRubber, x1 - 0.42, DF + 1.97, z, 16)); });
+        cxs.forEach(function (x) { f.add(box(0.12, 0.14, 1.60, green, x, beamY - 0.20, 0)); });
+        // 表面検査カメラ：下降パスの外側＝表面用、縦パスの間＝裏面用（検査員の頭より上）
+        [[xD + 0.56, DY + 1.95, -1], [cxs[1] - 0.34, beamY - 0.20, 1]].forEach(function (c) {
+            f.add(box(0.16, 0.18, 1.72, mats.darkSteel, c[0], c[1], 0));
+            [-0.36, 0, 0.36].forEach(function (z) { f.add(xroll(0.045, 0.10, mats.hoseRubber, c[0] + c[2] * 0.12, c[1], z, 16)); });
+        });
+        f.add(box(0.34, 0.07, 0.10, mats.frameBlue, cxs[1] - 0.17, beamY - 0.20, 0.80), box(0.34, 0.07, 0.10, mats.frameBlue, cxs[1] - 0.17, beamY - 0.20, -0.80));
+        // 検査用の足場（水平な帯鋼をまたぐ橋。操作側に階段）
+        const bxm = (BG.x0 + BG.x1) / 2;
+        const bw = BG.x1 - BG.x0;
+        f.add(box(bw, 0.045, 2.16, plate, bxm, BG.y - 0.022, 0));
+        [BG.x0 + 0.05, BG.x1 - 0.05].forEach(function (x) {
+            f.add(box(0.07, 0.10, 2.16, mats.safetyYellow, x, BG.y - 0.095, 0));
+            [-1.02, 1.02].forEach(function (z) { f.add(box(0.08, BG.y - 0.10 - DF, 0.08, green, x, (BG.y - 0.10 + DF) / 2, z)); });
+            f.add(Z.makeHandrail([x, BG.y, -1.04], [x, BG.y, 1.04], 0.95, mats.safetyYellow));
+        });
+        f.add(Z.makeHandrail([BG.x0 + 0.05, BG.y, -1.04], [BG.x1 - 0.05, BG.y, -1.04], 0.95, mats.safetyYellow));
+        const steps = 4;
+        for (let i = 1; i <= steps; i++) f.add(box(bw - 0.16, 0.04, 0.25, plate, bxm, DF + (BG.y - DF) * i / (steps + 1), 1.08 + 0.23 * (steps - i + 0.5)));
+        [BG.x0 + 0.05, BG.x1 - 0.05].forEach(function (x) {
+            f.add(between([x, DF + 0.03, 1.08 + 0.23 * steps], [x, BG.y - 0.08, 1.08], 0.035, mats.safetyYellow, 10));
+            f.add(Z.makeHandrail([x, DF + 0.05, 1.08 + 0.23 * steps], [x, BG.y, 1.06], 0.90, mats.safetyYellow));
+        });
+        // 足場の下で水平な帯鋼を支えるロール
+        const tr = Z.addLineRoll(ig, f, mats, bxm, DY - 0.08 - HT, 0.08, { len: 1.44, bearingZ: 0.82 });
+        reg.push({ mesh: tr, radius: 0.08 });
+        [-0.82, 0.82].forEach(function (z) { f.add(box(0.14, DY - 0.16 - HT - DF, 0.10, green, bxm, (DY - 0.16 - HT + DF) / 2, z)); });
+        // 反射のゆがみを見るゼブラ板（駆動側）
+        for (let i = 0; i < 9; i++) f.add(box(0.05, 1.10, 0.02, i % 2 ? mats.hoseRubber : mats.lineWhite, xU - 0.55 + i * 0.05, DY + 1.85, -1.06));
+        f.add(box(0.50, 0.06, 0.04, mats.frameBlue, xU - 0.35, DY + 2.43, -1.05), box(0.05, 0.05, 0.24, mats.frameBlue, xU - 0.42, DY + 2.43, -0.95));
         const pn = Z.makeControlBox(0.55, 1.15, 0.32, mats, mats.ledGreen);
-        pn.position.set(ix - 0.5, DF, 2.12);
+        pn.position.set(xU, DF, 2.12);
         pn.rotation.y = Math.PI;
         f.add(pn);
-        f.add(box(1.0, 0.26, 0.02, Z.makeSignMaterial(['検査台'], '#1f3a5a', '#ffffff', 1.0, 0.26), ix, DF + 2.36, 1.08), box(1.1, 0.06, 0.05, mats.frameBlue, ix, DF + 2.36, 1.04));
+        f.add(box(1.5, 0.28, 0.02, Z.makeSignMaterial(['縦型検査台'], '#1f3a5a', '#ffffff', 1.5, 0.28), ix, beamY, 0.955));
         done(ig, f, 'cgl_inspection');
 
         // ============================================================
@@ -282,10 +318,10 @@
         // 6. 出側の帯鋼
         // ============================================================
         const cut = L.SHEAR_X + 0.05;
-        const main = Z.createStrip(mats, 130);
+        const main = Z.createStrip(mats, 240);
         main.mesh.name = 'cgl_strip_delivery';
         main.mesh.material = coat.strip;
-        main.setPoints(Z.solveStripPath([P(L.LOOPERS.exit.x1 + 1.35, L.PASS_Y)].concat(br7, [cA, cB, P(cut, DY)])));
+        main.setPoints(Z.solveStripPath([P(L.LOOPERS.exit.x1 + 1.35, L.PASS_Y)].concat(br7, [cA, cB], inspPath, [P(cut, DY)])));
         root.add(main.mesh);
         ctx.mainStrips.push(main);
         const lines = [0, 1].map(function (i) {

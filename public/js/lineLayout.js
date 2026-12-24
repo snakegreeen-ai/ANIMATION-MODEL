@@ -19,12 +19,23 @@
         MANDREL_R: 0.254,       // φ508mm
         SLEEVE_R: 0.268,        // スリーブ外半径
         COIL_R: 0.88,           // 最大コイル半径（φ1760mm）
-        POR_X: -14.0,           // ペイオフリール（ベルトラッパー退避代を確保するため外側へ）
-        PEELER_X: -12.45,       // 口出し装置
+        POR_X: -14.75,          // ペイオフリール（ベンディングロールと、LTRベルトラッパーの退避代を確保する）
+        PEELER_X: -13.2,        // 口出し装置
+        BEND_X: -12.42,         // ベンディングロール（3本ロール）の中心
+        BEND_PITCH: 0.20,       // 下ロールから上ロールまでの距離
+        BEND_R: 0.10,
+        BEND_OPEN: 0.22,        // 上ロールの待機時の開き（パスラインからの隙間）
+        BEND_DEPTH: 0.05,       // 曲げ時に上ロールを押し込む深さ
+        STRIP_HT: 0.011,        // 帯鋼の表示板厚の半分（3 mm材）
+        CROP_LEN: 0.35,         // シャーで切り落とす先端・尾端の長さ
         PINCH_X: -11.6,         // ピンチロール
         LTR_X: -6.6,
         RTR_X: 6.6,
-        DEFLECTOR_X: 4.2,
+        DEFLECTOR_X: 4.88,
+        SUPPORT_REACH: 0.50,    // 左右リールの先端支持：架台をデフレクターの手前（操作側）へ離す量
+        SUPPORT_OPEN: 1.138,    // 同：全開時の倒れ角（デフレクター架台に当たらない範囲）
+        SHEAR_X: 4.13,          // ミル前後のシャー（形状計とデフレクターの間、左右対称）
+        SENSOR_X: 3.80,         // 板端を検出する光電センサー（シャーのミル側）
         SKID_Z: 6.4,            // コイルスキッド（コイルカー受渡し位置）
         SKID_CY: 1.02,          // スキッド上のコイル中心高さ
         PIT_DEPTH: 1.65,        // コイルカー走行ピット深さ
@@ -34,7 +45,7 @@
         // 建屋・コイル搬送（天井クレーンと無人搬送台車）
         BUILDING: Object.freeze({ xMin: -23, xMax: 23, zMin: -15.15, zMax: 12.25, eave: 12.2, ridgeY: 14.1, ridgeZ: -1.5 }),
         CRANE_RAIL_Y: 8.68,     // クレーンレール上面
-        CARRIER_IN_X: -17.6,    // 無人搬送台車の受渡し位置（入側・出側）
+        CARRIER_IN_X: -18.35,   // 無人搬送台車の受渡し位置（入側・出側）
         CARRIER_OUT_X: 10.0,
         CARRIER_CY: 1.19        // 無人搬送台車上のコイル中心高さ
     });
@@ -75,19 +86,20 @@
         WELDER_X: -26.0,
         WELD_Y: 2.20,
         LOOP_IN: Object.freeze([-30.2, -27.3]),
-        LOOP_OUT: Object.freeze([-24.7, -21.5]),
+        LOOP_OUT: Object.freeze([-24.7, -21.7]),
         LOOP_RISE: 1.55,
         DECK_PASS_Y: 4.55,      // 2F酸洗デッキのパスライン
         // 地下ルーパー（x0:下降位置 / x1:上昇位置 / n:貯蔵ストランド数）
         LOOPERS: Object.freeze({
-            entry: Object.freeze({ x0: -19.2, x1: -10.2, yTop: -0.85, yBot: -3.35, n: 4 }),
+            entry: Object.freeze({ x0: -19.2, x1: -11.2, yTop: -0.85, yBot: -3.35, n: 4 }),
             mid: Object.freeze({ x0: 6.75 + PROCESS_SHIFT, x1: 11.8 + PROCESS_SHIFT, yTop: -1.00, yBot: -2.55, n: 2 }),
-            pre: Object.freeze({ x0: 18.45 + PROCESS_SHIFT, x1: 27.0 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
+            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 27.0 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
         }),
-        BRIDLES: Object.freeze([-20.5, -9.2, -5.6, 5.9 + PROCESS_SHIFT, 12.7 + PROCESS_SHIFT, 17.6 + PROCESS_SHIFT, 46.2]),
-        LEVELER_X: -7.4,
-        NOTCHER_X: 14.2 + PROCESS_SHIFT,
-        TRIMMER_X: 16.0 + PROCESS_SHIFT,
+        // #1溶接機出側 #2・#3レベラー前後 #4酸洗出側 #5トリマー出側 #6圧延機入側（ノッチャー入側には置かない）
+        BRIDLES: Object.freeze([-20.9, -9.68, -5.84, 5.15 + PROCESS_SHIFT, 17.2 + PROCESS_SHIFT, 46.55]),
+        LEVELER_X: -7.76,
+        NOTCHER_X: 13.2 + PROCESS_SHIFT,
+        TRIMMER_X: 15.0 + PROCESS_SHIFT,
         // 酸洗
         PROCESS_SHIFT: PROCESS_SHIFT,
         TANK_LEN: 5.9,
@@ -96,7 +108,6 @@
         DRYER_X: 19.15,
         // 圧延部
         IH_X: 44.6,
-        BRIDLE7_X: 46.2,
         STAND_X: Object.freeze(standX),
         STAND_PITCH: STAND_PITCH,
         TCM_CX: standX[2],
@@ -179,7 +190,6 @@
         TRENCH: PLTCM_LAYOUT.TRENCH,
         WELDER_X: -27.6,
         WELD_Y: 2.20,
-        BRIDLE_R: 0.26,
         // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / y:入出側パスライン）
         LOOP_R: LOOP_R,
         LOOPERS: Object.freeze({
@@ -221,7 +231,7 @@
         QUENCH_Y: -0.40,
         // 後処理
         AIR_DRYER_X: COOL_X + 2.75,
-        BRIDLES: Object.freeze({ b1: -23.6, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.4 }),
+        BRIDLES: Object.freeze({ b1: -23.6, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.595 }),
         SPM_X: 50.9,
         SPM_WR_R: 0.25,         // φ500
         SPM_BUR_R: 0.50,        // φ1000
@@ -237,7 +247,11 @@
         EXIT_PASS_Y: 3.60,
         RISER2_X: 77.0,
         TRIMMER_X: 79.6,
-        INSPECT_X: 83.3,
+        INSPECT_X: 83.95,       // 縦型検査台の中央
+        INSPECT_UP_X: 82.75,    // 上昇する帯鋼（表面を上流側から見る）
+        INSPECT_DOWN_X: 85.15,  // 下降する帯鋼
+        INSPECT_TOP_Y: 6.90,    // 頂部の帯鋼高さ
+        INSPECT_BRIDGE: Object.freeze({ x0: 81.05, x1: 82.10, y: 3.82 }), // 表面検査用の足場（帯鋼をまたぐ）
         OILER_X: 86.6,
         SHEAR_X: 88.5,
         PINCH_X: 90.0,

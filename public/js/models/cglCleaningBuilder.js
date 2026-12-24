@@ -272,7 +272,7 @@
 
         corners.finish();
         const xFur = L.FURNACE_ZONES[0].x0 - 0.95;
-        const strip = Z.createStrip(mats, 260);
+        const strip = Z.createStrip(mats, 420);
         strip.mesh.name = 'cgl_strip_cleaning';
         strip.setPoints(Z.solveStripPath(items.concat(br3, [P(xFur, DY)])));
         root.add(strip.mesh);

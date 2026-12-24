@@ -314,8 +314,9 @@
     }
 
     /** 先端支持（アウトボードベアリング）。床の軸受台を中心にX方向へ倒れるスイングアーム式。z=0 が軸受中心 */
-    function createOutboardSupport(mats, reelY, dir, reachZ) {
+    function createOutboardSupport(mats, reelY, dir, reachZ, openAngle) {
         const dz = isFinite(reachZ) ? reachZ : 0;   // 架台を操作側へ離す量（軸受箱はその分長くなる）
+        const maxA = openAngle > 0.3 && openAngle < 1.6 ? openAngle : 1.36;   // 全開時の倒れ角（隣の機器に当たる場合は小さくする）
         const g = new THREE.Group();
         const s = dir < 0 ? -1 : 1;
         const px = s * 0.76;
@@ -352,7 +353,7 @@
         const ax = hx * 0.30;
         const ay = hy * 0.40;
         function setOpen(v) {
-            const a = -s * clamp01(v) * 1.36;
+            const a = -s * clamp01(v) * maxA;
             arm.rotation.z = a;
             const c = Math.cos(a);
             const n = Math.sin(a);

@@ -123,9 +123,9 @@
 
             // --- デフレクターロール＋ビリーロール ---
             const df = new THREE.Group();
-            const dy = PASS - 0.28;
+            const dy = PASS - 0.278 - L.STRIP_HT;    // 帯鋼の板厚分だけ下げる
             df.position.x = side * L.DEFLECTOR_X;
-            addStand(df, 0.66, dy - 0.14, 0.94, mats.frameBlue, 0.16);
+            addStand(df, 0.40, dy - 0.14, 0.94, mats.frameBlue, 0.16);
             const defRoll = zroll(0.278, BARREL, mats.chromeRoll, 0, dy, 0, 40);
             addMark(defRoll, 0.27, BARREL * 0.505, mats.darkSteel);
             df.add(defRoll, zroll(0.095, 2.06, mats.galvSteel, 0, dy, 0, 24));
@@ -135,10 +135,10 @@
             const billy = zroll(0.11, BARREL * 0.94, mats.imr1Roll, -side * 0.18, PASS + 0.13, 0, 26);
             df.add(billy);
             [-1, 1].forEach(function (s) {
-                df.add(Z.makeArmPlate([[-side * 0.18, PASS + 0.13], [side * 0.12, PASS + 0.34], [side * 0.36, PASS + 0.22]], 0.11, 0.15, 0.045, mats.safetyYellow, s * 0.80));
-                df.add(box(0.12, 0.92, 0.10, mats.frameBlue, side * 0.36, PASS - 0.16, s * 0.92), post(0.036, 0.34, mats.safetyOrange, side * 0.10, PASS + 0.06, s * 0.90, 16));
+                df.add(Z.makeArmPlate([[-side * 0.18, PASS + 0.13], [side * 0.04, PASS + 0.34], [side * 0.22, PASS + 0.22]], 0.11, 0.15, 0.045, mats.safetyYellow, s * 0.80));
+                df.add(box(0.12, 0.92, 0.10, mats.frameBlue, side * 0.22, PASS - 0.16, s * 0.92), post(0.036, 0.34, mats.safetyOrange, side * 0.10, PASS + 0.06, s * 0.90, 16));
             });
-            df.add(zroll(0.045, 1.88, mats.galvSteel, side * 0.36, PASS + 0.22, 0, 18));
+            df.add(zroll(0.045, 1.88, mats.galvSteel, side * 0.22, PASS + 0.22, 0, 18));
             addDrive(df, dy, 0.20, 0.54, -1.08);
             rotatingRolls.push({ mesh: defRoll, radius: 0.28 }, { mesh: billy, radius: 0.11, inverted: true });
             finish(df, [defRoll, billy], pre + 'deflector');
@@ -178,10 +178,13 @@
 
         const leftSideUnits = createSideUnits(-1);
         const rightSideUnits = createSideUnits(1);
+        const setPorBender = Z.buildZrmBender(scene, mats, rotatingRolls);
+        const leftShear = Z.buildZrmShear(scene, mats, -1);
+        const rightShear = Z.buildZrmShear(scene, mats, 1);
 
         // --- 一般センサー（板検出の光電管・コイルカー位置検出） ---
         const sens = new THREE.Group();
-        [-10.75, -4.95, -2.40, 2.40, 4.95].forEach(function (x) {
+        [-10.75, -L.SENSOR_X, -2.40, 2.40, L.SENSOR_X].forEach(function (x) {
             [1.46, -1.30].forEach(function (z, i) {
                 if (Math.abs(x) < 3 && i) return;
                 sens.add(box(0.05, 1.80, 0.05, mats.galvSteel, x, 0.90, z), box(0.16, 0.02, 0.16, mats.darkSteel, x, 0.01, z));
@@ -200,6 +203,9 @@
         return {
             leftSideUnits: leftSideUnits,
             rightSideUnits: rightSideUnits,
+            setPorBender: setPorBender,
+            leftShear: leftShear,
+            rightShear: rightShear,
             rotateLineRolls: function (dt, surfaceSpeed, dir) {
                 if (!surfaceSpeed || !dir) return;
                 const v = surfaceSpeed * dir;

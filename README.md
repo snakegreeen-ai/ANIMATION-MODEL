@@ -2,14 +2,14 @@
 
 冷間圧延・めっきの3つのラインを3Dで再現する、完全オフライン動作のWebアプリケーションです。
 
-| ライン | 内容 | 機器数（`src/`） |
+| ライン | 内容 | 機器数 |
 | :--- | :--- | ---: |
 | ZRM | 20段リバース圧延機 | 91 |
 | PLTCM | 酸洗・タンデム冷間圧延ライン | 74 |
 | CGL | 連続溶融亜鉛めっきライン | 86 |
 
 ## 起動方法
-- [src/index.html](src/index.html)（開発用・V8）または [public/index.html](public/index.html)（配布用・V7）を Chrome か Edge で開きます。ビルド・サーバー・外部通信は不要です。
+- [src/index.html](src/index.html)（開発用）または [public/index.html](public/index.html)（配布用）を Chrome か Edge で開きます。どちらも V8 です。ビルド・サーバー・外部通信は不要です。
 - 操作方法は [doc/user_manual.md](doc/user_manual.md) にあります。
 
 ## フォルダー構成

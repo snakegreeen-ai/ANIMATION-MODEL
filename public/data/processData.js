@@ -63,12 +63,12 @@
             {
                 id: 'peeler_and_threading',
                 type: 'threading',
-                label: '2. ピーラー口出し＆通板（POR口出し → ピンチ → ミル → 右ベルトラッパー → RTR）',
+                label: '2. ピーラー口出し＆通板（POR口出し → ベンディングロール → ピンチ → 左シャーで先端切断 → ミル → 右ベルトラッパー → RTR）',
                 shortLabel: '口出し・通板',
-                durationSec: 22.0,
+                durationSec: 26.0,
                 activeEquipment: [
-                    'por', 'por_drive', 'por_snubber', 'por_peeler', 'pinch_roll', 'line_sensors',
-                    'left_deflector', 'mill_housing', 'wr_rolls', 'right_deflector',
+                    'por', 'por_drive', 'por_snubber', 'por_peeler', 'por_bender', 'pinch_roll', 'line_sensors',
+                    'left_deflector', 'left_shear', 'mill_housing', 'wr_rolls', 'right_deflector',
                     'right_belt_wrapper', 'rtr', 'rtr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'
                 ]
             }
@@ -112,11 +112,11 @@
                 steps.push({
                     id: 'tail_transfer_ltr',
                     type: 'tail_transfer',
-                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → スリーブ装着 → 左ベルトラッパー抱込 → グリッパー把持）',
+                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → 左シャーで尾端切断 → スリーブ装着 → 左ベルトラッパー抱込 → グリッパー把持）',
                     shortLabel: 'LTR巻付',
-                    durationSec: 22.0,          // 先頭6秒: ペイオフリールから尾端が抜けてデフレクター手前で停止
+                    durationSec: 22.0,          // 先頭6秒: ペイオフリールから尾端が抜けて左シャーで停止
                     tailOutSec: 6.0,
-                    activeEquipment: ['por', 'pinch_roll', 'left_deflector', 'left_belt_wrapper', 'ltr', 'ltr_drive', 'ltr_sleeve_inserter', 'aux_valve_stand']
+                    activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'left_belt_wrapper', 'ltr', 'ltr_drive', 'ltr_sleeve_inserter', 'aux_valve_stand']
                 });
             }
         });
@@ -124,11 +124,11 @@
         steps.push({
             id: 'coil_unloading',
             type: 'unloading',
-            label: (steps.length + 1) + '. 巻上げ＆正面搬出（尾端巻取り → ストリッパー押出 → 右正面コイルカー → 出側重量計スキッド）',
+            label: (steps.length + 1) + '. 巻上げ＆正面搬出（尾端巻取り → 右シャーで尾端切断 → ストリッパー押出 → 右正面コイルカー → 出側重量計スキッド）',
             shortLabel: '正面搬出・計量',
-            durationSec: 30.0,          // 先頭6秒: 左リールから尾端が抜けて右リールへ巻き終わる
-            tailOutSec: 6.0,
-            activeEquipment: ['ltr', 'ltr_stripper', 'ltr_sleeve_inserter', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'aux_valve_stand', 'hpu_unit']
+            durationSec: 33.0,          // 先頭9秒: 左リールから尾端が抜け、右シャーで切ってから右リールへ巻き終わる
+            tailOutSec: 9.0,
+            activeEquipment: ['ltr', 'right_shear', 'ltr_stripper', 'ltr_sleeve_inserter', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'aux_valve_stand', 'hpu_unit']
         });
 
         return steps;

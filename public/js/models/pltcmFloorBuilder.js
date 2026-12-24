@@ -61,7 +61,9 @@
                     civil.add(box(w, 0.12, 0.02, mats.safetyYellow, mx, 0.06, s * 1.72));
                 });
                 [h.x0, h.x1].forEach(function (x) {
-                    civil.add(Z.makeHandrail([x, 0, -1.72], [x, 0, -0.80], 1.05, mats.safetyYellow), Z.makeHandrail([x, 0, 0.80], [x, 0, 1.72], 1.05, mats.safetyYellow));
+                    // すぐ隣にブライドルがある端は、架台に当たらない位置から手すりを始める
+                    const z0 = L.BRIDLES.some(function (b) { return Math.abs(b - x) < 1.1; }) ? 1.18 : 0.80;
+                    civil.add(Z.makeHandrail([x, 0, -1.72], [x, 0, -z0], 1.05, mats.safetyYellow), Z.makeHandrail([x, 0, z0], [x, 0, 1.72], 1.05, mats.safetyYellow));
                 });
             } else if (h.mill) {
                 [-1, 1].forEach(function (s) {
@@ -126,8 +128,8 @@
         const addDeck = ctx.units.addDeck;
         const S = L.PROCESS_SHIFT;
         addDeck({ x0: -40.45, x1: -33.4, y: 2.55, half: 1.62, cols: [-39.75, -35.75, -33.65] });
-        addDeck({ x0: -10.1, x1: 6.65 + S, y: 3.85, half: 2.65, cols: [-9.2, -4.6, 0.0, 4.6, 9.2, 13.8, 18.4, 21.0] });
-        addDeck({ x0: 11.9 + S, x1: 18.35 + S, y: 3.85, half: 2.35, cols: [12.6 + S, 15.1 + S, 17.6 + S] });
+        addDeck({ x0: L.LOOPERS.entry.x1 + 0.1, x1: 6.65 + S, y: 3.85, half: 2.65, cols: [-10.3, -4.6, 0.0, 4.6, 9.2, 13.8, 18.4, 21.0] });
+        addDeck({ x0: 11.9 + S, x1: L.LOOPERS.pre.x0 - 0.1, y: 3.85, half: 2.35, cols: [12.6 + S, 15.1 + S, 17.6 + S] });
     }
 
     global.ZRM.pltcmFloorHoles = pltcmFloorHoles;

@@ -102,7 +102,7 @@
             tag(g, id);
             scene.add(g);
 
-            const support = Z.createOutboardSupport(mats, REEL_Y, opts.supportDir);
+            const support = Z.createOutboardSupport(mats, REEL_Y, opts.supportDir, opts.supportReach, opts.supportOpen);
             support.group.position.set(x, 0, 0.90);
             tag(support.group, opts.outboardId);
             scene.add(support.group);
@@ -357,8 +357,8 @@
         leftCoilCar.root.add(leftSkid);
 
         const porReel = createReel(L.POR_X, 'por', { outboardId: 'por_outboard', supportDir: -1, gripper: false });
-        const ltrReel = createReel(L.LTR_X, 'ltr', { outboardId: 'ltr_outboard', supportDir: 1, stripperId: 'ltr_stripper', gripper: true });
-        const rtrReel = createReel(L.RTR_X, 'rtr', { outboardId: 'rtr_outboard', supportDir: -1, stripperId: 'rtr_stripper', gripper: true });
+        const ltrReel = createReel(L.LTR_X, 'ltr', { outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
+        const rtrReel = createReel(L.RTR_X, 'rtr', { outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
 
         function createWrapper(x, side, id) {
             const w = Z.createBeltWrapper(mats, { type: 'over', side: side, reelY: REEL_Y, mandrelR: L.SLEEVE_R });
@@ -395,6 +395,9 @@
             rightSideUnits: lineUnits.rightSideUnits,
             setPorSnubber: setPorSnubber,
             setPorPeeler: setPorPeeler,
+            setPorBender: lineUnits.setPorBender,
+            leftShear: lineUnits.leftShear,
+            rightShear: lineUnits.rightShear,
             rotateLineRolls: lineUnits.rotateLineRolls
         };
     }

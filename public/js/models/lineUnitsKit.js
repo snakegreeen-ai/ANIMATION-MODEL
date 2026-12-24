@@ -189,43 +189,59 @@
         }
 
         // ------------------------------------------------------------
-        // 共通CADヘルパー：ブライドルロール（3ロールS字巻付け）
+        // 共通CADヘルパー：4本ブライドルロール
+        // ・板は1本目の下から入り、2本目（上段）、3本目（下段）へ交互に巻き付いて、4本目の上から出る
+        // ・入口と出口の板の高さは、どちらもパスライン y に一致する（前後の設備で板が浮かない）
         // ------------------------------------------------------------
         const BR_R = 0.26;
-        const BR_POS = [[-0.50, 0.30], [0.00, -0.28], [0.50, 0.30]];
+        const BR_C = BR_R + HT;
+        // [中心X, 中心Y, 巻付き方向（+1:板が下を通る / -1:上を通る）]
+        const BR_POS = [[-0.62, BR_C, 1], [-0.48, 0.85, -1], [0.06, -0.36, 1], [0.635, -BR_C, -1]];
         function buildBridleUnit(x, y, floorY, id) {
             const g = new THREE.Group();
             const f = new THREE.Group();
             const base = floorY - y;
+            const green = mats.industrialGreenSteel;
+            const tall = base < -1.2;            // 1F据付けは架台が高いので、点検口を開けて軽くする
+            const side = [[-0.95, base + 0.06], [0.95, base + 0.06], [0.95, 0.16], [0.82, 0.32], [0.20, 0.32], [-0.10, 0.62], [-0.14, 1.02], [-0.28, 1.19], [-0.68, 1.19], [-0.84, 1.02], [-0.95, 0.55]];
+            const holes = tall ? [[[-0.78, base + 0.22], [-0.10, base + 0.22], [-0.10, -0.78], [-0.78, -0.16]], [[0.10, base + 0.22], [0.78, base + 0.22], [0.78, -0.72], [0.10, -0.78]]] : [];
             [-0.90, 0.90].forEach(function (z) {
-                f.add(Z.makePlate([[-0.86, base + 0.06], [0.86, base + 0.06], [0.86, 0.42], [0.66, 0.70], [-0.66, 0.70], [-0.86, 0.42]], 0.10, mats.industrialGreenSteel, x, y, z));
-                f.add(box(1.86, 0.08, 0.34, mats.darkSteel, x, y + base + 0.04, z));
-                [-0.78, 0.78].forEach(function (dx) { f.add(box(0.06, 0.36 - base, 0.07, mats.industrialGreenSteel, x + dx, y + (0.42 + base) / 2 + 0.02, z + Math.sign(z) * 0.08)); });
+                f.add(Z.makeFramePlate(side, holes, 0.10, green, x, y, z));
+                f.add(box(1.88, 0.08, 0.34, mats.darkSteel, x, y + base + 0.04, z));
                 BR_POS.forEach(function (c) {
                     const fl = Z.makeBoltedFlange(0.17, 0.08, 8, mats.galvSteel, mats.darkSteel);
                     fl.position.set(x + c[0], y + c[1], z + Math.sign(z) * 0.075);
                     f.add(fl);
                 });
             });
-            f.add(box(0.14, 0.14, 1.74, mats.industrialGreenSteel, x - 0.72, y + 0.60, 0), box(0.14, 0.14, 1.74, mats.industrialGreenSteel, x + 0.72, y + 0.60, 0));
+            f.add(box(0.12, 0.12, 1.74, green, x - 0.86, y + 0.88, 0), box(0.12, 0.12, 1.74, green, x + 0.84, y + 0.22, 0));
+            if (tall) [-0.86, 0.86].forEach(function (dx) { f.add(box(0.12, 0.14, 1.74, green, x + dx, y + base + 0.18, 0)); });
             BR_POS.forEach(function (c, i) {
-                const r = Z.addLineRoll(g, null, mats, x + c[0], y + c[1], BR_R, { len: 1.48, mat: i === 1 ? mats.rubberBelt : mats.chromeRoll });
-                processRolls.push({ mesh: r, radius: BR_R, inverted: i === 1 });
-                f.add(zroll(0.085, 0.34, mats.galvSteel, x + c[0], y + c[1], -1.10, 20));
-                if (i === 1) return;
-                // 減速機一体の駆動電動機
-                f.add(box(0.44, 0.52, 0.34, mats.frameBlue, x + c[0], y + c[1], -1.38), zroll(0.17, 0.06, mats.frameBlue, x + c[0], y + c[1], -1.57, 26));
-                const m = Z.makeCoolingMotor(0.175, 0.44, mats.motorBody, mats.darkSteel);
-                m.position.set(x + c[0], y + c[1], -1.86);
+                const px = x + c[0];
+                const py = y + c[1];
+                const r = Z.addLineRoll(g, null, mats, px, py, BR_R, { len: 1.48, mat: i % 2 ? mats.chromeRoll : mats.rubberBelt });
+                r.userData.bridleRoll = id;
+                processRolls.push({ mesh: r, radius: BR_R, inverted: c[2] > 0 });
+                // 4本とも個別に駆動する（減速機一体の電動機）
+                f.add(zroll(0.085, 0.34, mats.galvSteel, px, py, -1.10, 20));
+                f.add(box(0.38, 0.48, 0.34, mats.frameBlue, px, py, -1.38), zroll(0.16, 0.06, mats.frameBlue, px, py, -1.57, 26));
+                const m = Z.makeCoolingMotor(0.165, 0.44, mats.motorBody, mats.darkSteel);
+                m.position.set(px, py, -1.86);
                 f.add(m);
-                const hh = c[1] - 0.18 - base;
-                f.add(box(0.36, Math.max(0.1, hh - 0.08), 0.62, mats.darkSteel, x + c[0], y + base + hh / 2, -1.66));
+                if (i === 1) {
+                    // 上段の駆動部を載せる門形架台（1本目の駆動部をまたぐ）
+                    f.add(box(0.76, 0.05, 0.94, green, px, py - 0.265, -1.66));
+                    [px - 0.36, px + 0.30].forEach(function (cx) { [-1.26, -2.06].forEach(function (cz) { f.add(box(0.07, c[1] - 0.29 - base, 0.07, green, cx, y + (base + c[1] - 0.29) / 2, cz)); }); });
+                } else {
+                    const hh = c[1] - 0.18 - base;
+                    f.add(box(0.32, Math.max(0.06, hh - 0.06), 0.62, mats.darkSteel, px, y + base + Math.max(0.06, hh - 0.06) / 2, -1.68));
+                }
             });
             Z.compactGroup(f);
             g.add(f);
             tag(g, id);
             root.add(g);
-            return BR_POS.map(function (c, i) { return RL(x + c[0], y + c[1], BR_R + HT, i === 1 ? 1 : -1); });
+            return BR_POS.map(function (c) { return RL(x + c[0], y + c[1], BR_C, c[2]); });
         }
 
         /**
