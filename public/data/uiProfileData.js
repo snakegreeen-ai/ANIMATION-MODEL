@@ -59,8 +59,8 @@
                 steady_and_prep2: { name: '連続圧延', view: 'tcm_6hi' },
                 weld_with_looper: { name: '溶接', view: 'weld_looper' },
                 looper_refill: { name: 'ルーパー充填', view: 'entry_looper' },
-                rotary_shear_carousel: { name: '切断・巻取切替', view: 'delivery_car' },
-                inspect_wb_exit_crane: { name: '製品搬出', view: 'delivery_car' },
+                rotary_shear_carousel: { name: '切断・払出し', view: 'delivery_car' },
+                inspect_wb_exit_crane: { name: '公転・製品搬出', view: 'delivery_car' },
                 rc_shutter_open: { name: 'シャッター開', view: 'roll_change' },
                 rc_extract: { name: '旧ロール引抜き', view: 'roll_change' },
                 rc_insert: { name: '新ロール挿入', view: 'roll_change' }
@@ -107,6 +107,63 @@
             ],
             shape: false,
             coils: [['ペイオフリール', 'porRadiusMm'], ['巻取リール1', 'ltrRadiusMm'], ['巻取リール2', 'rtrRadiusMm']]
+        },
+        steel: {
+            shortName: '製銑・製鋼',
+            task: {
+                coking: { name: '石炭装入', view: 'coke' },
+                push: { name: 'コークス押出し', view: 'coke_push' },
+                bf_charge: { name: '原料装入・送風', view: 'bf' },
+                tap: { name: '出銑', view: 'casthouse' },
+                hotmetal: { name: '溶銑輸送・脱硫', view: 'hotmetal' },
+                bof_charge: { name: '転炉へ装入', view: 'bof' },
+                blow: { name: '吹錬', view: 'bof' },
+                bof_tap: { name: '出鋼・二次精錬', view: 'secondary' },
+                cast: { name: '連続鋳造', view: 'caster' },
+                slab: { name: 'スラブ切断・搬出', view: 'cutting' }
+            },
+            monitor: [
+                { label: '高炉 送風温度', accent: 'amber', text: function (t) { return n(t.blastTempC) + ' ℃'; } },
+                { label: '高炉 炉内の溶銑', text: function (t) { return n(t.hearthPct) + ' %'; }, bar: function (t) { return t.hearthPct; } },
+                { label: '溶銑温度', text: function (t) { return t.hotMetalTempC ? n(t.hotMetalTempC) + ' ℃' : '-'; } },
+                { label: '転炉の状態', text: function (t) { return t.bofText || '-'; } },
+                { label: '鋼の炭素', accent: 'cyan', text: function (t) { return n(t.carbonPct, 2) + ' %'; } },
+                { label: '溶鋼温度', text: function (t) { return t.steelTempC ? n(t.steelTempC) + ' ℃' : '-'; } },
+                { label: '酸素流量', accent: 'teal', text: function (t) { return n(t.oxygenNm3) + ' Nm³/min'; } },
+                { label: '鋳造速度', accent: 'amber', text: function (t) { return n(t.castSpeedMpm, 2) + ' m/min'; } },
+                { label: '取鍋の残り', text: function (t) { return n(t.ladlePct) + ' %'; }, bar: function (t) { return t.ladlePct; } },
+                { label: 'スラブ寸法', text: function () { return '250 × 1,240 × 4,600 mm'; } }
+            ],
+            shape: false,
+            coils: []
+        },
+        hsm: {
+            shortName: '熱延',
+            task: {
+                charge: { name: 'スラブ装入', view: 'entry' },
+                extract: { name: '抽出・脱スケール', view: 'furnace' },
+                rough1: { name: '粗圧延 R1', view: 'r1' },
+                rough2: { name: '粗圧延 R2', view: 'r2' },
+                thread: { name: '先端切断・通板', view: 'finishing' },
+                coil: { name: '仕上圧延・巻取り', view: 'cooling' },
+                deliver: { name: 'コイル搬出', view: 'exit' },
+                rc_open: { name: '圧下開放', view: 'roll_change' },
+                rc_extract: { name: '旧ロール引抜き', view: 'roll_change' },
+                rc_insert: { name: '新ロール挿入', view: 'roll_change' }
+            },
+            monitor: [
+                { label: '圧延速度', accent: 'amber', text: function (t) { return n(t.lineSpeedMpm) + ' m/min'; } },
+                { label: '圧延荷重（最大のスタンド）', text: function (t) { return n(t.rollingForceKn) + ' kN'; } },
+                { label: '板厚（入側 → 出側）', text: thickness },
+                { label: '圧下率', text: function (t) { return n(t.reductionPct, 1) + ' %'; } },
+                { label: '加熱炉温度', text: function (t) { return n(t.furnaceTempC) + ' ℃'; } },
+                { label: '圧延材の温度', text: function (t) { return t.barTempC ? n(t.barTempC) + ' ℃' : '-'; } },
+                { label: '仕上出側温度', text: function (t) { return t.finishTempC ? n(t.finishTempC) + ' ℃' : '-'; } },
+                { label: '巻取温度', text: function (t) { return t.coilTempC ? n(t.coilTempC) + ' ℃' : '-'; } },
+                { label: '冷却水', accent: 'teal', wide: true, text: function (t) { return n(t.coolantLpm) + ' L/min'; } }
+            ],
+            shape: false,
+            coils: [['巻取機1', 'dc1DiaMm'], ['巻取機2', 'dc2DiaMm']]
         }
     };
 

@@ -21,6 +21,8 @@
             <button type="button" class="btn-line is-active" data-line="zrm"><b>ZRM</b><span>20段圧延機</span></button>
             <button type="button" class="btn-line" data-line="pltcm"><b>PLTCM</b><span>酸洗・冷間圧延</span></button>
             <button type="button" class="btn-line" data-line="cgl"><b>CGL</b><span>亜鉛めっき</span></button>
+            <button type="button" class="btn-line" data-line="steel"><b>製銑・製鋼</b><span>高炉〜連続鋳造</span></button>
+            <button type="button" class="btn-line" data-line="hsm"><b>熱延</b><span>熱間圧延</span></button>
         </div>
         <h1 id="app-main-title">冷間圧延 20段リバースミル（ZRM）</h1>
         <div class="top-actions">
@@ -94,7 +96,7 @@
                 </div>
             </div>
 
-            <div class="stage-overlay overlay-building" role="status">めっきラインを組み立てています…</div>
+            <div class="stage-overlay overlay-building" role="status">ラインを組み立てています…</div>
             <div class="stage-overlay overlay-gpu" role="alert">描画装置の復帰を待っています。しばらくしても戻らない場合は、ページを再読込してください。</div>
         </section>
 
@@ -117,8 +119,10 @@
                     <canvas id="shape-profile-canvas" width="290" height="82"></canvas>
                 </div>
 
-                <div class="section-subtitle">コイル外径</div>
-                <div id="mon-coils" class="coil-diameter-grid"></div>
+                <div data-coil-section>
+                    <div class="section-subtitle">コイル外径</div>
+                    <div id="mon-coils" class="coil-diameter-grid"></div>
+                </div>
 
                 <div class="section-subtitle">いま動いている機器</div>
                 <div id="mon-active-equipment" class="active-chips-wrap"></div>
@@ -179,8 +183,8 @@
                     </select>
                 </label>
                 <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
-                <label class="check-wrap" data-for-line="pltcm cgl" title="オンの間、次のコイルをつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
-                <button type="button" id="btn-roll-change" class="btn-secondary">ロール組替</button>
+                <label class="check-wrap" data-for-line="pltcm cgl steel hsm" title="オンの間、次の材料をつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
+                <button type="button" id="btn-roll-change" class="btn-secondary" data-for-line="zrm pltcm cgl hsm">ロール組替</button>
             </div>
         </div>
     </footer>
@@ -227,6 +231,10 @@
     <script src="data/detailEquipmentData.js"></script>
     <script src="data/cglEquipmentData.js"></script>
     <script src="data/cglProcessData.js"></script>
+    <script src="data/steelEquipmentData.js"></script>
+    <script src="data/steelProcessData.js"></script>
+    <script src="data/hsmEquipmentData.js"></script>
+    <script src="data/hsmProcessData.js"></script>
     <script src="data/uiProfileData.js"></script>
     <script src="js/lineLayout.js"></script>
     <script src="data/electricalPartsData.js"></script>
@@ -257,6 +265,7 @@
     <script src="js/models/pltcmEntryUnitsBuilder.js"></script>
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
     <script src="js/models/pltcmTcmBuilder.js"></script>
+    <script src="js/models/pltcmShearUnitsBuilder.js"></script>
     <script src="js/models/pltcmCarouselDoorBuilder.js"></script>
     <script src="js/models/pltcmMillAndDeliveryBuilder.js"></script>
     <script src="js/models/elecFaceAtlas.js"></script>
@@ -285,6 +294,21 @@
     <script src="js/models/cglUtilityBuilder.js"></script>
     <script src="js/models/cglFacilityBuilder.js"></script>
     <script src="js/models/cglBuilder.js"></script>
+    <script src="js/models/hotMetalKit.js"></script>
+    <script src="js/models/steelCokeBuilder.js"></script>
+    <script src="js/models/steelBlastFurnaceBuilder.js"></script>
+    <script src="js/models/steelConverterBuilder.js"></script>
+    <script src="js/models/steelCasterBuilder.js"></script>
+    <script src="js/models/steelFacilityBuilder.js"></script>
+    <script src="js/models/steelBuilder.js"></script>
+    <script src="js/models/hotMillKit.js"></script>
+    <script src="js/models/hsmFloorBuilder.js"></script>
+    <script src="js/models/hsmFurnaceBuilder.js"></script>
+    <script src="js/models/hsmRoughingBuilder.js"></script>
+    <script src="js/models/hsmFinishingBuilder.js"></script>
+    <script src="js/models/hsmCoilerBuilder.js"></script>
+    <script src="js/models/hsmFacilityBuilder.js"></script>
+    <script src="js/models/hsmBuilder.js"></script>
     <script src="js/zrmFinishSequence.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
@@ -292,6 +316,10 @@
     <script src="js/pltcmEngine.js"></script>
     <script src="js/cglSequence.js"></script>
     <script src="js/cglEngine.js"></script>
+    <script src="js/keyTrackKit.js"></script>
+    <script src="js/hotLineEngine.js"></script>
+    <script src="js/steelSequence.js"></script>
+    <script src="js/hsmSequence.js"></script>
     <script src="js/interactionManager.js"></script>
     <script src="js/uiMonitor.js"></script>
     <script src="js/uiElecPanel.js"></script>

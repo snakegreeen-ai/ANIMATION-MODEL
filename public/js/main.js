@@ -1,5 +1,5 @@
 /**
- * 鉄鋼ライン 3Dシミュレーター（ZRM／PLTCM／CGL） エントリーポイント
+ * 鉄鋼ライン 3Dシミュレーター（製銑・製鋼／熱延／PLTCM／ZRM／CGL） エントリーポイント
  */
 (function (global) {
     'use strict';
@@ -21,11 +21,12 @@
 
     /** 表示中のラインを、このタブの間だけ覚えておく（端末には残さない・ライン名以外は保存しない） */
     const KEY = 'steelLineSim.line';
+    const LINE_IDS = Object.freeze(['zrm', 'pltcm', 'cgl', 'steel', 'hsm']);
     global.ZRM.lineMemory = Object.freeze({
         load: function () {
             try {
                 const v = global.sessionStorage.getItem(KEY);
-                return v === 'zrm' || v === 'pltcm' || v === 'cgl' ? v : null;
+                return LINE_IDS.indexOf(v) !== -1 ? v : null;
             } catch (e) { return null; }
         },
         save: function (id) {
@@ -84,6 +85,22 @@
         // ------------------------------------------------------------
         // ライン定義（表示名・機器データ・3Dモデル・エンジン）
         // ------------------------------------------------------------
+        /** 初めて選ばれた時に構築するライン（起動時間を延ばさない）。names は [モデル, エンジン] の公開名 */
+        function lazyLine(def, buildLine, createEngine, names) {
+            return Object.assign({ root: null, engine: null, facility: null, elec: null, enclosure: null }, def, {
+                build: function () {
+                    const model = buildLine(sceneMgr.scene, mats);
+                    Z.trimShadowCasters(model.root, 0.07);
+                    this.root = model.root;
+                    this.facility = model.facility;
+                    this.elec = model.elec;
+                    interactionMgr.addLineModel(model);
+                    this.engine = createEngine(model);
+                    Z.app[names[0]] = model;
+                    Z.app[names[1]] = this.engine;
+                }
+            });
+        }
         const LINES = {
             zrm: {
                 title: '冷間圧延 20段リバースミル（ZRM）', root: zrmRoot, engine: simEngine,
@@ -94,22 +111,15 @@
                 title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, elec: pltcmModel.elec, enclosure: pltcmModel.getClosedEnclosure,
                 areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, cameras: Z.PLTCM_CAMERA_PRESETS
             },
-            // CGLは部品が多いため、初めて選ばれた時に構築する（起動時間を延ばさない）
-            cgl: {
-                title: '連続溶融亜鉛めっきライン（CGL）', root: null, engine: null, facility: null, elec: null, enclosure: null,
-                areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, cameras: Z.CGL_CAMERA_PRESETS,
-                build: function () {
-                    const model = Z.buildCglLine(sceneMgr.scene, mats);
-                    Z.trimShadowCasters(model.root, 0.07);
-                    this.root = model.root;
-                    this.facility = model.facility;
-                    this.elec = model.elec;
-                    interactionMgr.addLineModel(model);
-                    this.engine = Z.createCglEngine(model);
-                    Z.app.cglModel = model;
-                    Z.app.cglEngine = this.engine;
-                }
-            }
+            cgl: lazyLine({
+                title: '連続溶融亜鉛めっきライン（CGL）', areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, cameras: Z.CGL_CAMERA_PRESETS
+            }, Z.buildCglLine, Z.createCglEngine, ['cglModel', 'cglEngine']),
+            steel: lazyLine({
+                title: '製銑・製鋼ライン（コークス炉〜連続鋳造）', areas: Z.STEEL_AREAS, list: Z.STEEL_EQUIPMENT_LIST, map: Z.STEEL_EQUIPMENT_MAP, cameras: Z.STEEL_CAMERA_PRESETS
+            }, Z.buildSteelLine, Z.createSteelEngine, ['steelModel', 'steelEngine']),
+            hsm: lazyLine({
+                title: '熱間圧延ライン（熱延）', areas: Z.HSM_AREAS, list: Z.HSM_EQUIPMENT_LIST, map: Z.HSM_EQUIPMENT_MAP, cameras: Z.HSM_CAMERA_PRESETS
+            }, Z.buildHsmLine, Z.createHsmEngine, ['hsmModel', 'hsmEngine'])
         };
         let activeLineId = 'zrm';
         let active = LINES.zrm;
@@ -164,10 +174,10 @@
             sceneMgr: sceneMgr,
             models: models,
             pltcmModel: pltcmModel,
-            cglModel: null,
+            cglModel: null, steelModel: null, hsmModel: null,
             simEngine: simEngine,
             pltcmEngine: pltcmEngine,
-            cglEngine: null,
+            cglEngine: null, steelEngine: null, hsmEngine: null,
             interactionMgr: interactionMgr,
             uiCtrl: uiCtrl,
             switchLine: switchLine,

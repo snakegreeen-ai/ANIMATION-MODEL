@@ -1,5 +1,5 @@
 /**
- * V7 ライン配置定義（ZRM / PLTCM / CGL 共通の座標の唯一の定義元）
+ * V11 ライン配置定義（ZRM / PLTCM / CGL / 製銑・製鋼 / 熱延 共通の座標の唯一の定義元）
  * 3Dモデル・アニメーション制御・テストは、ここで定義した値を参照する。
  * 単位は m。床面 Y=0、通板中心 Z=0、操作側 +Z、駆動側 -Z、通板方向 +X。
  */
@@ -97,10 +97,10 @@
         LOOPERS: Object.freeze({
             entry: Object.freeze({ x0: -19.2, x1: -11.2, yTop: -0.85, yBot: -3.35, n: 4 }),
             mid: Object.freeze({ x0: 6.75 + PROCESS_SHIFT, x1: 11.8 + PROCESS_SHIFT, yTop: -1.00, yBot: -2.55, n: 2 }),
-            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 27.0 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
+            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 25.25 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
         }),
         // #1溶接機出側 #2・#3レベラー前後 #4酸洗出側 #5トリマー出側 #6圧延機入側（ノッチャー入側には置かない）
-        BRIDLES: Object.freeze([-20.9, -9.68, -5.84, 5.15 + PROCESS_SHIFT, 17.2 + PROCESS_SHIFT, 46.55]),
+        BRIDLES: Object.freeze([-20.9, -9.68, -5.84, 5.15 + PROCESS_SHIFT, 17.2 + PROCESS_SHIFT, 44.80]),
         LEVELER_X: -7.76,
         NOTCHER_X: 13.2 + PROCESS_SHIFT,
         TRIMMER_X: 15.0 + PROCESS_SHIFT,
@@ -111,7 +111,9 @@
         RINSE_X: 16.15,
         DRYER_X: 19.15,
         // 圧延部
-        IH_X: 44.6,
+        IH_X: 42.85,
+        MILL_PINCH_X: 46.10,    // ミル入側シャーの手前のピンチロール
+        MILL_SHEAR_X: 46.95,    // ミル入側ギロチンシャー（#6ブライドルと圧延機の間）
         STAND_X: Object.freeze(standX),
         STAND_PITCH: STAND_PITCH,
         TCM_CX: standX[2],
@@ -127,6 +129,7 @@
         RC_WORK_Z: 5.25,        // 同 ミル前面位置
         RC_SLOT: 0.56,          // 新旧ロール段取り位置（台車中心からの距離）
         // 出側
+        SHEAR_PINCH_X: 73.50,   // ロータリーシャー前のピンチロール
         SHEAR_X: 74.6,
         HOLDDOWN_X: 76.05,
         DEFLECTOR: Object.freeze({ x: 77.6, y: PASS_Y - 0.187, r: 0.18 }),  // 帯鋼を持ち上げず、パスラインの高さで受ける
@@ -154,6 +157,7 @@
         EXIT_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return EXIT_X + EXIT_PITCH * i; })),
         INSPECTION_Z: 7.8,
         INSPECTION_Y: 0.95,
+        CAR_CLEAR_Z: 2.75,      // コイルカーがこれより操作側へ出れば、カローゼルは公転できる（安全ドア＋コイル半幅＋余裕）
         EXIT_PIT_Z1: 8.95,      // 出側コイルカーピットの操作側端
         EXIT_WB_X1: EXIT_X + EXIT_PITCH * 3 + 0.60,
         INSPECTION_TABLE_X: EXIT_X + 3.75,
@@ -289,6 +293,95 @@
         ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'cgl_er1', name: '入側電気室', cx: -24 }), Object.freeze({ id: 'cgl_er2', name: '出側電気室', cx: 85 })])
     });
 
+    // ------------------------------------------------------------
+    // 熱延（加熱炉〜粗圧延〜仕上圧延〜巻取り）  圧延機・巻取機は実寸、炉の奥行きとテーブル長さは短縮
+    // 板厚・板長は体積一定で計算する（スラブの側面積 = 厚さ×長さ が、圧延中もコイルになっても変わらない）
+    // ------------------------------------------------------------
+    const HSM_F1 = 14.0;
+    const HSM_PITCH = 5.5;                              // 仕上スタンド間隔
+    const HSM_SLAB_T = 0.25;
+    const HSM_SLAB_L = 4.6;                             // 実機（8〜12 m）の約半分
+    const hsmStands = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return HSM_F1 + HSM_PITCH * i; });
+
+    const HSM_LAYOUT = Object.freeze({
+        TABLE_Y: 0.95,          // テーブルローラー上面（帯鋼の下面）
+        TABLE_R: 0.16,
+        BUILDING: Object.freeze({ xMin: -97, xMax: 100, zMin: -22, zMax: 16, eave: 12.6, ridgeY: 15.0, ridgeZ: -3 }),
+        SLAB_T: HSM_SLAB_T, SLAB_L: HSM_SLAB_L, SLAB_W: 1.24,
+        VOLUME: HSM_SLAB_T * HSM_SLAB_L,                // 側面積(m2)
+        // スラブヤード・装入テーブル・加熱炉（炉の中はZ方向に進む）
+        YARD: Object.freeze({ x: -86.5, z: Object.freeze([-9.6, -5.6, -1.6]), layers: 5 }),
+        CRANE_RAIL_Y: 9.2,
+        CHARGE_Z: -17.6,        // 装入テーブルの中心
+        FURNACE: Object.freeze({ x: -69.0, half: 3.25, z0: -15.6, z1: -3.1, sill: 0.66, roof: 3.05, pitch: 1.62, n: 7, firstZ: -14.3 }),
+        EXTRACTOR_Z: 6.4,
+        HSB_X: -60.5,           // 1次デスケーラー
+        E1_X: -52.9, R1_X: -50.0,
+        E2_X: -28.9, R2_X: -26.0,
+        R1_WR_R: 0.60,          // 粗1（2段式）φ1200
+        R2_WR_R: 0.56, R2_BUR_R: 0.76,
+        COVER: Object.freeze([-17.0, 1.0]),             // 保熱カバー
+        CROP_X: 5.6, FSB_X: 9.4,
+        STAND_X: Object.freeze(hsmStands),
+        WR_R: Object.freeze([0.38, 0.38, 0.38, 0.38, 0.33, 0.33, 0.33]),
+        BUR_R: 0.76,
+        GAUGE_X: 50.4,
+        ROT: Object.freeze([53.4, 76.6]),
+        PINCH_DX: -1.55,        // 巻取機のピンチロール（マンドレル中心から）
+        DC_X: Object.freeze([81.6, 88.6]),
+        DC_Y: -1.05,            // マンドレル中心（床下）
+        MANDREL_R: 0.381,       // φ762
+        STRIPPER_Z: 3.6,        // 抜き出したコイルの中心
+        CONVEYOR_Z: 7.6,        // コイルコンベヤの中心
+        CONVEYOR_CY: 1.30,      // コンベヤ上のコイル中心高さ
+        OUT_X: 103.0,
+        // 圧下スケジュール [出側板厚(m)]
+        PASSES: Object.freeze({ r1: Object.freeze([0.205, 0.160, 0.120]), r2: Object.freeze([0.080, 0.055, 0.038]), f: Object.freeze([0.0220, 0.0135, 0.0088, 0.0062, 0.0046, 0.0036, 0.0030]) }),
+        PULPITS: Object.freeze({ rough: Object.freeze({ x: -57.6, y: 4.2, z: 8.6 }), finish: Object.freeze({ x: 8.6, y: 4.6, z: 11.6 }) }),
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'hsm_er1', name: '粗圧延電気室', cx: -36 }), Object.freeze({ id: 'hsm_er2', name: '仕上電気室', cx: 32 })])
+    });
+
+    // ------------------------------------------------------------
+    // 製銑・製鋼（コークス炉〜高炉〜転炉〜連続鋳造）  炉と容器は約1/3、鋳型とロール帯の断面は実寸
+    // ------------------------------------------------------------
+    const CC_X = 27.0;                                  // 鋳型中心
+    const CC_R = 5.0;                                   // ロール帯の曲げ半径（実機は約10 m）
+    const STEEL_LAYOUT = Object.freeze({
+        BUILDING: Object.freeze({ xMin: -76, xMax: 78, zMin: -17, zMax: 16, shopX0: -17, eave: 19.0, ridgeY: 21.4, ridgeZ: -0.5 }),
+        // コークス炉（装入は炉頂から、押出しは -Z → +Z）
+        COKE: Object.freeze({ x0: -69.5, pitch: 0.50, n: 14, half: 2.6, sill: 1.75, top: 4.25, w: 0.21, pushIndex: 8, chargeIndex: 3, pusherZ: -5.0, quenchZ: 5.0, quenchX: -58.2, towerX: -56.6, coalTowerX: -72.6, wharfZ: 8.4 }),
+        // 高炉（Y は床からの高さ、r は内面の半径）
+        BF: Object.freeze({
+            x: -34.0, z: -1.5, hearthY: 1.95, tapY: 2.75, tuyereY: 3.95, topY: 12.6, r: Object.freeze({ hearth: 1.62, belly: 1.95, throat: 1.20 }),
+            shell: 0.30, castY: 2.35, bellY: 5.4, bellyY: 6.3
+        }),
+        STOVES: Object.freeze({ x: Object.freeze([-52.0, -48.6, -45.2]), z: -9.4, r: 1.15, h: 9.2 }),
+        SKIP: Object.freeze({ x0: -45.0, y0: -1.1, x1: -35.6, y1: 16.6, z: -1.5 }),
+        TRACK_Z: 3.2,           // 溶銑台車の軌道
+        TORPEDO_BF_X: -27.0,    // 出銑を受ける位置
+        TORPEDO_BOF_X: -11.4,   // 注銑位置
+        PIT: Object.freeze({ x: -11.4, z: 6.6, depth: 2.3 }),   // 溶銑鍋ピット
+        BOF: Object.freeze({ x: 1.5, y: 5.6, r: 1.45, below: 1.75, above: 2.10, floorY: 3.7 }),
+        LADLE: Object.freeze({ r: 0.92, h: 1.95 }),
+        TAP_X: 3.75,            // 出鋼位置（受鋼台車）
+        RH_X: 11.6,             // 二次精錬（真空脱ガス）
+        LIFT_X: 17.2,           // 取鍋の吊上げ位置
+        CRANE_Y: 16.6,
+        CC: Object.freeze({
+            x: CC_X, r: CC_R, turretX: 23.0, arm: 2.55, turretY: 9.1, tundishY: 8.15, moldTop: 7.45, bendY: 6.0,
+            floorY: 7.1,        // 鋳造床
+            axisY: 1.075,       // 水平部の鋳片中心
+            slabT: HSM_SLAB_T, slabW: 1.24, slabL: HSM_SLAB_L,
+            straightX: CC_X + CC_R, castEndX: 39.4, cutX: 41.2, cutRun: 2.9
+        }),
+        RUNOUT: Object.freeze([40.2, 62.0]),
+        TRANSFER_X: 58.0,       // スラブを横へ送る位置
+        YARD_Z: 5.2,
+        OUT_X: 80.0,
+        PULPITS: Object.freeze({ bof: Object.freeze({ x: 12.5, y: 4.3, z: -11.8 }), cc: Object.freeze({ x: 38.6, y: 4.3, z: -7.4 }) }),
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'steel_er1', name: '製銑電気室', cx: -36 }), Object.freeze({ id: 'steel_er2', name: '製鋼電気室', cx: 34 })])
+    });
+
     /**
      * 床板を穴（ピット）を避けて矩形分割する。
      * holes: [{x0,x1,z0,z1}]、add(幅, 奥行, 中心X, 中心Z) を矩形ごとに呼ぶ。
@@ -318,7 +411,7 @@
     }
 
     // ------------------------------------------------------------
-    // 電気室棟（3ライン共通の寸法）
+    // 電気室棟（全ライン共通の寸法）
     // 棟の中の座標は、正面（見る側）を +Z、工場側の壁を z=0 とする。棟は工場の駆動側へ180度回して置く。
     // ------------------------------------------------------------
     const ELEC_LAYOUT = Object.freeze({
@@ -362,6 +455,8 @@
     global.ZRM.ZRM_LAYOUT = ZRM_LAYOUT;
     global.ZRM.PLTCM_LAYOUT = PLTCM_LAYOUT;
     global.ZRM.CGL_LAYOUT = CGL_LAYOUT;
+    global.ZRM.HSM_LAYOUT = HSM_LAYOUT;
+    global.ZRM.STEEL_LAYOUT = STEEL_LAYOUT;
     global.ZRM.ELEC_LAYOUT = ELEC_LAYOUT;
     global.ZRM.elecToWorld = elecToWorld;
     global.ZRM.tileFloor = tileFloor;

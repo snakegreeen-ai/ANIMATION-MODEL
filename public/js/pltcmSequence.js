@@ -42,13 +42,30 @@
                 crane: [0, 1, false, 0],
                 loops: [0.05, 0.05], looper: [0.6, 0.55, 0.55],
                 weld: 0,                              // 溶接点の進み
-                tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 1], line: 0, head: 1, snub: 0 },
+                tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 1], line: 0, head: 1, snub: 0, spin: false },
                 doors: [0, 0],                        // カローゼルの安全ドア [ラッパー側, コイルカー側]
-                shear: 0,
+                shear: 0, shearPinch: 0,
                 exitCar: [0, 0, false], exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
                 agvIn: [0, true], agvOut: [0, false],      // 無人搬送台車 [離れ量, コイル有無]
                 insp: [false, 0, 0], actuators: ROLLING
             };
+        }
+
+        /**
+         * カローゼルの公転。t0 に始めて t1 に終わる。
+         * 先端支持を外す → 180°公転 → 先端支持 → ラッパーが空マンドレルを下から抱き込んで切断を待つ
+         */
+        function revolve(p, t, t0, t1) {
+            const c = p.tr;
+            c.angle = ease(t, t0, t1);
+            c.tip = t < t0 ? 1 - ease(t, t0 - 0.03, t0) : ease(t, t1, t1 + 0.04);
+            c.belt = 0.5 * ease(t, t1 + 0.03, t1 + 0.08) + 0.5 * ease(t, t1 + 0.08, t1 + 0.14);
+            p.doors[0] = ease(t, t1, t1 + 0.03);
+        }
+        /** 公転を終え、払出側で巻き取りながらラッパーが次の先端を待っている姿勢 */
+        function standby(p) {
+            p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1;
+            p.doors = [1, 0];
         }
 
         const craneLoad = K.craneLoad;
@@ -133,6 +150,8 @@
                 lane(lead, true);
                 p.por[lead] = mix(first ? 0.88 : 0.55, 0.10, t);
                 p.tr.frac = [mix(first ? 0.20 : 0.60, 0.75, t), 0];
+                // 始業直後は払出し側が空なので、巻付きが安定したらすぐ公転する
+                if (first) revolve(p, t, 0.05, 0.27); else standby(p);
                 p.looper = [0.90, 0.60, 0.60];
                 // 後続リールへの装入 → 口出し → 先端を合流部手前まで通板
                 const r = loadReel(t, 0.04, 0.50, WAIT);
@@ -179,6 +198,7 @@
                 p.up = t > 0.24 ? B : A;
                 p.looper = [mix(0.90, 0.12, t), 0.60, 0.60];
                 p.tr.frac = [mix(0.75, 0.92, t), 0];
+                standby(p);
                 p.transferCoil = true; p.transferW = A.w;
                 p.wbW = [B.w, A.w, B.w];
                 p.speed = [850, 12900, 4200];
@@ -194,6 +214,7 @@
                 p.loops = [mix(0.95, 0.05, rel), mix(0.90, 0.05, rel)];
                 p.looper = [mix(0.12, 0.90, t), 0.60, 0.60];
                 p.tr.frac = [mix(0.92, 0.99, t), 0];
+                standby(p);
                 // 次コイル：トランスファーカー横行 → コイルカーが受取り → 待機位置へ
                 // （台車は、受け台の支柱がレール上から抜けた後に戻る）
                 const got = t >= 0.38;
@@ -213,29 +234,30 @@
                 p.up = B; p.weld = mix(0.70, 1, seg(t, 0, 0.34));
                 p.looper = [0.90, 0.60, 0.60];
                 p.wbW = [B.w, A.w, B.w];
+                // 公転は前の製品の払出し直後に済んでいる。満巻コイルは払出側、空マンドレルはラッパーが抱き込んで待機中
+                standby(p);
                 const c = p.tr;
-                c.angle = ease(t, 0.02, 0.30);
-                c.tip = t < 0.02 ? 1 - t / 0.02 : ease(t, 0.30, 0.36);
-                c.snub = ease(t, 0.30, 0.36) * (1 - ease(t, 0.62, 0.70));
-                p.shear = seg(t, 0.42, 0.50);
+                c.spin = t > 0.04;                      // 切断の前に、空マンドレルをライン速度へ合わせる
+                p.shearPinch = pulse(t, 0.04, 0.12, 0.44, 0.52);
+                c.snub = ease(t, 0.06, 0.14) * (1 - ease(t, 0.42, 0.50));
+                p.shear = seg(t, 0.20, 0.28);
                 // 尾端が抜ける → 新先端がラッパーに案内されて巻き付く
-                if (t < 0.46) { c.line = 0; c.head = 1; }
-                else if (t < 0.52) { c.line = 0; c.head = 1; c.tail = seg(t, 0.46, 0.52); }
-                else { c.line = 1; c.head = seg(t, 0.52, 0.62); }
-                // 公転が終わるとすぐ、ラッパーが空マンドレルを下から抱き込み、切断を待つ
-                c.belt = t < 0.70 ? 0.5 * ease(t, 0.335, 0.385) + 0.5 * ease(t, 0.385, 0.43) : 0.5 * (1 - ease(t, 0.75, 0.80)) + 0.5 * (1 - ease(t, 0.80, 0.88));
-                c.frac = [t < 0.52 ? mix(0.99, 1, seg(t, 0, 0.52)) : 1, t < 0.62 ? 0 : (t < 0.77 ? mix(0.005, 0.075, seg(t, 0.62, 0.77)) : mix(0.075, 0.24, seg(t, 0.77, 1)))];
+                if (t < 0.24) { c.line = 0; c.head = 1; }
+                else if (t < 0.30) { c.line = 0; c.head = 1; c.tail = seg(t, 0.24, 0.30); }
+                else { c.line = 1; c.head = seg(t, 0.30, 0.40); }
+                if (t > 0.40) c.belt = 0.5 * (1 - ease(t, 0.55, 0.60)) + 0.5 * (1 - ease(t, 0.60, 0.68));
+                c.frac = [t < 0.30 ? mix(0.99, 1, seg(t, 0, 0.30)) : 1, t < 0.40 ? 0 : (t < 0.56 ? mix(0.005, 0.075, seg(t, 0.40, 0.56)) : mix(0.075, 0.24, seg(t, 0.56, 1)))];
                 p.trB = B.w;
-                // 出側コイルカー：コイル下へ進入 → 受け → マンドレル縮径 → 操作側へ抜出し
-                const take = t >= 0.62;
-                c.expand[0] = 1 - ease(t, 0.64, 0.72);
+                // 出側コイルカー：受け → マンドレル縮径 → 操作側へ抜き出し、安全ドアの外まで離れる
+                const take = t >= 0.42;
+                c.expand[0] = 1 - ease(t, 0.44, 0.52);
                 if (take) c.frac[0] = 0;
-                p.exitCar = [0.36 * ease(t, 0.74, 1), t < 0.62 ? ease(t, 0.46, 0.62) : 1, take];
+                p.exitCar = [0.36 * ease(t, 0.54, 0.86), t < 0.42 ? ease(t, 0.26, 0.42) : 1, take];
                 p.exitCarW = A.w;
-                // 安全ドア：旋回中は両方閉。止まってから、使う側だけを開ける
-                p.doors = [pulse(t, 0.30, 0.335, 0.885, 0.93), ease(t, 0.65, 0.73)];
+                // 安全ドア：使う側だけを開け、公転を始める前に両方閉める
+                p.doors = [1 - ease(t, 0.68, 0.74), pulse(t, 0.45, 0.53, 0.89, 0.97)];
                 p.speed = [900, 13000, 4300];
-                p.text = 'カローゼル180°旋回(安全ドア閉・巻取継続) → ベルトラッパーが下から抱き込み待機 → 走間切断 → 新先端を巻付 → 満巻コイル抜出';
+                p.text = 'シャー前ピンチロールで挟み走間切断 → 待機中のベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉';
             } else if (step.type === 'inspect_wb_exit_crane') {
                 p.entry = 8.2; p.proc = 8.2; p.active = true;
                 lane(fol, true);
@@ -245,9 +267,14 @@
                 p.up = B; p.down = B; p.weld = 1; p.trB = B.w; p.exitCarW = A.w;
                 p.looper = [0.90, 0.60, 0.60];
                 p.wbW = [B.w, A.w, B.w];
-                p.tr = { angle: 1, belt: 0, tip: 1, frac: [0, mix(0.24, 0.60, t)], expand: [1, 1], line: 1, head: 1, snub: 0 };
+                // 巻取中のマンドレルを0番として数え直す（2本は同じ形なので見た目は変わらない）
+                p.trW = B.w;
+                p.tr.frac = [mix(0.24, 0.60, t), 0];
+                p.tr.expand = [1, ease(t, 0.02, 0.10)];
+                p.doors = [0, 0];
+                // コイルカーが干渉しない位置まで離れたことを条件に、自動で公転を始める
+                revolve(p, t, 0.05, 0.28);
                 p.exitW = [A.w, B.w, A.w, B.w];
-                p.doors = [0, 1 - ease(t, 0.06, 0.13)];      // コイルが通り過ぎたら閉める
                 let w0; let w1; let c0; let c1;     // コンベヤ送り／クレーンの時間帯
                 if (doInspect) {
                     const onReel = t >= 0.18 && t < 0.53;
@@ -266,12 +293,12 @@
                     p.insp = [onReel, pulse(t, 0.22, 0.34, 0.38, 0.48), -Math.PI * 4 * pulse(t, 0.22, 0.34, 0.38, 0.48)];
                     if (t >= 0.68) p.exitCar = [N_WB, lowLift(L.CONVEYOR_CY) * (1 - ease(t, 0.68, 0.71)), false];
                     w0 = 0.71; w1 = 0.84; c0 = 0.84; c1 = 1;
-                    p.text = '【抜取検査】WS手前対面検査POR→検査台点検・巻戻し → 右流出側WB(+X) → 出側クレーン搬出';
+                    p.text = '【抜取検査】コイルカー退避 → カローゼル自動公転 ／ WS手前対面検査POR→検査台点検・巻戻し → 右流出側WB(+X) → 出側クレーン搬出';
                 } else {
                     const down = t >= 0.18;
                     p.exitCar = [mix(0.36, N_WB, ease(t, 0, 0.10)), down ? lowLift(L.CONVEYOR_CY) * (1 - ease(t, 0.18, 0.24)) : lowLift(mix(L.EXIT_Y, L.CONVEYOR_CY, ease(t, 0.09, 0.18))), !down];
                     w0 = 0.25; w1 = 0.58; c0 = 0.60; c1 = 0.98;
-                    p.text = '【通常直行】WS検査台スキップ → 右流出側WB(+X方向)矩形搬送 → 出側天井クレーン搬出';
+                    p.text = '【通常直行】コイルカー退避 → カローゼル自動公転 ／ WS検査台スキップ → 右流出側WB(+X方向)矩形搬送 → 出側天井クレーン搬出';
                 }
                 // 空になった台車はリール下の待機位置へ戻る
                 if (t > w1) p.exitCar = [N_WB * (1 - ease(t, w1, Math.min(1, w1 + 0.12))), 0, false];
@@ -369,6 +396,7 @@
                 h.group.scale.z = i ? (p.trB || 1) : p.trW;
                 m.mandrels[i].setExpand(c.expand[i]);
             });
+            m.setExitCarPose(0, p.exitCar[0], p.exitCar[1]);     // 先に台車を動かし、公転できる位置かを判定する
             m.setCarouselDoors(p.doors[0], p.doors[1]);
             m.setCarouselPose(c.angle, c.belt, c.tip);
             m.setTrSnubber(c.snub, rt[0] || R);
@@ -377,8 +405,9 @@
             const sa = p.shear * Math.PI * 2;
             m.fsDrumU.rotation.z = sa;
             m.fsDrumL.rotation.z = -sa;
+            m.shearUnits.setShearPinch(p.shearPinch);
+            m.shearUnits.setMillShear(0, 0);
 
-            m.setExitCarPose(0, p.exitCar[0], p.exitCar[1]);
             m.exitCarCoil.setRadius(p.exitCar[2] ? R : 0);
             m.exitCarCoil.group.scale.z = p.exitCarW || 1;
             m.setExitConveyor(p.exitWb, p.exitCoils, p.exitW);
@@ -392,7 +421,7 @@
             if (p.proc > 0) {
                 const wind = c.line;
                 // 抱き込んで待つ間も、空マンドレルをライン速度に合わせて回しておく
-                if (c.belt > 0.4 && !wind) m.rotateTr(dt, 1, p.proc);
+                if (c.spin && c.belt > 0.4 && !wind) m.rotateTr(dt, 1, p.proc);
                 if (c.head >= 1 && !c.tail) m.rotateTr(dt, wind, p.proc);
                 else if (c.belt > 0.4 && wind) m.rotateTr(dt, 1, p.proc);
             }
@@ -418,6 +447,9 @@
                         passlineWedge: ROLLING.passlineWedge + (0.4 - ROLLING.passlineWedge) * z
                     });
                     model.setRollChangerState(r);
+                    // 組替中は、ミルの前後のピンチロールで帯鋼を挟んで動かないようにする
+                    model.shearUnits.setMillShear(z, 0);
+                    model.shearUnits.setShearPinch(z);
                     model.welderSpark.visible = false; // 溶接中に中断した場合、帯鋼の姿勢はそのまま保つ
                     model.updateCoolantAndFume(dt, false);
                 }

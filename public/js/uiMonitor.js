@@ -67,6 +67,8 @@
             }
             if (coilGrid) {
                 coilGrid.textContent = '';
+                const wrap = coilGrid.closest('[data-coil-section]') || coilGrid;
+                wrap.hidden = p.coils.length === 0;
                 p.coils.forEach(function (c) {
                     const box = make('div', 'coil-box');
                     box.appendChild(make('span', '', c[0]));

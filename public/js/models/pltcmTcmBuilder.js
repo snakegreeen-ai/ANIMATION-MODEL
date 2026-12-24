@@ -392,7 +392,7 @@
 
         const tn = new THREE.Group();
         const tnF = new THREE.Group();
-        [F[0] - 3.25, F[0] + 2.35, F[1] + 2.0, F[2] + 2.0, F[3] + 2.35, F[4] + 4.20].forEach(function (x, i) {
+        [F[0] - 3.25, F[0] + 2.35, F[1] + 2.0, F[2] + 2.0, F[3] + 2.35, F[4] + 3.90].forEach(function (x, i) {
             const r = 0.12;
             const y = PASS - r - 0.007;
             const m = Z.addLineRoll(tn, tnF, mats, x, y, r, { len: 1.44, mat: mats.workRoll, bearingZ: 0.84 });

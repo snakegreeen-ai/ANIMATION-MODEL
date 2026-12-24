@@ -394,9 +394,9 @@
             shortName: 'IH誘導加熱',
             description: '水冷銅管コイルを断熱枠で囲んだ構造で、、TCM直前で鋼板を非接触急速予熱します。',
             specs: [{ label: '構成', value: '水冷銅巻線コイル＋高周波整合盤＋配管' }],
-            cameraPos: [41.8, 3.6, 5.6],
-            cameraTarget: [44.6, 1.4, -0.2],
-            labelPos: [44.6, 2.6, 0]
+            cameraPos: [40.05, 3.6, 5.6],
+            cameraTarget: [42.85, 1.4, -0.2],
+            labelPos: [42.85, 2.6, 0]
         },
         {
             id: 'pltcm_bridle6',
@@ -406,9 +406,39 @@
             shortName: '#6 ブライドル',
             description: '圧延機F1の入側で帯鋼を4本のロールに巻き付け、圧延に必要な高い張力を作ります。',
             specs: [{ label: '構成', value: '4本ロール（φ520 mm・全数駆動）' }, { label: '配置', value: '1F TCM入側' }],
-            cameraPos: [48.35, 3.8, 6],
-            cameraTarget: [46.55, 1.6, 0],
-            labelPos: [46.55, 3.1, 0]
+            cameraPos: [46.6, 3.8, 6],
+            cameraTarget: [44.8, 1.6, 0],
+            labelPos: [44.8, 3.1, 0]
+        },
+        {
+            id: 'pltcm_mill_pinch',
+            areaId: 'pltcm_tcm_area',
+            name: 'ミル入側 シャーピンチロール',
+            enName: 'Mill Entry Shear Pinch Roll',
+            shortName: 'ミル入側ピンチロール',
+            description: 'ミル入側ギロチンシャーの手前で帯鋼を上下から挟むロールです。切断する時に帯鋼が戻らないように押さえ、切断後の先端を圧延機へ送り込みます。ロール組替でミルを開く間も、帯鋼を挟んで位置を保ちます。連続運転中は上ロールを開いています。',
+            specs: [{ label: '構成', value: '上下1対（φ260mm）・上ロール油圧昇降・下ロール電動機駆動' }, { label: '配置', value: '#6ブライドルとミル入側ギロチンシャーの間' }],
+            actions: [
+                { key: 'millPinchClose', label: '上ロールの下降（挟み込み）', min: 0, max: 1, step: 0.05, presets: [{ name: '開', value: 0 }, { name: '挟む', value: 1 }] }
+            ],
+            cameraPos: [44.6, 3.2, 4.8],
+            cameraTarget: [46.1, 1.6, 0],
+            labelPos: [46.1, 2.7, 0]
+        },
+        {
+            id: 'pltcm_mill_shear',
+            areaId: 'pltcm_tcm_area',
+            name: 'ミル入側 ギロチンシャー',
+            enName: 'Mill Entry Guillotine Shear',
+            shortName: 'ミル入側ギロチンシャー',
+            description: '圧延機F1の入口に置く油圧式のギロチンシャーです。板切れの復旧や通板のやり直しの時に、傷んだ端を切り落として先端をまっすぐに整えます。連続運転中は上刃を上げて待機します。ピンチロールが帯鋼を挟んでいない間は、刃が下りないようにしています。',
+            specs: [{ label: '形式', value: '油圧直動式・傾斜上刃' }, { label: 'インターロック', value: '手前のピンチロールが閉じている時だけ切断できる' }, { label: '切れ端', value: 'シュートから受け箱へ落とす' }],
+            actions: [
+                { key: 'millShearCut', label: '上刃の下降（ピンチロール連動）', min: 0, max: 1, step: 0.05, presets: [{ name: '上死点', value: 0 }, { name: 'せん断', value: 1 }] }
+            ],
+            cameraPos: [48.7, 3.8, 5.4],
+            cameraTarget: [46.95, 1.7, 0],
+            labelPos: [46.95, 3.6, 0]
         },
         {
             id: 'pltcm_tcm',
@@ -554,6 +584,21 @@
         // 4. ロータリーシャー・カローゼルTR・対面検査台/POR・直交出側WB/クレーン
         // ============================================================
         {
+            id: 'pltcm_shear_pinch',
+            areaId: 'pltcm_delivery_area',
+            name: 'ロータリーシャー前 ピンチロール',
+            enName: 'Flying Shear Entry Pinch Roll',
+            shortName: 'シャー前ピンチロール',
+            description: 'ロータリーシャーの手前で帯鋼を上下から挟むロールです。切断で張力が抜ける間も帯鋼をたるませず、切断後の新しい先端をカローゼルリールへ送り込みます。先端が巻き付いて張力が立つと上ロールを開きます。',
+            specs: [{ label: '構成', value: '上下1対（φ260mm）・上ロール油圧昇降・下ロール電動機駆動' }, { label: '動作', value: '切断の前に閉じ、新先端の巻付き後に開く' }],
+            actions: [
+                { key: 'shearPinchClose', label: '上ロールの下降（挟み込み）', min: 0, max: 1, step: 0.05, presets: [{ name: '開', value: 0 }, { name: '挟む', value: 1 }] }
+            ],
+            cameraPos: [71.6, 3.4, 5.0],
+            cameraTarget: [73.5, 1.6, 0],
+            labelPos: [73.5, 2.7, 0]
+        },
+        {
             id: 'pltcm_flying_shear',
             areaId: 'pltcm_delivery_area',
             name: '出側ロータリーシャー（回転ドラム走間切断機）',
@@ -574,7 +619,7 @@
             name: '出側カローゼルテンションリール（先端支持・スナバー・ベルトラッパー付）',
             enName: 'Delivery Carousel TR (Outboard Support, Snubber & Belt Wrapper)',
             shortName: '出側カローゼルTR',
-            description: '前後2枚の円板に2本のマンドレルを貫通させた回転リールです。円板は受けローラーで支え、外周ギヤで180°旋回します。停止位置では、コイルカー側のマンドレルがベルトラッパー側より高くなります。帯鋼はパスラインと平行か、少し下がりながら巻取側の上へ入ります。旋回が終わるとすぐにベルトラッパーが空のマンドレルを下から抱き込んで待ち、切断後の新しい先端を巻き付けます。満巻コイルは払出側でコイルカーが受け、操作側へ抜き出します。',
+            description: '前後2枚の円板に2本のマンドレルを貫通させた回転リールです。円板は受けローラーで支え、外周ギヤで180°旋回します。停止位置では、コイルカー側のマンドレルがベルトラッパー側より高くなります。帯鋼はパスラインと平行か、少し下がりながら巻取側の上へ入ります。満巻コイルは払出側でコイルカーが受け、操作側へ抜き出します。コイルカーが干渉しない位置まで離れると、それを条件に自動で180°公転し、巻取り中のコイルを払出側へ移します。公転が終わるとすぐにベルトラッパーが空のマンドレルを下から抱き込み、次の切断まで待ちます。',
             specs: [
                 { label: '構成', value: '円板φ3240mm・マンドレル間隔2.5m / 巻取側：ベルトラッパー・先端支持 / 払出側：尾端押えロール・コイルカー' },
                 { label: 'マンドレル芯高さ', value: '巻取側 FL+0.80m / 払出側 FL+1.25m（差0.45m・本モデルの設定値）' }
@@ -598,7 +643,7 @@
             specs: [
                 { label: 'ベルトラッパー側', value: '帯鋼の下を仕切る引き戸（駆動側へ引込み）' },
                 { label: 'コイルカー側', value: '操作側の窓付き引き戸（下流側へ引込み）＋固定柵' },
-                { label: 'インターロック', value: '旋回中は開かない／ラッパー前進中・コイル通過中は閉まらない' }
+                { label: 'インターロック', value: '旋回中は開かない／ラッパー前進中・コイル通過中は閉まらない／コイルカーが離れるまで旋回しない' }
             ],
             actions: [
                 { key: 'trWrapperDoor', label: 'ベルトラッパー側ドア開度', min: 0, max: 1, step: 0.05, presets: [{ name: '閉', value: 0 }, { name: '全開', value: 1 }] },

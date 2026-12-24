@@ -208,13 +208,19 @@
                 model.fsDrumU.rotation.z = ov.flyingShearCut * Math.PI * 2;
                 model.fsDrumL.rotation.z = -ov.flyingShearCut * Math.PI * 2;
             }
+            if (ov.shearPinchClose !== undefined) model.shearUnits.setShearPinch(ov.shearPinchClose);
+            if (ov.millPinchClose !== undefined || ov.millShearCut !== undefined) {
+                // 刃だけを動かした時は、先にピンチロールが帯鋼を挟む
+                model.shearUnits.setMillShear(ov.millPinchClose === undefined ? (ov.millShearCut > 0 ? 1 : 0) : ov.millPinchClose, ov.millShearCut || 0);
+            }
+            // 台車の位置を先に決め、カローゼルが旋回できるかを判定する
+            if (ov.exitCarZ !== undefined || ov.exitCarLift !== undefined) {
+                model.setExitCarPose(0, ov.exitCarZ || 0, ov.exitCarLift || 0);
+            }
             if (ov.carouselAngle !== undefined || ov.trBeltWrap !== undefined || ov.trTipSupport !== undefined) {
                 model.setCarouselPose(ov.carouselAngle || 0, ov.trBeltWrap, ov.trTipSupport);
             }
             if (ov.trWrapperDoor !== undefined || ov.trCarDoor !== undefined) model.setCarouselDoors(ov.trWrapperDoor, ov.trCarDoor);
-            if (ov.exitCarZ !== undefined || ov.exitCarLift !== undefined) {
-                model.setExitCarPose(0, ov.exitCarZ || 0, ov.exitCarLift || 0);
-            }
             if (ov.exitWbLift !== undefined || ov.exitWbAdv !== undefined) {
                 model.setExitWbPose(ov.exitWbLift || 0, ov.exitWbAdv || 0);
             }
