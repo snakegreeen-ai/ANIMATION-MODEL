@@ -1,9 +1,10 @@
 /**
- * PLTCM 工程シーケンス（V12で連続運転の流れを作り直し）
+ * PLTCM 工程シーケンス（V12で連続運転の流れを、V14で入側の払出し・尾端切断を作り直し）
  * 溶接・POR切替 → ルーパー追込み → テンションレベラーのかみ合い変更 → トリマー停止・幅替え
  * → TCM入側の自動減速 → 溶接点で切断 → 新しい先端の巻付け → カローゼル公転
  * 工程と進捗(0〜1)から、コイル搬送・リール・溶接・ルーパー・カローゼル・検査・ロール組替の姿勢を決める。
  * ・入側は上段#1／下段#2リールをサイクルごとに交互に使用（先行＝払出し中、後続＝次コイル装入）
+ *   帯鋼の先端・尾端の位置とコイルの残量は entryPayoff.js で求める
  * ・同じ進捗を与えれば常に同じ姿勢になる（回転のみ時間積分）
  */
 (function (global) {
@@ -24,6 +25,34 @@
     const SLOW_V = 2.6;                   // 溶接点が圧延機とシャーを通る時の速度
     const trimHalf = function (q) { return 0.62 * q.w - 0.02; };   // 刃の位置（板中心からの距離）。片側20mmを切り落とす
 
+    // ------------------------------------------------------------
+    // 速度の時間割（m/s、表示用）。コイルの残量も同じ式から求めるため、板の速さと径の減り方が食い違わない
+    // ------------------------------------------------------------
+    const EMPTY = 0.0008;                 // これ以下の残量は、使い切ったリールとして扱う
+    const END_V = 5.5;                    // 尾端がコイルを抜ける時の入側速度
+    /** 処理部（酸洗）の速度 */
+    function procSpeed(type, t) {
+        if (type === 'leveler_change') return FULL_V - (FULL_V - 2.4) * pulse(t, 0.08, 0.26, 0.66, 0.86);
+        if (type === 'trimmer_width') return FULL_V - 3.4 * pulse(t, 0.10, 0.24, 0.66, 0.80);
+        if (type === 'tcm_decel') return mix(FULL_V, 5.0, ease(t, 0.16, 0.40));
+        if (type === 'rotary_shear_carousel') return mix(5.0, FULL_V, ease(t, 0.46, 0.78));
+        return FULL_V;
+    }
+    /** 入側の速度。ルーパーを追い込む時は処理部より速く、コイルの終わりでは落とす */
+    function entrySpeed(type, t) {
+        if (type === 'looper_refill') return 11.0 * ease(t, 0, 0.08) - 2.8 * ease(t, 0.92, 1);
+        if (type === 'steady_and_prep2') return mix(FULL_V, END_V, ease(t, 0.86, 1));
+        return procSpeed(type, t);
+    }
+    const RUN_ORDER = ['looper_refill', 'leveler_change', 'trimmer_width', 'tcm_decel', 'rotary_shear_carousel', 'inspect_wb_exit_crane', 'steady_and_prep2'];
+    const DUR = {};
+    global.ZRM.buildPltcmFlowSteps().forEach(function (s) { DUR[s.type] = s.durationSec; });
+    // 初回の口出し（秒）。RUN0〜の間に、ライン全体を立ち上げる
+    const THREAD = Object.freeze({ GO: 3.6, SETTLE: 1.0, RUN0: 15.8 });
+    const PREP_GO = 11.2;                 // 連続運転中に、次のコイルの口出しを始める時刻（秒）
+    // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
+    const MARKS = [{ full: 13.0, empty: 12.7, shear: 5.6, wait: 1.5 }, { full: 7.6, empty: 7.3, shear: 2.6, wait: 1.5 }];
+
     /** 決まった時刻に決まった値を通る動き。keys=[[時刻, 値], …] の間をなめらかにつなぐ */
     function track(t, keys) {
         if (t <= keys[0][0]) return keys[0][1];
@@ -43,6 +72,25 @@
 
         const TRN = model ? model.transferNorm : [0, 0];
         const TOUCH = model ? model.carTouch : [0, 0];   // 横行台車上のコイルに受け台が触れる昇降量
+
+        const marks = model && model.laneMarks ? model.laneMarks : MARKS;
+        const gapLen = model && model.weldGap ? model.weldGap : 4.0;
+        const PAY = Z.entryPayoff.create({ marks: marks, gap: gapLen, endSpeed: END_V, settle: 1.0 });
+        const METER = Z.entryPayoff.meter({ marks: marks, gap: gapLen, order: RUN_ORDER, dur: DUR, speed: entrySpeed });
+        const FULL_LANE = Object.freeze({ tail: null, head: 0 });
+        /** 最初の溶接点の位置。立上げ(RUN0)から sec 秒後。ライン内の板と同じ寸法のため、止めずに通して巻き取る */
+        const FIRST_AT = 3;          // 立上げを終えた時の位置（#1ブライドルの出口）
+        const firstWeld = function (sec) {
+            const up = DUR.por_peeler_thread - THREAD.RUN0;
+            const go = function (a, b, k) { return model && model.weldTravel ? model.weldTravel(a, b, k) : mix(a, b, k); };
+            if (sec < up) return go(S.welder, FIRST_AT, Math.pow(sec / up, 2));
+            const k = Z.entryPayoff.runUp((sec - up) / (0.9 * DUR.steady_and_prep2));
+            return k >= 1 ? null : go(FIRST_AT, 10, k);
+        };
+        /** 初回に立ち上げる時の入側速度と、その間に送った長さ（m） */
+        const firstRun = function (sec) { return 8.2 * ease(sec, THREAD.RUN0, THREAD.RUN0 + 2.4); };
+        const firstFed = function (sec) { let s = 0; for (let k = 0; k < 40; k++) s += firstRun(THREAD.RUN0 + (sec - THREAD.RUN0) * (k + 0.5) / 40); return sec > THREAD.RUN0 ? s * (sec - THREAD.RUN0) / 40 : 0; };
+        const FIRST_LEFT = METER.byFed(0, marks[0].full + gapLen + firstFed(DUR.por_peeler_thread));
 
         // 溶接点の通過位置（モデルが無い時は代表値）
         const S = model && model.weldStations ? model.weldStations : { welder: 0.5, leveler: 4.15, notcher: 6.4, trimmer: 6.6, tcmIn: 8.3, tcmOut: 8.8, shear: 8.97 };
@@ -87,7 +135,7 @@
         function base() {
             return {
                 entry: 0, proc: 0, active: false,
-                por: [0, 0], lanes: { 1: false, 2: false }, laneStrip: [false, false], main: true,
+                por: [0, 0], lanes: { 1: false, 2: false }, laneStrip: [null, null], gap: null, crop: [null, null], main: true,
                 car: [[0, 0, 0], [0, 0, 0]],          // [位置, 昇降, コイル有無]
                 transfer: 0, transferCoil: false,
                 wb: 0, wbCoils: [true, true, true], cutter: 0,
@@ -137,10 +185,10 @@
             const first = cyc === 0;
             const A = lead ? NARROW : WIDE;
             const B = lead ? WIDE : NARROW;
-            const pay = K.payoffStrip({ entry_wb_transfer_load1: 'load', por_peeler_thread: 'thread', steady_and_prep2: 'steady', weld_with_looper: 'weld' }[step.type] || 'run', t);
-            p.laneStrip[lead] = pay.lead;
-            p.laneStrip[fol] = pay.fol;
-            const lane = function (i, on) { p.lanes[i + 1] = on; };
+            const sec = t * step.durationSec;
+            if (RUN_ORDER.indexOf(step.type) >= 0) p.entry = entrySpeed(step.type, t);
+            /** リール i から合流部まで帯鋼が通り、入側速度で送っている */
+            const lane = function (i, on) { p.lanes[i + 1] = on; if (on) p.laneStrip[i] = FULL_LANE; };
             p.agvInW = step.type === 'entry_wb_transfer_load1' || (step.type === 'por_peeler_thread' && t < 0.5) ? A.w : (step.type === 'steady_and_prep2' || step.type === 'por_peeler_thread' ? B.w : A.w);
             p.up = A; p.down = A; p.wA = A; p.wB = B; p.lead = lead; p.fol = fol;
             p.supports = [1, 1]; p.expands = [1, 1]; p.peel = [0, 0]; p.pinch = [0, 0]; p.cut = [0, 0];
@@ -153,6 +201,7 @@
             if (step.type === 'entry_wb_transfer_load1') {
                 // ライン内には前回運転の帯鋼が通ったまま停止している
                 p.looper = [0.15, 0.60, 0.60]; p.pinch[lead] = 0;
+                p.gap = { tail: gapLen, head: 0 };       // ライン内の帯鋼は、溶接機の所で終わっている
                 p.car[1] = [WAIT, 1, true];
                 const on = craneLoad(p, t, 0, 0.26);
                 p.wb = seg(t, 0.26, 0.46);
@@ -180,31 +229,41 @@
                 p.tr.frac = [0.002, 0];
                 p.text = '入側WB矩形搬送＆バンド切断 → トランスファー横行 → 上段#1POR装入(#2待機)';
             } else if (step.type === 'por_peeler_thread') {
-                // 先端位置決め(低速) → 口出し → 切断で一旦停止 → 溶接部へ送り、溶接後にライン全体を立ち上げる
-                const run = ease(t, 0.76, 1);
-                p.entry = 0.35 * pulse(t, 0.10, 0.13, 0.25, 0.28) + 1.8 * (pulse(t, 0.29, 0.32, 0.41, 0.44) + pulse(t, 0.53, 0.54, 0.59, 0.60)) +
-                    11.0 * ease(t, 0.76, 0.86) - 5.5 * ease(t, 0.88, 1);
-                p.proc = 8.2 * run; p.active = t > 0.76;
-                p.spark = t > 0.62 && t < 0.75 ? seg(t, 0.62, 0.75) : 0;
-                p.weld = t > 0.62 && t < 0.78 ? S.welder : null;
-                lane(0, true);
-                p.por[0] = mix(1.0, 0.88, seg(t, 0.76, 1));
-                p.peel[0] = pulse(t, 0.12, 0.28, 0.52, 0.68);
-                p.pinch[0] = ease(t, 0.36, 0.46);
-                p.cut[0] = pulse(t, 0.50, 0.55, 0.57, 0.62);
+                // 先端位置決め(低速) → 口出し → 先端を切断 → 溶接機へ送り、溶接後にライン全体を立ち上げる
+                const h = PAY.thread(0, sec, THREAD.GO);
+                const w0 = h.arrive + THREAD.SETTLE;
+                const w1 = THREAD.RUN0 - 0.3;
+                const run = ease(sec, THREAD.RUN0, THREAD.RUN0 + 3.6);
+                p.entry = firstRun(sec);
+                p.proc = 8.2 * run; p.active = sec > THREAD.RUN0;
+                p.spark = sec > w0 && sec < w1 ? seg(sec, w0, w1) : 0;
+                p.weld = !h.joined ? null : (sec < THREAD.RUN0 ? S.welder : firstWeld(sec - THREAD.RUN0));
+                p.mark = sec > w1;
+                p.gap = h.gap;
+                // 最初の溶接でも、溶接機の入側と出側にループを作ってから溶接する
+                const lp = ease(sec, h.arrive, w0) * (1 - ease(sec, THREAD.RUN0, THREAD.RUN0 + 2.6));
+                p.loops = [mix(0.05, 0.95, lp), mix(0.05, 0.90, lp)];
+                p.lanes[1] = sec < THREAD.RUN0 ? (h.v || 0.35 * pulse(sec, 1.2, 1.6, 3.0, 3.4)) : true;
+                p.laneStrip[0] = h.on ? { tail: null, head: Math.max(0, h.e) } : null;
+                p.crop[0] = h.crop;
+                p.por[0] = METER.byFed(0, h.on ? h.fed + firstFed(sec) : 0);
+                p.text = sec < THREAD.GO ? '#1POR 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (!h.joined ? '先端をシャーで切断 → 溶接機へ通板' :
+                    (sec < THREAD.RUN0 ? '溶接機の入側と出側にループを作り、ライン内の帯鋼と溶接中' : '立上げ → 地下ルーパーへ貯蔵しながら連続運転へ')));
+                p.peel[0] = pulse(sec, 1.6, 3.5, 6.0, 7.6);
+                p.pinch[0] = ease(sec, 5.0, 5.8);
+                p.cut[0] = h.cut;
                 p.car[1] = [WAIT, 1, true];
                 p.wbCoils = [craneLoad(p, t, 0.25, 0.86), true, true];
                 craneGrab(p, t, 0, 0.25, A.w);
                 if (t > 0.6) p.agvIn = [1 - ease(t, 0.70, 0.86), true];
-                p.looper = [mix(0.15, 0.90, seg(t, 0.80, 1)), 0.60, 0.60];
-                p.tr.frac = [mix(0.002, 0.20, seg(t, 0.78, 1)), 0];
+                p.looper = [mix(0.15, 0.90, ease(sec, THREAD.RUN0 + 0.4, step.durationSec)), 0.60, 0.60];
+                p.tr.frac = [mix(0.002, 0.20, seg(sec, THREAD.RUN0, step.durationSec)), 0];
                 p.speed = [Math.round(860 * run), Math.round(13200 * run), Math.round(4400 * run)];
-                p.text = '#1POR 先端回転位置決め → ピラー口出し → 切断 → ライン内の帯鋼へ溶接 → 立上げ・地下4層貯蔵';
             } else if (step.type === 'steady_and_prep2') {
-                p.entry = first ? 5.5 : mix(8.2, 5.5, ease(t, 0, 0.1)); p.proc = 8.2; p.active = true;
-                p.lanes[fol + 1] = (t > 0.64 && t < 0.77) || (t > 0.86 && t < 0.97);
+                p.proc = 8.2; p.active = true;
                 lane(lead, true);
-                p.por[lead] = mix(first ? 0.88 : 0.55, 0.10, t);
+                p.por[lead] = first ? METER.lastFrom(lead, step.type, t, FIRST_LEFT) : METER.at(lead, step.type, t);
+                if (first) p.weld = firstWeld(DUR.por_peeler_thread - THREAD.RUN0 + sec);
                 p.tr.frac = [mix(first ? 0.20 : 0.60, 0.74, t), 0];
                 // 始業直後は払出し側が空なので、巻付きが安定したらすぐ公転する
                 if (first) revolve(p, t, 0.05, 0.27); else standby(p);
@@ -212,12 +271,17 @@
                 // 後続リールへの装入 → 口出し → 先端を合流部手前まで通板
                 const r = loadReel(t, 0.04, 0.50, WAIT);
                 p.car[fol] = r.car;
-                p.por[fol] = r.reel ? 1 : 0;
+                // 口出し → 先端を切断 → 合流部の手前で、前のコイルが終わるのを待つ
+                const h = PAY.prepare(fol, sec, PREP_GO);
+                p.laneStrip[fol] = h.on ? { tail: null, head: h.e } : null;
+                p.lanes[fol + 1] = h.v;
+                p.crop[fol] = h.crop;
+                p.por[fol] = r.reel ? METER.byFed(fol, h.on ? h.fed : 0) : 0;
                 p.expands[fol] = r.expand;
                 p.supports[fol] = t < 0.04 ? 1 - ease(t, 0, 0.04) : r.support;
-                p.peel[fol] = pulse(t, 0.54, 0.66, 0.80, 0.90);
-                p.pinch[fol] = ease(t, 0.70, 0.76);
-                p.cut[fol] = pulse(t, 0.78, 0.81, 0.82, 0.86);
+                p.peel[fol] = pulse(sec, 9.4, 11.1, 13.6, 15.2);
+                p.pinch[fol] = ease(sec, 12.6, 13.4);
+                p.cut[fol] = h.cut;
                 // コンベヤ1ピッチ送り → クレーン補給
                 const moved = t >= 0.34;
                 p.wb = moved ? 0 : seg(t, 0.06, 0.34);
@@ -238,31 +302,40 @@
                 p.text = '連続圧延中。並行して、次のコイルを' + (fol ? '下段#2' : '上段#1') + 'リール（POR）へ装入して口出し';
             } else if (step.type === 'weld_with_looper') {
                 p.proc = 8.2; p.active = true;
-                p.entry = 5.5 * (1 - ease(t, 0, 0.12)) + 1.8 * pulse(t, 0.16, 0.18, 0.31, 0.33);
-                p.por[lead] = t < 0.16 ? mix(0.10, 0.012, seg(t, 0, 0.12)) : 0;
+                // 尾端がコイルを抜ける → シャーで停止・切断 → 溶接機まで通板。次のコイルの先端が後を追い、突き合わせて溶接する
+                const ch = PAY.change(lead, sec);
+                const w1 = step.durationSec - 0.8;
+                p.entry = ch.v;
                 p.agvIn = [1 - ease(t, 0.30, 0.50), true];
                 p.agvOut = [first ? 0 : 1 - ease(t, 0.40, 0.60), false];
-                p.por[fol] = 1.0;
-                p.lanes[lead + 1] = t < 0.25;
-                p.lanes[fol + 1] = t >= 0.25;
-                p.pinch[lead] = 1 - ease(t, 0.22, 0.28);
+                p.por[fol] = METER.byFed(fol, ch.fed);
+                p.laneStrip[lead] = ch.tail > 0 ? { tail: ch.tail, head: 0 } : null;
+                p.laneStrip[fol] = { tail: null, head: Math.max(0, ch.head) };
+                p.gap = ch.gap;
+                p.lanes[lead + 1] = ch.tail > 0;
+                p.lanes[fol + 1] = ch.headV;
+                p.pinch[lead] = 1 - ease(sec, ch.go + 0.6, ch.go + 1.4);
                 p.pinch[fol] = 1;
-                p.cut[lead] = pulse(t, 0.12, 0.14, 0.15, 0.17);
-                const d = ease(t, 0.26, 0.42);
-                p.loops = [mix(0.05, 0.95, d), mix(0.05, 0.90, d)];
-                p.spark = t > 0.45 && t < 0.88 ? seg(t, 0.45, 0.88) : 0;
-                if (t > 0.24) { p.up = B; p.weld = S.welder; p.mark = t > 0.45; }
+                p.cut[lead] = ch.cut;
+                p.crop[lead] = ch.crop;
+                const d = ease(sec, ch.arrive, ch.weldFrom);
+                const flat = 0.05 * (1 - ease(sec, 0, 0.8));       // 尾端が通る前に、板のたるみを取る
+                p.loops = [mix(flat, 0.95, d), mix(flat, 0.90, d)];
+                p.spark = sec > ch.weldFrom && sec < w1 ? seg(sec, ch.weldFrom, w1) : 0;
+                if (sec >= ch.headGo) p.up = B;
+                if (ch.joined) { p.weld = S.welder; p.mark = sec > ch.weldFrom; }
                 p.looper = [mix(0.90, 0.12, t), 0.60, 0.60];
                 p.tr.frac = [mix(0.74, 0.88, t), 0];
                 standby(p);
                 p.transferCoil = true; p.transferW = A.w;
                 p.wbW = [B.w, A.w, B.w];
                 p.speed = [850, 12900, 4200];
-                p.text = t < 0.24 ? '入側停止 → 前のコイルの尾端を切断し、' + (fol ? '下段#2' : '上段#1') + 'リール（POR）へ切り替え' : '前後のコイルをレーザー溶接中。入側は停止、ルーパー吐出で圧延は継続';
+                p.text = sec < ch.go ? '前のコイルの尾端をシャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リール（POR）の先端がすぐ後を追う' :
+                    '溶接機の入側と出側にループを作ってレーザー溶接中。入側は停止、ルーパー吐出で圧延は継続');
             } else if (step.type === 'looper_refill') {
-                p.entry = 11.0 * ease(t, 0, 0.08) - 2.8 * ease(t, 0.92, 1); p.proc = 8.2; p.active = true;
+                p.proc = 8.2; p.active = true;
                 lane(fol, true);
-                p.por[fol] = mix(1, 0.93, t);
+                p.por[fol] = METER.at(fol, step.type, t);
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.up = B;
                 p.weld = weldTrack(t, [[0.04, S.welder], [1, IN_LOOPER]]);
@@ -282,7 +355,8 @@
                 p.speed = [920, 13300, 4500];
                 p.text = '溶接完了 → 入側を高速にしてルーパーを追い込み（空になったルーパーへ板をためる）';
             } else if (step.type === 'leveler_change' || step.type === 'trimmer_width' || step.type === 'tcm_decel') {
-                p.active = true; p.entry = FULL_V; p.proc = FULL_V;
+                p.active = true; p.proc = procSpeed(step.type, t);
+                p.por[fol] = METER.at(fol, step.type, t);
                 lane(fol, true);
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.car[lead] = [WAIT, 1, true];
@@ -291,18 +365,15 @@
                 p.speed = [900, 13000, 4300];
                 if (step.type === 'leveler_change') {
                     // 処理部を減速 → 溶接点が来る前にロールを開放 → 通過 → 次の板のかみ合い量まで押し込む
-                    p.proc = FULL_V - (FULL_V - 2.4) * pulse(t, 0.08, 0.26, 0.66, 0.86);
-                    p.entry = p.proc; p.trimSec = FULL_V; p.mill = FULL_V;
+                    p.trimSec = FULL_V; p.mill = FULL_V;
                     p.weld = weldTrack(t, [[0, IN_LOOPER], [0.40, S.leveler - 0.012], [0.52, S.leveler + 0.012], [0.68, S.leveler + 0.05], [1, IN_TANK]]);
                     p.mesh = track(t, [[0.24, A.mesh], [0.36, -1], [0.54, -1], [0.68, B.mesh]]);
                     p.looper = [0.90, 0.60 - 0.22 * pulse(t, 0.12, 0.60, 0.70, 1), 0.60];
-                    p.por[fol] = mix(0.93, 0.88, t);
                     p.tr.frac = [mix(0.92, 0.945, t), 0];
                     p.text = t < 0.24 ? '溶接点がレベラーに接近 → 処理部を減速' : (t < 0.54 ? 'テンションレベラーのロールを開放して溶接点を通す' : 'インターメッシュ（ロールのかみ合い量）を次の板に合わせて変更 → 増速');
                 } else if (step.type === 'trimmer_width') {
                     // 溶接点をノッチャーで止めて切り欠き、トリマーで止めて刃の幅を替える
-                    p.proc = FULL_V - 3.4 * pulse(t, 0.10, 0.24, 0.66, 0.80);
-                    p.entry = p.proc; p.mill = FULL_V;
+                    p.mill = FULL_V;
                     p.trimSec = t < 0.24 ? FULL_V * (1 - ease(t, 0.06, 0.24)) : (t < 0.46 ? 1.2 * pulse(t, 0.36, 0.39, 0.43, 0.46) : track(t, [[0.68, 0], [0.80, 10.4], [0.90, 10.4], [1, FULL_V]]));
                     p.weld = weldTrack(t, [[0, IN_TANK], [0.24, S.notcher], [0.36, S.notcher], [0.46, S.trimmer], [0.68, S.trimmer], [1, IN_PRE]]);
                     p.notch = pulse(t, 0.26, 0.30, 0.31, 0.35);
@@ -311,21 +382,19 @@
                     p.half = track(t, [[0.50, trimHalf(A)], [0.62, trimHalf(B)]]);
                     p.mesh = B.mesh;
                     p.looper = [0.90, track(t, [[0.08, 0.60], [0.68, 0.92], [1, 0.60]]), track(t, [[0.08, 0.60], [0.70, 0.12], [1, 0.52]])];
-                    p.por[fol] = mix(0.88, 0.80, t);
                     p.tr.frac = [mix(0.945, 0.975, t), 0];
                     p.text = t < 0.24 ? '溶接点が接近 → トリマー部だけを減速・停止（圧延はルーパーで継続）' : (t < 0.36 ? 'ノッチャーで停止し、溶接部の板端を切り欠き' :
                         (t < 0.68 ? 'トリマーで停止し、刃の幅を ' + Math.round(trimHalf(A) * 2000) + ' → ' + Math.round(trimHalf(B) * 2000) + ' mm へ変更' : '幅替え完了 → トリマー部を再起動してルーパーを戻す'));
                 } else {
                     // 圧延機の手前の検出器が溶接点を見つけると、自動で減速して圧延機の中を低速で通す
                     p.mill = mix(FULL_V, SLOW_V, ease(t, 0.12, 0.34));
-                    p.trimSec = mix(FULL_V, 4.2, ease(t, 0.16, 0.40)); p.proc = mix(FULL_V, 5.0, ease(t, 0.16, 0.40)); p.entry = p.proc;
+                    p.trimSec = mix(FULL_V, 4.2, ease(t, 0.16, 0.40));
                     p.weld = weldTrack(t, [[0, IN_PRE], [0.38, S.tcmIn - 0.03], [0.90, S.tcmOut], [1, BEFORE_SHEAR]]);
                     p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
                     p.looper = [0.90, 0.60, mix(0.52, 0.60, ease(t, 0.2, 1))];
                     // 溶接点が通る間だけ圧下とベンディングをゆるめ、板厚の設定を走りながら切り替える
                     const soft = pulse(t, 0.34, 0.42, 0.88, 0.97);
                     p.actuators = Object.assign({}, ROLLING, { hydRollGap: ROLLING.hydRollGap - 0.08 * soft, bender: ROLLING.bender - 0.35 * soft });
-                    p.por[fol] = mix(0.80, 0.76, t);
                     p.tr.frac = [mix(0.975, 0.99, t), 0];
                     p.speed = [Math.round(900 * p.mill / FULL_V), Math.round(13000 - 3200 * soft), Math.round(mix(4300, 2600, ease(t, 0.12, 0.34)))];
                     p.text = t < 0.12 ? '溶接点検出器（WPD）が圧延機の手前で溶接点を検出' : (t < 0.36 ? 'TCM入側で自動減速中' : (t < 0.90 ? '低速で溶接点を圧延機に通し、板厚の設定を走りながら変更' : '溶接点が圧延機を通過 → シャーで切断の準備'));
@@ -333,9 +402,9 @@
             } else if (step.type === 'rotary_shear_carousel') {
                 // 低速のまま溶接点で切断し、新しい先端が巻き付いてから全体を増速する
                 const up = ease(t, 0.46, 0.78);
-                p.mill = mix(SLOW_V, FULL_V, up); p.trimSec = mix(4.2, FULL_V, up); p.proc = mix(5.0, FULL_V, up); p.entry = p.proc; p.active = true;
+                p.mill = mix(SLOW_V, FULL_V, up); p.trimSec = mix(4.2, FULL_V, up); p.proc = procSpeed(step.type, t); p.active = true;
                 lane(fol, true);
-                p.por[fol] = mix(0.76, 0.68, t);
+                p.por[fol] = METER.at(fol, step.type, t);
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.car[lead] = [WAIT, 1, true];
                 p.up = B; p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
@@ -368,9 +437,9 @@
                 p.speed = [Math.round(900 * p.mill / FULL_V), 13000, Math.round(mix(2600, 4300, up))];
                 p.text = t < 0.28 ? 'シャー前ピンチロールで挟み、溶接点を低速のまま切断' : (t < 0.46 ? '待機中のベルトラッパーが新しい先端を巻付け' : 'ラインを増速 → 満巻コイルをコイルカーで払出し → 安全ドア閉');
             } else if (step.type === 'inspect_wb_exit_crane') {
-                p.entry = 8.2; p.proc = 8.2; p.active = true;
+                p.proc = 8.2; p.active = true;
                 lane(fol, true);
-                p.por[fol] = mix(0.68, 0.55, t);
+                p.por[fol] = METER.at(fol, step.type, t);
                 p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.car[lead] = [WAIT, 1, true];
@@ -472,7 +541,7 @@
             m.setTransferPose(p.transfer);
             m.transferCoil.setRadius(p.transferCoil ? R : 0);
             m.transferCoil.group.scale.z = p.transferW || 1;
-            const rp = [0, 1].map(function (i) { return p.por[i] > 0 ? calcR(p.por[i], 0.28, R) : 0; });
+            const rp = [0, 1].map(function (i) { return p.por[i] > EMPTY ? calcR(p.por[i], 0.28, R) : 0; });
             [0, 1].forEach(function (i) {
                 const c = p.car[i];
                 m.setCarPose(i, c[0], c[1]);
@@ -487,11 +556,13 @@
                 // 押えロールは装入が終わりコイルカーが離れてから下ろす
                 ctrl[i].setSnubber(rp[i] > 0 && !c[2] && (c[0] < 0.7 || c[1] < 0.6) ? 1 : 0, rp[i]);
                 shears[i].setCut(p.cut[i]);
+                shears[i].setCrop(p.crop[i] ? p.crop[i][0] : 1, p.crop[i] ? p.crop[i][1] : 0);
             });
             m.setPorTangents(rp[0], rp[1]);
             m.setStripVisibility(p.laneStrip[0], p.laneStrip[1], p.main);
             m.setLaneScale(p.lead, p.wA.w, p.wA.t, p.wA.c);
             m.setLaneScale(p.fol, p.wB.w, p.wB.t, p.wB.c);
+            m.setEntryGap(p.gap);
             m.setWeldLoops(p.loops[0], p.loops[1]);
             m.setWeldPose(p.spark, p.spark > 0, dt);
             m.looperEntry.setPos(p.looper[0]);

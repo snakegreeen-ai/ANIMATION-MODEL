@@ -97,14 +97,16 @@
             return false;
         }
         function jumpToStep(index) {
-            if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= state.steps.length) {
+            // 組替中は工程一覧が組替用（3工程）に替わっているため、必ず運転の工程数で調べる
+            const steps = state.mode === 'roll_change' ? buildSteps() : state.steps;
+            if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= steps.length) {
                 return false;
             }
             if (state.mode === 'roll_change') {
                 state.mode = 'rolling';
-                state.steps = buildSteps();
+                state.steps = steps;
             }
-            state.stepIndex = Math.min(index, state.steps.length - 1);
+            state.stepIndex = index;
             state.stepElapsed = 0;
             heldAtEnd = false;
             // 立上げ工程は上段#1リールから始まるため、リールの順番を合わせる

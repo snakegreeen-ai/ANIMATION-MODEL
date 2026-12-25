@@ -210,6 +210,7 @@
             doorBox: $('toggle-elec-doors'),
             onGo: function (v) {
                 if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+                stopWeldFollow();
                 applySeeThrough(v);
                 sceneMgr.flyTo(v.pos, v.target, 750);
                 markView(null);
@@ -219,7 +220,43 @@
             const cur = detail.getCurrent();
             if (cur && cur.id === id) { detail.showPart(index); switchRightTab('detail'); }
         });
+        // 溶接点を追う視点。別の視点・機器・電気室へ移った時は解除する
+        const toggleFollow = $('toggle-follow');
+        const toggleWeldFollow = $('toggle-weld-follow');
+        const follower = Z.createWeldFollower(sceneMgr);
+        let followNeed = '';
+        const weldModel = function () { return Z.app ? { pltcm: Z.app.pltcmModel, cgl: Z.app.cglModel }[currentLineId] || null : null; };
+        function stopWeldFollow() {
+            follower.setOn(false);
+            if (toggleWeldFollow) toggleWeldFollow.checked = false;
+        }
+        function setWeldFollow(flag) {
+            if (!flag || !weldModel()) { stopWeldFollow(); applySeeThrough({}); return; }
+            if (toggleFollow) toggleFollow.checked = false;      // 「工程を追う」とは同時に使えない
+            if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+            applySeeThrough({});
+            markView(null);
+            elecBar.clearMark();
+            followNeed = '';
+            follower.setOn(true);
+        }
+        if (toggleWeldFollow) {
+            toggleWeldFollow.checked = false;
+            on(toggleWeldFollow, 'change', function () { setWeldFollow(toggleWeldFollow.checked); });
+        }
+        /** 毎コマ呼ぶ。地下では床を、圧延機の中ではハウジングを自動で透かす */
+        function updateFollow(dt) {
+            if (!follower.isOn()) return;
+            const m = weldModel();
+            const p = m ? m.getWeldPoint() : null;
+            if (!p) return;
+            follower.update(dt, p);
+            const need = { floor: p.y < -0.3, xray: Boolean(p.xray) };
+            const key = need.floor + '/' + need.xray;
+            if (key !== followNeed) { followNeed = key; applySeeThrough(need); }
+        }
         function flyTo(pos, target, ms) {
+            stopWeldFollow();
             markView(null);
             elecBar.clearMark();
             sceneMgr.flyTo(pos, target, ms);
@@ -229,6 +266,7 @@
             if (!v) return false;
             // 機器を選んだままだと、行き先の設備が薄く表示されて見えないため解除する
             if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+            stopWeldFollow();
             applySeeThrough(v);
             sceneMgr.flyTo(v.pos, v.target, 750);
             markView(key);
@@ -304,7 +342,13 @@
         const toggleStripColor = $('toggle-strip-color');
         const toggleFlow = $('toggle-flow');
         const toggleDimPlant = $('toggle-dim-plant');
-        on(toggleStripColor, 'change', function () { if (Z.app && Z.app.pltcmModel) Z.app.pltcmModel.setStripEmphasis(toggleStripColor.checked); updateUI(); });
+        /** 板の色分け。CGL は初めて選ばれた時に作るため、ラインを替えた時にも合わせる */
+        function applyStripColor() {
+            const m = weldModel();
+            const flag = Boolean(toggleStripColor && toggleStripColor.checked);
+            if (m && m.getStripEmphasis() !== flag) m.setStripEmphasis(flag);
+        }
+        on(toggleStripColor, 'change', function () { applyStripColor(); updateUI(); });
         on(toggleFlow, 'change', function () { Z.fluidPower.setFlowVisible(toggleFlow.checked); });
         on(toggleDimPlant, 'change', function () { sceneMgr.setPlantDim(toggleDimPlant.checked); });
         [toggleStripColor, toggleFlow, toggleDimPlant].forEach(function (b) { if (b) b.checked = true; });
@@ -331,7 +375,6 @@
         const passCountSelect = $('pass-count-select');
         const toggleRepeat = $('toggle-repeat');
         const toggleInspect = $('toggle-inspection');
-        const toggleFollow = $('toggle-follow');
         const productButtons = Array.from(document.querySelectorAll('[data-product]'));
         const stepPillsEl = $('step-pills');
         let pills = [];
@@ -478,7 +521,7 @@
             if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;
             setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
             setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。' : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
-            weldTracker.update(tel, currentLineId === 'pltcm' && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
+            weldTracker.update(tel, Boolean(weldModel()) && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
             productButtons.forEach(function (b) {
                 const active = b.dataset.product === st.productMode;
                 b.classList.toggle('is-active', active);
@@ -527,6 +570,7 @@
             if (toggleRepeat && simEngine.setContinuousRepeat) toggleRepeat.checked = Boolean(simEngine.state.continuousRepeat);
             if (toggleInspect && simEngine.setSamplingInspectionMode) toggleInspect.checked = Boolean(simEngine.state.forceSamplingInspection);
 
+            applyStripColor();
             if (searchInput) searchInput.value = '';
             openAreas = {};
             lastActiveKey = null;
@@ -552,6 +596,7 @@
             ArrowRight: function () { goStep(simEngine.state.stepIndex + 1, false); },
             digit: function (i) { goView(Object.keys(CAMERA_PRESETS)[i - 1]); },
             f: function () { flip(toggleFollow); },
+            w: function () { if (weldModel()) flip(toggleWeldFollow); },
             l: function () { flip(toggleLabels); },
             x: function () { flip(SEE_THROUGH.xray.box); },
             e: function () { setPanelVisible('left', !isPanelOpen('left')); },
@@ -573,8 +618,50 @@
         setPanelVisible('right', !isNarrow());
         setLineContext({ id: 'zrm', areas: AREAS, equipmentList: EQUIPMENT_LIST, equipmentMap: EQUIPMENT_MAP, cameraPresets: CAMERA_PRESETS, engine: simEngine });
 
+        /** 再開に使う、今の視点と透過の設定 */
+        function getViewState() {
+            const see = {};
+            Object.keys(SEE_THROUGH).forEach(function (k) { see[k] = Boolean(SEE_THROUGH[k].get()); });
+            return { view: currentView, see: see, pos: sceneMgr.camera.position.toArray(), target: sceneMgr.controls.target.toArray() };
+        }
+        function restoreViewState(v) {
+            const known = goView(v.view);
+            Object.keys(SEE_THROUGH).forEach(function (k) { if (SEE_THROUGH[k].get() !== v.see[k]) setSeeThrough(k, v.see[k], known); });
+            if (v.pos && v.target) {
+                if (known) sceneMgr.flyTo(v.pos, v.target, 1);
+                else flyTo(v.pos, v.target, 1);
+            }
+            // パス数を選べるのはZRMだけ。ほかのラインの値を入れると欄が空になる
+            if (passCountSelect && currentLineId === 'zrm') passCountSelect.value = String(simEngine.state.passCount);
+            if (qualitySelect) qualitySelect.value = sceneMgr.pipeline.getQuality();
+            updateUI();
+        }
+        /** 画面上端の短い知らせ。文字として表示し、少したつと消える */
+        const noticeEl = $('app-notice');
+        let noticeTimer = 0;
+        function showNotice(text) {
+            if (!noticeEl) return;
+            setText(noticeEl, String(text));
+            noticeEl.hidden = false;
+            clearTimeout(noticeTimer);
+            noticeTimer = setTimeout(function () { noticeEl.hidden = true; }, 9000);
+            if (qualitySelect) qualitySelect.value = sceneMgr.pipeline.getQuality();
+        }
+
+        function hideNotice() {
+            clearTimeout(noticeTimer);
+            if (noticeEl) noticeEl.hidden = true;
+        }
+
         return {
             updateUI: updateUI,
+            updateFollow: updateFollow,
+            setWeldFollow: function (flag) { setWeldFollow(Boolean(flag)); if (toggleWeldFollow) toggleWeldFollow.checked = follower.isOn(); },
+            isWeldFollow: follower.isOn,
+            getViewState: getViewState,
+            restoreViewState: restoreViewState,
+            showNotice: showNotice,
+            hideNotice: hideNotice,
             renderEquipmentTree: renderEquipmentTree,
             switchRightTab: switchRightTab,
             setLineContext: setLineContext,

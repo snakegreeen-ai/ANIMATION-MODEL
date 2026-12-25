@@ -550,29 +550,42 @@
                 cyls.forEach(function (c) { c.a.set([x, y + 1.62, c.z], [x, by + 0.62, c.z]); });
             }
             setCut(0);
-            return { setCut: setCut };
+            // 切り落とした端。side=1:先端（下流側）/-1:尾端（上流側）、k=0〜1で下の回収箱へ落ちる
+            const crop = box(0.24, 0.012, 1.20, mats.scrapSteel || mats.galvSteel, 0, 0, 0);
+            crop.visible = false;
+            g.add(crop);
+            function setCrop(side, k) {
+                const v = clamp01(k);
+                const s = side < 0 ? -1 : 1;
+                crop.visible = v > 0 && v < 1;
+                crop.position.set(x + s * (0.13 + 0.10 * v), y - 0.72 * v * v, 0);
+                crop.rotation.z = -s * 1.1 * v;
+            }
+            return { setCut: setCut, setCrop: setCrop };
         }
 
         /** 溶接機のCフレーム・板クランプ・裏当て。wf へ部品を追加する。seam=true は電極輪が通るため裏当てを省く */
         function addWelderFrame(wf, wx, WY, seam) {
+            const D = WY - 2.20;            // 輪郭の高さは、パスライン2.20 mの時の値からのずれで表す
             // Cフレーム（駆動側に柱・操作側を開放）。輪郭はZY平面
             [-0.66, 0.66].forEach(function (dx) {
-                const c = Z.makePlate([[-1.15, 0.30], [1.95, 0.30], [1.95, 3.45], [1.70, 3.70], [-1.05, 3.70], [-1.15, 3.55], [-1.15, 2.86], [1.20, 2.86], [1.20, 1.62], [-1.15, 1.62]], 0.16, mats.housingSolid, 0, 0, 0);
+                const c = Z.makePlate([[-1.15, 0.30], [1.95, 0.30], [1.95, 3.45 + D], [1.70, 3.70 + D], [-1.05, 3.70 + D], [-1.15, 3.55 + D], [-1.15, 2.86 + D], [1.20, 2.86 + D], [1.20, 1.62 + D], [-1.15, 1.62 + D]], 0.16, mats.housingSolid, 0, 0, 0);
                 c.rotation.y = Math.PI / 2;
                 c.position.set(wx + dx, 0, 0);
                 wf.add(c);
             });
-            wf.add(box(1.90, 0.30, 3.60, mats.darkSteel, wx, 0.15, -0.35), box(1.24, 0.30, 0.50, mats.housingSolid, wx, 3.42, -1.40), box(1.24, 2.40, 0.16, mats.housingSolid, wx, 1.70, -1.75));
-            wf.add(box(1.24, 0.20, 0.16, mats.housingSolid, wx, 3.40, 0.90), box(1.24, 0.24, 2.00, mats.housingSolid, wx, 0.55, 0));
+            wf.add(box(1.90, 0.30, 3.60, mats.darkSteel, wx, 0.15, -0.35), box(1.24, 0.30, 0.50, mats.housingSolid, wx, 3.42 + D, -1.40), box(1.24, 2.40 + D, 0.16, mats.housingSolid, wx, 1.70 + D / 2, -1.75));
+            wf.add(box(1.24, 0.20, 0.16, mats.housingSolid, wx, 3.40 + D, 0.90), box(1.24, 0.24, 2.00, mats.housingSolid, wx, 0.55, 0));
             // 入側・出側の板クランプ（下側固定／上側油圧）と裏当て銅バー
             [-0.42, 0.42].forEach(function (dx) {
-                wf.add(box(0.34, 0.50, 1.66, mats.frameBlue, wx + dx, 1.86, 0), box(0.30, 0.05, 1.50, mats.brass, wx + dx, WY - 0.035, 0));
-                wf.add(box(0.32, 0.14, 1.60, mats.frameBlue, wx + dx, WY + 0.10, 0), box(0.28, 0.30, 1.66, mats.frameBlue, wx + dx, 2.74, 0));
+                wf.add(box(0.34, 0.50, 1.66, mats.frameBlue, wx + dx, 1.86 + D, 0), box(0.30, 0.05, 1.50, mats.brass, wx + dx, WY - 0.035, 0));
+                wf.add(box(0.32, 0.14, 1.60, mats.frameBlue, wx + dx, WY + 0.10, 0), box(0.28, 0.30, 1.66, mats.frameBlue, wx + dx, 2.74 + D, 0));
             });
-            if (!seam) wf.add(box(0.12, 0.42, 1.46, mats.brass, wx, 1.90, 0), box(0.30, 0.04, 1.8, mats.galvSteel, wx, 1.66, 0));
+            if (!seam) wf.add(box(0.12, 0.42, 1.46, mats.brass, wx, 1.90 + D, 0), box(0.30, 0.04, 1.8, mats.galvSteel, wx, 1.66 + D, 0));
             // 操作側ステップ・ローカル盤
-            wf.add(box(1.70, 0.06, 0.62, mats.checkerPlate || mats.galvSteel, wx, 0.62, 1.52));
-            [-0.75, 0.75].forEach(function (dx) { wf.add(box(0.08, 0.60, 0.50, mats.safetyYellow, wx + dx, 0.30, 1.52)); });
+            const st = Math.max(0.26, 0.62 + D);
+            wf.add(box(1.70, 0.06, 0.62, mats.checkerPlate || mats.galvSteel, wx, st, 1.52));
+            [-0.75, 0.75].forEach(function (dx) { wf.add(box(0.08, st - 0.02, 0.50, mats.safetyYellow, wx + dx, (st - 0.02) / 2, 1.52)); });
         }
 
         const TRIM_HALF = 0.600;                // 全幅1,240 mmの帯鋼を切る時の刃の位置

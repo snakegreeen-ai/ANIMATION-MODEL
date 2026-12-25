@@ -45,18 +45,19 @@
         const las = new THREE.Group();
         const wx = L.WELDER_X;
         const wy = L.WELD_Y;
+        const D = wy - 2.20;        // 架台の高さは、パスライン2.20 mの時の値からのずれで表す
         // 幅方向に走行する溶接ヘッド（Cフレーム上アームの案内梁に懸架）
-        las.add(box(0.12, 0.16, 2.30, mats.galvSteel, wx, 2.80, 0.05));
-        [-0.045, 0.045].forEach(function (dx) { las.add(box(0.025, 0.03, 2.20, mats.chromeRoll, wx + dx, 2.70, 0.05)); });
+        las.add(box(0.12, 0.16, 2.30, mats.galvSteel, wx, 2.80 + D, 0.05));
+        [-0.045, 0.045].forEach(function (dx) { las.add(box(0.025, 0.03, 2.20, mats.chromeRoll, wx + dx, 2.70 + D, 0.05)); });
         const head = new THREE.Group();          // z=0 が板幅中央。溶接点と一緒に走行する
-        head.add(box(0.16, 0.20, 0.30, mats.lineWhite, 0, 2.60, 0));
+        head.add(box(0.16, 0.20, 0.30, mats.lineWhite, 0, 2.60 + D, 0));
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.20, 20), mats.brass);
         cone.rotation.x = Math.PI;
-        cone.position.set(0, 2.42, 0);
-        head.add(cone, box(0.10, 0.10, 0.12, mats.waterPipe, 0, 2.62, 0.21));
+        cone.position.set(0, 2.42 + D, 0);
+        head.add(cone, box(0.10, 0.10, 0.12, mats.waterPipe, 0, 2.62 + D, 0.21));
         // 光ファイバーケーブル（ヘッド側は可動ベアへ収まる）
-        las.add(box(0.06, 0.05, 1.50, mats.hoseRubber, wx + 0.13, 2.86, 0.30));
-        las.add(hose([[wx + 0.13, 2.86, 1.02], [wx + 0.16, 3.05, 1.16], [wx + 0.30, 3.82, 0.95], [wx + 0.45, 3.95, -0.6], [wx + 0.5, 3.4, -2.6], [wx + 0.5, 1.8, -3.4]], 0.026, mats.safetyYellow, 36));
+        las.add(box(0.06, 0.05, 1.50, mats.hoseRubber, wx + 0.13, 2.86 + D, 0.30));
+        las.add(hose([[wx + 0.13, 2.86 + D, 1.02], [wx + 0.16, 3.05 + D, 1.16], [wx + 0.30, 3.82 + D, 0.95], [wx + 0.45, 3.95 + D, -0.6], [wx + 0.5, 3.4 + D, -2.6], [wx + 0.5, 1.8, -3.4]], 0.026, mats.safetyYellow, 36));
         // 発振器・冷却水チラー・操作盤（駆動側）
         const osc = Z.makeControlBox(1.7, 1.75, 0.85, mats, mats.ledGreen);
         osc.position.set(wx + 0.4, 0, -3.65);
@@ -69,7 +70,7 @@
         las.add(box(0.72, 0.34, 0.02, Z.makeSignMaterial(['レーザー光注意'], '#f2c21a', '#1a1a1a', 0.72, 0.34), wx + 0.4, 1.36, -4.10));
         las.add(Z.makePipeRun([[wx - 0.7, 0.5, -3.55], [wx - 0.45, 0.5, -3.55]], 0.03, mats.waterPipe));
         // ヒューム集塵ダクト
-        las.add(Z.makePipeRun([[wx - 0.55, 3.0, -1.35], [wx - 0.55, 4.3, -1.35], [wx - 0.55, 4.3, -5.2], [wx - 0.55, 2.4, -5.2]], 0.13, mats.exhaustDuct));
+        las.add(Z.makePipeRun([[wx - 0.55, 3.0 + D, -1.35], [wx - 0.55, 4.3, -1.35], [wx - 0.55, 4.3, -5.2], [wx - 0.55, 2.4, -5.2]], 0.13, mats.exhaustDuct));
         las.add(box(0.95, 1.7, 0.95, mats.frameTeal, wx - 0.55, 1.50, -5.2));
         [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]].forEach(function (p) {
             las.add(box(0.07, 0.66, 0.07, mats.darkSteel, wx - 0.55 + p[0], 0.33, -5.2 + p[1]));

@@ -40,12 +40,12 @@
         renderer.physicallyCorrectLights = false;
         container.appendChild(renderer.domElement);
 
-        if (global.ZRM.buildProceduralEnvMap) {
-            const envTex = global.ZRM.buildProceduralEnvMap(renderer);
-            if (envTex) {
-                scene.environment = envTex;
-            }
+        /** 金属の反射に使う周囲の絵。GPUの中だけにあるため、描画装置が止まると失われる */
+        function buildEnvironment() {
+            const envTex = global.ZRM.buildProceduralEnvMap ? global.ZRM.buildProceduralEnvMap(renderer) : null;
+            if (envTex) scene.environment = envTex;
         }
+        buildEnvironment();
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
@@ -209,6 +209,7 @@
         const pipeline = global.ZRM.createRenderPipeline(renderer, scene, camera, function (preset) {
             shadowEvery = Math.max(1, Math.floor(preset.shadowEvery) || 1);
             frameNo = 0;
+            mainDirLight.castShadow = preset.shadows;
             mainDirLight.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
             if (mainDirLight.shadow.map) {
                 mainDirLight.shadow.map.dispose();
@@ -242,6 +243,13 @@
             if (frameNo % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
             frameNo = (frameNo + 1) % 60000;
             pipeline.render();
+        }
+
+        /** 描画装置の停止から戻った時に、GPUの中にしか無かった物（反射・影・合成用の画面）を作り直す */
+        function restoreGpu() {
+            buildEnvironment();
+            pipeline.restore();
+            frameNo = 0;
         }
 
         let cameraTween = null;
@@ -291,9 +299,12 @@
             renderer: renderer,
             controls: controls,
             flyTo: flyTo,
+            /** 視点の移動を途中で止める（溶接点を追う視点が、カメラを引き継ぐ時） */
+            stopFly: function () { cameraTween = null; },
             update: update,
             resize: resize,
             render: render,
+            restoreGpu: restoreGpu,
             pipeline: pipeline,
             culler: culler,
             setCullingScope: setCullingScope,

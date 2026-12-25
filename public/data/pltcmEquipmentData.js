@@ -206,9 +206,9 @@
                 { key: 'weldLoopIn', label: '溶接前 入側上方ループ高さ', min: 0, max: 1, step: 0.05 },
                 { key: 'weldLoopOut', label: '溶接前 出側上方ループ高さ', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-21.4, 4.8, 8.6],
-            cameraTarget: [-26, 2.4, 0],
-            labelPos: [-26, 4.5, 0]
+            cameraPos: [-21.4, 4.1, 8.6],
+            cameraTarget: [-26, 1.6, 0],
+            labelPos: [-26, 3.7, 0]
         },
 
         // ============================================================

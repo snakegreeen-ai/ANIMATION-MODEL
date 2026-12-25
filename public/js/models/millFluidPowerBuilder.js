@@ -46,7 +46,7 @@
         const seG = new THREE.Group();
         [L.LTR_X, L.RTR_X].forEach(function (x) {
             const s = x < 0 ? -1 : 1;
-            S.encoder(seG, mats, [x - s * 0.62, 0.42, -3.55], [0, 0, -1]);
+            S.encoder(seG, mats, [x + s * (L.TR_DRIVE_DX - 0.62), 0.42, -3.55], [0, 0, -1]);
             S.pressure(seG, mats, [x - s * 1.2, FY + 0.03, -3.5]);
         });
 

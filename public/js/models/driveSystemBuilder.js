@@ -121,8 +121,8 @@
             scene.add(g);
             return { group: g, shaft: shaft };
         }
-        const ltrDrive = createReelDrive(L.LTR_X, 'ltr_drive', 1.0);
-        const rtrDrive = createReelDrive(L.RTR_X, 'rtr_drive', 1.0);
+        const ltrDrive = createReelDrive(L.LTR_X - L.TR_DRIVE_DX, 'ltr_drive', 1.0);
+        const rtrDrive = createReelDrive(L.RTR_X + L.TR_DRIVE_DX, 'rtr_drive', 1.0);
         createReelDrive(L.POR_X, 'por_drive', 0.86);
 
         function rotateDrives(dt, surfaceSpeed, dir) {

@@ -2,7 +2,8 @@
  * V6 ベルトラッパー（コイル先端巻付け装置）
  * 無端ベルトの経路を、ロール間の接線と巻付き円弧から毎回計算する。
  * ・走行台車／上下ラップアーム（油圧）／テンションロール（ベルト長を一定に保つ位置へ自動移動）
- * ・type 'over' : 帯鋼が反対側の上方から来る配置（ZRMのLTR/RTR）
+ * ・type 'over' : 帯鋼が反対側の上方から来て、上巻きにする配置
+ *   type 'lower': 'over' を上下反転した配置。帯鋼が反対側からリールの下へ入り、下巻きにする（ZRMのLTR/RTR）
  *   type 'under': 帯鋼がラッパー側の上方から来る配置（カローゼルTR。下アームが抱き込む）
  */
 (function (global) {
@@ -34,6 +35,9 @@
             r1: [1.30, 0.13], r2: [1.30, -0.66], ty: -0.24
         }
     };
+
+    // 下巻き：'over' と同じ寸法を上下反転して使う。床に当たらないよう、開く角度だけ小さくする
+    TYPES.lower = Object.assign({}, TYPES.over, { flip: true, openU: -26 });
 
     /** 向き付き円どうしの共通接線。s=+1:反時計回り、-1:時計回り */
     function tangent(a, b) {
@@ -107,7 +111,7 @@
         const w = width / 2;
         return {
             mesh: mesh,
-            update: function (pts, sx) {
+            update: function (pts, sx, my) {
                 // 等間隔に再標本化
                 const m = pts.length;
                 const acc = [0];
@@ -139,10 +143,10 @@
                     for (let r = 0; r < 8; r++) {
                         const j = (r * n + i) * 3;
                         pos[j] = (p[0] + nx * h * rows[r][0]) * sx;
-                        pos[j + 1] = p[1] + ny * h * rows[r][0];
+                        pos[j + 1] = (p[1] + ny * h * rows[r][0]) * my;
                         pos[j + 2] = rows[r][1];
                         nor[j] = r < 4 ? nx * rows[r][0] * sx : 0;
-                        nor[j + 1] = r < 4 ? ny * rows[r][0] : 0;
+                        nor[j + 1] = r < 4 ? ny * rows[r][0] * my : 0;
                         nor[j + 2] = rows[r][2];
                     }
                 }
@@ -165,6 +169,12 @@
         const width = 1.08;
         const root = new THREE.Group();
         function X(v) { return sx * v; }
+        // 上下反転する型では、計算は 'over' のまま行い、高さだけを反転して置く
+        const my = cfg.flip ? -1 : 1;
+        function W(v) { return Y + my * v; }
+        const top = cfg.flip ? [cfg.pl[0], -cfg.pl[1]] : cfg.pu;      // 上側・下側の支点（マンドレル芯からの高さ）
+        const low = cfg.flip ? [cfg.pu[0], -cfg.pu[1]] : cfg.pl;
+        const ty = my * cfg.ty;
         function pts(list) { return list.map(function (p) { return [X(p[0]), p[1]]; }); }
 
         // --- 固定ベース（すべり案内・アンカー・前後進シリンダーの受け） ---
@@ -188,25 +198,25 @@
         const car = new THREE.Group();
         root.add(car);
         const frame = new THREE.Group();
-        const fTop = cfg.pu[1] + 0.13;
+        const fTop = top[1] + 0.13;
         const floor = -Y;
         [-0.80, 0.80].forEach(function (z) {
-            frame.add(Z.makePlate(pts([[0.78, floor + 0.27], [2.02, floor + 0.27], [2.02, cfg.ty + 0.17], [1.52, fTop], [cfg.pu[0] - 0.12, fTop],
-                [cfg.pu[0] - 0.14, cfg.pu[1] - 0.14], [Math.min(cfg.pl[0], 0.90) - 0.12, cfg.pl[1] + 0.12], [Math.min(cfg.pl[0], 0.90) - 0.12, cfg.pl[1] - 0.12]]), 0.055, mats.frameTeal, 0, Y, z));
+            frame.add(Z.makePlate(pts([[0.78, floor + 0.27], [2.02, floor + 0.27], [2.02, ty + 0.17], [1.52, fTop], [top[0] - 0.12, fTop],
+                [top[0] - 0.14, top[1] - 0.14], [Math.min(low[0], 0.90) - 0.12, low[1] + 0.12], [Math.min(low[0], 0.90) - 0.12, low[1] - 0.12]]), 0.055, mats.frameTeal, 0, Y, z));
             frame.add(Z.makeBox(1.30, 0.10, 0.22, mats.frameTeal, X(1.40), 0.22, z));
             [0.92, 1.88].forEach(function (x) { frame.add(Z.makeBox(0.24, 0.06, 0.20, mats.brass, X(x), 0.185, z)); });
             // 補強リブとピボット軸受ボス
-            [1.14, 1.62].forEach(function (x) { frame.add(Z.makeBox(0.035, Y + cfg.ty - 0.35, 0.10, mats.frameTeal, X(x), (Y + cfg.ty - 0.35) / 2 + 0.27, z + Math.sign(z) * 0.06)); });
-            [cfg.pu, cfg.pl].forEach(function (p) {
+            [1.14, 1.62].forEach(function (x) { frame.add(Z.makeBox(0.035, Y + ty - 0.35, 0.10, mats.frameTeal, X(x), (Y + ty - 0.35) / 2 + 0.27, z + Math.sign(z) * 0.06)); });
+            [top, low].forEach(function (p) {
                 const f = Z.makeBoltedFlange(0.115, 0.05, 8, mats.galvSteel, mats.darkSteel);
                 f.position.set(X(p[0]), Y + p[1], z + Math.sign(z) * 0.05);
                 frame.add(f);
             });
             // テンションロールの直動案内
-            [-0.10, 0.10].forEach(function (dy) { frame.add(Z.makeBox(0.90, 0.03, 0.05, mats.galvSteel, X(1.62), Y + cfg.ty + dy, z * 0.94)); });
+            [-0.10, 0.10].forEach(function (dy) { frame.add(Z.makeBox(0.90, 0.03, 0.05, mats.galvSteel, X(1.62), Y + ty + dy, z * 0.94)); });
         });
-        [cfg.pu, cfg.pl].forEach(function (p) { frame.add(Z.makeZRoll(0.055, 1.66, mats.galvSteel, X(p[0]), Y + p[1], 0, 22)); });
-        frame.add(Z.makeBox(0.16, 0.16, 1.56, mats.frameTeal, X(1.94), 0.42, 0), Z.makeBox(0.16, 0.14, 1.56, mats.frameTeal, X(1.10), 0.34, 0));
+        [top, low].forEach(function (p) { frame.add(Z.makeZRoll(0.055, 1.66, mats.galvSteel, X(p[0]), Y + p[1], 0, 22)); });
+        frame.add(Z.makeBox(0.16, 0.16, 1.56, mats.frameTeal, X(1.94), 0.42, 0), Z.makeBox(0.16, cfg.flip ? 0.10 : 0.14, 1.56, mats.frameTeal, X(1.10), cfg.flip ? 0.215 : 0.34, 0));
         frame.add(Z.makeBox(0.18, 0.18, 0.18, mats.darkSteel, X(1.40), 0.30, 0));
         // 弁ブロック・配管・操作側の銘板色カバー
         frame.add(Z.makeBox(0.34, 0.20, 0.10, mats.galvSteel, X(1.72), 0.62, 0.89));
@@ -221,7 +231,7 @@
         const RR = 0.075;
         const guide = new THREE.Group();
         [cfg.r1, cfg.r2].forEach(function (p) {
-            guide.add(Z.makeZRoll(RR, 1.16, mats.galvSteel, X(p[0]), Y + p[1], 0, 24), Z.makeZRoll(0.032, 1.62, mats.darkSteel, X(p[0]), Y + p[1], 0, 14));
+            guide.add(Z.makeZRoll(RR, 1.16, mats.galvSteel, X(p[0]), W(p[1]), 0, 24), Z.makeZRoll(0.032, 1.62, mats.darkSteel, X(p[0]), W(p[1]), 0, 14));
         });
         Z.compactGroup(guide);
         car.add(guide);
@@ -233,8 +243,8 @@
         const BR = 0.048;
         function buildArm(pivot, mid, tip, w0, w1, back) {
             const g = new THREE.Group();
-            g.position.set(X(pivot[0]), Y + pivot[1], 0);
-            const path = [pivot].concat(mid, [tip]).map(function (p) { return [X(p[0] - pivot[0]), p[1] - pivot[1]]; });
+            g.position.set(X(pivot[0]), W(pivot[1]), 0);
+            const path = [pivot].concat(mid, [tip]).map(function (p) { return [X(p[0] - pivot[0]), my * (p[1] - pivot[1])]; });
             [-0.655, 0.655].forEach(function (z) {
                 g.add(Z.makeArmPlate(path, w0, w1, 0.05, mats.safetyYellow, z));
                 const e = path[path.length - 1];
@@ -244,7 +254,7 @@
             g.add(Z.makeZRoll(NR, 1.14, mats.workRoll, e[0], e[1], 0, 26));
             back.forEach(function (p) {
                 const bx = X(p[0] - pivot[0]);
-                g.add(Z.makeZRoll(BR, 1.14, mats.galvSteel, bx, p[1] - pivot[1], 0, 20), Z.makeZRoll(0.024, 1.36, mats.darkSteel, bx, p[1] - pivot[1], 0, 12));
+                g.add(Z.makeZRoll(BR, 1.14, mats.galvSteel, bx, my * (p[1] - pivot[1]), 0, 20), Z.makeZRoll(0.024, 1.36, mats.darkSteel, bx, my * (p[1] - pivot[1]), 0, 12));
             });
             const q = path[1];
             g.add(Z.makeZRoll(0.034, 1.30, mats.safetyYellow, q[0] + X(0.06), q[1] + (q[1] > 0 ? 0.02 : -0.02), 0, 16));
@@ -306,8 +316,8 @@
             const i = Math.min(SAMPLES - 1, Math.floor(f));
             const a = st.line[i];
             const b = st.line[i + 1];
-            splice.position.set(X(a[0]), Y + a[1], 0);
-            splice.rotation.z = Math.atan2(b[1] - a[1], X(b[0] - a[0]));
+            splice.position.set(X(a[0]), W(a[1]), 0);
+            splice.rotation.z = Math.atan2(my * (b[1] - a[1]), X(b[0] - a[0]));
         }
         /** コイルが太った分だけアームを開き、ロールがコイル表面に載る角度を求める */
         function openFor(tip, pivot, base, dir, coreR) {
@@ -335,8 +345,8 @@
             const aL = openFor(lC, cfg.pl, cfg.openL * open, Math.sign(cfg.openL), cr);
             const off = cfg.travel * (1 - e);
             car.position.x = X(off);
-            armU.rotation.z = sx * aU * RAD;
-            armL.rotation.z = sx * aL * RAD;
+            armU.rotation.z = my * sx * aU * RAD;
+            armL.rotation.z = my * sx * aL * RAD;
             let lo = T_MIN;
             let hi = T_MAX;
             for (let i = 0; i < 20; i++) {
@@ -350,15 +360,15 @@
             const mr = list.find(function (p) { return p.mandrel; });
             st.wrap = mr ? mr.wrap : 0;
             st.takeup = xT;
-            st.line = ribbon.update(points, sx);
+            st.line = ribbon.update(points, sx, my);
             placeSplice();
-            take.position.set(X(xT), Y + cfg.ty, 0);
+            take.position.set(X(xT), Y + ty, 0);
             // シリンダーの追従
             const pu = rot([cfg.pu[0] - 0.02, cfg.pu[1] - 0.20], cfg.pu, aU);
             const pl = rot([cfg.pl[0] - 0.04, cfg.pl[1] - 0.17], cfg.pl, aL);
-            cylU.set([X(1.60), Y + cfg.pu[1] - 0.26, -0.745], [X(pu[0]), Y + pu[1], -0.745]);
-            cylL.set([X(1.62), Y + cfg.pl[1] - 0.12, -0.745], [X(pl[0]), Y + pl[1], -0.745]);
-            cylT.set([X(1.02), Y + cfg.ty, 0.745], [X(xT), Y + cfg.ty, 0.745]);
+            cylU.set([X(1.60), W(cfg.pu[1] - 0.26), -0.745], [X(pu[0]), W(pu[1]), -0.745]);
+            cylL.set([X(1.62), W(cfg.pl[1] - 0.12), -0.745], [X(pl[0]), W(pl[1]), -0.745]);
+            cylT.set([X(1.02), Y + ty, 0.745], [X(xT), Y + ty, 0.745]);
             cylX.set([X(bx1 - 0.18), 0.27, 0], [X(1.40 + off), 0.30, 0]);
             return st;
         }

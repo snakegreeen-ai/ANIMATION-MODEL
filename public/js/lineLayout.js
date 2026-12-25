@@ -15,7 +15,9 @@
     // ------------------------------------------------------------
     const ZRM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
-        REEL_Y: 1.10,
+        REEL_Y: 1.10,           // ペイオフリールの芯（上巻き）
+        TR_Y: 0.75,             // 左右テンションリールの芯（下巻き。デフロールの芯より約0.6 m低い）
+        TR_DRIVE_DX: 0.45,      // テンションリールの電動機を、リール芯からミルと反対側へずらす量（軸後端の油圧シリンダーを避ける）
         MANDREL_R: 0.254,       // φ508mm
         SLEEVE_R: 0.268,        // スリーブ外半径
         COIL_R: 0.88,           // 最大コイル半径（φ1760mm）
@@ -32,6 +34,7 @@
         LTR_X: -6.6,
         RTR_X: 6.6,
         DEFLECTOR_X: 4.88,
+        DEFLECTOR_R: 0.278,
         SUPPORT_REACH: 0.50,    // 左右リールの先端支持：架台をデフレクターの手前（操作側）へ離す量
         SUPPORT_OPEN: 1.138,    // 同：全開時の倒れ角（デフレクター架台に当たらない範囲）
         SHEAR_X: 4.13,          // ミル前後のシャー（形状計とデフレクターの間、左右対称）
@@ -68,6 +71,12 @@
     const ENTRY_S0 = -51.5;
     const ENTRY_PITCH = 7 / 3;
 
+    // 入側（PLTCM / CGL 共用）。下段#2リールのパスラインは溶接機と同じ高さ、上段#1は合流部へ下りる
+    const ENTRY_LINE = Object.freeze({
+        PASS1: 3.60, PASS2: 1.35, LEVELER1_X: -37.5, LEVELER2_X: -34.2, SHEAR1_X: -34.8, SHEAR2_X: -32.6,
+        TOP_ROLL_X: -32.0, MERGE_X: -30.35
+    });
+
     const PLTCM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         BUILDING: Object.freeze({ xMin: -57, xMax: 100, zMin: -16, zMax: 16 }),
@@ -88,9 +97,10 @@
         CAR_WAIT_NORM: 0.40,    // コイルカー待機位置（0=受取 / 1=リール）
         TRENCH: Object.freeze({ x0: -45.68, x1: -35.85, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
         WELDER_X: -26.0,
-        WELD_Y: 2.20,
-        LOOP_IN: Object.freeze([-30.2, -27.3]),
-        LOOP_OUT: Object.freeze([-24.7, -21.7]),
+        ENTRY_LINE: ENTRY_LINE,
+        WELD_Y: ENTRY_LINE.PASS2,
+        LOOP_IN: Object.freeze([-30.0, -27.3]),
+        LOOP_OUT: Object.freeze([-24.7, -21.95]),
         LOOP_RISE: 1.55,
         DECK_PASS_Y: 4.55,      // 2F酸洗デッキのパスライン
         // 地下ルーパー（x0:下降位置 / x1:上昇位置 / x2:台車の走行路の下流端 / n:貯蔵ストランド数）
@@ -213,12 +223,16 @@
         POR2: PLTCM_LAYOUT.POR2,
         CAR_WAIT_NORM: 0.40,
         TRENCH: PLTCM_LAYOUT.TRENCH,
-        WELDER_X: -27.6,
-        WELD_Y: 2.20,
+        ENTRY_LINE: ENTRY_LINE,
+        WELDER_X: -27.0,
+        WELD_Y: ENTRY_LINE.PASS2,
+        LOOP_IN: Object.freeze([-30.0, -28.0]),     // 溶接機の入側・出側のループ
+        LOOP_OUT: Object.freeze([-26.0, -23.92]),
+        LOOP_RISE: 0.90,
         // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / y:入出側パスライン）
         LOOP_R: LOOP_R,
         LOOPERS: Object.freeze({
-            entry: Object.freeze({ x0: -20.4, n: 8, x1: -20.4 + LD * 7, y: 2.20, yLow: 4.4, yHigh: 9.8, top: 10.8 }),
+            entry: Object.freeze({ x0: -20.4, n: 8, x1: -20.4 + LD * 7, y: ENTRY_LINE.PASS2, yLow: 4.4, yHigh: 9.8, top: 10.8 }),
             exit: Object.freeze({ x0: 68.8, n: 8, x1: 68.8 + LD * 7, y: PASS_Y, yLow: 4.0, yHigh: 9.8, top: 10.8 })
         }),
         LOOP_PITCH: LD,
@@ -256,7 +270,7 @@
         QUENCH_Y: -0.40,
         // 後処理
         AIR_DRYER_X: COOL_X + 2.75,
-        BRIDLES: Object.freeze({ b1: -23.6, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.595 }),
+        BRIDLES: Object.freeze({ b1: -22.78, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.595 }),
         SPM_X: 50.9,
         SPM_WR_R: 0.25,         // φ500
         SPM_BUR_R: 0.50,        // φ1000

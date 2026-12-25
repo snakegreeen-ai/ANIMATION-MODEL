@@ -13,7 +13,7 @@
             '<div class="webgl-fallback">' +
             '  <h2>3Dビューを初期化できませんでした</h2>' +
             '  <p class="webgl-fallback-detail"></p>' +
-            '  <p>WebGL対応ブラウザ（Chrome / Edge / Firefox等）で開いているかご確認ください。</p>' +
+            '  <p>WebGL対応ブラウザ（Chrome / Edge / Firefox等）で開いているかご確認ください。直前まで動いていた場合は、少し待ってから再読込すると続きから再開します。</p>' +
             '</div>';
         // 詳細はHTMLとして解釈させず、文字としてだけ表示する
         viewport.querySelector('.webgl-fallback-detail').textContent = String(message);
@@ -33,6 +33,16 @@
             try { global.sessionStorage.setItem(KEY, id); } catch (e) { /* 保存できない環境でも動作は続ける */ }
         }
     });
+
+    /**
+     * ラインの表示・非表示。隠したラインは位置の計算も止める
+     * （見えない部品の計算を省く。効果は小さく、負荷の主な原因は描画）。
+     * 表示する時は、続けて呼ぶ setCullingScope が全部品の位置を計算し直す
+     */
+    function showRoot(root, flag) {
+        root.visible = flag;
+        root.matrixWorldAutoUpdate = flag;
+    }
 
     function bootApp() {
         const container = document.getElementById('viewport-container');
@@ -72,7 +82,7 @@
         buildingModel.setElecWallTransparent = models.elec.setWallTransparent;
 
         const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, mats);
-        pltcmModel.root.visible = false;
+        showRoot(pltcmModel.root, false);
         Z.trimShadowCasters(sceneMgr.scene, 0.07);
 
         const simEngine = Z.createSimulationEngine(models);
@@ -132,7 +142,7 @@
             if (!next.engine) next.build();
             Object.keys(LINES).forEach(function (k) {
                 if (LINES[k].engine) LINES[k].engine.setPlaying(false);
-                if (LINES[k].root) LINES[k].root.visible = k === lineId;
+                if (LINES[k].root) showRoot(LINES[k].root, k === lineId);
             });
             activeLineId = lineId;
             active = next;
@@ -186,26 +196,102 @@
             getActiveLineId: function () { return activeLineId; }
         };
 
-        // 描画装置（GPU）が一時的に止まった時は、ページを読み直さずにその場で復帰させる
-        const canvas = sceneMgr.renderer.domElement;
-        canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); document.body.classList.add('is-gpu-lost'); });
-        canvas.addEventListener('webglcontextrestored', function () { document.body.classList.remove('is-gpu-lost'); });
+        // ------------------------------------------------------------
+        // 止まった時の備え：続きからの再開と、描画装置（GPU）の復帰
+        // ------------------------------------------------------------
+        const R = Z.sessionResume;
+        const run = R.createRunGuard();
+        let record = null;
+        let gpu = null;
+        function saveRecord() {
+            record = Object.assign(R.capture(activeLineId, active.engine.state, record), uiCtrl.getViewState(),
+                { quality: sceneMgr.pipeline.isTemporary() ? sceneMgr.pipeline.getQuality() : null });
+            R.save(record);
+        }
+        window.addEventListener('pagehide', function () {
+            saveRecord();
+            if (!gpu || !gpu.isLost()) run.close();         // 描画が止まったままの読み直しは、正常な終了に数えない
+        });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) run.reopen(); });
 
-        // 再読込された時は、直前に見ていたラインから再開する
-        const last = Z.lineMemory.load();
-        if (last && last !== 'zrm' && LINES[last]) switchLine(last);
+        /** 前の続きから始める。始められなければ false */
+        function resume(rec) {
+            try {
+                switchLine(rec.line);
+                const ok = R.applyToEngine(active.engine, rec);
+                switchLine(rec.line);                       // 画面の選択欄を、戻した運転条件に合わせる
+                active.engine.setPlaying(rec.playing);
+                uiCtrl.restoreViewState(rec);
+                record = rec;
+                return ok;
+            } catch (err) {
+                console.error('続きから再開できませんでした', err);
+                R.clear();
+                return false;
+            }
+        }
+        const saved = R.load();
+        if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
+        const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
+        const loweredText = '負荷を下げるため、画質を1段軽くしました（「表示設定」で戻せます）。';
+        if (saved && !run.giveUp()) {
+            if (resume(saved) && run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (lowered ? loweredText : ''));
+        } else {
+            const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
+            if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (lowered ? loweredText : ''));
+            else if (last && last !== 'zrm') switchLine(last);
+        }
+
+        const reload = function () { saveRecord(); window.location.reload(); };
+        gpu = Z.createGpuGuard(sceneMgr.renderer.domElement, {
+            onLost: function () { saveRecord(); uiCtrl.hideNotice(); document.body.classList.add('is-gpu-lost'); },
+            onRestored: function () {
+                sceneMgr.restoreGpu();
+                const low = sceneMgr.pipeline.lowerQuality();
+                document.body.classList.remove('is-gpu-lost');
+                uiCtrl.showNotice('描画装置が一度止まりましたが、復帰しました。' + (low ? loweredText : ''));
+            },
+            canReload: function () { return run.getFails() < 2; },   // 読み直しの繰り返しを防ぐ
+            reload: reload
+        });
+        const reloadBtn = document.getElementById('btn-gpu-reload');
+        if (reloadBtn) reloadBtn.addEventListener('click', reload);
+        Z.app.gpuGuard = gpu;
+        Z.app.saveRecord = saveRecord;
+        Z.app.resume = resume;
 
         let prevTime = performance.now();
         let uiAccum = 0;
+        let saveAccum = 0;
+        let frameErrors = 0;
 
         function getActiveState() { return active.engine.state; }
 
         function animate(now) {
             requestAnimationFrame(animate);
+            // コマ数に上限のある画質では、間のコマを描かずに描画装置を休ませる（4ms は画面の更新間隔のばらつき分）
+            const maxFps = sceneMgr.pipeline.getPreset().maxFps;
+            if (maxFps && now - prevTime < 1000 / maxFps - 4) return;
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
             prevTime = now;
+            if (gpu.isLost()) return;                       // 画面が出ない間は工程を進めない
+            try {
+                frame(dt);
+                frameErrors = 0;
+            } catch (err) {
+                // 1コマの失敗で画面を止めない。続く時は、今の工程の頭から組み直す
+                frameErrors += 1;
+                if (frameErrors === 1) console.error('描画の途中で問題が起きました', err);
+                if (frameErrors === 30) active.engine.jumpToStep(active.engine.state.stepIndex);
+            }
+            run.tick(dt);
+            saveAccum += dt;
+            if (saveAccum >= 1) { saveAccum = 0; saveRecord(); }
+        }
 
+        function frame(dt) {
             active.engine.update(dt);
+            uiCtrl.updateFollow(dt);
             sceneMgr.update(dt);
             interactionMgr.updateLabels();
             active.facility.updateView(sceneMgr.camera);
