@@ -41,8 +41,8 @@
 
         const entryTransferCoil = createDynamicCoil(L.POR_X, L.SKID_CY, L.SKID_Z);
         const porCoil = createDynamicCoil(L.POR_X, REEL_Y, 0);
-        const ltrCoil = createDynamicCoil(L.LTR_X, REEL_Y, 0);
-        const rtrCoil = createDynamicCoil(L.RTR_X, REEL_Y, 0);
+        const ltrCoil = createDynamicCoil(L.LTR_X, L.TR_Y, 0);
+        const rtrCoil = createDynamicCoil(L.RTR_X, L.TR_Y, 0);
         const exitTransferCoil = createDynamicCoil(L.RTR_X, L.SKID_CY, L.SKID_Z);
         const leftTransferCoil = createDynamicCoil(L.LTR_X, L.SKID_CY, L.SKID_Z);     // 左から払い出す製品
         const smallTransferCoil = createDynamicCoil(L.LTR_X, REEL_Y, L.SKID_Z);       // 分割で残る小コイル
@@ -119,7 +119,7 @@
 
         // ペイオフリール〜ピンチロール間：ベンディングロールに沿って曲がるため、点列で形を作る
         const porBase = L.STRIP_HT * 2;
-        const porStrip = global.ZRM.createStrip(mats, 72, porBase, COIL_WIDTH);
+        const porStrip = global.ZRM.createStrip(mats, 140, porBase, COIL_WIDTH);
         porStrip.mesh.visible = false;
         porStrip.mesh.name = 'zrm_strip_por';
         scene.add(porStrip.mesh);
@@ -133,13 +133,40 @@
                 porStrip.setPoints(pts);
                 porStrip.setScale(1, thick / porBase);
             },
+            /** 通板中：ペイオフリールから先端までを、先端の曲がりごと1枚で描く */
+            setPoints: function (pts, thick) {
+                porStrip.mesh.visible = Boolean(pts) && pts.length > 1;
+                if (!porStrip.mesh.visible) return;
+                porStrip.setPoints(pts);
+                porStrip.setScale(1, thick / porBase);
+            },
             hide: function () { porStrip.mesh.visible = false; }
         };
+
+        /** デフロールの上から、下巻きのテンションリールへ入る帯鋼 */
+        function createReelRun(name) {
+            const s = global.ZRM.createStrip(mats, 32, porBase, COIL_WIDTH);
+            s.mesh.visible = false;
+            s.mesh.name = name;
+            scene.add(s.mesh);
+            return {
+                mesh: s.mesh,
+                /** run: エンジンの trRun()。デフロールからの距離 d0〜d1 の範囲だけを表示する */
+                setRun: function (run, d0, d1, thick) {
+                    const pts = global.ZRM.cutStripPath(run.pts, Math.max(0, d0), Math.min(run.len, d1));
+                    s.mesh.visible = Boolean(pts);
+                    if (!pts) return;
+                    s.setPoints(pts);
+                    s.setScale(1, thick / porBase);
+                },
+                hide: function () { s.mesh.visible = false; }
+            };
+        }
         const segPinchToDefL = createStripSegment(false);
-        const segLtrToDefL = createStripSegment(false);
+        const segLtrToDefL = createReelRun('zrm_strip_ltr');
         const segDefLToMill = createStripSegment(true);
         const segMillToDefR = createStripSegment(true);
-        const segDefRToRtr = createStripSegment(false);
+        const segDefRToRtr = createReelRun('zrm_strip_rtr');
         const segShearToDefR = createStripSegment(false);       // 分割した製品側の端
 
         // 進行方向アニメーション矢印

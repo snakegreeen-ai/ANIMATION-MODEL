@@ -286,7 +286,6 @@
             setEntryLineStrips: function (lane1, lane2, mainOn) {
                 eu.lanes[0].setRange(lane1);
                 eu.lanes[1].setRange(lane2);
-                eu.strips.loopIn.mesh.visible = Boolean(mainOn);
                 ctx.mainStrips.forEach(function (s) { s.mesh.visible = Boolean(mainOn); });
             }
         });

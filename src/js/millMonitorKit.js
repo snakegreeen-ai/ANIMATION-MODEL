@@ -18,7 +18,7 @@
 
     // kf: 変形抵抗(MPa) / stiff: ミル剛性(kN/mm) / share: 荷重の割合 / draft: 圧下の割合（板厚が決まっていない時）
     const MILLS = Object.freeze({
-        zrm: Object.freeze({ title: 'ZRM 20段リバース圧延', names: ['#1'], high: [20], kf: 950, stiff: 5200, share: [1], width: 1240 }),
+        zrm: Object.freeze({ title: 'ZRM 20段ミル リバース圧延', names: ['20段ミル'], high: [20], kf: 950, stiff: 5200, share: [1], width: 1240 }),
         pltcm: Object.freeze({ title: 'PLTCM 5スタンド タンデム圧延', names: ['#1', '#2', '#3', '#4', '#5'], high: [6, 6, 6, 6, 6], kf: 720, stiff: 5000, share: [0.94, 1, 0.97, 0.95, 0.90], draft: [0.24, 0.24, 0.22, 0.19, 0.11], width: 1240 }),
         cgl: Object.freeze({ title: 'CGL 調質圧延', names: ['SPM'], high: [4], kf: 420, stiff: 4500, share: [1], width: 1240 }),
         hsm: Object.freeze({ title: '熱延 粗・仕上圧延', names: ['R1', 'R2', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'], high: [2, 4, 4, 4, 4, 4, 4, 4, 4], hot: true, kf: 150, stiff: 6000, share: [1, 1, 1, 0.98, 0.92, 0.80, 0.72, 0.60, 0.50], width: 1240 })
@@ -248,18 +248,22 @@
                 text(d[2], W - 24, yy + 20, 19, C.text, 'right', 150);
             });
         }
+        /** 溶接点の現在地（PLTCM / CGL 共用） */
+        function drawWeldRail(t) {
+            const S = Z.weldTracker.stationsOf(t);
+            const r = Z.weldTracker.toRatio(t.weldPos === undefined ? null : t.weldPos, S);
+            const x = function (k) { return 52 + (W - 104) * k; };
+            line([[x(0), 106], [x(1), 106]], C.line, 8);
+            if (r !== null) line([[x(0), 106], [x(r), 106]], C.cyan, 8);
+            S.forEach(function (q, i) { const k = i / (S.length - 1); rect(x(k) - 7, 99, 14, 14, r !== null && k <= r ? C.cyan : C.off); text(q[0], x(k), i % 2 ? 140 : 76, 14, C.text, 'center', 84); });
+            if (r !== null) { g.fillStyle = drawn % 2 ? C.bad : '#ffd0ca'; g.beginPath(); g.arc(x(r), 106, 12, 0, Math.PI * 2); g.fill(); }
+        }
         /** ライン全体の追跡。ラインごとに見るものが違う */
         function drawTrack(s) {
             const t = s.telemetry;
             if (s.lineId === 'pltcm') {
                 frame('溶接点追跡', s);
-                const S = Z.weldTracker.STATIONS;
-                const r = Z.weldTracker.toRatio(t.weldPos === undefined ? null : t.weldPos);
-                const x = function (k) { return 52 + (W - 104) * k; };
-                line([[x(0), 106], [x(1), 106]], C.line, 8);
-                if (r !== null) line([[x(0), 106], [x(r), 106]], C.cyan, 8);
-                S.forEach(function (q, i) { const k = i / (S.length - 1); rect(x(k) - 7, 99, 14, 14, r !== null && k <= r ? C.cyan : C.off); text(q[0], x(k), i % 2 ? 140 : 76, 14, C.text, 'center', 84); });
-                if (r !== null) { g.fillStyle = drawn % 2 ? C.bad : '#ffd0ca'; g.beginPath(); g.arc(x(r), 106, 12, 0, Math.PI * 2); g.fill(); }
+                drawWeldRail(t);
                 const lp = Array.isArray(t.looperPct) ? t.looperPct : [0, 0, 0];
                 const v = Array.isArray(t.sectionMpm) ? t.sectionMpm : [0, 0, 0, 0];
                 bars([['入側ルーパー', lp[0] / 100, fmt(num(lp[0])) + ' %'], ['中間ルーパー', lp[1] / 100, fmt(num(lp[1])) + ' %'], ['圧延前ルーパー', lp[2] / 100, fmt(num(lp[2])) + ' %'],
@@ -271,9 +275,10 @@
                     ['冷却水', num(t.coolantLpm) / 100000, fmt(num(t.coolantLpm)) + ' L/min', C.cyan]], 62);
             } else if (s.lineId === 'cgl') {
                 frame('ライン監視', s);
-                bars([['入側ルーパー', num(t.entryLooperPct) / 100, fmt(num(t.entryLooperPct)) + ' %'], ['出側ルーパー', num(t.exitLooperPct) / 100, fmt(num(t.exitLooperPct)) + ' %'], ['入側速度', num(t.entrySpeedMpm) / 200, fmt(num(t.entrySpeedMpm)) + ' m/min', C.warn],
-                    ['めっき速度', num(t.lineSpeedMpm) / 200, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn], ['均熱温度', num(t.soakTempC) / 1000, fmt(num(t.soakTempC)) + ' ℃', C.hot], ['亜鉛ポット温度', num(t.potTempC) / 1000, fmt(num(t.potTempC)) + ' ℃', C.hot],
-                    ['付着量（片面）', num(t.coatingGsm) / 150, fmt(num(t.coatingGsm)) + ' g/m²', C.on]], 62);
+                drawWeldRail(t);
+                bars([['入側ルーパー', num(t.entryLooperPct) / 100, fmt(num(t.entryLooperPct)) + ' %'], ['出側ルーパー', num(t.exitLooperPct) / 100, fmt(num(t.exitLooperPct)) + ' %'],
+                    ['入側速度', num(t.entrySpeedMpm) / 200, fmt(num(t.entrySpeedMpm)) + ' m/min', C.warn], ['めっき速度', num(t.lineSpeedMpm) / 200, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn],
+                    ['均熱温度', num(t.soakTempC) / 1000, fmt(num(t.soakTempC)) + ' ℃', C.hot], ['亜鉛ポット温度', num(t.potTempC) / 1000, fmt(num(t.potTempC)) + ' ℃', C.hot]], 168);
             } else {
                 frame('パススケジュール', s);
                 const n = [3, 5, 7].indexOf(s.state.passCount) >= 0 ? s.state.passCount : 5;

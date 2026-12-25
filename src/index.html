@@ -42,7 +42,7 @@
                     <label class="switch-row"><input type="checkbox" id="toggle-dim" checked><span>選んだ機器以外を薄くする</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-focus" checked><span>クリックした機器へ近づく</span></label>
                     <h2>動きと光</h2>
-                    <label class="switch-row" data-for-line="pltcm"><input type="checkbox" id="toggle-strip-color" checked><span>板を色分けし、溶接点を示す</span></label>
+                    <label class="switch-row" data-for-line="pltcm cgl"><input type="checkbox" id="toggle-strip-color" checked><span>板を色分けし、溶接点を示す</span></label>
                     <label class="switch-row" data-for-line="zrm pltcm cgl hsm"><input type="checkbox" id="toggle-flow" checked><span>油圧・空圧の流れを見せる</span></label>
                     <div id="flow-legend" class="flow-legend" data-for-line="zrm pltcm cgl hsm"><span class="flow-high">高圧油</span><span class="flow-low">低圧油</span><span class="flow-return">戻り油</span><span class="flow-air">空気</span></div>
                     <label class="switch-row" data-for-line="hsm"><input type="checkbox" id="toggle-dim-plant" checked><span>工場を暗くして板の光を見せる</span></label>
@@ -55,6 +55,7 @@
                     </div>
                     <label class="setting-row"><span>画質</span>
                         <select id="quality-select">
+                            <option value="minimal">極低画質（安定を最優先）</option>
                             <option value="low">軽量（動きを優先）</option>
                             <option value="standard" selected>標準</option>
                             <option value="high">高画質</option>
@@ -103,7 +104,8 @@
             </div>
 
             <div class="stage-overlay overlay-building" role="status">ラインを組み立てています…</div>
-            <div class="stage-overlay overlay-gpu" role="alert">描画装置の復帰を待っています。しばらくしても戻らない場合は、ページを再読込してください。</div>
+            <div class="stage-overlay overlay-gpu" role="alert"><p>描画装置（GPU）が止まったため、復帰を待っています。戻らない時は自動で読み直し、続きから再開します。</p><button type="button" id="btn-gpu-reload" class="btn-secondary">今すぐ読み直す</button></div>
+            <div id="app-notice" class="app-notice" role="status" hidden></div>
         </section>
 
         <aside id="panel-right" class="panel panel-right" aria-label="運転モニタと機器詳細">
@@ -161,6 +163,7 @@
                 </select>
             </label>
             <label class="check-wrap" title="工程が進むと、その場所へ視点を自動で移します（F）"><input type="checkbox" id="toggle-follow"><span>工程を追う</span></label>
+            <label class="check-wrap" data-for-line="pltcm cgl" title="溶接点の動きに合わせて、入側から出側まで視点が付いていきます。追っている間も、ドラッグで向き、ホイールで距離を変えられます（W）" hidden><input type="checkbox" id="toggle-weld-follow"><span>溶接点を追う</span></label>
 
             <div class="param-group">
                 <div class="select-wrap" data-for-line="cgl" hidden><span>製品</span>
@@ -218,6 +221,7 @@
                     <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>前・次の工程</dd>
                     <dt><kbd>1</kbd>〜<kbd>9</kbd></dt><dd>視点（左から順）</dd>
                     <dt><kbd>F</kbd></dt><dd>工程を追う</dd>
+                    <dt><kbd>W</kbd></dt><dd>溶接点を追う（PLTCM・CGL）</dd>
                     <dt><kbd>E</kbd> / <kbd>M</kbd></dt><dd>機器一覧 / 運転モニタ</dd>
                     <dt><kbd>/</kbd></dt><dd>機器を検索</dd>
                     <dt><kbd>L</kbd> / <kbd>X</kbd></dt><dd>機器名 / ハウジング透過</dd>
@@ -259,6 +263,8 @@
     <script src="js/models/hydraulicKit.js"></script>
     <script src="js/models/weldSparkKit.js"></script>
     <script src="js/models/stripPathKit.js"></script>
+    <script src="js/models/weldMarkKit.js"></script>
+    <script src="js/models/entryMergeKit.js"></script>
     <script src="js/models/lineUnitsKit.js"></script>
     <script src="js/models/stripGuideKit.js"></script>
     <script src="js/models/coilTransferKit.js"></script>
@@ -324,9 +330,11 @@
     <script src="js/models/hsmCoilerBuilder.js"></script>
     <script src="js/models/hsmFacilityBuilder.js"></script>
     <script src="js/models/hsmBuilder.js"></script>
+    <script src="js/zrmThreading.js"></script>
     <script src="js/zrmFinishSequence.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
+    <script src="js/entryPayoff.js"></script>
     <script src="js/pltcmSequence.js"></script>
     <script src="js/pltcmEngine.js"></script>
     <script src="js/cglSequence.js"></script>
@@ -341,7 +349,10 @@
     <script src="js/uiDetailPanel.js"></script>
     <script src="js/uiPreferences.js"></script>
     <script src="js/uiWeldTracker.js"></script>
+    <script src="js/weldFollow.js"></script>
     <script src="js/uiController.js"></script>
+    <script src="js/sessionResume.js"></script>
+    <script src="js/gpuGuard.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

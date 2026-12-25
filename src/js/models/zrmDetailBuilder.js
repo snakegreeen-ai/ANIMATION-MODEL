@@ -276,7 +276,7 @@
         // ------------------------------------------------------------
         const brk = new THREE.Group();
         const RL = Z.ZRM_LAYOUT;
-        [[RL.LTR_X, 1.0], [RL.RTR_X, 1.0], [RL.POR_X, 0.86]].forEach(function (r) {
+        [[RL.LTR_X - RL.TR_DRIVE_DX, 1.0], [RL.RTR_X + RL.TR_DRIVE_DX, 1.0], [RL.POR_X, 0.86]].forEach(function (r) {
             const s = r[1];
             const y = 0.62;
             const z = -2.98 - 1.30 * s - 0.22;

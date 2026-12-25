@@ -1,5 +1,6 @@
 /**
  * V5 画質切替・描画パイプライン
+ * ・極低画質：影なし・粗い解像度・毎秒30コマまで。描画装置を休ませ、止まりにくくする
  * ・軽量 / 標準：画面へ直接描画（MSAA）
  * ・高画質：深度から陰影の溜まり（SSAO）を計算して合成
  */
@@ -8,10 +9,12 @@
 
     global.ZRM = global.ZRM || {};
 
+    // 軽い順に並べる（自動で下げる時は、この順に1段ずつ下げる）。maxFps: 0 は制限なし
     const PRESETS = {
-        low: { label: '軽量', minPartPx: 5, pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, shadowSoft: false, weather: 0, ssao: false },
-        standard: { label: '標準', minPartPx: 3, pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, shadowSoft: true, weather: 1, ssao: false },
-        high: { label: '高画質', minPartPx: 0, pixelRatio: 2, shadowSize: 4096, shadowEvery: 1, shadowSoft: true, weather: 1, ssao: true }
+        minimal: { label: '極低画質', minPartPx: 14, pixelRatio: 0.7, shadowSize: 512, shadowEvery: 60, shadowSoft: false, shadows: false, maxFps: 30, weather: 0, ssao: false },
+        low: { label: '軽量', minPartPx: 5, pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, shadowSoft: false, shadows: true, maxFps: 0, weather: 0, ssao: false },
+        standard: { label: '標準', minPartPx: 3, pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, ssao: false },
+        high: { label: '高画質', minPartPx: 0, pixelRatio: 2, shadowSize: 4096, shadowEvery: 1, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, ssao: true }
     };
     const DEFAULT_QUALITY = 'standard';
     const STORAGE_KEY = 'zrm.renderQuality';
@@ -119,6 +122,7 @@
 
     function createRenderPipeline(renderer, scene, camera, onQualityApplied) {
         let quality = loadSavedQuality();
+        let temporary = false;   // 負荷を避けるために一時的に下げているか（利用者が選んだ設定は書き換えない）
         let targets = null;
         let ssaoFailed = false;
         const size = new THREE.Vector2();
@@ -229,18 +233,35 @@
             if (typeof onQualityApplied === 'function') onQualityApplied(p);
         }
 
-        function setQuality(q) {
+        /** keepSaved=true なら、保存してある利用者の設定を残したまま一時的に変える */
+        function setQuality(q, keepSaved) {
             if (!isValidQuality(q)) return false;
             quality = q;
-            saveQuality(q);
+            temporary = keepSaved === true;
+            if (!temporary) saveQuality(q);
             applyQuality();
             return true;
+        }
+        /** 画質を一時的に1段下げる。既に最も軽い時は false */
+        function lowerQuality() {
+            const order = Object.keys(PRESETS);
+            const i = order.indexOf(quality);
+            return i > 0 && setQuality(order[i - 1], true);
+        }
+        /** 描画装置の停止から戻った後に、失われた描画先を作り直す */
+        function restore() {
+            ssaoFailed = false;
+            disposeTargets();
+            applyQuality();
         }
 
         return {
             render: render,
             applyQuality: applyQuality,
             setQuality: setQuality,
+            lowerQuality: lowerQuality,
+            restore: restore,
+            isTemporary: function () { return temporary; },
             getQuality: function () { return quality; },
             getPreset: function () { return PRESETS[quality]; },
             isSsaoActive: function () { return PRESETS[quality].ssao && !ssaoFailed && supportsSsao(); }

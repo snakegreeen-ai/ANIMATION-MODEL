@@ -288,10 +288,10 @@
         ctx.fillStyle = '#e2e8f0';
         ctx.font = 'bold 26px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(title || 'ZRM 20-HIGH', 128, 44);
+        ctx.fillText(title || 'ZRM 20段ミル', 128, 44);
         ctx.fillStyle = '#f59e0b';
         ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(sub || '20-HIGH REVERSING MILL', 128, 74);
+        ctx.fillText(sub || '20段リバース圧延機', 128, 74);
         return new THREE.CanvasTexture(c);
     }
 
@@ -443,7 +443,7 @@
         const cabFaceTex = createCabinetFaceTexture('#535d68');
         const hvFaceTex = createCabinetFaceTexture('#3d4650');
         const contactShadowTex = createContactShadowTexture();
-        const nameplateTex = createNameplateTexture('ZRM 20-HIGH', 'SENDZIMIR COLD MILL');
+        const nameplateTex = createNameplateTexture('ZRM 20段ミル', '20段リバース冷間圧延機');
         const gaugeDialTex = createGaugeDialTexture();
         const scaleReadoutTex = createScaleReadoutTexture();
         const enclosureTex = createEnclosurePanelTexture();

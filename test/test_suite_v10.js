@@ -176,7 +176,7 @@
             close(c);
         });
 
-        runCase('N-68', '正常系(V10払出しとリワインド)', '標準では小コイルをスリーブごと左から出し、右の製品を左へ巻き直して、スリーブごと左から払い出すこと', function () {
+        runCase('N-68', '正常系(V10払出しとリワインド)', '標準では小コイルをスリーブごと左から出し、右の製品を左へ巻き直して、製品はスリーブごと左から、残したオフゲージ材は右から払い出すこと', function () {
             const c = open('zrm');
             const cs = c.model.coilAndStrip;
             const L = c.Z.ZRM_LAYOUT;
@@ -198,9 +198,10 @@
             pose(c, r, 0.70);
             assert(/リワインド/.test(c.engine.state.telemetry.directionText) && c.engine.state.telemetry.lineSpeedMpm > 60 && c.engine.state.telemetry.rollingForceKn === 0, 'リワインドの運転表示が不正です');
             pose(c, r, 0.9999);
-            assert(!shownCoil(cs.rtrCoil) && cs.ltrCoil.getRadius() > small * 1.8, '製品が左へ移りきっていません');
+            assert(shownCoil(cs.rtrCoil) && cs.rtrCoil.getRadius() < cs.ltrCoil.getRadius() * 0.6 && cs.ltrCoil.getRadius() > small * 1.8, '製品が左へ移り、右に少し残る形になっていません');
             pose(c, stepOf(c, 'unload_left'), 0.9999);
             assert(shownCoil(cs.leftTransferCoil) && sleeveShown(cs.leftTransferCoil) && !shownCoil(cs.ltrCoil), '製品がスリーブごと払い出されていません');
+            assert(!shownCoil(cs.rtrCoil), '右のスクラップコイルが残っています');
             close(c);
         });
 
@@ -344,7 +345,7 @@
                 });
             });
             const q = car.setPose(1, 1, 0.38, false);
-            assert(Math.abs(q.coilY - L.REEL_Y) < 0.01, '小コイルの芯がリールの高さに合いません: ' + q.coilY);
+            assert(Math.abs(q.coilY - L.TR_Y) < 0.01, '小コイルの芯がリールの高さに合いません: ' + q.coilY);
             close(c);
         });
     };

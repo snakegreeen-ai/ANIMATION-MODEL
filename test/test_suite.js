@@ -237,7 +237,7 @@
             // ステップ4(溶接停止・入側ルーパー払出中)へジャンプして状態を確認
             assert(eng.jumpToStep(3) === true, 'ステップ4ジャンプ失敗');
             eng.setPlaying(true);
-            for (let i = 0; i < 40; i++) eng.update(0.2);        // 溶接が始まる所まで進める
+            for (let i = 0; i < 120; i++) eng.update(0.1);        // 尾端を切って通し、溶接が始まる所まで進める
             assert(eng.state.telemetry.lineSpeedMpm >= 850, '溶接停止中にTCMライン速度が維持されていません');
             assert(eng.state.telemetry.directionText.indexOf('ルーパー吐出') !== -1, '溶接中のルーパー吐出状態が反映されていません');
 
@@ -563,7 +563,7 @@
             });
         });
 
-        runCase('N-18', '正常系(V5画質)', '画質3段階の切替・UI連動・影解像度・各画質で実際に描画されること', function () {
+        runCase('N-18', '正常系(V5画質)', '画質4段階の切替・UI連動・影解像度・各画質で実際に描画されること', function () {
             const ctx = getApp();
             const pl = ctx.app.sceneMgr.pipeline;
             const before = pl.getQuality();
@@ -571,7 +571,7 @@
             const gl = ctx.app.sceneMgr.renderer.getContext();
             const w = gl.drawingBufferWidth;
             try {
-                ['low', 'standard', 'high'].forEach(function (q) {
+                ['minimal', 'low', 'standard', 'high'].forEach(function (q) {
                     sel.value = q;
                     sel.dispatchEvent(new ctx.win.Event('change'));
                     assert(pl.getQuality() === q, 'UIから画質が切り替わりません: ' + q);
@@ -1100,6 +1100,8 @@
         global.runV11Tests(runCase, assert, getApp, meshesOf);
         // V12 追加分（test_suite_v12.js）
         global.runV12Tests(runCase, assert, getApp, meshesOf);
+        global.runV13Tests(runCase, assert, getApp, meshesOf);
+        global.runV14Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

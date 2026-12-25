@@ -444,12 +444,12 @@
         // 8. めっき後の帯鋼（製品により外観が変わる区間）
         // ============================================================
         // 浴上〜合金化炉出口：GIでもGAでもこの区間は溶融亜鉛の光沢を持つ
-        const wet = Z.createStrip(mats, 24);
+        const wet = Z.createStrip(mats, 28);
         wet.mesh.name = 'cgl_strip_wet';
         wet.mesh.material = mats.stripZinc.clone();
         wet.setPoints([[XV, 0.5], [XV, 1.6], [XV, 2.8], [XV, 3.4], [XV, 4.0]]);
         // 合金化炉内：GA時は下から上へ光沢が消える
-        const inGa = Z.createStrip(mats, 12);
+        const inGa = Z.createStrip(mats, 16);
         inGa.mesh.name = 'cgl_strip_ga_zone';
         inGa.mesh.material = ctx.coatMats.zone;
         inGa.setPoints([[XV, 4.0], [XV, 5.4], [XV, 6.8], [XV, 8.4]]);

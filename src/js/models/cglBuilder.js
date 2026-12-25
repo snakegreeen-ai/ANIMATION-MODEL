@@ -8,12 +8,14 @@
 
     global.ZRM = global.ZRM || {};
 
-    function buildCglLine(scene, mats) {
+    function buildCglLine(scene, sharedMats) {
         const Z = global.ZRM;
         const L = Z.CGL_LAYOUT;
         const clamp01 = Z.clamp01;
         const CM = Z.conveyorMotion;
-        Z.addCglMaterials(mats);
+        Z.addCglMaterials(sharedMats);
+        const stripLine = Z.createStripLineMaterial(sharedMats.stripSteel);
+        const mats = Object.assign({}, sharedMats, { stripLine: stripLine.material });       // 帯鋼を色で見分ける材質（weldMarkKit.js）
         const root = new THREE.Group();
         root.name = 'CGL_Root';
         root.visible = false;
@@ -105,18 +107,34 @@
         // 帯鋼（板幅・板厚は溶接点の位置で切り替わる）
         // ------------------------------------------------------------
         const order = ctx.mainStrips;
-        /** 溶接点の進み(0〜1)での各区間の位置。調質圧延機のロール開放にも使う */
-        const spmIndex = order.findIndex(function (s) { return s.mesh.name === 'cgl_strip_finish'; }) / order.length;
-        function setStripGeometryByWeld(wu, tu, wd, td, progress) {
-            const w1 = num(wu, 1); const t1 = num(tu, 1);
-            const w2 = num(wd, 1); const t2 = num(td, 1);
-            ctx.upstreamStrips.forEach(function (s) { s.setScale(w1, t1); });
-            const k = clamp01(progress) * order.length;
-            order.forEach(function (s, i) { if (i < k - 0.5) s.setScale(w1, t1); else s.setScale(w2, t2); });
+        const indexOf = function (n) { return order.findIndex(function (s) { return s.mesh.name === n; }); };
+        const tracker = Z.createStripTracker(root, { name: 'cgl_weld_mark', order: order, upstream: ctx.upstreamStrips, home: [L.WELDER_X, L.WELD_Y] });
+        const iF = indexOf('cgl_strip_finish');
+        const iD = indexOf('cgl_strip_delivery');
+        // 溶接点の通過位置（帯鋼区間の番号＋割合）
+        const weldStations = Object.freeze({
+            welder: tracker.stationAt(0, L.WELDER_X, L.WELD_Y), looper: indexOf('cgl_strip_entry_looper') + 0.5, cleaning: indexOf('cgl_strip_cleaning') + 0.5,
+            furnace: (indexOf('cgl_strip_furnace_1') + indexOf('cgl_strip_wet')) / 2, pot: indexOf('cgl_strip_wet') + 0.2, tower: indexOf('cgl_strip_tower') + 0.5,
+            spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5, inspect: iD + 0.55, shear: iD + 0.9995
+        });
+        /** u: 溶接点の位置（null=ライン内に無い）。up / down = { w, t, c } */
+        function setWeldPosition(u, up, down, showMark) {
+            const p = tracker.setWeldPosition(u, up, down, showMark, false);
             // 溶接点がその検出器の区間を通る間、表示灯が赤に変わる
-            guides.wpd.forEach(function (d, i) { d.setDetect(k > 0 && k < order.length && Math.abs(k - guideAt[i]) < 0.35); });
+            guides.wpd.forEach(function (d, i) { d.setDetect(Boolean(p) && Math.abs(u - guideAt[i]) < 0.35); });
         }
-        const guideAt = guides.wpd.map(function (d) { return order.findIndex(function (s) { return s.mesh.name === d.stripName; }) + 0.5; });
+        const guideAt = guides.wpd.map(function (d) { return indexOf(d.stripName) + 0.5; });
+        /** 帯鋼の色分けと溶接点の目印。めっき後の材質も、同じ頂点色で見分ける */
+        const tintMats = [];
+        root.traverse(function (o) { if (o.isMesh && o.geometry.attributes.color && /^cgl_strip_/.test(o.name) && o.material !== stripLine.material && tintMats.indexOf(o.material) < 0) tintMats.push(o.material); });
+        function setStripEmphasis(on) {
+            stripLine.setEmphasis(on);
+            tracker.setEmphasis(on);
+            tintMats.forEach(function (m) { m.vertexColors = Boolean(on); m.needsUpdate = true; });
+            const p = product;
+            product = -1;
+            if (p >= 0) setProduct(p);
+        }
 
         // ------------------------------------------------------------
         // 製品切替（GI/GA）
@@ -131,6 +149,7 @@
             m.roughness = pair[0].r + (pair[1].r - pair[0].r) * k;
         }
         let product = -1;
+        const TINT_BASE = new THREE.Color(0xffffff);
         /** 0=GI / 1=GA。合金化炉・移動冷却器の入替えと、めっき面の外観を同時に進める */
         function setProduct(p) {
             const v = clamp01(num(p, 0));
@@ -140,6 +159,8 @@
             const k = clamp01((v - 0.85) / 0.15);
             look(coat.strip, LOOK.strip, k);
             look(coat.zone, LOOK.strip, k * 0.55);
+            // 色分け中は、金属の映り込みを抑えて色を見やすくする
+            if (tracker.getEmphasis()) [coat.strip, coat.zone].forEach(function (m) { m.color.lerp(TINT_BASE, 0.55); m.metalness = Math.min(m.metalness, 0.35); m.roughness = Math.max(m.roughness, 0.36); });
             coat.zone.emissive.setHex(0xff5a18);
             coat.zone.emissiveIntensity = 0.10 * k;
             coilMeshes.forEach(function (o) { look(o.material, LOOK.coil, k); });
@@ -158,10 +179,12 @@
             const d = num(dt, 0);
             if (!(d > 0)) return;
             const s = { entry: num(v.entry, 0), proc: num(v.proc, 0), exit: num(v.exit, 0) };
-            if (s.entry) {
+            if (s.entry || (v.lanes && (v.lanes[1] > 0 || v.lanes[2] > 0))) {
                 ctx.entryRolls.forEach(function (r) {
                     if (r.lane && v.lanes && !v.lanes[r.lane]) return;
-                    r.mesh.rotation.z += dir(r) * s.entry / (r.coil ? Math.max(r.radius, r.coil.getRadius()) : r.radius) * d;
+                    // 順番待ちの板を送るレーンは、入側とは別の速さ（数値）で回す
+                    const own = r.lane && v.lanes && typeof v.lanes[r.lane] === 'number' ? num(v.lanes[r.lane], 0) : s.entry;
+                    r.mesh.rotation.z += dir(r) * own / (r.coil ? Math.max(r.radius, r.coil.getRadius()) : r.radius) * d;
                 });
             }
             if (s.proc) ctx.processRolls.forEach(function (r) { r.mesh.rotation.z += dir(r) * s.proc / r.radius * d; });
@@ -200,6 +223,7 @@
         setEntryConveyor(0, [true, true, true]);
         setExitConveyor(1, [false, true, true, false]);
         setProduct(0);
+        setStripEmphasis(true);
         updateProcess(0, false);
 
         return {
@@ -233,7 +257,10 @@
             setRollChanger: fi.setRollChanger,
             setRollChangerMirrored: fi.setRollChangerMirrored,
             spmRolls: fi.spmRolls,
-            spmPosition: spmIndex,
+            weldStations: weldStations, weldTravel: tracker.weldTravel, setWeldPosition: setWeldPosition, getWeldPosition: tracker.getWeldPosition,
+            getWeldPoint: tracker.getWeldPoint, weldMark: tracker.mark.group,
+            setStripEmphasis: setStripEmphasis, getStripEmphasis: tracker.getEmphasis,
+            laneMarks: ep.laneMarks, weldGap: ep.weldGap, setEntryGap: ep.setEntryGap, setWeldLoops: ep.setWeldLoops,
             guides: guides,
             exitShear: de.exitShear,
             setGate: de.setGate,
@@ -247,7 +274,6 @@
             setCarrierPose: setCarrierPose,
             carriers: [ep.carrier, de.exitCarrier],
             cranes: [ep.crane, de.exitCrane],
-            setStripGeometryByWeld: setStripGeometryByWeld,
             rotateRolls: rotateRolls,
             rotateReel: rotateReel,
             updateProcess: updateProcess,

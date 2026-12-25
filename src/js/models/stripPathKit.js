@@ -326,18 +326,80 @@
     }
 
     /**
+     * 帯鋼の先端の曲がりを付ける（点列の終わりが先端側）。
+     * o.hump : 巻きぐせ。先端が下を向いて支えに触れ、その後ろが持ち上がる高さ(m)。長さ o.humpLen
+     * o.up   : 曲げロールで付けた上向きの反り(m)。長さ o.upLen
+     * o.past : この点列の終わりから、実際の先端までの距離(m)
+     * o.nips : 上下から挟むロールの位置X。その近くでは曲がりを押さえる
+     */
+    function shapeStripHead(list, o) {
+        if (!Array.isArray(list) || list.length < 2 || !o) return list;
+        const val = function (v, max) { return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
+        const hump = val(o.hump, 0.2);
+        const up = val(o.up, 0.2);
+        const hl = val(o.humpLen, 3) || 0.8;
+        const ul = val(o.upLen, 3) || 0.6;
+        const past = val(o.past, 1e6);
+        const reach = Math.max(hump > 0 ? hl : 0, up > 0 ? ul : 0) - past;
+        if (reach <= 0) return list;
+        const nips = Array.isArray(o.nips) ? o.nips : [];
+        const out = [];
+        let d = 0;                              // 点列の終わりからの距離
+        const push = function (p, tx, ty, s) {
+            const a = Z.clamp01((s + past) / hl);
+            const b = Z.clamp01((s + past) / ul);
+            let h = hump * 6.75 * a * (1 - a) * (1 - a) + up * (1 - b) * (1 - b);
+            for (let i = 0; i < nips.length; i++) {
+                const q = nips[i];
+                const k = Z.clamp01(Math.abs(p[0] - (Array.isArray(q) ? q[0] : q)) / 0.30);
+                h *= 1 - (Array.isArray(q) ? Z.clamp01(q[1]) : 1) * (1 - k * k * (3 - 2 * k));
+            }
+            out.push([p[0] - ty * h, p[1] + tx * h]);
+        };
+        let i = list.length - 1;
+        for (; i > 0 && d < reach; i--) {
+            const p = list[i];
+            const q = list[i - 1];
+            const n = Math.hypot(p[0] - q[0], p[1] - q[1]);
+            if (n < 1e-9) continue;
+            const tx = (p[0] - q[0]) / n;
+            const ty = (p[1] - q[1]) / n;
+            const m = Math.max(1, Math.ceil(Math.min(n, reach - d) / 0.07));
+            const w = Math.min(n, reach - d) / m;
+            for (let k = 0; k < m; k++) push([p[0] - tx * w * k, p[1] - ty * w * k], tx, ty, d + w * k);
+            if (n > reach - d) { out.push([p[0] - tx * w * m, p[1] - ty * w * m]); d = reach; i--; break; }
+            d += n;
+        }
+        for (; i >= 0; i--) out.push(list[i]);
+        return out.reverse();
+    }
+
+    /** 上巻きのペイオフリールから出た先端の巻きぐせ（高さ・長さ m） */
+    const COIL_SET = Object.freeze({ hump: 0.045, len: 0.80 });
+
+    /**
      * 払出しレーン（コイル外周〜口出しピンチ〜合流部）の帯鋼。
      * 先端の通板と尾端抜けを、全長に対する範囲 [尾端, 先端]（0〜1）で表す。
+     * 通板中の先端には、コイルの巻きぐせによる曲がりが残る。nips: 板を挟むロールの位置X
      */
-    function createPayoffLane(reelStrip, laneStrip) {
+    function createPayoffLane(reelStrip, laneStrip, nips) {
         const lanePts = laneStrip.getPoints();
         const laneLen = pathLength(lanePts);
         let reelPts = reelStrip.getPoints();
         let laneFull = true;
         return {
             setReel: function (list) { reelPts = list; },
-            /** range: null=なし / true=全長 / [from, to] */
-            setRange: function (range) {
+            /**
+             * range: null=なし / true=全長 / [from, to]（全長に対する割合）
+             * / { tail, head }: レーンの終わりから上流へ測った長さ（m）。tail=null はコイルにつながっている
+             */
+            setRange: function (r0) {
+                let range = r0;
+                if (r0 && typeof r0 === 'object' && !Array.isArray(r0)) {
+                    const n = pathLength(reelPts) + laneLen;
+                    const e = function (v) { return typeof v === 'number' && isFinite(v) ? Z.clamp01(1 - v / n) : 0; };
+                    range = [r0.tail === null || r0.tail === undefined ? 0 : e(r0.tail), e(r0.head)];
+                }
                 const full = range === true || (Array.isArray(range) && !(range[0] > 0) && range[1] >= 1);
                 if (full) {
                     reelStrip.setPoints(reelPts);
@@ -353,8 +415,12 @@
                 const l = b > a ? cutStripPath(lanePts, a * total - reelLen, b * total - reelLen) : null;
                 reelStrip.mesh.visible = Boolean(r);
                 laneStrip.mesh.visible = Boolean(l);
-                if (r) reelStrip.setPoints(r);
-                if (l) { laneStrip.setPoints(l); laneFull = false; }
+                // 巻きぐせは、口出しピンチで平らに近づき、合流部へ届くまでに消える
+                const head = b * total;
+                const set = COIL_SET.hump * (1 - 0.55 * Z.clamp01((head - reelLen) / 0.8)) * Z.clamp01((total - head) / 0.8);
+                const o = { hump: set, humpLen: COIL_SET.len, nips: nips };
+                if (r) reelStrip.setPoints(shapeStripHead(r, Object.assign({ past: Math.max(0, head - reelLen) }, o)));
+                if (l) { laneStrip.setPoints(shapeStripHead(l, o)); laneFull = false; }
             },
             setScale: function (w, t, c) { reelStrip.setScale(w, t, c); laneStrip.setScale(w, t, c); }
         };
@@ -390,6 +456,8 @@
     Z.trimStripPath = trimStripPath;
     Z.splitStripPath = splitStripPath;
     Z.cutStripPath = cutStripPath;
+    Z.shapeStripHead = shapeStripHead;
+    Z.COIL_SET = COIL_SET;
     Z.stripPathLength = pathLength;
     Z.pointAlongStrip = pointAlong;
     Z.stripDistanceAtX = distanceAtX;

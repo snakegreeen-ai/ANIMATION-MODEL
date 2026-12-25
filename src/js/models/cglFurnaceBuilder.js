@@ -296,7 +296,7 @@
             pts.forEach(function (p) { sx += p[0]; });
             const t = Math.round(tempAt(sx / pts.length) / 20) * 20;
             if (!hotMats[t]) hotMats[t] = Z.makeHotStripMaterial(mats, t);
-            const s = Z.createStrip(mats, pts.length);
+            const s = Z.createStrip(mats, pts.length + 4);
             s.mesh.material = hotMats[t];
             s.mesh.name = 'cgl_strip_furnace_' + (i + 1);
             s.setPoints(pts);

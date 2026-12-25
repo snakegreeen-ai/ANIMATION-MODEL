@@ -35,7 +35,7 @@
                 dividing: { name: '分割', view: 'both_reels' },
                 unload_small: { name: '小コイル', view: 'left_exit' },
                 rewind: { name: 'リワインド', view: 'both_reels' },
-                unload_left: { name: '製品払出し', view: 'left_exit' },
+                unload_left: { name: '左右払出し', view: 'both_exits' },
                 unloading: { name: '製品払出し', view: 'exit' }
             },
             monitor: [
@@ -57,7 +57,7 @@
                 entry_wb_transfer_load1: { name: 'コイル搬入', view: 'entry' },
                 por_peeler_thread: { name: '口出し・溶接', view: 'entry' },
                 steady_and_prep2: { name: '連続圧延', view: 'tcm_6hi' },
-                weld_with_looper: { name: '溶接・POR切替', view: 'weld_looper' },
+                weld_with_looper: { name: '尾端切断・溶接', view: 'weld_looper' },
                 looper_refill: { name: 'ルーパー追込み', view: 'entry_looper' },
                 leveler_change: { name: 'レベラー変更', view: 'leveler' },
                 trimmer_width: { name: 'トリマー幅替え', view: 'trimmer' },
@@ -91,7 +91,7 @@
                 load_first: { name: 'コイル搬入', view: 'entry' },
                 thread_first: { name: '口出し・溶接', view: 'entry' },
                 steady: { name: '連続めっき', view: 'pot' },
-                weld: { name: '溶接', view: 'entry_looper' },
+                weld: { name: '尾端切断・溶接', view: 'welder' },
                 refill: { name: 'ルーパー充填', view: 'entry_looper' },
                 exit_change: { name: '切断・リール切替', view: 'reels' },
                 deliver: { name: '製品搬出', view: 'reels' },
@@ -101,6 +101,7 @@
             },
             monitor: [
                 { label: '製品', accent: 'cyan', wide: true, text: function (t, st) { return st.productMode === 'GA' ? 'GA（合金化溶融亜鉛めっき）' : 'GI（溶融亜鉛めっき）'; } },
+                { label: '溶接点の位置', accent: 'cyan', wide: true, text: function (t) { return t.weldPlace || '-'; } },
                 { label: 'めっき速度', accent: 'amber', text: function (t) { return n(t.lineSpeedMpm) + ' m/min'; } },
                 { label: '入側 / 出側速度', text: function (t) { return n(t.entrySpeedMpm) + ' / ' + n(t.exitSpeedMpm) + ' m/min'; } },
                 looper('入側ルーパー貯蔵量', function (t) { return t.entryLooperPct; }),

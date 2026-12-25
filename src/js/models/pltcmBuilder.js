@@ -8,75 +8,11 @@
 
     global.ZRM = global.ZRM || {};
 
-    /** 帯鋼を見分けやすくするための専用材質。setEmphasis で「色分け」と「鋼板そのままの色」を切り替える */
-    function createStripLineMaterial(steel) {
-        const m = steel.clone();
-        m.userData = Object.assign({}, steel.userData, { stripTint: true });
-        function set(on) {
-            const k = Boolean(on);
-            m.vertexColors = k;
-            m.metalness = k ? 0.30 : steel.metalness;
-            m.roughness = k ? 0.36 : steel.roughness;
-            m.color.set(k ? '#ffffff' : '#cfd4d8');
-            m.emissive.set(k ? '#50606c' : '#000000');
-            m.emissiveIntensity = k ? 0.16 : 0;
-            m.needsUpdate = true;
-        }
-        set(true);
-        return { material: m, setEmphasis: set };
-    }
-
-    /** 溶接点の目印。板幅いっぱいの光る線と検出穴、遠くからも読める札（地下にあっても見える） */
-    function createWeldMark() {
-        const g = new THREE.Group();
-        g.name = 'pltcm_weld_mark';
-        const lineMat = new THREE.MeshBasicMaterial({ color: 0xff3d2e, toneMapped: false });
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.030, 1.24), lineMat);
-        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.034, 20), new THREE.MeshBasicMaterial({ color: 0x101418 }));
-        hole.position.set(0.16, 0, 0);
-        const plate = new THREE.Group();
-        plate.add(seam, hole);
-        const cv = document.createElement('canvas');
-        cv.width = 256; cv.height = 128;
-        const c = cv.getContext('2d');
-        c.fillStyle = '#ff3d2e';
-        c.strokeStyle = '#ffffff';
-        c.lineWidth = 6;
-        c.beginPath();
-        c.moveTo(12, 8); c.lineTo(244, 8); c.lineTo(244, 82); c.lineTo(152, 82); c.lineTo(128, 120); c.lineTo(104, 82); c.lineTo(12, 82);
-        c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#ffffff';
-        c.font = 'bold 54px "Yu Gothic UI", "Meiryo", sans-serif';
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('溶接点', 128, 47);
-        const tex = new THREE.CanvasTexture(cv);
-        tex.encoding = THREE.sRGBEncoding;
-        const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false }));
-        tag.center.set(0.5, 0);
-        tag.scale.set(0.085, 0.0425, 1);
-        tag.renderOrder = 20;
-        g.add(plate, tag);
-        g.traverse(function (o) { o.userData.noPick = true; o.userData.noShadow = true; o.userData.noCull = true; o.castShadow = false; });
-        g.visible = false;
-        return {
-            group: g,
-            /** 溶接している間は、火花が見えるように目印を隠す */
-            setHidden: function (f) { plate.visible = tag.visible = !f; },
-            /** at=[x, y, 向きx, 向きy]、w=板幅倍率 */
-            place: function (at, w, half) {
-                g.position.set(at[0], at[1], 0);
-                plate.rotation.z = Math.atan2(at[3], at[2]);
-                plate.scale.set(1, Math.max(1, half / 0.012), w);
-                tag.position.y = 0.10;
-            }
-        };
-    }
-
     function buildPltcmLine(scene, sharedMats) {
         const Z = global.ZRM;
         const L = Z.PLTCM_LAYOUT;
         const clamp01 = Z.clamp01;
-        const stripLine = createStripLineMaterial(sharedMats.stripSteel);
+        const stripLine = Z.createStripLineMaterial(sharedMats.stripSteel);
         const mats = Object.assign({}, sharedMats, { stripLine: stripLine.material });
         const root = new THREE.Group();
         root.name = 'PLTCM_Root';
@@ -162,7 +98,7 @@
             const z = c > 0 ? -0.60 + 1.20 * c : -0.75;
             const on = Boolean(sparkOn) && c > 0;
             pd.weldHead.position.z = z;
-            mark.setHidden(on);
+            tracker.mark.setHidden(on);
             weldClock += dt > 0 && isFinite(dt) ? dt : 0;
             ep.weldArc.update(on, z, dt, -0.60);
             ep.weldFume.group.position.set(L.WELDER_X, L.WELD_Y + 0.12, z);
@@ -217,71 +153,19 @@
         }
 
         // ------------------------------------------------------------
-        // 溶接点の追跡。位置は「帯鋼区間の番号 + その区間の中の割合」（0〜10）で表す
+        // 溶接点の追跡（weldMarkKit.js）。位置は「帯鋼区間の番号 + その区間の中の割合」（0〜10）で表す
         // ------------------------------------------------------------
-        const mark = createWeldMark();
-        root.add(mark.group);
-        const lengthOf = function (i) { return Z.stripPathLength(order[i].getPoints() || []); };
-        function stationAt(i, x, y) {
-            const list = order[i].getPoints();
-            const d = Z.stripDistanceAtX(list, x, y, 0.12);
-            return i + (d < 0 ? 0 : Math.min(0.9999, d / Z.stripPathLength(list)));
-        }
+        const tracker = Z.createStripTracker(root, { name: 'pltcm_weld_mark', order: order, upstream: ctx.upstreamStrips, home: [L.WELDER_X, L.WELD_Y] });
         const DY = L.DECK_PASS_Y;
         const weldStations = Object.freeze({
-            welder: stationAt(0, L.WELDER_X, L.WELD_Y), leveler: stationAt(4, L.LEVELER_X, DY),
-            notcher: stationAt(6, L.NOTCHER_X, DY), trimmer: stationAt(6, L.TRIMMER_X, DY),
-            tcmIn: stationAt(8, L.STAND_X[0], L.PASS_Y), tcmOut: stationAt(8, L.STAND_X[4], L.PASS_Y), shear: stationAt(8, L.SHEAR_X, L.PASS_Y)
+            welder: tracker.stationAt(0, L.WELDER_X, L.WELD_Y), leveler: tracker.stationAt(4, L.LEVELER_X, DY),
+            notcher: tracker.stationAt(6, L.NOTCHER_X, DY), trimmer: tracker.stationAt(6, L.TRIMMER_X, DY),
+            tcmIn: tracker.stationAt(8, L.STAND_X[0], L.PASS_Y), tcmOut: tracker.stationAt(8, L.STAND_X[4], L.PASS_Y), shear: tracker.stationAt(8, L.SHEAR_X, L.PASS_Y)
         });
-        const total = order.length;
-        const cleanPos = function (u) { return Math.max(0, Math.min(total, safeNum(u, 0))); };
-        /** 位置 a から b まで、実際の帯鋼の長さに沿って割合 k だけ進んだ位置 */
-        function weldTravel(a, b, k) {
-            const u0 = cleanPos(a);
-            const u1 = Math.max(u0, cleanPos(b));
-            let sum = 0;
-            const part = [];
-            for (let i = Math.floor(u0); i < u1 && i < total; i++) {
-                const f0 = Math.max(0, u0 - i);
-                const f1 = Math.min(1, u1 - i);
-                const len = lengthOf(i) * (f1 - f0);
-                part.push([i, f0, f1, len]);
-                sum += len;
-            }
-            let left = sum * clamp01(k);
-            for (let n = 0; n < part.length; n++) {
-                const q = part[n];
-                if (left <= q[3] || n === part.length - 1) return q[0] + q[1] + (q[2] - q[1]) * (q[3] > 1e-9 ? Math.min(1, left / q[3]) : 1);
-                left -= q[3];
-            }
-            return u1;
-        }
-        const NOTCH = 0.075;        // 切欠きの半分の長さ(m)
-        /**
-         * 溶接点の位置に合わせて、帯鋼の板幅・板厚・色を切り替える。
-         * u=null は溶接点なし（全区間が down の寸法）。up / down = { w, t, c }
-         */
         function setWeldPosition(u, up, down, showMark) {
-            const none = typeof u !== 'number' || !isFinite(u);
-            const pos = none ? -1 : cleanPos(u);
-            const at = Math.floor(pos);
-            ctx.upstreamStrips.forEach(function (s) { s.setScale(up.w, up.t, up.c); });
-            order.forEach(function (s, i) {
-                if (i !== at) { const q = i < at ? up : down; s.setScale(q.w, q.t, q.c); return; }
-                const d = (pos - at) * lengthOf(i);
-                const list = [{ d: 0, w: up.w, t: up.t, c: up.c }];
-                if (pos > weldStations.notcher + 1e-6 && pos < weldStations.shear) {
-                    const w = Math.min(up.w, down.w) - 0.10;      // ノッチャーで板端を切り欠いた所
-                    list.push({ d: Math.max(0, d - NOTCH), w: w, t: up.t, c: up.c }, { d: d + NOTCH, w: down.w, t: down.t, c: down.c });
-                } else list.push({ d: d, w: down.w, t: down.t, c: down.c });
-                s.setProfile(list);
-            });
-            const p = none || at >= total ? null : Z.pointAlongStrip(order[at].getPoints(), (pos - at) * lengthOf(at));
-            mark.group.visible = Boolean(p && showMark !== false && emphasis);
-            if (p) mark.place(p, Math.min(up.w, down.w), 0.007 * Math.max(up.t, down.t) + 0.004);
-            weldPos = none ? null : pos;
+            const p = tracker.setWeldPosition(u, up, down, showMark, u > weldStations.notcher + 1e-6 && u < weldStations.shear);
             // 溶接点が通る間だけ、出側のスプラッシュガードを上げて段差を逃がす
-            const far = p && at === 8 ? Math.abs(p[0] - md.guards.splashX) : 9;
+            const far = p && Math.floor(u) === 8 ? Math.abs(p[0] - md.guards.splashX) : 9;
             md.guards.set({ splash: clamp01((1.9 - far) / 0.9) });
             // 溶接点が検出器の下を通る前後だけ、表示灯が赤に変わる
             guides.wpd.forEach(function (d) { d.setDetect(Boolean(p) && Math.abs(p[0] - d.x) < 0.55 && Math.abs(p[1] - d.y) < 0.20); });
@@ -290,12 +174,9 @@
         function updateGuides(time, on) {
             guides.cpc.forEach(function (c, i) { c.setSteer(on ? 0.6 * Math.sin(time * 0.9 + i * 2.1) + 0.3 * Math.sin(time * 2.3 + i) : c.getSteer() / 0.030); });
         }
-        let weldPos = null;
-        let emphasis = true;
         function setStripEmphasis(on) {
-            emphasis = Boolean(on);
-            stripLine.setEmphasis(emphasis);
-            if (!emphasis) mark.group.visible = false;
+            stripLine.setEmphasis(on);
+            tracker.setEmphasis(on);
         }
 
         // 区間ごとに速度が違うため、ロールがどの区間にあるかを決めておく
@@ -449,11 +330,13 @@
             const d = safeNum(dt, 0);
             const es = safeNum(entrySpeed, 0);
             const ps = safeNum(procSpeed, 0);
-            if (es > 0) {
+            if (es > 0 || (lanes && (lanes[1] > 0 || lanes[2] > 0))) {
                 ctx.entryRolls.forEach(function (r) {
                     if (r.lane && lanes && !lanes[r.lane]) return;
+                    // 順番待ちの板を送るレーンは、入側とは別の速さ（数値）で回す
+                    const v = r.lane && lanes && typeof lanes[r.lane] === 'number' ? safeNum(lanes[r.lane], 0) : es;
                     const rad = r.coil ? Math.max(r.radius, r.coil.getRadius()) : r.radius;
-                    r.mesh.rotation.z += (r.inverted ? 1 : -1) * es / rad * d;
+                    r.mesh.rotation.z += (r.inverted ? 1 : -1) * v / rad * d;
                 });
             }
             const ts = Math.max(0, safeNum(trimSpeed, ps));
@@ -527,12 +410,21 @@
             trimmer: ep.trimmer,
             weldStations: weldStations,
             guides: guides, guards: md.guards, fluid: fluid,
-            weldTravel: weldTravel,
+            weldTravel: tracker.weldTravel,
             setWeldPosition: setWeldPosition,
-            getWeldPosition: function () { return weldPos; },
-            weldMark: mark.group,
+            getWeldPosition: tracker.getWeldPosition,
+            /** 追従する視点の行き先。圧延機の中では、ハウジングを透かす */
+            getWeldPoint: function () {
+                const p = tracker.getWeldPoint();
+                p.xray = p.live && p.x > L.STAND_X[0] - 1.5 && p.x < L.STAND_X[4] + 1.5;
+                return p;
+            },
+            weldMark: tracker.mark.group,
+            laneMarks: ep.laneMarks,
+            weldGap: ep.weldGap,
+            setEntryGap: ep.setEntryGap,
             setStripEmphasis: setStripEmphasis,
-            getStripEmphasis: function () { return emphasis; },
+            getStripEmphasis: tracker.getEmphasis,
             /** 組替の回数に応じて新旧ロール受台の左右を入れ替える */
             setRollChangerMirrored: function (flag) { md.rollChangerUnits.forEach(function (u) { u.setMirrored(flag); }); },
             setEntryConveyor: setEntryConveyor,

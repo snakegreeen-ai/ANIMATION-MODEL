@@ -171,7 +171,7 @@
             return u;
         });
         const wpd = [
-            [L.BRIDLES.b1 + 1.16, L.WELD_Y, 0, 'cgl_strip_weld'], [L.BRIDLES.b2 - 1.16, L.WELD_Y, 0, 'cgl_strip_cleaning'],
+            [L.BRIDLES.b1 + 1.16, L.WELD_Y, 0, 'cgl_strip_bridle1'], [L.BRIDLES.b2 - 1.16, L.WELD_Y, 0, 'cgl_strip_cleaning'],
             [L.BRIDLES.b4 + 1.16, L.PASS_Y, 0, 'cgl_strip_finish'], [L.SHEAR_X - 1.02, L.EXIT_PASS_Y, L.EXIT_DECK_Y, 'cgl_strip_delivery']
         ].map(function (p, i) {
             const u = createWpd(mats, { x: p[0], y: p[1], floorY: p[2], no: i + 1 });

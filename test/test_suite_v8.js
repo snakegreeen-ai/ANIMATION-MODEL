@@ -181,14 +181,17 @@
             return hit[0] || null;
         }
 
-        runCase('N-50', '正常系(V8 シャー動作)', '通板の先端・1パス目の尾端を、左シャーで止めてから切ること（右シャーの分割はV10で確認）', function () {
+        runCase('N-50', '正常系(V8 シャー動作)', '1パス目の尾端を、左シャーで止めてから切ること。通板の先端は切らないこと（V14で変更。右シャーの分割はV10で確認）', function () {
             const c = open('zrm');
             const e = c.engine;
             const L = c.win.ZRM.ZRM_LAYOUT;
             const cases = [
-                { step: TYPE.threading, id: 'left_shear', side: 'max', x: -L.SHEAR_X, end: 1 },
                 { step: TYPE.tail, id: 'left_shear', side: 'min', x: -L.SHEAR_X, end: -1 }
             ];
+            for (let i = 0; i <= 200; i++) {
+                pose(e, TYPE.threading, i / 200);
+                assert(!cropOf(c, 'left_shear') && !cropOf(c, 'right_shear'), '通板の先端を切っています: ' + i / 200);
+            }
             cases.forEach(function (k) {
                 let cutAt = -1;
                 let before = null;
@@ -226,7 +229,7 @@
             const rolls = function () { const out = []; c.root.updateMatrixWorld(true); meshesOf(c.root, 'por_bender').forEach(function (m) { const q = m.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const p = m.getWorldPosition(new c.win.THREE.Vector3()); if (m.parent && m.children.length && Math.abs(p.z) < 0.01) out.push([p.x, p.y]); }); return out; };
             let deepest = 0;
             const strip = c.app.models.coilAndStrip.segPorToPinch.mesh;
-            [[1, 0.05], [1, 0.15], [1, 0.22], [1, 0.4], [1, 0.58], [1, 0.8], [2, 0.02], [2, 0.5], [2, 0.98], [3, 0.05]].forEach(function (k) {
+            Array.from({ length: 51 }, function (_, i) { return [1, i / 50]; }).concat([[2, 0.02], [2, 0.5], [2, 0.98], [3, 0.05]]).forEach(function (k) {
                 pose(c.engine, k[0], k[1]);
                 if (!strip.visible) return;
                 const line = centerLine(strip);
@@ -334,19 +337,23 @@
         runCase('E-39', '想定外(V8 割込み)', '切断の途中で組替・工程移動・リセットをしても、切り端が残らないこと', function () {
             const c = open('zrm');
             const e = c.engine;
-            pose(e, 1, 0.43);
-            assert(cropOf(c, 'left_shear'), '前提：切り端が出ていません');
+            // 切り端が落ちている途中の時刻を探す（工程の時間割が変わっても成り立つように）
+            const seen = [];
+            for (let i = 0; i <= 200; i++) { pose(e, 3, i / 200); if (cropOf(c, 'left_shear')) seen.push(i / 200); }
+            assert(seen.length > 2, '前提：切り端が出ていません');
+            const mid = seen[Math.floor(seen.length / 2)];
+            pose(e, 3, mid);
             e.jumpToStep(2);
             assert(!cropOf(c, 'left_shear'), '工程移動の後に切り端が残りました');
-            pose(e, 1, 0.43);
+            pose(e, 3, mid);
             e.reset();
             assert(!cropOf(c, 'left_shear'), 'リセットの後に切り端が残りました');
-            pose(e, 1, 0.43);
+            pose(e, 3, mid);
             const at = e.state.stepElapsed;
             e.startRollChange();
             for (let i = 0; i < 600 && e.state.mode === 'roll_change'; i++) e.update(0.1);
             e.setPlaying(false);
-            assert(e.state.mode === 'rolling' && e.state.stepIndex === 1 && Math.abs(e.state.stepElapsed - at) < 0.3, '組替後に切断の続きへ戻りません');
+            assert(e.state.mode === 'rolling' && e.state.stepIndex === 3 && Math.abs(e.state.stepElapsed - at) < 0.3, '組替後に切断の続きへ戻りません');
             assert(cropOf(c, 'left_shear'), '組替後に切り端の続きが表示されません');
             close(c);
         });

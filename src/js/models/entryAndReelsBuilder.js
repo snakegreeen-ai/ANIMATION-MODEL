@@ -18,7 +18,8 @@
         const post = Z.makePost;
         const tag = Z.tagEquipment;
         const clamp01 = Z.clamp01;
-        const REEL_Y = L.REEL_Y;
+        const REEL_Y = L.REEL_Y;            // ペイオフリール
+        const TR_Y = L.TR_Y;                // 左右テンションリール（下巻き）
         const BARREL = 1.45;
         const lineUnits = Z.buildZrmLineUnits(scene, mats);
 
@@ -37,13 +38,13 @@
         }
 
         /** minR: 受け取るコイルの最小半径（小さいほどサドルを高く上げる） */
-        function createReelCar(x, id, minR) {
+        function createReelCar(x, id, reelY, minR) {
             const root = new THREE.Group();
             const pit = new THREE.Group();
             Z.addCarPit(pit, mats, x, L.PIT_Z0, L.PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W);
             Z.compactGroup(pit);
             root.add(pit);
-            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(REEL_Y, minR || L.COIL_R) });
+            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(REEL_Y, minR || L.COIL_R) });     // 低いリールの台車も、スキッドへ移る時はPORと同じ高さまで上げる
             car.group.position.x = x;
             root.add(car.group);
             tag(root, id);
@@ -54,15 +55,16 @@
                 /**
                  * zNorm 0=スキッド / 1=リール、liftNorm 0=最下降 / 1=リール芯高さ
                  * coilR: 載せるコイルの半径（省略時は最大径）、onSkid=false: スキッドに載らず台車の上に残る
+                 * raise: リール芯高さから、スキッドを越える高さまで上げる割合（0〜1）
                  */
-                setPose: function (zNorm, liftNorm, coilR, onSkid) {
+                setPose: function (zNorm, liftNorm, coilR, onSkid, raise) {
                     const r = isFinite(coilR) && coilR > 0 ? Math.min(L.COIL_R, coilR) : L.COIL_R;
                     const rest = Z.skidRestY(L.SKID_CY, L.COIL_R, r);
                     const zn = clamp01(zNorm);
                     const ln = clamp01(liftNorm);
                     const z = L.SKID_Z * (1 - zn);
                     car.setZ(z);
-                    const table = car.setTable(car.low + (Z.saddleApexFor(REEL_Y, r) - car.low) * ln);
+                    const table = car.setTable(car.low + (Z.saddleApexFor(reelY, r) - car.low) * ln + (REEL_Y - reelY) * clamp01(raise || 0));
                     const carried = table + r / Math.cos(Z.SADDLE_ANGLE);
                     // スキッド上では、サドルが接触するまでコイルはスキッドに載ったまま
                     const coilY = zn < 0.02 && onSkid !== false ? Math.max(rest, carried) : carried;
@@ -75,27 +77,29 @@
         // 2. リール（マンドレル・減速機・先端支持・押出しプレート）
         // ------------------------------------------------------------
         function createReel(x, id, opts) {
+            const reelY = opts.reelY;
+            const caseH = reelY + 0.64;
             const g = new THREE.Group();
             g.position.x = x;
             const body = new THREE.Group();
-            const gc = Z.buildGearcase(mats, { w: 1.24, h: 1.74, d: 1.0, shaftY: REEL_Y, bearingR: 0.33, mat: mats.frameBlue });
+            const gc = Z.buildGearcase(mats, { w: 1.24, h: caseH, d: 1.0, shaftY: reelY, bearingR: 0.33, mat: mats.frameBlue });
             gc.position.z = -1.65;
             body.add(gc);
             // 前面の軸受張出し（片持ちマンドレルの根元を支える）
-            body.add(zroll(0.30, 0.10, mats.frameBlue, 0, REEL_Y, -1.12, 40));
+            body.add(zroll(0.30, 0.10, mats.frameBlue, 0, reelY, -1.12, 40));
             // 拡縮用ロータリー油圧シリンダー＋回転継手＋ホース
-            body.add(zroll(0.20, 0.34, mats.safetyOrange, 0, REEL_Y, -2.40, 32), zroll(0.225, 0.04, mats.darkSteel, 0, REEL_Y, -2.24, 32), zroll(0.075, 0.18, mats.brass, 0, REEL_Y, -2.62, 20));
+            body.add(zroll(0.20, 0.34, mats.safetyOrange, 0, reelY, -2.40, 32), zroll(0.225, 0.04, mats.darkSteel, 0, reelY, -2.24, 32), zroll(0.075, 0.18, mats.brass, 0, reelY, -2.62, 20));
             [-1, 1].forEach(function (s) {
-                body.add(Z.makeHose([[s * 0.07, REEL_Y, -2.66], [s * 0.34, REEL_Y + 0.10, -2.70], [s * 0.60, 0.70, -2.50], [s * 0.66, 0.10, -2.36]], 0.017, mats.hoseRubber, 20));
+                body.add(Z.makeHose([[s * 0.07, reelY, -2.66], [s * 0.34, reelY + 0.10, -2.70], [s * 0.60, 0.70, -2.50], [s * 0.66, 0.10, -2.36]], 0.017, mats.hoseRubber, 20));
             });
             // 潤滑油配管とオイルゲージ
-            body.add(Z.makePipeRun([[0.30, 1.78, -1.40], [0.30, 1.92, -1.40], [0.78, 1.92, -1.40], [0.78, 0.10, -1.40]], 0.020, mats.airPipe));
+            body.add(Z.makePipeRun([[0.30, caseH + 0.04, -1.40], [0.30, caseH + 0.18, -1.40], [0.78, caseH + 0.18, -1.40], [0.78, 0.10, -1.40]], 0.020, mats.airPipe));
             Z.compactGroup(body);
             g.add(body);
 
             const mandrel = Z.createMandrel(mats, { radius: L.MANDREL_R, length: BARREL, backLen: 0.62, gripper: opts.gripper });
             const drumGroup = mandrel.group;
-            drumGroup.position.set(0, REEL_Y, 0);
+            drumGroup.position.set(0, reelY, 0);
             let reelSleeve = null;
             if (opts.gripper) {
                 reelSleeve = new THREE.Mesh(new THREE.CylinderGeometry(L.SLEEVE_R, L.SLEEVE_R, 1.27, 48, 1, true), mats.sleeveSkin);
@@ -107,7 +111,7 @@
             tag(g, id);
             scene.add(g);
 
-            const support = Z.createOutboardSupport(mats, REEL_Y, opts.supportDir, opts.supportReach, opts.supportOpen);
+            const support = Z.createOutboardSupport(mats, reelY, opts.supportDir, opts.supportReach, opts.supportOpen);
             support.group.position.set(x, 0, 0.90);
             tag(support.group, opts.outboardId);
             scene.add(support.group);
@@ -115,7 +119,7 @@
             let pusher = null;
             if (opts.stripperId) {
                 const sg = new THREE.Group();
-                sg.position.set(x, REEL_Y, -0.96);
+                sg.position.set(x, reelY, -0.96);
                 const fixed = new THREE.Group();
                 [-1, 1].forEach(function (s) {
                     fixed.add(zroll(0.072, 1.52, mats.safetyOrange, s * 0.86, 0, -0.86, 24), zroll(0.088, 0.06, mats.darkSteel, s * 0.86, 0, -0.12, 24), zroll(0.088, 0.06, mats.darkSteel, s * 0.86, 0, -1.60, 24));
@@ -186,28 +190,28 @@
             const s = -side;                       // 旋回中心からリールへ向かう向き
             arm.add(post(0.16, 0.10, mats.safetyYellow, 0, 0.78, 0, 28));
             [-0.13, 0.13].forEach(function (z) {
-                arm.add(Z.makePlate([[-s * 0.20, 0.72], [s * 0.35, 0.72], [s * (ax + 0.10), REEL_Y - 0.42], [s * (ax + 0.10), REEL_Y - 0.30], [s * 0.10, 0.98], [-s * 0.20, 0.98]], 0.035, mats.safetyYellow, 0, 0, z));
+                arm.add(Z.makePlate([[-s * 0.20, 0.72], [s * 0.35, 0.72], [s * (ax + 0.10), TR_Y - 0.42], [s * (ax + 0.10), TR_Y - 0.30], [s * 0.10, 0.98], [-s * 0.20, 0.98]], 0.035, mats.safetyYellow, 0, 0, z));
             });
             // リール芯上のV受け（スリーブの下を支えるローラー台）と案内梁
-            arm.add(box(0.20, 0.10, 1.30, mats.safetyYellow, s * ax, REEL_Y - 0.40, 0.02));
+            arm.add(box(0.20, 0.10, 1.30, mats.safetyYellow, s * ax, TR_Y - 0.40, 0.02));
             [-0.40, 0.40].forEach(function (z) {
                 [-1, 1].forEach(function (k) {
-                    arm.add(zroll(0.035, 0.09, mats.urethane, s * ax + k * 0.13, REEL_Y - 0.285, z, 18));
-                    arm.add(box(0.05, 0.10, 0.06, mats.darkSteel, s * ax + k * 0.12, REEL_Y - 0.34, z));
+                    arm.add(zroll(0.035, 0.09, mats.urethane, s * ax + k * 0.13, TR_Y - 0.285, z, 18));
+                    arm.add(box(0.05, 0.10, 0.06, mats.darkSteel, s * ax + k * 0.12, TR_Y - 0.34, z));
                 });
             });
             // 多段プッシャーの本体（マンドレルと干渉しないよう芯から横へずらして配置）
             const cx = s * (ax + 0.46);
-            arm.add(zroll(0.095, 0.92, mats.safetyOrange, cx, REEL_Y, 1.24, 28), zroll(0.115, 0.06, mats.darkSteel, cx, REEL_Y, 0.81, 28));
-            arm.add(box(0.12, 0.12, 0.86, mats.safetyYellow, s * ax, REEL_Y - 0.41, 1.06));
+            arm.add(zroll(0.095, 0.92, mats.safetyOrange, cx, TR_Y, 1.24, 28), zroll(0.115, 0.06, mats.darkSteel, cx, TR_Y, 0.81, 28));
+            arm.add(box(0.12, 0.12, 0.86, mats.safetyYellow, s * ax, TR_Y - 0.41, 1.06));
             [0.98, 1.46].forEach(function (z) {
-                arm.add(box(0.60, 0.09, 0.08, mats.safetyYellow, s * (ax + 0.23), REEL_Y - 0.41, z), box(0.10, 0.36, 0.06, mats.safetyYellow, cx, REEL_Y - 0.24, z));
+                arm.add(box(0.60, 0.09, 0.08, mats.safetyYellow, s * (ax + 0.23), TR_Y - 0.41, z), box(0.10, 0.36, 0.06, mats.safetyYellow, cx, TR_Y - 0.24, z));
             });
-            arm.add(Z.makeHose([[cx, REEL_Y - 0.10, 1.62], [s * (ax + 0.1), 0.80, 1.40], [s * 1.0, 0.70, 0.5], [s * 0.2, 0.80, 0.16]], 0.016, mats.hoseRubber, 20));
+            arm.add(Z.makeHose([[cx, TR_Y - 0.10, 1.62], [s * (ax + 0.1), 0.80, 1.40], [s * 1.0, 0.70, 0.5], [s * 0.2, 0.80, 0.16]], 0.016, mats.hoseRubber, 20));
             Z.compactGroup(arm);
             turret.add(arm);
             const stages = [0.078, 0.060, 0.043].map(function (r) {
-                const st = zroll(r, 0.90, mats.workRoll, cx, REEL_Y, 1.23, 22);
+                const st = zroll(r, 0.90, mats.workRoll, cx, TR_Y, 1.23, 22);
                 turret.add(st);
                 return st;
             });
@@ -235,7 +239,7 @@
             });
             sleeve.add(tube, inner, lip[0], lip[1]);
             head.add(sleeve);
-            head.position.set(s * ax, REEL_Y, 0);
+            head.position.set(s * ax, TR_Y, 0);
             turret.add(head);
             tag(root, id);
             scene.add(root);
@@ -310,8 +314,8 @@
         const plFix = new THREE.Group();
         plFix.add(box(0.66, 0.08, 2.0, mats.darkSteel, 0, 0.04, 0));
         [-0.86, 0.86].forEach(function (z) {
-            [-0.10, 0.10].forEach(function (x) { plFix.add(box(0.06, 1.62, 0.16, mats.frameBlue, x, 0.89, z)); });
-            plFix.add(box(0.30, 0.06, 0.20, mats.frameBlue, 0, 1.72, z), post(0.038, 1.0, mats.safetyOrange, 0, 0.58, z, 18));
+            [-0.10, 0.10].forEach(function (x) { plFix.add(box(0.06, 1.88, 0.16, mats.frameBlue, x, 1.02, z)); });
+            plFix.add(box(0.30, 0.06, 0.20, mats.frameBlue, 0, 1.98, z), post(0.038, 1.0, mats.safetyOrange, 0, 0.58, z, 18));
             plFix.add(Z.makePlate([[0.12, 0.08], [0.30, 0.08], [0.12, 0.70]], 0.04, mats.frameBlue, 0, 0, z));
         });
         Z.compactGroup(plFix);
@@ -339,14 +343,27 @@
         plG.add(plFix, plMove);
         tag(plG, 'por_peeler');
         scene.add(plG);
-        function setPorPeeler(pillarNorm, swingNorm) {
-            plMove.position.y = 1.04 + clamp01(pillarNorm) * 0.50;
-            const a = (1 - clamp01(swingNorm)) * 0.95;
-            peelerPivot.rotation.z = a;
-            // コイル外周へ当たらないよう、旋回中はテーブルを手前へ引き込む
+        // 作業位置：満巻コイルからピンチロールへ向かう板の線に合わせて傾け、板の下面すれすれまで上げる
+        const lineFrom = Z.upperTangent(L.POR_X, REEL_Y, L.COIL_R, L.PINCH_X, L.PASS_Y);
+        const lineTan = (L.PASS_Y - lineFrom[1]) / (L.PINCH_X - lineFrom[0]);
+        const WORK_A = Math.atan(lineTan);
+        const TABLE_TOP = 0.073;                                    // 旋回軸からローラー上面まで
+        const WORK_Y = lineFrom[1] + lineTan * (L.PEELER_X - lineFrom[0]) - (TABLE_TOP + L.STRIP_HT + 0.004) / Math.cos(WORK_A);
+        const REST_Y = 1.04;
+        const FOLD_A = 0.95;
+        /** pillarNorm: 昇降、swingNorm: 旋回（1=板の線に沿う）、slideM: テーブルの前後（m・省略時は待避の動き） */
+        function setPorPeeler(pillarNorm, swingNorm, slideM) {
+            plMove.position.y = REST_Y + clamp01(pillarNorm) * (WORK_Y - REST_Y);
             const sw = clamp01(swingNorm);
-            peelerTable.position.x = 0.14 * Math.min(1, (1 - sw) / 0.12) * Math.min(1, sw / 0.3);
-            plCyl.set([0.10, -0.42, 0.30], [-0.22 * Math.cos(a) + 0.12 * Math.sin(a), -0.22 * Math.sin(a) - 0.12 * Math.cos(a), 0.30]);
+            const a = FOLD_A + (WORK_A - FOLD_A) * sw;
+            peelerPivot.rotation.z = a;
+            // 指定が無い時は、旋回中にコイル外周へ当たらないようテーブルを手前へ引き込む
+            const S = Z.ZRM_TABLE_SLIDE;
+            const s = typeof slideM === 'number' && isFinite(slideM) ? Math.max(S.coil, Math.min(S.bender, slideM)) :
+                S.fold * Math.min(1, (1 - sw) / 0.12) * Math.min(1, sw / 0.3);
+            peelerTable.position.x = s;
+            const ax = -0.22 + s;
+            plCyl.set([0.10, -0.42, 0.30], [ax * Math.cos(a) + 0.12 * Math.sin(a), ax * Math.sin(a) - 0.12 * Math.cos(a), 0.30]);
         }
 
         // ------------------------------------------------------------
@@ -354,19 +371,19 @@
         // ------------------------------------------------------------
         const entryScaleSkid = createScaleSkid(L.POR_X, 'entry_skid_scale');
         const exitScaleSkid = createScaleSkid(L.RTR_X, 'exit_skid_scale');
-        const entryCoilCar = createReelCar(L.POR_X, 'entry_coil_car');
-        const leftCoilCar = createReelCar(L.LTR_X, 'left_coil_car', 0.34);   // 分割後の小コイルも受ける
-        const rightCoilCar = createReelCar(L.RTR_X, 'right_coil_car');
+        const entryCoilCar = createReelCar(L.POR_X, 'entry_coil_car', REEL_Y);
+        const leftCoilCar = createReelCar(L.LTR_X, 'left_coil_car', TR_Y, 0.32);     // 分割後の小コイルも受ける
+        const rightCoilCar = createReelCar(L.RTR_X, 'right_coil_car', TR_Y, 0.32);
         const leftSkid = Z.compactGroup(Z.buildScaleSkid(mats, L.LTR_X, L.SKID_Z, L.SKID_CY, L.COIL_R, false));
         tag(leftSkid, 'left_coil_car');
         leftCoilCar.root.add(leftSkid);
 
-        const porReel = createReel(L.POR_X, 'por', { outboardId: 'por_outboard', supportDir: -1, gripper: false });
-        const ltrReel = createReel(L.LTR_X, 'ltr', { outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
-        const rtrReel = createReel(L.RTR_X, 'rtr', { outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
+        const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, gripper: false });
+        const ltrReel = createReel(L.LTR_X, 'ltr', { reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
+        const rtrReel = createReel(L.RTR_X, 'rtr', { reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
 
         function createWrapper(x, side, id) {
-            const w = Z.createBeltWrapper(mats, { type: 'over', side: side, reelY: REEL_Y, mandrelR: L.SLEEVE_R });
+            const w = Z.createBeltWrapper(mats, { type: 'lower', side: side, reelY: TR_Y, mandrelR: L.SLEEVE_R });
             w.group.position.x = x;
             tag(w.group, id);
             scene.add(w.group);
