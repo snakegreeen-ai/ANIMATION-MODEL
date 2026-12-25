@@ -451,9 +451,25 @@
         return group;
     }
 
+    /**
+     * 同じ動き（平行移動だけ）をする組を、先頭の組へまとめて描画部品数を減らす。
+     * 5スタンドの組替台車のように、全部が同時に同じ量だけ動くものにだけ使う（回転・伸縮する組には使えない）
+     */
+    function mergeParallelGroups(groups) {
+        const list = (Array.isArray(groups) ? groups : []).filter(function (g) { return g && g.isObject3D; });
+        if (list.length < 2) return list[0] || null;
+        const head = list[0];
+        list.forEach(function (g) { g.updateWorldMatrix(true, true); });
+        list.slice(1).forEach(function (g) { g.children.slice().forEach(function (c) { head.attach(c); }); });
+        compactGroup(head);
+        const id = head.userData.equipmentId;       // 機器の札は結合で消えるため付け直す（クリック選択に使う）
+        return id ? global.ZRM.tagEquipment(head, id) : head;
+    }
+
     global.ZRM.createBevelBox = createBevelBox;
     global.ZRM.createBevelCylinder = createBevelCylinder;
     global.ZRM.compactGroup = compactGroup;
+    global.ZRM.mergeParallelGroups = mergeParallelGroups;
     global.ZRM.mergeDirect = mergeDirect;
     global.ZRM.trimShadowCasters = trimShadowCasters;
     global.ZRM.makeHose = makeHose;

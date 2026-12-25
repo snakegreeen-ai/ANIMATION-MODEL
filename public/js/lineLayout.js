@@ -93,15 +93,18 @@
         LOOP_OUT: Object.freeze([-24.7, -21.7]),
         LOOP_RISE: 1.55,
         DECK_PASS_Y: 4.55,      // 2F酸洗デッキのパスライン
-        // 地下ルーパー（x0:下降位置 / x1:上昇位置 / n:貯蔵ストランド数）
+        // 地下ルーパー（x0:下降位置 / x1:上昇位置 / x2:台車の走行路の下流端 / n:貯蔵ストランド数）
+        // 台車は最上段の帯鋼の下をくぐり、上昇位置 x1 より下流まで走る
         LOOPERS: Object.freeze({
-            entry: Object.freeze({ x0: -19.2, x1: -11.2, yTop: -0.85, yBot: -3.35, n: 4 }),
-            mid: Object.freeze({ x0: 6.75 + PROCESS_SHIFT, x1: 11.8 + PROCESS_SHIFT, yTop: -1.00, yBot: -2.55, n: 2 }),
-            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 25.25 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
+            entry: Object.freeze({ x0: -19.2, x1: -11.2, x2: 14.0, yTop: -0.85, yBot: -3.35, n: 4 }),
+            mid: Object.freeze({ x0: 6.75 + PROCESS_SHIFT, x1: 11.8 + PROCESS_SHIFT, x2: 16.0 + PROCESS_SHIFT, yTop: -1.00, yBot: -2.55, n: 2 }),
+            pre: Object.freeze({ x0: 18.75 + PROCESS_SHIFT, x1: 25.25 + PROCESS_SHIFT, x2: 32.2 + PROCESS_SHIFT, yTop: -0.85, yBot: -3.35, n: 4 })
         }),
         // #1溶接機出側 #2・#3レベラー前後 #4酸洗出側 #5トリマー出側 #6圧延機入側（ノッチャー入側には置かない）
         BRIDLES: Object.freeze([-20.9, -9.68, -5.84, 5.15 + PROCESS_SHIFT, 17.2 + PROCESS_SHIFT, 44.80]),
         LEVELER_X: -7.76,
+        TRIM_PULPIT: Object.freeze({ x: 35.6, y: 6.50, w: 3.0, d: 3.8, legZ: 2.62, stairDir: 1 }),   // トリマー運転室（ライン真上）
+        TL_MESH_MAX: 0.034,     // テンションレベラーのロールの最大かみ合い量
         NOTCHER_X: 13.2 + PROCESS_SHIFT,
         TRIMMER_X: 15.0 + PROCESS_SHIFT,
         // 酸洗

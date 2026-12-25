@@ -77,9 +77,11 @@
             g.add(makeBox(w - 0.5, 1.48, 0.05, glassMat, 0, yDeck + 1.70, (d * 0.5 - 0.10) * viewDirZ));
             // 内部コンソール＋マルチ監視画面
             g.add(makeBox(w * 0.72, 0.82, 0.68, mats.panelCabinet, 0, yDeck + 0.52, (d * 0.25) * viewDirZ));
+            // 圧延機のあるラインは、運転と連動する圧延モニターを付ける
+            const monitor = Boolean(global.ZRM.millMonitor.MILLS[String(eqId).split('_')[0]]);
             for (let m = -1; m <= 1; m++) {
                 // 画面は運転者（ライン反対側）へ向け、背面は筐体とする
-                g.add(makeBox(0.62, 0.40, 0.05, mats.hoseRubber, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ), makeBox(0.56, 0.34, 0.012, mats.screenMat, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ - viewDirZ * 0.03));
+                if (!monitor) g.add(makeBox(0.62, 0.40, 0.05, mats.hoseRubber, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ), makeBox(0.56, 0.34, 0.012, mats.screenMat, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ - viewDirZ * 0.03));
                 g.add(makeBox(0.08, 0.12, 0.08, mats.darkSteel, m * 0.78, yDeck + 0.96, (d * 0.25) * viewDirZ));
             }
             // アクセス階段
@@ -102,6 +104,16 @@
             global.ZRM.compactGroup(g);
             tag(g, eqId);
             root.add(g);
+            if (monitor) {
+                const line = String(eqId).split('_')[0];
+                const mill = eqId === 'pltcm_pulpit' || line === 'hsm';
+                const ry = viewDirZ < 0 ? 0 : Math.PI;
+                (mill ? ['shape', 'mill', 'trend'] : ['track', 'mill', 'trend']).forEach(function (page, i) {
+                    global.ZRM.millMonitor.addPanel(root, mats, { line: line, page: page, w: 0.72, h: 0.45, at: [x + (i - 1) * 0.80, yDeck + 1.19, z + (d * 0.25 - 0.07) * viewDirZ], ry: ry, id: eqId });
+                });
+                // 側壁の大型モニター
+                global.ZRM.millMonitor.addPanel(root, mats, { line: line, page: mill ? 'track' : 'mill', w: 1.60, h: 1.0, at: [x + w * 0.5 - 0.27, yDeck + 1.70, z], ry: -Math.PI / 2, id: eqId });
+            }
             addContactShadow(root, mats, x, 0, z, w * 1.1, d * 1.1);
             return g;
         }
@@ -458,19 +470,26 @@
                 });
             });
             // 上部昇降フレーム・下部受け台
-            f.add(box(1.62, 0.16, 1.62, mats.frameBlue, 0, y + 0.50, 0), box(1.62, 0.14, 1.66, mats.darkSteel, 0, y - 0.40, 0));
+            // movable: 上側のロール・バックアップロール・昇降フレームを1組にして、かみ合い量（インターメッシュ）を変えられるようにする
+            const up = new THREE.Group();
+            const upF = new THREE.Group();
+            upF.position.x = x;
+            const top = o.movable ? upF : f;
+            top.add(box(1.62, 0.16, 1.62, mats.frameBlue, 0, y + 0.50, 0));
+            f.add(box(1.62, 0.14, 1.66, mats.darkSteel, 0, y - 0.40, 0));
             [-0.92, 0.92].forEach(function (dx) { f.add(box(0.12, 0.14, 1.90, mats.frameTeal, dx * kx, y + 0.82, 0), box(0.12, 0.12, 1.90, mats.frameTeal, dx * kx, floorY + 0.14, 0)); });
             const rolls = [];
             // 入側ベンディングロール（コイル癖直し）＋5本レベラーロール
             (o.rolls || [[-0.72, -0.165, 0.150, false], [-0.40, 0.110, 0.095, true], [-0.13, -0.110, 0.095, false], [0.14, 0.110, 0.095, true], [0.41, -0.110, 0.095, false], [0.68, 0.110, 0.095, true]]).forEach(function (r, i) {
-                rolls.push([Z.addLineRoll(g, f, mats, x + r[0], y + r[1], r[2], { len: 1.40, mat: i ? mats.workRoll : mats.chromeRoll, bearingZ: 0.76 }), r[2], r[3]]);
+                const lift = Boolean(o.movable && r[3]);
+                rolls.push([Z.addLineRoll(lift ? up : g, lift ? upF : f, mats, x + r[0], y + r[1], r[2], { len: 1.40, mat: i ? mats.workRoll : mats.chromeRoll, bearingZ: 0.76 }), r[2], r[3]]);
                 // バックアップローラー
-                if (i) for (let k = -2; k <= 2; k++) f.add(zroll(0.075, 0.12, mats.galvSteel, r[0], y + r[1] + (r[3] ? 0.172 : -0.172), k * 0.28, 18));
+                if (i) for (let k = -2; k <= 2; k++) (lift ? upF : f).add(zroll(0.075, 0.12, mats.galvSteel, r[0], y + r[1] + (r[3] ? 0.172 : -0.172), k * 0.28, 18));
                 // 駆動スピンドル
                 if (i && !r[3]) f.add(zroll(0.030, 0.62, mats.galvSteel, r[0], y + r[1], -1.22, 14));
             });
             // addLineRoll が fixed(f) にワールドXで置いた軸受を、f のローカルへ補正
-            f.children.forEach(function (c) { if (Math.abs(c.position.x) > 5) c.position.x -= x; });
+            [f, upF].forEach(function (q) { q.children.forEach(function (c) { if (Math.abs(c.position.x) > 5) c.position.x -= x; }); });
             f.add(box(1.05, 0.62, 0.34, mats.frameBlue, 0.10, y - 0.05, -1.70), box(1.12, 0.06, 0.40, mats.frameBlue, 0.10, y - 0.02, -1.70));
             f.add(box(0.95, Math.max(0.1, y - 0.36 - floorY), 0.30, mats.darkSteel, 0.10, floorY + Math.max(0.1, y - 0.36 - floorY) / 2, -1.70));
             const m = Z.makeCoolingMotor(0.20, 0.52, mats.motorBody, mats.darkSteel);
@@ -481,6 +500,17 @@
             tag(g, id);
             root.add(g);
             rolls.forEach(function (r) { (o.registry || ctx.entryRolls).push({ mesh: r[0], radius: r[1], inverted: r[2], lane: lane }); });
+            if (!o.movable) return null;
+            [-0.62, 0.62].forEach(function (dx) { [-0.90, 0.90].forEach(function (z) { upF.add(post(0.035, 0.34, mats.workRoll, dx, y + 0.70, z * 0.86, 14)); }); });
+            Z.compactGroup(upF);
+            up.add(upF);
+            tag(up, id);
+            g.add(up);
+            return {
+                rolls: rolls,
+                /** 上側ロールの高さ(m)。0=板に触れる高さ、負=押し込み（かみ合い）、正=開放 */
+                setLift: function (v) { up.position.y = isFinite(v) ? Math.max(-0.06, Math.min(0.16, v)) : 0; return up.position.y; }
+            };
         }
 
         function buildShear(x, y, floorY, id) {
@@ -545,32 +575,48 @@
             [-0.75, 0.75].forEach(function (dx) { wf.add(box(0.08, 0.60, 0.50, mats.safetyYellow, wx + dx, 0.30, 1.52)); });
         }
 
+        const TRIM_HALF = 0.600;                // 全幅1,240 mmの帯鋼を切る時の刃の位置
         /** サイドトリマー。DY=パスライン高さ、DF=据付面高さ */
         function buildTrimmer(tx, DY, DF, id) {
             const tg = new THREE.Group();
+            const heads = [];
             tg.add(box(1.70, 0.10, 2.90, mats.darkSteel, tx, DF + 0.05, 0));
             [-0.55, 0.55].forEach(function (d) { tg.add(box(0.10, 0.07, 2.70, mats.galvSteel, tx + d, DF + 0.13, 0)); });
             [-1, 1].forEach(function (s) {
-                const zk = s * 0.600;
+                const zk = s * TRIM_HALF;
+                const head = new THREE.Group();     // 板幅方向（Z）へ動く部分
+                const hf = new THREE.Group();
                 // 幅寄せスライドベース＋カッターヘッド（C形鋳物）
-                tg.add(box(1.36, 0.12, 0.62, mats.frameTeal, tx, DF + 0.22, s * 1.02));
-                tg.add(box(1.02, 1.02, 0.26, mats.frameBlue, tx, DY + 0.05, s * 0.90), box(0.80, 0.24, 0.40, mats.frameBlue, tx, DY + 0.62, s * 0.86));
+                hf.add(box(1.36, 0.12, 0.62, mats.frameTeal, tx, DF + 0.22, s * 1.02));
+                hf.add(box(1.02, 1.02, 0.26, mats.frameBlue, tx, DY + 0.05, s * 0.90), box(0.80, 0.24, 0.40, mats.frameBlue, tx, DY + 0.62, s * 0.86));
                 [0.200, -0.200].forEach(function (dy, i) {
                     const b = zroll(0.205, 0.045, mats.workRoll, tx, DY + dy, zk + (i ? s * 0.046 : 0), 40);
                     Z.addRollRotationMark(b, 0.17, 0.026, mats.safetyOrange);
-                    tg.add(b);
+                    head.add(b);
                     processRolls.push({ mesh: b, radius: 0.205, inverted: i === 0 });
-                    tg.add(zroll(0.075, 0.24, mats.galvSteel, tx, DY + dy, s * 0.74, 20));
+                    hf.add(zroll(0.075, 0.24, mats.galvSteel, tx, DY + dy, s * 0.74, 20));
                     const fl = Z.makeBoltedFlange(0.15, 0.06, 8, mats.galvSteel, mats.darkSteel);
                     fl.position.set(tx, DY + dy, s * 1.06);
-                    tg.add(fl);
+                    hf.add(fl);
                 });
                 // ギャップ・ラップ調整ジャッキ
-                tg.add(post(0.045, 0.34, mats.brass, tx - 0.28, DY + 0.90, s * 0.88, 16), post(0.09, 0.03, mats.safetyYellow, tx - 0.28, DY + 1.08, s * 0.88, 18));
+                hf.add(post(0.045, 0.34, mats.brass, tx - 0.28, DY + 0.90, s * 0.88, 16), post(0.09, 0.03, mats.safetyYellow, tx - 0.28, DY + 1.08, s * 0.88, 18));
                 // 屑案内シュート・スクラップチョッパー
-                const sh = box(0.60, 0.03, 0.26, mats.galvSteel, tx + 0.62, DY - 0.20, s * 0.66);
+                const sh = box(0.60, 0.03, 0.42, mats.galvSteel, tx + 0.62, DY - 0.20, s * 0.60);
                 sh.rotation.z = -0.5;
                 tg.add(sh);
+                // 切り落とした耳くず（刃からシュートへ垂れる細い帯）
+                const ear = new THREE.Group();
+                [[0.10, -0.03, 0.30, -0.20], [0.34, -0.12, 0.28, -0.55], [0.55, -0.27, 0.26, -0.75]].forEach(function (q) {
+                    const e = box(q[2], 0.010, 0.036, mats.scrapSteel || mats.galvSteel, tx + q[0], DY + q[1], s * (TRIM_HALF + 0.022));
+                    e.rotation.z = q[3];
+                    ear.add(e);
+                });
+                Z.compactGroup(ear);
+                Z.compactGroup(hf);
+                head.add(hf, ear);
+                tg.add(head);
+                heads.push({ g: head, s: s, ear: ear });
                 const ck = zroll(0.13, 0.24, mats.safetyOrange, tx + 0.98, DF + 0.24, s * 0.66, 20);
                 tg.add(ck);
                 processRolls.push({ mesh: ck, radius: 0.13 });
@@ -587,7 +633,16 @@
             Z.mergeDirect(tg, processRolls.map(function (r) { return r.mesh; }));
             tag(tg, id);
             root.add(tg);
-            return tg;
+            return {
+                group: tg,
+                /** 刃の位置（板中心からの距離 m）。範囲外と不正値は安全な範囲へ直す */
+                setHalfWidth: function (half) {
+                    const h = isFinite(half) ? Math.max(0.40, Math.min(0.74, half)) : TRIM_HALF;
+                    heads.forEach(function (q) { q.g.position.z = q.s * (h - TRIM_HALF); });
+                    return h;
+                },
+                setTrimming: function (on) { heads.forEach(function (q) { q.ear.visible = Boolean(on); }); }
+            };
         }
 
         /** 尾端押えロール（リール下流側の片持ち柱から降りる）。cr:可動部の親、cf:結合する固定部 */
@@ -670,6 +725,7 @@
             buildShear: buildShear,
             addWelderFrame: addWelderFrame,
             buildTrimmer: buildTrimmer,
+            TRIM_HALF: TRIM_HALF,
             buildTailSnubber: buildTailSnubber,
             addDeck: addDeck
         };

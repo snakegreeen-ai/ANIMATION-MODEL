@@ -42,19 +42,13 @@
         Z.finishDetail(root, cr, 'hsm_mill_crane');
 
         // --- 油圧装置・潤滑装置 ---
-        const hy = new THREE.Group();
-        const hx = 24.0;
-        hy.add(box(8.6, 0.10, 3.4, mats.hazardStripe, hx, 0.05, -15.4), box(8.4, 0.14, 3.2, mats.darkSteel, hx, 0.07, -15.4), Z.makeControlBox(3.0, 1.5, 1.6, mats, hx - 2.4, 0.90, -15.9));
-        [0, 1.5, 3.0].forEach(function (d) { const p = Z.makePumpSet(1.25, mats, mats.frameBlue); p.position.set(hx + d - 0.2, 0.14, -15.6); hy.add(p); });
-        [-3.6, -3.0, -2.4, -1.8, -1.2].forEach(function (d) { hy.add(Z.makePost(0.15, 1.7, mats.safetyOrange, hx + d, 1.0, -14.4, 22)); });
-        hy.add(Z.makePipeRun([[hx + 3.6, 0.9, -15.6], [hx + 3.6, 2.6, -15.6], [hx + 3.6, 2.6, -12.6], [hx - 8.0, 2.6, -12.6]], 0.07, mats.safetyOrange));
-        Z.finishDetail(root, hy, 'hsm_hydraulic_unit');
+        // 油圧ユニットは、流れの見える配管とあわせて millFluidPowerBuilder.js で作る
         const lu = new THREE.Group();
         const lx = 38.0;
         const tank = Z.makeZRoll(0.95, 3.2, mats.frameTeal, lx, 1.35, -15.8, 40);
         lu.add(tank, box(2.4, 0.4, 0.3, mats.darkSteel, lx, 0.30, -14.8), box(2.4, 0.4, 0.3, mats.darkSteel, lx, 0.30, -16.8));
         [2.2, 3.9].forEach(function (d) { const p = Z.makePumpSet(1.3, mats, mats.frameTeal); p.position.set(lx + d - 0.4, 0, -15.6); lu.add(p); });
-        lu.add(box(1.0, 1.7, 0.8, mats.frameTeal, lx - 2.2, 0.85, -15.6), Z.makePipeRun([[lx - 0.4, 2.2, -14.6], [lx - 0.4, 3.0, -14.6], [lx - 0.4, 3.0, -12.2], [lx - 12.0, 3.0, -12.2]], 0.10, mats.frameTeal));
+        lu.add(box(1.0, 1.7, 0.8, mats.frameTeal, lx - 2.2, 0.85, -15.6), Z.makePipeRun([[lx - 0.4, 2.2, -14.6], [lx - 0.4, 3.8, -14.6], [lx - 0.4, 3.8, -12.2], [lx - 12.0, 3.8, -12.2]], 0.10, mats.frameTeal));
         Z.finishDetail(root, lu, 'hsm_lube_unit');
 
         // --- スケール沈殿槽（圧延機から流した酸化膜を水と分ける） ---

@@ -293,7 +293,7 @@
 
         const slabs = [];
         for (let i = 0; i < F.n; i++) {
-            const s = Z.createHotBar(600);
+            const s = Z.createHotBar(600, 1.35);
             Z.tagEquipment(s.mesh, 'hsm_slab');
             root.add(s.mesh);
             slabs.push(s);

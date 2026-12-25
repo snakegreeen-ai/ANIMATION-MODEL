@@ -300,6 +300,14 @@
         if (toggleDim) toggleDim.checked = true;
         if (toggleFocus) toggleFocus.checked = true;
         if (toggleLabels) toggleLabels.checked = false;
+        const weldTracker = Z.weldTracker.create($('weld-tracker'));
+        const toggleStripColor = $('toggle-strip-color');
+        const toggleFlow = $('toggle-flow');
+        const toggleDimPlant = $('toggle-dim-plant');
+        on(toggleStripColor, 'change', function () { if (Z.app && Z.app.pltcmModel) Z.app.pltcmModel.setStripEmphasis(toggleStripColor.checked); updateUI(); });
+        on(toggleFlow, 'change', function () { Z.fluidPower.setFlowVisible(toggleFlow.checked); });
+        on(toggleDimPlant, 'change', function () { sceneMgr.setPlantDim(toggleDimPlant.checked); });
+        [toggleStripColor, toggleFlow, toggleDimPlant].forEach(function (b) { if (b) b.checked = true; });
         on(toggleSplitHousing, 'change', function () {
             // ハウジングの型を選べるのはZRMだけ
             if (typeof simEngine.setHousingType !== 'function') { toggleSplitHousing.checked = false; return; }
@@ -470,6 +478,7 @@
             if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;
             setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
             setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。' : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+            weldTracker.update(tel, currentLineId === 'pltcm' && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
             productButtons.forEach(function (b) {
                 const active = b.dataset.product === st.productMode;
                 b.classList.toggle('is-active', active);

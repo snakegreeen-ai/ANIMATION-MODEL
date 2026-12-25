@@ -30,19 +30,61 @@
     function setHeat(material, tempC) {
         const h = heatOf(tempC);
         material.emissive.setRGB(h[0], h[1], h[2]);
-        material.emissiveIntensity = h[3];
+        // userData.glow：光の強調（熱延の板のように、光っていることを見せたい部品だけ大きくする）
+        material.emissiveIntensity = h[3] * (material.userData.glow || 1);
     }
-    function makeHotMaterial(tempC) {
+    /** 見た目の板厚。薄い板ほど厚めに描く（25cm のスラブは実寸、3mm の帯鋼は約3cm） */
+    function shownThickness(h) {
+        const t = Number(h);
+        return t > 0 && isFinite(t) ? t + 0.030 * Math.exp(-t / 0.045) : 0;
+    }
+    let haloTex = null;
+    /** 赤熱した板のまわりににじむ光。set(x0, x1, 高さ中心, 厚さ, 幅, 温度) */
+    function createHeatHalo() {
+        if (!haloTex) {
+            const c = document.createElement('canvas');
+            c.width = 4; c.height = 128;
+            const q = c.getContext('2d');
+            const gr = q.createLinearGradient(0, 0, 0, 128);
+            [[0, 0], [0.16, 0.10], [0.34, 0.55], [0.5, 1], [0.66, 0.55], [0.84, 0.10], [1, 0]].forEach(function (s) { gr.addColorStop(s[0], 'rgba(255,255,255,' + s[1] + ')'); });
+            q.fillStyle = gr;
+            q.fillRect(0, 0, 4, 128);
+            haloTex = new THREE.CanvasTexture(c);
+        }
+        const mat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const g = new THREE.Group();
+        const flat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        flat.rotation.x = -Math.PI / 2;
+        const up = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        g.add(flat, up);
+        g.traverse(function (o) { o.userData.noPick = o.userData.noShadow = o.userData.noCull = o.userData.selfLit = true; o.castShadow = false; });
+        g.visible = false;
+        return {
+            group: g,
+            set: function (x0, x1, y, h, w, tempC) {
+                const q = heatOf(tempC);
+                g.visible = x1 - x0 > 0.02 && q[3] > 0.02;
+                if (!g.visible) return;
+                g.position.set((x0 + x1) / 2, y, 0);
+                flat.scale.set(x1 - x0, w + 1.0, 1);
+                up.scale.set(x1 - x0, h + 0.62, 1);
+                mat.color.setRGB(q[0], q[1] + 0.05, q[2]).multiplyScalar(Math.min(0.55, 0.10 + q[3] * 0.34));
+            },
+            hide: function () { g.visible = false; }
+        };
+    }
+    function makeHotMaterial(tempC, glow) {
         const m = new THREE.MeshStandardMaterial({ color: 0x4a3c36, metalness: 0.15, roughness: 0.82, envMapIntensity: 0.4 });
+        m.userData.glow = glow || 1;
         setHeat(m, tempC === undefined ? 20 : tempC);
         return m;
     }
 
     /** コイルを熱い鋼の色にする。戻り値の関数へ温度を渡すと、赤さが変わる */
-    function heatCoil(coil) {
+    function heatCoil(coil, glow) {
         const mesh = coil.mesh;
         mesh.userData.selfLit = true;
-        mesh.material = mesh.material.map(function (m) { const c = m.clone(); c.color.multiplyScalar(0.30); c.metalness = 0.10; c.roughness = 0.80; c.envMapIntensity = 0.35; return c; });
+        mesh.material = mesh.material.map(function (m) { const c = m.clone(); c.color.multiplyScalar(0.30); c.metalness = 0.10; c.roughness = 0.80; c.envMapIntensity = 0.35; c.userData = Object.assign({}, c.userData, { glow: glow || 1 }); return c; });
         let last = NaN;
         return function (tempC) {
             if (tempC === last) return;
@@ -127,8 +169,8 @@
     // ------------------------------------------------------------
     // 赤熱した鋼片（X方向に伸び縮みする直方体）
     // ------------------------------------------------------------
-    function createHotBar(tempC) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), makeHotMaterial(tempC));
+    function createHotBar(tempC, glow) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), makeHotMaterial(tempC, glow));
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.userData.noCull = mesh.userData.selfLit = true;
         mesh.name = 'hot_bar';
@@ -584,6 +626,8 @@
 
     Z.addHotMaterials = addHotMaterials;
     Z.setHeat = setHeat;
+    Z.shownThickness = shownThickness;
+    Z.createHeatHalo = createHeatHalo;
     Z.heatCoil = heatCoil;
     Z.heatOf = heatOf;
     Z.makeHotMaterial = makeHotMaterial;

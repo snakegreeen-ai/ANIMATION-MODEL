@@ -180,15 +180,9 @@
             pulpitGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), mats.safetyOrange));
             pulpitGroup.children[pulpitGroup.children.length - 1].position.set(lx, 4.73, -0.78);
         });
-        const hmiScreenMat = new THREE.MeshStandardMaterial({
-            color: 0x0ea5e9,
-            emissive: 0x0284c7,
-            emissiveIntensity: 0.75
+        ['shape', 'mill', 'trend'].forEach(function (page, i) {
+            global.ZRM.millMonitor.addPanel(pulpitGroup, mats, { line: 'zrm', page: page, w: 0.74, h: 0.46, at: [(i - 1) * 0.85, 4.80, -0.84] });
         });
-        for (let m = -1; m <= 1; m++) {
-            pulpitGroup.add(makeBox(0.68, 0.42, 0.06, mats.darkSteel, m * 0.85, 4.78, -0.88));
-            pulpitGroup.add(makeBox(0.62, 0.36, 0.07, hmiScreenMat, m * 0.85, 4.78, -0.86));
-        }
         // 運転椅子 × 2
         [-0.65, 0.65].forEach(function (cx) {
             pulpitGroup.add(makeBox(0.48, 0.12, 0.48, mats.rubberBelt, cx, 4.15, -0.05));

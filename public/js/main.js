@@ -65,6 +65,7 @@
             coilAndStrip: Z.buildCoilAndStrip(zrmRoot, mats),
             logistics: Z.buildZrmLogistics(zrmRoot, mats),
             details: Z.buildZrmDetails(zrmRoot, mats, millModel),
+            fluid: Z.buildZrmFluidPower(zrmRoot, mats),
             facility: Z.buildZrmFacility(zrmRoot, mats),
             elec: Z.buildElecRooms(zrmRoot, mats, 'zrm', Z.ZRM_LAYOUT)
         };
@@ -94,6 +95,7 @@
                     this.root = model.root;
                     this.facility = model.facility;
                     this.elec = model.elec;
+                    this.getGlow = model.getGlow;
                     interactionMgr.addLineModel(model);
                     this.engine = createEngine(model);
                     Z.app[names[0]] = model;
@@ -108,7 +110,7 @@
                 areas: Z.EQUIPMENT_AREAS, list: Z.EQUIPMENT_LIST, map: Z.EQUIPMENT_MAP, cameras: Z.CAMERA_PRESETS
             },
             pltcm: {
-                title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, elec: pltcmModel.elec, enclosure: pltcmModel.getClosedEnclosure,
+                title: '酸洗・タンデム冷間圧延ライン（PLTCM）', root: pltcmModel.root, engine: pltcmEngine, facility: pltcmModel.facility, elec: pltcmModel.elec, getGlow: pltcmModel.getGlow, enclosure: pltcmModel.getClosedEnclosure,
                 areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, cameras: Z.PLTCM_CAMERA_PRESETS
             },
             cgl: lazyLine({
@@ -209,6 +211,9 @@
             active.facility.updateView(sceneMgr.camera);
             active.elec.update(dt, sceneMgr.camera, getActiveState);
             sceneMgr.setRoomLamps(active.elec.getLamps());
+            sceneMgr.setHotGlow(active.getGlow ? active.getGlow(sceneMgr.controls.target.x) : null);
+            Z.fluidPower.update(dt, getActiveState());
+            Z.millMonitor.update(dt, sceneMgr.camera, activeLineId, getActiveState());
             sceneMgr.render();
 
             uiAccum += dt;

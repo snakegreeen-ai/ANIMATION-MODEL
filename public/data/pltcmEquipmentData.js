@@ -193,10 +193,10 @@
         {
             id: 'pltcm_welder',
             areaId: 'pltcm_entry_area',
-            name: '離隔配置 溶接機＆溶接前上向き入出ループ',
+            name: 'レーザー溶接機＆溶接前後の上向きループ',
             enName: 'Strip Welder with Overhead Entry/Exit Loops',
-            shortName: '溶接機＆上向きループ',
-            description: '前後機器と十分間隔を空けて配置。溶接前に機前後で板を上方向（アーチ状）へ持ち上げて入側・出側の上方ループを形成し、異板幅/異板厚材を接合します。',
+            shortName: 'レーザー溶接機',
+            description: '前のコイルの尾端と次のコイルの先端を突き合わせ、レーザーの光で溶かしてつなぎます。溶接ヘッドが板の幅方向へ動く間、溶けた金属の火花と蒸気が出ます。溶接機の前後では、板を上向きにたるませて位置を合わせやすくしています。',
             specs: [
                 { label: '前後構成', value: '入側上方ループ ＋ C形フレーム溶接機 ＋ 出側上方ループ' },
                 { label: '接合能力', value: '異板幅(960⇔1300mm)・異板厚(2.4⇔3.6mm)接合' }
@@ -232,8 +232,8 @@
             name: '入側横ルーパー（B1F地下・4ストランド完全連続）',
             enName: 'Entry Horizontal Looper (4-Strand Underground)',
             shortName: '入側横ルーパー(4層)',
-            description: 'B1F地下ピット内で4ストランドが可動キャリッジ・固定折返しで1本につながり、出口立上りで2F相当の酸洗セクションへ連続送板します。',
-            specs: [{ label: '構造/配置', value: 'B1F地下ピット(Y=-3.35〜-0.85m) / 4ストランド連続パス' }],
+            description: '入側が溶接のために止まっている間も酸洗を続けられるように、帯鋼をためる装置です。台車が水平に長く走り、4本の帯鋼を伸び縮みさせます。帯鋼が長くたるまないように、途中のスイングアームが台車の通過に合わせて開き、通り過ぎると閉じてロールで帯鋼を支えます。',
+            specs: [{ label: '構造', value: '地下ピット内・4ストランド連続' }, { label: '台車が走る範囲', value: '約25 m（モデル値。実機は100 m以上もある）' }, { label: '帯鋼の支え', value: 'スイングアーム（台車が通る時だけ開く）' }],
             floorContext: 'basement',
             actions: [
                 { key: 'looperEntryPos', label: '入側キャリッジ貯蔵位置', min: 0.05, max: 0.95, step: 0.02 }
@@ -260,8 +260,11 @@
             name: 'テンションレベラー（2F・スケールブレーカー）',
             enName: 'Tension Leveler / Scale Breaker (2F)',
             shortName: 'テンションレベラー',
-            description: '2F高架上に配置。小径ワークロール＋バックアップロール群で高張力曲げ延伸を行い、スケールクラック付与＆平坦矯正を行います。',
-            specs: [{ label: 'ロール構成', value: '露出フレーム・小径ワーク＋バックアップロール' }],
+            description: '小径ロールの間で帯鋼を曲げながら引っ張り、平らにして、表面のスケール（酸化膜）に細かいひびを入れます。ひびが入ると酸が染み込みやすくなります。板厚の違うコイルに替わる時は、ロールのかみ合い量（インターメッシュ）を変えます。',
+            specs: [{ label: 'ロール構成', value: '小径ワークロール＋バックアップロール' }, { label: 'かみ合い量', value: '0〜34 mm（モデル値）' }, { label: '変更する時', value: '溶接点が通る時' }],
+            actions: [
+                { key: 'levelerMesh', label: 'かみ合い量（インターメッシュ）', min: 0, max: 1, step: 0.05, presets: [{ name: '開放', value: 0 }, { name: '中間', value: 0.5 }, { name: '最大', value: 1 }] }
+            ],
             cameraPos: [-9.76, 6.6, 5.2],
             cameraTarget: [-7.76, 4.6, 0],
             labelPos: [-7.76, 6.3, 0]
@@ -320,8 +323,8 @@
             name: '中間横ルーパー（B1F地下・2ストランド完全連続）',
             enName: 'Center Horizontal Looper (2-Strand Underground)',
             shortName: '中間横ルーパー(2層)',
-            description: '2F酸洗出口から地下ピットへ下降し、2ストランド（1往復）がつながって速度差を吸収し、出口で再び2Fトリマーへ上昇します。',
-            specs: [{ label: '構造/配置', value: 'B1F地下ピット(Y=-2.55〜-1.0m) / 2ストランド連続パス' }],
+            description: '酸洗とトリマーの速度差を吸収します。トリマーが幅替えのために止まっている間、酸洗から出てくる帯鋼をためます。台車の通過に合わせてスイングアームが開閉し、帯鋼を支えます。',
+            specs: [{ label: '構造', value: '地下ピット内・2ストランド連続' }, { label: '帯鋼の支え', value: 'スイングアーム（台車が通る時だけ開く）' }],
             floorContext: 'basement',
             actions: [
                 { key: 'looperMidPos', label: '中間ルーパー位置', min: 0.05, max: 0.95, step: 0.02 }
@@ -348,8 +351,11 @@
             name: 'サイドトリマー＆スクラップチョッパー（2F）',
             enName: 'Side Trimmer & Scrap Chopper (2F)',
             shortName: 'サイドトリマー',
-            description: '左右独立アーバーハウジング＋上下噛み合い回転丸刃＋幅調整スクリュー＋下部スクラップチョッパードラム＆シュート構成です。',
-            specs: [{ label: '構成', value: '回転丸刃アーバー＋スクラップチョッパー' }],
+            description: '回転する丸刃で帯鋼の両端（耳）を切り落とし、幅をそろえます。切った耳は下のチョッパーで細かくします。幅の違うコイルに替わる時は、溶接点をトリマーの位置で止め、刃を開いてから左右のヘッドを動かして幅を変えます。',
+            specs: [{ label: '構成', value: '左右の丸刃＋スクラップチョッパー' }, { label: '幅替え', value: '溶接点で停止して左右のヘッドを移動' }],
+            actions: [
+                { key: 'trimmerWidthMm', label: 'トリマー幅（mm）', min: 960, max: 1240, step: 10, presets: [{ name: '960', value: 960 }, { name: '1100', value: 1100 }, { name: '1240', value: 1240 }] }
+            ],
             cameraPos: [33.2, 6.5, 4.8],
             cameraTarget: [31, 4.6, 0],
             labelPos: [31, 6.2, 0]
@@ -372,8 +378,8 @@
             name: '出側横ルーパー（TCM前・B1F地下・4ストランド完全連続）',
             enName: 'Delivery / Pre-TCM Horizontal Looper (4-Strand Underground)',
             shortName: '出側横ルーパー(4層)',
-            description: '2FトリマーからB1F地下ピットへ下降する4ストランド大容量ルーパー。出口立上りで1FのTCM入側へ連続供給します。',
-            specs: [{ label: '構造/配置', value: 'B1F地下ピット(Y=-3.35〜-0.85m) / 4ストランド連続パス' }],
+            description: 'トリマーが止まっている間も圧延を続けられるように、圧延機の手前で帯鋼をためます。台車の通過に合わせてスイングアームが開閉し、4本の帯鋼を支えます。',
+            specs: [{ label: '構造', value: '地下ピット内・4ストランド連続' }, { label: '帯鋼の支え', value: 'スイングアーム（台車が通る時だけ開く）' }],
             floorContext: 'basement',
             actions: [
                 { key: 'looperPreTcmPos', label: '出側キャリッジ位置', min: 0.05, max: 0.95, step: 0.02 }
@@ -744,14 +750,14 @@
         {
             id: 'pltcm_pulpit_trim',
             areaId: 'pltcm_control_area',
-            name: 'トリマー運転室（2F中間/トリマーパルピット）',
+            name: 'トリマー運転室（トリマー出側・ライン真上）',
             enName: 'PLTCM Trimmer & Pickling Operator Pulpit',
             shortName: 'トリマー運転室',
-            description: '2F酸洗出側・ノッチャー・サイドトリマー・スクラップチョッパーを操作側（Z=+6.8m）から間近に監視・幅設定操作する2F運転室です。',
-            specs: [{ label: '配置', value: '操作側2F高架 (X=31.0m, 床高5.2m, Z=+6.8m)' }],
-            cameraPos: [36.8, 8.2, 13.4],
-            cameraTarget: [31, 5.6, 5.6],
-            labelPos: [31, 8.2, 6.8]
+            description: 'サイドトリマーのすぐ出側で、ラインの真上に置いた運転室です。運転者は上流側を向き、ノッチャーとトリマーの刃、切り落とした耳の流れを上から見下ろします。溶接点が近づくと、画面で位置を確かめながら幅の設定を変えます。',
+            specs: [{ label: '配置', value: 'ラインの真上（トリマーの出側 X=35.6 m、床高 6.5 m）' }, { label: '見る向き', value: '上流側（ノッチャー・トリマーを見下ろす）' }, { label: '画面', value: '溶接点追跡・傾向' }],
+            cameraPos: [42.4, 10.2, 8.6],
+            cameraTarget: [35.0, 7.2, 0],
+            labelPos: [35.6, 9.6, 0]
         },
         {
             id: 'pltcm_pulpit',
@@ -759,8 +765,8 @@
             name: 'TCM 運転室（ロール組替台車の手前・高架）',
             enName: 'PLTCM TCM Central Operator Pulpit (Front Side)',
             shortName: 'TCM手前運転室',
-            description: '各スタンドの組替台車レールよりもさらに手前側（Z=+14.2m）へ配置され、5スタンドの圧延・シャッター・組替全体を一望できる中央運転室です。',
-            specs: [{ label: '配置', value: '操作側最手前高架 (X=65.4m, 床高5.4m, Z=+14.2m)' }],
+            description: '組替台車の手前から、5スタンドの圧延を見渡す中央運転室です。卓上の3画面と側壁の大型画面には、運転と連動する圧延モニター（速度・荷重・板厚・圧下率・ギャップ・動力、形状と板厚の偏差、傾向、溶接点の追跡）を表示します。',
+            specs: [{ label: '配置', value: '操作側の高架 (X=65.4 m, 床高 5.4 m, Z=+14.2 m)' }, { label: '卓上の画面', value: '形状・板厚／圧延モニター／傾向' }, { label: '大型画面', value: '溶接点追跡' }],
             cameraPos: [72, 8.4, 6.6],
             cameraTarget: [65.4, 6.4, 14.2],
             labelPos: [65.4, 8.6, 14.22]

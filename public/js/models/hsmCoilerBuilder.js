@@ -190,7 +190,7 @@
 
             // --- コイル ---
             const coil = Z.createHollowCoil(mats, L.SLAB_W, RM);
-            Z.heatCoil(coil)(690);
+            Z.heatCoil(coil, 1.7)(690);
             const cg = new THREE.Group();
             cg.add(coil.mesh);
             cg.position.set(dx, L.DC_Y, 0);
@@ -208,7 +208,8 @@
             root.add(car.group);
 
             // --- 帯鋼（ピンチロール → コイル） ---
-            const strip = Z.createStrip(Object.assign({}, mats, { stripSteel: Z.makeHotMaterial(620) }), 60, 0.012, L.SLAB_W);
+            const ST = Z.shownThickness(L.PASSES.f[6]);         // 見た目の板厚
+            const strip = Z.createStrip(Object.assign({}, mats, { stripSteel: Z.makeHotMaterial(620, 1.7) }), 60, ST, L.SLAB_W);
             strip.mesh.material.side = THREE.DoubleSide;
             strip.mesh.userData.selfLit = true;
             strip.mesh.userData.noCull = true;
@@ -225,12 +226,12 @@
                 x: dx, px: P, coil: coil, car: car, mandrel: md, steam: steam, strip: strip,
                 /** コイル中心を (y, z) へ。r=0 で非表示 */
                 setCoil: function (r, y, z) { coil.setRadius(r > RM + 0.002 ? r : 0); cg.position.set(dx, y, z); },
-                setPinch: function (open) { top.mesh.position.y = T + 0.42 + 0.004 + clamp01(open) * 0.30; },
+                setPinch: function (open) { top.mesh.position.y = T + 0.42 + ST + clamp01(open) * 0.30; },
                 setGate: function (k) { gate.rotation.z = -clamp01(k) * 0.52; },
                 setSupport: function (open) { sp.rotation.z = -clamp01(open) * 1.36; },
                 /** close: 1=板に接触 0=全開。r: 現在のコイル半径 */
                 setWrapper: function (close, r) {
-                    const d = Math.max(RM, r) + WRAP_R + 0.012;
+                    const d = Math.max(RM, r) + WRAP_R + ST;
                     const q = clamp01(close);
                     wr.forEach(function (w) {
                         const x = dx + w.u.c * d * q + w.open[0] * (1 - q);
@@ -243,9 +244,9 @@
                 setStrip: function (r, k, tail) {
                     strip.mesh.visible = k > 0.01 && !(tail > 0.97);
                     if (!strip.mesh.visible) return;
-                    const c = Z.stripRoll(dx, L.DC_Y, Math.max(RM, r) + 0.006, -1);
+                    const c = Z.stripRoll(dx, L.DC_Y, Math.max(RM, r) + ST / 2, -1);
                     const end = c.r;
-                    const list = Z.solveStripPath([Z.stripPoint(P - 0.55, T + 0.006), Z.stripRoll(P + 0.02, T - 0.25, 0.256, -1), c, Z.stripPoint(dx + 0.1, L.DC_Y - end - 0.004)]);
+                    const list = Z.solveStripPath([Z.stripPoint(P - 0.55, T + ST / 2), Z.stripRoll(P + 0.02, T - 0.25, 0.25 + ST / 2, -1), c, Z.stripPoint(dx + 0.1, L.DC_Y - end - 0.004)]);
                     strip.setPoints(tail > 0 ? Z.trimStripPath(list.slice().reverse(), 1 - tail).reverse() : Z.trimStripPath(list, k));
                 },
                 roll: function (dl, active) {

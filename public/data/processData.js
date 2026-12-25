@@ -196,6 +196,7 @@
         left_reel: { short: '左リール', name: '左テンションリール', pos: [-9.6, 4.2, 8.4], target: [-6.0, 1.5, 0.4] },
         exit: { short: '出側', name: '右テンションリール・製品搬出', pos: [13.5, 5.2, 12.0], target: [7.2, 1.4, 1.6] },
         pulpit_view: { short: '運転室', name: '2F運転室視点', pos: [2.0, 4.85, 7.95], target: [-0.8, 1.45, 0.0] },
+        pulpit_monitor: { short: '圧延モニター', name: '2F運転室のHMI（圧延モニター）', pos: [2.0, 5.10, 9.90], target: [2.0, 4.76, 8.66] },
         mill_cluster: { short: 'ロール', name: '20段ロール拡大', pos: [1.9, 2.9, -2.0], target: [0, 1.6, 0], xray: true },
         front: { short: 'ミル正面', name: '正面（操作側）', pos: [0, 3.0, 8.0], target: [0, 1.7, 0] },
         basement: { short: '地下', name: '地下B1F(油圧/油)', pos: [-10.5, -0.7, -10.4], target: [0.5, -3.0, -5.2], floor: true },

@@ -50,7 +50,7 @@
         sc.add(chute, box(0.9, 0.62, 1.6, mats.safetyYellow, cx + 0.72, -1.36, 0));
         [-0.38, 0.38].forEach(function (dx) { sc.add(box(0.07, 0.62, 1.6, mats.safetyYellow, cx + 0.72 + dx, -1.0, 0)); });
         Z.finishDetail(root, sc, 'hsm_crop_scrap');
-        const crop = Z.createHotBar(1020);
+        const crop = Z.createHotBar(1020, 1.55);
         Z.tagEquipment(crop.mesh, 'hsm_crop_scrap');
         root.add(crop.mesh);
 
@@ -100,6 +100,7 @@
         const gd = new THREE.Group();
         const LP = 2.95;                         // スタンドからルーパーロールまで
         const loopers = [];
+        let looperCylinders = [];                // ルーパーを持ち上げる油圧シリンダー（油圧系統側で取り付ける）
         for (let i = 0; i < 6; i++) {
             const x = S[i];
             gd.add(box(1.25, 0.06, 1.5, mats.darkSteel, x + 1.70, T - 0.045, 0), box(1.35, 0.06, 1.5, mats.darkSteel, x + 4.02, T - 0.045, 0));
@@ -127,6 +128,7 @@
         function setLooper(i, k) {
             const a = 0.20 + 0.55 * Z.clamp01(k);
             loopers[i].rotation.z = a;
+            if (looperCylinders[i]) looperCylinders[i](a);
             return [S[i] + 2.25 + 0.70 * Math.cos(a), 0.55 + 0.70 * Math.sin(a)];
         }
 
@@ -220,6 +222,7 @@
 
         return {
             tables: tables, fsb: fsb, stands: stands, setCropShear: setCropShear, crop: crop, loopers: loopers, setLooper: setLooper, looperDx: LP,
+            setLooperCylinders: function (list) { looperCylinders = Array.isArray(list) ? list : []; loopers.forEach(function (m, i) { setLooper(i, 0); }); },
             sprays: sprays, steam: steam, setRollChanger: setRollChanger, setMirrored: function (f) { mirrored = Boolean(f); }, rollChanger: units
         };
     }

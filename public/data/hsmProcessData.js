@@ -19,13 +19,14 @@
         roll_change: { short: 'ロール組替', name: '仕上ロール組替', pos: [45.0, 9.4, 20.0], target: [31.0, 0.9, 4.6] },
         cooling: { short: '水冷', name: 'ランアウトテーブル・水冷', pos: [52.4, 5.2, 10.4], target: [62.4, 1.4, 0] },
         coiler: { short: '巻取機', name: '地下巻取機（床を透かす）', pos: [86.6, 2.6, 5.6], target: [81.8, -0.5, 0.0], floor: true },
+        monitor: { short: '圧延モニター', name: '仕上運転室のHMI（圧延モニター）', pos: [8.6, 6.24, 12.12], target: [8.6, 5.80, 10.90] },
         exit: { short: '搬出', name: 'コイル搬出・結束', pos: [78.6, 5.6, 15.4], target: [86.6, 0.6, 5.4] }
     };
 
     const FURNACE = ['hsm_furnace', 'hsm_slab', 'hsm_burner', 'hsm_recuperator'];
     const TABLE = ['hsm_strip', 'hsm_pulpit_rough', 'hsm_side_guide', 'hsm_rough_table'];
     const FINISH = ['hsm_f1', 'hsm_f2', 'hsm_f3', 'hsm_f4', 'hsm_f5', 'hsm_f6', 'hsm_f7', 'hsm_finish_wr', 'hsm_finish_bur', 'hsm_finish_agc', 'hsm_finish_shift', 'hsm_finish_drive', 'hsm_looper',
-        'hsm_finish_guide', 'hsm_roll_cooling', 'hsm_fume', 'hsm_gauge', 'hsm_pulpit_finish', 'hsm_hydraulic_unit', 'hsm_lube_unit', 'hsm_strip', 'hsm_descaler2', 'hsm_descale_pump', 'hsm_scale_pit'];
+        'hsm_finish_guide', 'hsm_roll_cooling', 'hsm_fume', 'hsm_gauge', 'hsm_pulpit_finish', 'hsm_hydraulic_unit', 'hsm_hpu_low', 'hsm_mill_sensors', 'hsm_lube_unit', 'hsm_strip', 'hsm_descaler2', 'hsm_descale_pump', 'hsm_scale_pit'];
     const COOL = ['hsm_runout_table', 'hsm_laminar', 'hsm_head_tank'];
     const COILER = ['hsm_pinch_roll', 'hsm_dc_gate', 'hsm_mandrel', 'hsm_wrapper', 'hsm_dc_support', 'hsm_dc_drive'];
 

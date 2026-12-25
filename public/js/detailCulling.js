@@ -20,6 +20,7 @@
         const o = opts || {};
         const center = new THREE.Vector3();
         const eye = new THREE.Vector3();
+        const aabb = new THREE.Box3();
         const lastEye = new THREE.Vector3(Infinity, 0, 0);
         let items = [];
         let frame = 0;
@@ -86,6 +87,12 @@
                 let off = r * f < limit * center.distanceTo(eye);
                 if (!off && enclosed && !box.skip.has(m)) {
                     off = center.x > box.x0 && center.x < box.x1 && Math.abs(center.z) + r < box.z && center.y + r < box.top;
+                    // 長い部品は、球ではなく直方体の範囲で判定し直す
+                    if (!off && center.x > box.x0 && center.x < box.x1 && Math.abs(center.z) < box.z && center.y < box.top) {
+                        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+                        aabb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+                        off = aabb.min.x > box.x0 && aabb.max.x < box.x1 && Math.max(-aabb.min.z, aabb.max.z) < box.z && aabb.max.y < box.top;
+                    }
                 }
                 if (off) { hide(it); hidden += 1; } else show(it);
             }

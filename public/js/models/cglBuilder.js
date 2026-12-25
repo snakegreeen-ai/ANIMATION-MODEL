@@ -40,6 +40,8 @@
         const fi = Z.buildCglFinishing(root, mats, ctx);
         const de = Z.buildCglDelivery(root, exitMats, ctx);
         Z.buildCglUtilities(root, mats, ctx);
+        const guides = Z.buildCglStripGuides(root, mats, ctx.processRolls);
+        const fluid = Z.buildCglFluidPower(root, mats, fi.spmRolls.buU);
         const facility = Z.buildCglFacility(root, mats);
         const elec = Z.buildElecRooms(root, mats, 'cgl', L);
         const coilMeshes = [];
@@ -111,7 +113,10 @@
             ctx.upstreamStrips.forEach(function (s) { s.setScale(w1, t1); });
             const k = clamp01(progress) * order.length;
             order.forEach(function (s, i) { if (i < k - 0.5) s.setScale(w1, t1); else s.setScale(w2, t2); });
+            // 溶接点がその検出器の区間を通る間、表示灯が赤に変わる
+            guides.wpd.forEach(function (d, i) { d.setDetect(k > 0 && k < order.length && Math.abs(k - guideAt[i]) < 0.35); });
         }
+        const guideAt = guides.wpd.map(function (d) { return order.findIndex(function (s) { return s.mesh.name === d.stripName; }) + 0.5; });
 
         // ------------------------------------------------------------
         // 製品切替（GI/GA）
@@ -182,6 +187,7 @@
         function updateProcess(dt, active) {
             const on = Boolean(active);
             clock += num(dt, 0);
+            if (on) guides.cpc.forEach(function (c, i) { c.setSteer(0.6 * Math.sin(clock * 0.8 + i * 2.1) + 0.3 * Math.sin(clock * 2.1 + i)); });
             cl.updateBubbles(dt, on);
             cl.cleanFume.rotate(num(dt, 0), on);
             ct.knifeJets.forEach(function (j) { j.visible = on; });
@@ -197,6 +203,7 @@
         updateProcess(0, false);
 
         return {
+            fluid: fluid,
             root: root,
             facility: { roofGroup: facility.roofGroup, updateView: function (camera) { facility.updateView(camera); ctx.steelFrame.updateView(camera); } },
             layout: L,
@@ -227,6 +234,7 @@
             setRollChangerMirrored: fi.setRollChangerMirrored,
             spmRolls: fi.spmRolls,
             spmPosition: spmIndex,
+            guides: guides,
             exitShear: de.exitShear,
             setGate: de.setGate,
             setExitPinch: de.setExitPinch,
