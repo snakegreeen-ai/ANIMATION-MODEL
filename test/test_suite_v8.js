@@ -90,9 +90,12 @@
             });
             const lines = [];
             c.root.traverse(function (o) { if (/^pltcm_strip_process_/.test(o.name)) lines.push(centerLine(o)); });
+            const second0 = function (d, q) { let m = null; d.root.traverse(function (o) { if (/^pltcm_strip_process_/.test(o.name) && heights(centerLine(o), q.LEVELER_X).length) m = o; }); return m; };
             const second = lines.filter(function (l) { return heights(l, L.LEVELER_X).length; });
             assert(second.length === 1, 'レベラーを通る帯鋼が1本ではありません');
-            flat(second[0], L.LEVELER_X, 4.55, 'テンションレベラー');
+            flat(second[0], L.LEVELER_X, 4.55, 'テンションレベラー', L.TL_MESH_MAX + 0.004);      // V12：ロールをかみ合わせて曲げる分
+            c.app.pltcmModel.setLevelerMesh(0);
+            flat(centerLine(second0(c, L)), L.LEVELER_X, 4.55, 'テンションレベラー（開放）');
             flat(centerLine(named(c, 'pltcm_strip_mill')), L.IH_X, 1.65, '誘導加熱装置');
             close(c);
             c = open('cgl');

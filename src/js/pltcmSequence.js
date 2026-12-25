@@ -1,5 +1,7 @@
 /**
- * V6 PLTCM 工程シーケンス
+ * PLTCM 工程シーケンス（V12で連続運転の流れを作り直し）
+ * 溶接・POR切替 → ルーパー追込み → テンションレベラーのかみ合い変更 → トリマー停止・幅替え
+ * → TCM入側の自動減速 → 溶接点で切断 → 新しい先端の巻付け → カローゼル公転
  * 工程と進捗(0〜1)から、コイル搬送・リール・溶接・ルーパー・カローゼル・検査・ロール組替の姿勢を決める。
  * ・入側は上段#1／下段#2リールをサイクルごとに交互に使用（先行＝払出し中、後続＝次コイル装入）
  * ・同じ進捗を与えれば常に同じ姿勢になる（回転のみ時間積分）
@@ -15,8 +17,19 @@
     const mix = K.mix;
     const pulse = K.pulse;
 
-    const WIDE = { w: 1.0, t: 1.25 };     // 板幅約1240mm・板厚3.6mm
-    const NARROW = { w: 0.78, t: 0.85 };  // 板幅約960mm・板厚2.4mm
+    // w,t: 板幅・板厚の倍率 / mm: 板厚 / mesh: テンションレベラーのかみ合い量（薄い板ほど深く曲げる） / c: 色分けの色
+    const WIDE = Object.freeze({ w: 1.0, t: 1.25, mm: 3.60, mesh: 0.50, c: Object.freeze([0.10, 0.50, 0.88]) });      // 板幅1240mm
+    const NARROW = Object.freeze({ w: 0.78, t: 0.85, mm: 2.40, mesh: 0.82, c: Object.freeze([0.98, 0.50, 0.05]) });   // 板幅967mm
+    const FULL_V = 8.2;                   // 連続運転の速度（表示用 m/s）
+    const SLOW_V = 2.6;                   // 溶接点が圧延機とシャーを通る時の速度
+    const trimHalf = function (q) { return 0.62 * q.w - 0.02; };   // 刃の位置（板中心からの距離）。片側20mmを切り落とす
+
+    /** 決まった時刻に決まった値を通る動き。keys=[[時刻, 値], …] の間をなめらかにつなぐ */
+    function track(t, keys) {
+        if (t <= keys[0][0]) return keys[0][1];
+        for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return mix(keys[i - 1][1], keys[i][1], ease(t, keys[i - 1][0], keys[i][0]));
+        return keys[keys.length - 1][1];
+    }
 
     function createPltcmSequence(model) {
         const Z = global.ZRM;
@@ -31,6 +44,45 @@
         const TRN = model ? model.transferNorm : [0, 0];
         const TOUCH = model ? model.carTouch : [0, 0];   // 横行台車上のコイルに受け台が触れる昇降量
 
+        // 溶接点の通過位置（モデルが無い時は代表値）
+        const S = model && model.weldStations ? model.weldStations : { welder: 0.5, leveler: 4.15, notcher: 6.4, trimmer: 6.6, tcmIn: 8.3, tcmOut: 8.8, shear: 8.97 };
+        const IN_LOOPER = 3.90;               // 入側ルーパーの出口付近
+        const IN_TANK = 4.85;                 // 酸洗槽の後半
+        const IN_PRE = 7.60;                  // 圧延前ルーパーの中
+        const BEFORE_SHEAR = mix(S.tcmOut, S.shear, 0.55);
+        /** 溶接点を keys=[[時刻, 位置], …] の順に、帯鋼の長さに沿って進める */
+        function weldTrack(t, keys) {
+            if (t <= keys[0][0]) return keys[0][1];
+            for (let i = 1; i < keys.length; i++) {
+                if (t < keys[i][0]) {
+                    const k = ease(t, keys[i - 1][0], keys[i][0]);
+                    return model && model.weldTravel ? model.weldTravel(keys[i - 1][1], keys[i][1], k) : mix(keys[i - 1][1], keys[i][1], k);
+                }
+            }
+            return keys[keys.length - 1][1];
+        }
+        /** 溶接点が今ある場所の名前 */
+        function weldPlace(u) {
+            if (typeof u !== 'number') return '-';
+            if (u <= S.welder + 1e-6) return '溶接機';
+            if (u < 3) return '溶接機 → 入側ルーパー';
+            if (u < 4) return '入側ルーパー（地下）';
+            if (u < S.leveler - 0.03) return 'レベラーの手前';
+            if (u < S.leveler + 0.03) return 'テンションレベラー';
+            if (u < 5) return '酸洗槽';
+            if (u < 6) return '中間ルーパー（地下）';
+            if (u < S.notcher - 1e-3) return 'ノッチャーの手前';
+            if (u < S.notcher + 1e-3) return 'ノッチャー（停止）';
+            if (u < S.trimmer - 1e-3) return 'ノッチャー → トリマー';
+            if (u < S.trimmer + 1e-3) return 'トリマー（停止）';
+            if (u < 7) return 'トリマー出側';
+            if (u < 8) return '圧延前ルーパー（地下）';
+            if (u < S.tcmIn - 1e-3) return '圧延機の手前';
+            if (u <= S.tcmOut) return '圧延機 ' + Math.min(5, 1 + Math.floor((u - S.tcmIn) / (S.tcmOut - S.tcmIn) * 4 + 1e-6)) + '号機付近';
+            if (u < 9) return 'シャーの手前';
+            return '切り離し済み';
+        }
+
         /** 1工程分の既定姿勢（各工程で必要な所だけ上書きする） */
         function base() {
             return {
@@ -41,7 +93,9 @@
                 wb: 0, wbCoils: [true, true, true], cutter: 0,
                 crane: [0, 1, false, 0],
                 loops: [0.05, 0.05], looper: [0.6, 0.55, 0.55],
-                weld: 0,                              // 溶接点の進み
+                weld: null, mark: true,               // 溶接点の位置（null=ライン内に無い）、目印を出すか
+                trimSec: null, mill: null,            // トリマー部・圧延部の速度（null=処理部と同じ）
+                notch: 0, knife: 0,                   // ノッチャーの打抜き、トリマー刃の開き 0〜1
                 tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 1], line: 0, head: 1, snub: 0, spin: false },
                 doors: [0, 0],                        // カローゼルの安全ドア [ラッパー側, コイルカー側]
                 shear: 0, shearPinch: 0,
@@ -92,6 +146,7 @@
             p.supports = [1, 1]; p.expands = [1, 1]; p.peel = [0, 0]; p.pinch = [0, 0]; p.cut = [0, 0];
             p.pinch[lead] = 1;
             p.supports[fol] = 1;
+            p.mesh = A.mesh; p.half = trimHalf(A); p.notchHalf = 0.62 * A.w;
             const wn = [A.w, B.w, A.w];         // コンベヤ上のコイル幅（下流ほど先に使う）
             p.wbW = wn; p.exitW = [A.w, B.w, A.w, B.w]; p.trW = A.w; p.carW = [0, 0]; p.carW[fol] = B.w; p.carW[lead] = A.w;
 
@@ -131,6 +186,7 @@
                     11.0 * ease(t, 0.76, 0.86) - 5.5 * ease(t, 0.88, 1);
                 p.proc = 8.2 * run; p.active = t > 0.76;
                 p.spark = t > 0.62 && t < 0.75 ? seg(t, 0.62, 0.75) : 0;
+                p.weld = t > 0.62 && t < 0.78 ? S.welder : null;
                 lane(0, true);
                 p.por[0] = mix(1.0, 0.88, seg(t, 0.76, 1));
                 p.peel[0] = pulse(t, 0.12, 0.28, 0.52, 0.68);
@@ -149,7 +205,7 @@
                 p.lanes[fol + 1] = (t > 0.64 && t < 0.77) || (t > 0.86 && t < 0.97);
                 lane(lead, true);
                 p.por[lead] = mix(first ? 0.88 : 0.55, 0.10, t);
-                p.tr.frac = [mix(first ? 0.20 : 0.60, 0.75, t), 0];
+                p.tr.frac = [mix(first ? 0.20 : 0.60, 0.74, t), 0];
                 // 始業直後は払出し側が空なので、巻付きが安定したらすぐ公転する
                 if (first) revolve(p, t, 0.05, 0.27); else standby(p);
                 p.looper = [0.90, 0.60, 0.60];
@@ -179,7 +235,7 @@
                     p.agvOut = [ease(t, 0.46, 0.62), down];
                 }
                 p.speed = [860, 13200, 4400];
-                p.text = '2F酸洗＋6Hi TCM連続圧延（並行して後続コイルを' + (fol ? '下段#2' : '上段#1') + 'PORへ装入・口出し）';
+                p.text = '連続圧延中。並行して、次のコイルを' + (fol ? '下段#2' : '上段#1') + 'リール（POR）へ装入して口出し';
             } else if (step.type === 'weld_with_looper') {
                 p.proc = 8.2; p.active = true;
                 p.entry = 5.5 * (1 - ease(t, 0, 0.12)) + 1.8 * pulse(t, 0.16, 0.18, 0.31, 0.33);
@@ -195,25 +251,25 @@
                 const d = ease(t, 0.26, 0.42);
                 p.loops = [mix(0.05, 0.95, d), mix(0.05, 0.90, d)];
                 p.spark = t > 0.45 && t < 0.88 ? seg(t, 0.45, 0.88) : 0;
-                p.up = t > 0.24 ? B : A;
+                if (t > 0.24) { p.up = B; p.weld = S.welder; p.mark = t > 0.45; }
                 p.looper = [mix(0.90, 0.12, t), 0.60, 0.60];
-                p.tr.frac = [mix(0.75, 0.92, t), 0];
+                p.tr.frac = [mix(0.74, 0.88, t), 0];
                 standby(p);
                 p.transferCoil = true; p.transferW = A.w;
                 p.wbW = [B.w, A.w, B.w];
                 p.speed = [850, 12900, 4200];
-                p.text = '溶接前入出ループ形成 → 異幅厚溶接中（地下4層ルーパー吐出でTCM連続維持）';
+                p.text = t < 0.24 ? '入側停止 → 前のコイルの尾端を切断し、' + (fol ? '下段#2' : '上段#1') + 'リール（POR）へ切り替え' : '前後のコイルをレーザー溶接中。入側は停止、ルーパー吐出で圧延は継続';
             } else if (step.type === 'looper_refill') {
                 p.entry = 11.0 * ease(t, 0, 0.08) - 2.8 * ease(t, 0.92, 1); p.proc = 8.2; p.active = true;
                 lane(fol, true);
-                p.por[fol] = mix(1, 0.85, t);
+                p.por[fol] = mix(1, 0.93, t);
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.up = B;
-                p.weld = 0.70 * t;
+                p.weld = weldTrack(t, [[0.04, S.welder], [1, IN_LOOPER]]);
                 const rel = ease(t, 0, 0.35);
                 p.loops = [mix(0.95, 0.05, rel), mix(0.90, 0.05, rel)];
                 p.looper = [mix(0.12, 0.90, t), 0.60, 0.60];
-                p.tr.frac = [mix(0.92, 0.99, t), 0];
+                p.tr.frac = [mix(0.88, 0.92, t), 0];
                 standby(p);
                 // 次コイル：トランスファーカー横行 → コイルカーが受取り → 待機位置へ
                 // （台車は、受け台の支柱がレール上から抜けた後に戻る）
@@ -224,15 +280,68 @@
                 p.supports[lead] = 1;
                 p.wbW = [B.w, A.w, B.w];
                 p.speed = [920, 13300, 4500];
-                p.text = '溶接前後ループ張戻 → 後続POR高速追従・4層ルーパー再充填（異幅厚通過）';
-            } else if (step.type === 'rotary_shear_carousel') {
-                p.entry = 8.2; p.proc = 8.2; p.active = true;
+                p.text = '溶接完了 → 入側を高速にしてルーパーを追い込み（空になったルーパーへ板をためる）';
+            } else if (step.type === 'leveler_change' || step.type === 'trimmer_width' || step.type === 'tcm_decel') {
+                p.active = true; p.entry = FULL_V; p.proc = FULL_V;
                 lane(fol, true);
-                p.por[fol] = mix(0.85, 0.70, t);
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.car[lead] = [WAIT, 1, true];
-                p.up = B; p.weld = mix(0.70, 1, seg(t, 0, 0.34));
-                p.looper = [0.90, 0.60, 0.60];
+                p.up = B; p.wbW = [B.w, A.w, B.w];
+                standby(p);
+                p.speed = [900, 13000, 4300];
+                if (step.type === 'leveler_change') {
+                    // 処理部を減速 → 溶接点が来る前にロールを開放 → 通過 → 次の板のかみ合い量まで押し込む
+                    p.proc = FULL_V - (FULL_V - 2.4) * pulse(t, 0.08, 0.26, 0.66, 0.86);
+                    p.entry = p.proc; p.trimSec = FULL_V; p.mill = FULL_V;
+                    p.weld = weldTrack(t, [[0, IN_LOOPER], [0.40, S.leveler - 0.012], [0.52, S.leveler + 0.012], [0.68, S.leveler + 0.05], [1, IN_TANK]]);
+                    p.mesh = track(t, [[0.24, A.mesh], [0.36, -1], [0.54, -1], [0.68, B.mesh]]);
+                    p.looper = [0.90, 0.60 - 0.22 * pulse(t, 0.12, 0.60, 0.70, 1), 0.60];
+                    p.por[fol] = mix(0.93, 0.88, t);
+                    p.tr.frac = [mix(0.92, 0.945, t), 0];
+                    p.text = t < 0.24 ? '溶接点がレベラーに接近 → 処理部を減速' : (t < 0.54 ? 'テンションレベラーのロールを開放して溶接点を通す' : 'インターメッシュ（ロールのかみ合い量）を次の板に合わせて変更 → 増速');
+                } else if (step.type === 'trimmer_width') {
+                    // 溶接点をノッチャーで止めて切り欠き、トリマーで止めて刃の幅を替える
+                    p.proc = FULL_V - 3.4 * pulse(t, 0.10, 0.24, 0.66, 0.80);
+                    p.entry = p.proc; p.mill = FULL_V;
+                    p.trimSec = t < 0.24 ? FULL_V * (1 - ease(t, 0.06, 0.24)) : (t < 0.46 ? 1.2 * pulse(t, 0.36, 0.39, 0.43, 0.46) : track(t, [[0.68, 0], [0.80, 10.4], [0.90, 10.4], [1, FULL_V]]));
+                    p.weld = weldTrack(t, [[0, IN_TANK], [0.24, S.notcher], [0.36, S.notcher], [0.46, S.trimmer], [0.68, S.trimmer], [1, IN_PRE]]);
+                    p.notch = pulse(t, 0.26, 0.30, 0.31, 0.35);
+                    p.notchHalf = 0.62 * track(t, [[0.14, A.w], [0.24, Math.min(A.w, B.w)], [0.36, Math.min(A.w, B.w)], [0.46, B.w]]);
+                    p.knife = pulse(t, 0.46, 0.50, 0.62, 0.66);
+                    p.half = track(t, [[0.50, trimHalf(A)], [0.62, trimHalf(B)]]);
+                    p.mesh = B.mesh;
+                    p.looper = [0.90, track(t, [[0.08, 0.60], [0.68, 0.92], [1, 0.60]]), track(t, [[0.08, 0.60], [0.70, 0.12], [1, 0.52]])];
+                    p.por[fol] = mix(0.88, 0.80, t);
+                    p.tr.frac = [mix(0.945, 0.975, t), 0];
+                    p.text = t < 0.24 ? '溶接点が接近 → トリマー部だけを減速・停止（圧延はルーパーで継続）' : (t < 0.36 ? 'ノッチャーで停止し、溶接部の板端を切り欠き' :
+                        (t < 0.68 ? 'トリマーで停止し、刃の幅を ' + Math.round(trimHalf(A) * 2000) + ' → ' + Math.round(trimHalf(B) * 2000) + ' mm へ変更' : '幅替え完了 → トリマー部を再起動してルーパーを戻す'));
+                } else {
+                    // 圧延機の手前の検出器が溶接点を見つけると、自動で減速して圧延機の中を低速で通す
+                    p.mill = mix(FULL_V, SLOW_V, ease(t, 0.12, 0.34));
+                    p.trimSec = mix(FULL_V, 4.2, ease(t, 0.16, 0.40)); p.proc = mix(FULL_V, 5.0, ease(t, 0.16, 0.40)); p.entry = p.proc;
+                    p.weld = weldTrack(t, [[0, IN_PRE], [0.38, S.tcmIn - 0.03], [0.90, S.tcmOut], [1, BEFORE_SHEAR]]);
+                    p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
+                    p.looper = [0.90, 0.60, mix(0.52, 0.60, ease(t, 0.2, 1))];
+                    // 溶接点が通る間だけ圧下とベンディングをゆるめ、板厚の設定を走りながら切り替える
+                    const soft = pulse(t, 0.34, 0.42, 0.88, 0.97);
+                    p.actuators = Object.assign({}, ROLLING, { hydRollGap: ROLLING.hydRollGap - 0.08 * soft, bender: ROLLING.bender - 0.35 * soft });
+                    p.por[fol] = mix(0.80, 0.76, t);
+                    p.tr.frac = [mix(0.975, 0.99, t), 0];
+                    p.speed = [Math.round(900 * p.mill / FULL_V), Math.round(13000 - 3200 * soft), Math.round(mix(4300, 2600, ease(t, 0.12, 0.34)))];
+                    p.text = t < 0.12 ? '溶接点検出器（WPD）が圧延機の手前で溶接点を検出' : (t < 0.36 ? 'TCM入側で自動減速中' : (t < 0.90 ? '低速で溶接点を圧延機に通し、板厚の設定を走りながら変更' : '溶接点が圧延機を通過 → シャーで切断の準備'));
+                }
+            } else if (step.type === 'rotary_shear_carousel') {
+                // 低速のまま溶接点で切断し、新しい先端が巻き付いてから全体を増速する
+                const up = ease(t, 0.46, 0.78);
+                p.mill = mix(SLOW_V, FULL_V, up); p.trimSec = mix(4.2, FULL_V, up); p.proc = mix(5.0, FULL_V, up); p.entry = p.proc; p.active = true;
+                lane(fol, true);
+                p.por[fol] = mix(0.76, 0.68, t);
+                p.pinch[lead] = 0; p.pinch[fol] = 1;
+                p.car[lead] = [WAIT, 1, true];
+                p.up = B; p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
+                p.weld = t < 0.24 ? weldTrack(t, [[0, BEFORE_SHEAR], [0.235, S.shear]]) : (t < 0.30 ? 9 : 10);
+                p.mark = t < 0.24;
+                p.looper = [0.90, 0.60, 0.60 + 0.10 * pulse(t, 0, 0.35, 0.55, 1)];
                 p.wbW = [B.w, A.w, B.w];
                 // 公転は前の製品の払出し直後に済んでいる。満巻コイルは払出側、空マンドレルはラッパーが抱き込んで待機中
                 standby(p);
@@ -256,15 +365,16 @@
                 p.exitCarW = A.w;
                 // 安全ドア：使う側だけを開け、公転を始める前に両方閉める
                 p.doors = [1 - ease(t, 0.68, 0.74), pulse(t, 0.45, 0.53, 0.89, 0.97)];
-                p.speed = [900, 13000, 4300];
-                p.text = 'シャー前ピンチロールで挟み走間切断 → 待機中のベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉';
+                p.speed = [Math.round(900 * p.mill / FULL_V), 13000, Math.round(mix(2600, 4300, up))];
+                p.text = t < 0.28 ? 'シャー前ピンチロールで挟み、溶接点を低速のまま切断' : (t < 0.46 ? '待機中のベルトラッパーが新しい先端を巻付け' : 'ラインを増速 → 満巻コイルをコイルカーで払出し → 安全ドア閉');
             } else if (step.type === 'inspect_wb_exit_crane') {
                 p.entry = 8.2; p.proc = 8.2; p.active = true;
                 lane(fol, true);
-                p.por[fol] = mix(0.70, 0.55, t);
+                p.por[fol] = mix(0.68, 0.55, t);
+                p.mesh = B.mesh; p.half = trimHalf(B); p.notchHalf = 0.62 * B.w;
                 p.pinch[lead] = 0; p.pinch[fol] = 1;
                 p.car[lead] = [WAIT, 1, true];
-                p.up = B; p.down = B; p.weld = 1; p.trB = B.w; p.exitCarW = A.w;
+                p.up = B; p.down = B; p.trB = B.w; p.exitCarW = A.w;
                 p.looper = [0.90, 0.60, 0.60];
                 p.wbW = [B.w, A.w, B.w];
                 // 巻取中のマンドレルを0番として数え直す（2本は同じ形なので見た目は変わらない）
@@ -380,14 +490,17 @@
             });
             m.setPorTangents(rp[0], rp[1]);
             m.setStripVisibility(p.laneStrip[0], p.laneStrip[1], p.main);
-            m.setStripGeometryByWeld(p.up.w, p.up.t, p.down.w, p.down.t, p.weld);
-            m.setLaneScale(p.lead, p.wA.w, p.wA.t);
-            m.setLaneScale(p.fol, p.wB.w, p.wB.t);
+            m.setLaneScale(p.lead, p.wA.w, p.wA.t, p.wA.c);
+            m.setLaneScale(p.fol, p.wB.w, p.wB.t, p.wB.c);
             m.setWeldLoops(p.loops[0], p.loops[1]);
-            m.setWeldPose(p.spark, Math.floor(p.spark * 40) % 2 === 0);
+            m.setWeldPose(p.spark, p.spark > 0, dt);
             m.looperEntry.setPos(p.looper[0]);
             m.looperMid.setPos(p.looper[1]);
             m.looperPreTcm.setPos(p.looper[2]);
+            m.setLevelerMesh(p.mesh);
+            m.setNotcher(p.notchHalf, p.notch);
+            m.trimmer.setHalfWidth(p.half + 0.03 * p.knife);
+            m.trimmer.setTrimming(p.main && p.knife < 0.05);
 
             const c = p.tr;
             const rt = [0, 1].map(function (i) { return c.frac[i] > 0 ? calcR(c.frac[i], 0.265, R) : 0; });
@@ -402,6 +515,8 @@
             m.setTrSnubber(c.snub, rt[0] || R);
             m.setTrLine({ mandrel: c.line, radius: rt[c.line], angle: c.angle, head: c.head, tail: c.tail });
             m.setTailVisible(p.main);
+            // 帯鋼の形が決まってから、溶接点の位置に合わせて板幅・板厚・色を切り替える
+            m.setWeldPosition(p.weld, p.up, p.down, p.mark);
             const sa = p.shear * Math.PI * 2;
             m.fsDrumU.rotation.z = sa;
             m.fsDrumL.rotation.z = -sa;
@@ -417,13 +532,14 @@
             m.setInspectionPose(p.insp[1], p.insp[2]);
 
             m.updateCoolantAndFume(dt, p.active);
-            m.rotateContinuousRolls(dt, p.entry, p.proc, p.lanes);
-            if (p.proc > 0) {
+            const mill = p.mill === null ? p.proc : p.mill;
+            m.rotateContinuousRolls(dt, p.entry, p.proc, p.lanes, p.trimSec === null ? p.proc : p.trimSec, mill);
+            if (mill > 0) {
                 const wind = c.line;
                 // 抱き込んで待つ間も、空マンドレルをライン速度に合わせて回しておく
-                if (c.spin && c.belt > 0.4 && !wind) m.rotateTr(dt, 1, p.proc);
-                if (c.head >= 1 && !c.tail) m.rotateTr(dt, wind, p.proc);
-                else if (c.belt > 0.4 && wind) m.rotateTr(dt, 1, p.proc);
+                if (c.spin && c.belt > 0.4 && !wind) m.rotateTr(dt, 1, mill);
+                if (c.head >= 1 && !c.tail) m.rotateTr(dt, wind, mill);
+                else if (c.belt > 0.4 && wind) m.rotateTr(dt, 1, mill);
             }
             return { por: rp, tr: rt };
         }
@@ -444,13 +560,14 @@
                     model.setTcmActuators({
                         hydRollGap: ROLLING.hydRollGap + (gap - ROLLING.hydRollGap) * z,
                         imrShift: ROLLING.imrShift * (1 - z), wrShift: ROLLING.wrShift * (1 - z), bender: ROLLING.bender * (1 - z),
-                        passlineWedge: ROLLING.passlineWedge + (0.4 - ROLLING.passlineWedge) * z
+                        passlineWedge: ROLLING.passlineWedge + (0.4 - ROLLING.passlineWedge) * z,
+                        release: z
                     });
                     model.setRollChangerState(r);
                     // 組替中は、ミルの前後のピンチロールで帯鋼を挟んで動かないようにする
                     model.shearUnits.setMillShear(z, 0);
                     model.shearUnits.setShearPinch(z);
-                    model.welderSpark.visible = false; // 溶接中に中断した場合、帯鋼の姿勢はそのまま保つ
+                    model.stopWeldArc(dt); // 溶接中に中断した場合、帯鋼の姿勢はそのまま保つ
                     model.updateCoolantAndFume(dt, false);
                 }
                 return;
@@ -462,7 +579,14 @@
             tel.rollingForceKn = sp[1];
             tel.coolantLpm = sp[2];
             tel.looperPct = p.looper.map(function (v) { return Math.round(v * 100); });
-            tel.hInMm = p.up === WIDE ? 3.60 : 2.40;
+            // 圧延機に入っている板の厚さ（溶接点が圧延機に入ると次の板へ切り替わる）
+            tel.hInMm = (p.weld !== null && p.weld >= S.tcmIn ? p.up : p.down).mm;
+            tel.weldPos = p.weld;
+            tel.weldPlace = p.weld === null ? 'ライン内になし（次の溶接待ち）' : weldPlace(p.weld);
+            tel.levelerMeshMm = p.mesh < 0 ? -1 : Math.round(p.mesh * L.TL_MESH_MAX * 10000) / 10;
+            tel.trimWidthMm = Math.round(p.half * 2000);
+            const mpm = function (v) { return Math.round(v / FULL_V * 900); };
+            tel.sectionMpm = [mpm(p.entry), mpm(p.proc), mpm(p.trimSec === null ? p.proc : p.trimSec), mpm(p.mill === null ? p.proc : p.mill)];
             tel.hOutMm = 0.45;
             tel.reductionPct = Math.round((1 - tel.hOutMm / tel.hInMm) * 1000) / 10;
             tel.flatnessIUnit = p.proc > 0 ? 2.8 : 0;

@@ -101,8 +101,8 @@
             m.position.set(x - 0.48, FL + 0.42, 0.55);
             win.add(m, box(0.34, 0.42, 0.40, mats.frameBlue, x - 0.48, FL + 0.35, -0.05));
             // 左右ロープは台車側面の外を通り、下流端のシーブで折り返す
-            const xe = o.x1 - 0.35;
-            [-0.80, 0.80].forEach(function (z) {
+            const xe = o.x2 - 0.35;
+            [-0.757, 0.757].forEach(function (z) {
                 win.add(xroll(0.013, xe - x, mats.darkSteel, (x + xe) / 2, drumY + 0.28, z, 8));
                 win.add(zroll(0.15, 0.06, mats.safetyYellow, xe, drumY + 0.13, z, 28));
                 win.add(box(0.14, Math.max(0.1, drumY + 0.13 - FL), 0.05, mats.frameBlue, xe, (drumY + 0.13 + FL) / 2, z + Math.sign(z) * 0.07));
@@ -110,27 +110,7 @@
         });
         finish(root, win, 'pltcm_looper_winch');
 
-        // ------------------------------------------------------------
-        // 4. CPC 蛇行制御装置（ルーパー出口の立上り部）
-        // ------------------------------------------------------------
-        const cpc = new THREE.Group();
-        [[L.LOOPERS.entry.x1, 1.45], [L.LOOPERS.mid.x1, 1.45], [L.LOOPERS.pre.x1, 0.62]].forEach(function (c) {
-            const x = c[0];
-            const y = c[1];
-            [-1.02, 1.02].forEach(function (z) { cpc.add(box(0.12, y + 0.22, 0.12, mats.safetyYellow, x + 0.34, (y + 0.22) / 2, z)); });
-            cpc.add(box(0.12, 0.12, 2.16, mats.safetyYellow, x + 0.34, y + 0.22, 0));
-            [-0.62, 0.62].forEach(function (z) {
-                // 板端を挟む発光部・受光部
-                cpc.add(box(0.12, 0.15, 0.17, mats.hoseRubber, x + 0.19, y + 0.10, z));
-                cpc.add(box(0.12, 0.15, 0.17, mats.hoseRubber, x - 0.19, y + 0.10, z));
-                cpc.add(box(0.50, 0.05, 0.06, mats.galvSteel, x + 0.02, y + 0.20, z + (z > 0 ? 0.13 : -0.13)));
-                cpc.add(box(0.01, 0.02, 0.10, mats.ledRed, x + 0.125, y + 0.10, z));
-            });
-            const cb = Z.makeControlBox(0.5, 0.85, 0.28, mats, mats.ledGreen);
-            cb.position.set(x + 0.36, 0, 1.95);
-            cpc.add(cb, zroll(0.055, 0.46, mats.safetyOrange, x + 0.34, y + 0.02, 1.32, 18), zroll(0.026, 0.30, mats.chromeRoll, x + 0.34, y + 0.02, 1.02, 14));
-        });
-        finish(root, cpc, 'pltcm_cpc_units');
+        // 4. CPC 蛇行制御装置と WPD 溶接点検出器は stripGuideKit.js（buildPltcmStripGuides）
 
         // ------------------------------------------------------------
         // 5. 酸循環装置（循環タンク・ポンプ・黒鉛熱交換器）

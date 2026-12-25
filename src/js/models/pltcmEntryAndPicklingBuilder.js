@@ -58,121 +58,9 @@
         }
 
         // ============================================================
-        // 地下横ルーパー（貯蔵ストランド＋戻りストランド、台車位置で経路再計算）
+        // 地下横ルーパー（pltcmLooperBuilder.js）
         // ============================================================
-        const FLOOR_B1 = -4.12;
-        function buildLooper(key, id) {
-            const o = L.LOOPERS[key];
-            const step = (o.yTop - o.yBot) / o.n;
-            const pr = step / 2;                 // 帯鋼中心線の巻付け半径
-            const rr = pr - HT;
-            const xl = o.x0 + pr + 0.28;
-            const xMin = xl + pr * 2 + 0.55;
-            const xMax = o.x1 - pr - 0.95;
-            const g = new THREE.Group();
-            const f = new THREE.Group();
-            // 走行レールと支持脚
-            const ry = o.yBot - 0.46;
-            [-1.0, 1.0].forEach(function (z) {
-                f.add(box(o.x1 - o.x0 - 0.6, 0.05, 0.07, mats.galvSteel, (o.x0 + o.x1) / 2, ry - 0.025, z));
-                const b = makeIBeam(o.x1 - o.x0 - 0.6, 0.20, 0.16, 0.02, 0.014, mats.structureSteel, 'x');
-                b.position.set((o.x0 + o.x1) / 2, ry - 0.15, z);
-                f.add(b);
-                const lh = ry - 0.25 - FLOOR_B1;
-                for (let x = o.x0 + 0.5; x < o.x1 - 0.2; x += 1.6) if (lh > 0.05) f.add(box(0.16, lh, 0.16, mats.structureSteel, x, FLOOR_B1 + lh / 2, z));
-                [o.x0 + 0.35, o.x1 - 0.35].forEach(function (x) { f.add(box(0.10, 0.34, 0.16, mats.safetyYellow, x, ry + 0.14, z)); });
-            });
-            // 固定折返しロール（左端）と出入口の方向転換ロール
-            const fixedR = [];
-            const carR = [];
-            for (let k = 0; k < o.n / 2; k++) {
-                const y = o.yTop - (2 * k + 1.5) * step;
-                const m = Z.addLineRoll(g, f, mats, xl, y, rr, { len: 1.44, bearingZ: 0.86 });
-                processRolls.push({ mesh: m, radius: rr, inverted: true });
-                fixedR.push(RL(xl, y, pr, 1));
-            }
-            const inR = RL(o.x0 + C, o.yTop + C, C, 1);
-            const outR = RL(o.x1 - C, o.yBot + C, C, 1);
-            [inR, outR].forEach(function (c) {
-                const m = Z.addLineRoll(g, f, mats, c.x, c.y, CR, { len: 1.44, bearingZ: 0.86 });
-                processRolls.push({ mesh: m, radius: CR, inverted: true });
-            });
-            [-0.88, 0.88].forEach(function (z) {
-                const h = o.yTop + 0.55 - FLOOR_B1;
-                f.add(box(0.30, h, 0.14, mats.frameTeal, xl, FLOOR_B1 + h / 2, z), box(0.55, 0.05, 0.40, mats.darkSteel, xl, FLOOR_B1 + 0.025, z));
-                f.add(box(0.75, 0.16, 0.14, mats.frameTeal, (xl + inR.x) / 2, o.yTop + 0.25, z));
-                const h2 = outR.y + 0.3 - FLOOR_B1;
-                f.add(box(0.26, h2, 0.14, mats.frameTeal, outR.x, FLOOR_B1 + h2 / 2, z), box(0.50, 0.05, 0.40, mats.darkSteel, outR.x, FLOOR_B1 + 0.025, z));
-            });
-            f.add(box(0.16, 0.16, 1.90, mats.frameTeal, xl, o.yTop + 0.62, 0));
-            // 戻りストランドの支持ローラー
-            for (let x = xl + 1.0; x < o.x1 - 0.9; x += 1.7) {
-                const m = zroll(0.07, 1.40, mats.chromeRoll, x, o.yBot - 0.078, 0, 20);
-                g.add(m);
-                processRolls.push({ mesh: m, radius: 0.07 });
-                f.add(box(0.10, 0.10, 1.90, mats.structureSteel, x, ry - 0.02, 0));
-                [-0.76, 0.76].forEach(function (z) { f.add(box(0.10, o.yBot - 0.05 - ry, 0.06, mats.structureSteel, x, (o.yBot - 0.05 + ry) / 2, z)); });
-            }
-            Z.compactGroup(f);
-            g.add(f);
-
-            // ルーパー台車（側板・走行車輪・ロール・ロープ端金具）
-            const car = new THREE.Group();
-            const cf = new THREE.Group();
-            const top = o.yTop + 0.16;
-            const w = pr + 0.34;
-            [-0.86, 0.86].forEach(function (z) {
-                cf.add(Z.makePlate([[-w * 0.75, ry + 0.17], [w + 0.18, ry + 0.17], [w + 0.18, top - 0.30], [w - 0.10, top], [-w * 0.55, top], [-w * 0.75, top - 0.30]], 0.08, mats.safetyYellow, 0, 0, z));
-                [-w * 0.55, w * 0.95].forEach(function (x) {
-                    cf.add(zroll(0.13, 0.09, mats.galvSteel, x, ry + 0.13, z + Math.sign(z) * 0.14, 26), zroll(0.155, 0.02, mats.galvSteel, x, ry + 0.13, z + Math.sign(z) * 0.085, 26));
-                });
-                cf.add(box(0.20, 0.14, 0.10, mats.darkSteel, w + 0.24, ry + 0.30, z * 0.88), box(0.20, 0.14, 0.10, mats.darkSteel, -w * 0.75 - 0.06, ry + 0.30, z * 0.88));
-            });
-            [top - 0.16, ry + 0.26].forEach(function (y) { cf.add(box(0.14, 0.14, 1.66, mats.safetyYellow, w + 0.06, y, 0)); });
-            cf.add(box(0.14, 0.12, 1.66, mats.safetyYellow, -w * 0.62, ry + 0.24, 0));
-            const parts = [];
-            for (let k = 0; k < o.n / 2; k++) {
-                const y = o.yTop - (2 * k + 0.5) * step;
-                const m = Z.addLineRoll(car, cf, mats, 0, y, rr, { len: 1.44, bearingZ: 0.98 });
-                processRolls.push({ mesh: m, radius: rr });
-                parts.push(y);
-            }
-            Z.compactGroup(cf);
-            car.add(cf);
-            g.add(car);
-            tag(g, id);
-            root.add(g);
-            const strip = Z.createStrip(mats, 120);
-            strip.mesh.name = 'pltcm_strip_looper_' + key;
-            root.add(strip.mesh);
-            let last = null;
-            return {
-                strip: strip,
-                /** 0=空（貯蔵最小） / 1=満（貯蔵最大） */
-                setPos: function (posNorm) {
-                    const p = Z.clamp01(posNorm);
-                    if (last !== null && Math.abs(p - last) < 1e-4) return car.position.x;
-                    last = p;
-                    const cx = xMin + (xMax - xMin) * p;
-                    car.position.x = cx;
-                    carR.length = 0;
-                    parts.forEach(function (y) { carR.push(RL(cx, y, pr, -1)); });
-                    const list = [P(o.x0, 0.25), inR];
-                    for (let k = 0; k < parts.length; k++) list.push(carR[k], fixedR[k]);
-                    list.push(outR, P(o.x1, 0.25));
-                    strip.setPoints(Z.solveStripPath(list));
-                    return cx;
-                },
-                /** 貯蔵長さ(m)。台車位置から求めた帯鋼の実経路長 */
-                getStoredLength: function () {
-                    const q = strip.getPoints() || [];
-                    let s = 0;
-                    for (let i = 1; i < q.length; i++) s += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-                    return s;
-                },
-                setVisible: function (vis) { g.visible = Boolean(vis); }
-            };
-        }
+        const buildLooper = function (key, id) { return Z.buildPltcmLooper(root, mats, ctx, key, id); };
         const looperEntry = buildLooper('entry', 'pltcm_looper_entry');
         const looperMid = buildLooper('mid', 'pltcm_looper_mid');
         const looperPreTcm = buildLooper('pre', 'pltcm_looper_pre_tcm');
@@ -189,10 +77,10 @@
         const br3 = buildBridleUnit(BX[2], DY, DF, 'pltcm_bridle3');
         const br4 = buildBridleUnit(BX[3], DY, DF, 'pltcm_bridle4');
         const br5 = buildBridleUnit(BX[4], DY, DF, 'pltcm_bridle5');
-        U.buildLeveler(L.LEVELER_X, DY, DF, 'pltcm_tension_leveler', undefined, {
-            kx: 0.86, registry: processRolls,
-            rolls: [[-0.62, -0.09, 0.075, false], [-0.38, 0.083, 0.075, true], [-0.14, -0.083, 0.075, false], [0.10, 0.083, 0.075, true], [0.34, -0.083, 0.075, false], [0.58, 0.083, 0.075, true]]
-        });
+        const TLR = 0.075;
+        const TLY = TLR + HT;                   // 板に触れる時の、ロール中心とパスラインの距離
+        const tlRolls = [[-0.62, -TLY, TLR, false], [-0.38, TLY, TLR, true], [-0.14, -TLY, TLR, false], [0.10, TLY, TLR, true], [0.34, -TLY, TLR, false], [0.58, TLY, TLR, true]];
+        const leveler = U.buildLeveler(L.LEVELER_X, DY, DF, 'pltcm_tension_leveler', undefined, { kx: 0.86, registry: processRolls, movable: true, rolls: tlRolls });
 
         // ============================================================
         // 2F 酸洗槽（浅型・3槽）・リンス槽・熱風ドライヤー
@@ -290,16 +178,24 @@
         // ============================================================
         const nx = L.NOTCHER_X;
         const nt = new THREE.Group();
+        const punches = [];
         nt.add(box(1.30, 0.10, 2.45, mats.darkSteel, nx, DF + 0.05, 0));
         [-1, 1].forEach(function (s) {
+            nt.add(box(0.90, 0.06, 0.86, mats.galvSteel, nx, DF + 0.13, s * 0.74));
             // 板端を挟むC形フレーム（板幅方向へスライド）
+            const unit = new THREE.Group();
+            const uf = new THREE.Group();
             const c = Z.makePlate([[0.98, -0.62], [0.98, 0.82], [0.40, 0.82], [0.40, 0.30], [0.72, 0.18], [0.72, -0.12], [0.40, -0.20], [0.40, -0.62]], 0.52, mats.frameBlue, 0, 0, 0);
             c.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
             c.position.set(nx, DY + 0.06, 0);
-            nt.add(c);
-            nt.add(post(0.10, 0.44, mats.safetyOrange, nx, DY + 1.08, s * 0.60, 24), post(0.12, 0.05, mats.darkSteel, nx, DY + 0.90, s * 0.60, 24));
-            nt.add(post(0.075, 0.24, mats.chromeRoll, nx, DY + 0.21, s * 0.60, 24), post(0.10, 0.10, mats.brass, nx, DY - 0.085, s * 0.60, 24));
-            nt.add(box(0.90, 0.06, 0.62, mats.galvSteel, nx, DF + 0.13, s * 0.80), box(0.16, 0.12, 0.30, mats.safetyOrange, nx + 0.34, DY + 0.55, s * 1.12));
+            uf.add(c);
+            uf.add(post(0.10, 0.44, mats.safetyOrange, nx, DY + 1.08, s * 0.60, 24), post(0.12, 0.05, mats.darkSteel, nx, DY + 0.90, s * 0.60, 24));
+            uf.add(post(0.10, 0.10, mats.brass, nx, DY - 0.085, s * 0.60, 24), box(0.16, 0.12, 0.30, mats.safetyOrange, nx + 0.34, DY + 0.55, s * 1.12));
+            Z.compactGroup(uf);
+            const punch = post(0.075, 0.24, mats.chromeRoll, nx, DY + 0.21, s * 0.60, 24);
+            unit.add(uf, punch);
+            nt.add(unit);
+            punches.push({ g: unit, m: punch, s: s });
         });
         [-0.52, 0.52].forEach(function (d) {
             const m = zroll(0.085, 1.40, mats.chromeRoll, nx + d, DY - 0.093, 0, 20);
@@ -310,14 +206,22 @@
         Z.mergeDirect(nt, processRolls.map(function (r) { return r.mesh; }));
         tag(nt, 'pltcm_notcher');
         root.add(nt);
+        /** ノッチャー。half=板端までの距離(m)、k=打抜き 0〜1 */
+        function setNotcher(half, k) {
+            const h = isFinite(half) ? Math.max(0.42, Math.min(0.72, half)) : 0.60;
+            punches.forEach(function (q) {
+                q.g.position.z = q.s * (h - 0.60);
+                q.m.position.y = DY + 0.21 - 0.13 * Z.clamp01(k);
+            });
+        }
 
-        U.buildTrimmer(L.TRIMMER_X, DY, DF, 'pltcm_trimmer');
+        const trimmer = U.buildTrimmer(L.TRIMMER_X, DY, DF, 'pltcm_trimmer');
 
         // ============================================================
         // 運転室
         // ============================================================
         buildOperatorPulpit(-32.0, 3.8, 7.8, 4.8, 3.0, -1, 'pltcm_pulpit_entry');
-        buildOperatorPulpit(15.0 + L.PROCESS_SHIFT, 5.2, 6.8, 4.4, 2.8, -1, 'pltcm_pulpit_trim');
+        Z.buildPltcmTrimmerPulpit(root, mats);
 
         // ============================================================
         // 連続帯鋼（静止区間）
@@ -325,9 +229,14 @@
         const LE = L.LOOPERS.entry;
         const LM = L.LOOPERS.mid;
         const LP = L.LOOPERS.pre;
+        const levelerPath = { head: null, tail: null };
         const paths = [
             [P(L.LOOP_OUT[1], L.WELD_Y)].concat(br1, [corner('rd', LE.x0, L.WELD_Y, 0), P(LE.x0, 0.25)]),
-            [P(LE.x1, 0.25), corner('ur', LE.x1, DY, DF)].concat(br2, br3, br4, [corner('rd', LM.x0, DY, DF), P(LM.x0, 0.25)]),
+            (function () {
+                levelerPath.head = [P(LE.x1, 0.25), corner('ur', LE.x1, DY, DF)].concat(br2);
+                levelerPath.tail = br3.concat(br4, [corner('rd', LM.x0, DY, DF), P(LM.x0, 0.25)]);
+                return levelerPath.head.concat(levelerPath.tail);
+            })(),
             [P(LM.x1, 0.25), corner('ur', LM.x1, DY, DF)].concat(br5, [corner('rd', LP.x0, DY, DF), P(LP.x0, 0.25)])
         ];
         const mainStrips = paths.map(function (p, i) {
@@ -337,6 +246,22 @@
             root.add(s.mesh);
             return s;
         });
+        /**
+         * テンションレベラーのかみ合い量（インターメッシュ）。1=最大の押込み、0=板に触れるだけ、-1=全開放。
+         * 押し込むほど、帯鋼は上下のロールの間で波形に曲がる
+         */
+        const levelerState = { mesh: null };
+        function setLevelerMesh(k) {
+            const v = isFinite(k) ? Math.max(-1, Math.min(1, k)) : 0;
+            if (levelerState.mesh !== null && Math.abs(v - levelerState.mesh) < 1e-4) return v;
+            levelerState.mesh = v;
+            const push = v > 0 ? v * L.TL_MESH_MAX : 0;
+            leveler.setLift(v < 0 ? -v * 0.12 : -push);
+            const bend = push < 0.0008 ? [] : tlRolls.map(function (r) { return RL(L.LEVELER_X + r[0], DY + r[1] - (r[3] ? push : 0), TLY, r[3] ? 1 : -1); });
+            mainStrips[1].setPoints(Z.solveStripPath(levelerPath.head.concat(bend, levelerPath.tail)));
+            return v;
+        }
+        setLevelerMesh(0.5);
         ctx.riserCorner = corner('ur', LP.x1, L.PASS_Y, 0);
         Z.compactGroup(cornerF);
         cornerG.add(cornerF);
@@ -352,6 +277,10 @@
             looperEntry: looperEntry,
             looperMid: looperMid,
             looperPreTcm: looperPreTcm,
+            setLevelerMesh: setLevelerMesh,
+            getLevelerMesh: function () { return levelerState.mesh; },
+            setNotcher: setNotcher,
+            trimmer: trimmer,
             picklingSteam: picklingSteam,
             picklingFumeFan: picklingFumeFan,
             setEntryLineStrips: function (lane1, lane2, mainOn) {

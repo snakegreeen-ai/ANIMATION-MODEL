@@ -34,7 +34,8 @@
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.66;
+        const EXPOSURE = 0.66;
+        renderer.toneMappingExposure = EXPOSURE;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.physicallyCorrectLights = false;
         container.appendChild(renderer.domElement);
@@ -92,8 +93,58 @@
             hsm: { spot: 0, a: [84.6, -0.8, 1.5, 1.5], b: [-66.0, 2.2, -8.0, 1.4], c: [22.0, 3.2, -9.0, 1.1] }
         };
 
+        let frameNo = 0;
         let roomLit = false;
         let lineLit = 'zrm';
+        /**
+         * 工場の照明を落として、赤熱した板の光を見せる（熱延だけで使う）。
+         * 光源の数は変えないため、材質の作り直しは起きない
+         */
+        const DAY = { sky: new THREE.Color(0xc3ccd2), fog: 0.0042, sun: 2.6, rim: 0.42, hemi: 0.22, exposure: EXPOSURE };
+        const DIM = { sky: new THREE.Color(0x3a434b), fog: 0.0060, sun: 0.88, rim: 0.18, hemi: 0.11, exposure: 0.45 };
+        const LAMP_C = new THREE.Color(0xf6f3ea);
+        const GLOW_C = new THREE.Color(0xff6a24);
+        const ARC_C = new THREE.Color(0xc4dcff);
+        let plantDim = true;
+        function applyPlantLight() {
+            const q = plantDim && lineLit === 'hsm' ? DIM : DAY;
+            scene.background.copy(q.sky);
+            scene.fog.color.copy(q.sky);
+            scene.fog.density = q.fog;
+            mainDirLight.intensity = q.sun;
+            rimLight.intensity = q.rim;
+            hemiLight.intensity = q.hemi;
+            renderer.toneMappingExposure = q.exposure;
+            arcShown = 0;
+            frameNo = 0;
+        }
+        /**
+         * 溶接の強い光を見ている間は、カメラの絞りのように周りを少しずつ暗くする（k: 0=通常〜1）。
+         * 急な明暗の変化を避けるため、約0.5秒かけて変える
+         */
+        let arcLevel = 0;
+        let arcShown = 0;
+        const ARC_SKY = new THREE.Color(0x4a545d);
+        function setArcLevel(target) {
+            arcLevel += (target - arcLevel) * 0.08;
+            if (Math.abs(target - arcLevel) < 0.01) arcLevel = target;
+            if (Math.abs(arcLevel - arcShown) < 1e-4) return;
+            arcShown = arcLevel;
+            const q = plantDim && lineLit === 'hsm' ? DIM : DAY;
+            renderer.toneMappingExposure = q.exposure * (1 - 0.52 * arcLevel);
+            scene.background.copy(q.sky).lerp(ARC_SKY, arcLevel);
+        }
+        function setPlantDim(flag) { plantDim = Boolean(flag); applyPlantLight(); }
+        /** 赤熱した板が周りを照らす光。at=[x, y, z, 強さ]。無い時は null */
+        function setHotGlow(at) {
+            if (roomLit) { setArcLevel(0); return; }
+            const on = Array.isArray(at) && at.length >= 4 && at.slice(0, 4).every(isFinite) && at[3] > 0;
+            setArcLevel(on && at[4] === 'arc' ? 1 : 0);
+            const base = (LINE_LIGHTS[lineLit] || LINE_LIGHTS.zrm).c;
+            lampC.color.copy(on ? (at[4] === 'arc' ? ARC_C : GLOW_C) : LAMP_C);     // 'arc' は溶接の青白い光
+            lampC.position.set(on ? at[0] : base[0], on ? at[1] : base[1], on ? at[2] : base[2]);
+            lampC.intensity = on ? at[3] : base[3];
+        }
         function setLineLighting(lineId) {
             const cfg = Object.prototype.hasOwnProperty.call(LINE_LIGHTS, lineId) ? LINE_LIGHTS[lineId] : LINE_LIGHTS.zrm;
             lineLit = lineId;
@@ -102,8 +153,9 @@
                 p[0].position.set(p[1][0], p[1][1], p[1][2]);
                 p[0].intensity = p[1][3];
             });
+            lampC.color.copy(LAMP_C);
+            applyPlantLight();
         }
-        setLineLighting('zrm');
 
         /** 電気室の中を見る間だけ、局所照明を室内へ移す。lamps は [x, y, z, 強さ] を3つ、戻す時は null */
         function setRoomLamps(lamps) {
@@ -112,6 +164,7 @@
                 return;
             }
             roomLit = true;
+            lampC.color.copy(LAMP_C);
             [lampA, lampB, lampC].forEach(function (l, i) {
                 l.position.set(lamps[i][0], lamps[i][1], lamps[i][2]);
                 l.intensity = lamps[i][3];
@@ -150,7 +203,8 @@
         // 影は画質に応じた間隔で更新する（動きは滑らかなまま、影の再描画負荷だけを下げる）
         renderer.shadowMap.autoUpdate = false;
         let shadowEvery = 1;
-        let frameNo = 0;
+
+        setLineLighting('zrm');
 
         const pipeline = global.ZRM.createRenderPipeline(renderer, scene, camera, function (preset) {
             shadowEvery = Math.max(1, Math.floor(preset.shadowEvery) || 1);
@@ -245,7 +299,10 @@
             setCullingScope: setCullingScope,
             mainLight: mainDirLight,
             setLineLighting: setLineLighting,
-            setRoomLamps: setRoomLamps
+            setRoomLamps: setRoomLamps,
+            setPlantDim: setPlantDim,
+            isPlantDim: function () { return plantDim; },
+            setHotGlow: setHotGlow
         };
     }
 

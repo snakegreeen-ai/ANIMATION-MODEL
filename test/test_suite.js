@@ -68,12 +68,12 @@
         // ============================================================
         // 想定テスト（正常系：11件）
         // ============================================================
-        runCase('N-01', '正常系', '全12エリア・148機器マスターデータの完全性とID一意性', function () {
+        runCase('N-01', '正常系', '全12エリア・151機器マスターデータの完全性とID一意性', function () {
             const areas = global.ZRM.EQUIPMENT_AREAS;
             const list = global.ZRM.EQUIPMENT_LIST;
             const map = global.ZRM.EQUIPMENT_MAP;
             assert(Array.isArray(areas) && areas.length === 12, 'エリア数が12ではありません');
-            assert(Array.isArray(list) && list.length === 148, '機器数が148ではありません: ' + list.length);
+            assert(Array.isArray(list) && list.length === 151, '機器数が151ではありません: ' + list.length);
             const ids = new Set();
             list.forEach(function (eq) {
                 assert(eq.id && !ids.has(eq.id), '重複または空のID: ' + eq.id);
@@ -148,14 +148,14 @@
             assert(eng.state.speedMultiplier === 2.0, '速度倍率不一致');
         });
 
-        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全148機器タグ付け・ハウジング自動透過', function () {
+        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全151機器タグ付け・ハウジング自動透過', function () {
             const iframe = document.getElementById('app-frame');
             const appWin = iframe && iframe.contentWindow;
             assert(appWin && appWin.ZRM && appWin.ZRM.app, '実アプリ(src/index.html)が起動していません');
 
             const app = appWin.ZRM.app;
             const indexedIds = app.interactionMgr.getIndexedEquipmentIds();
-            assert(indexedIds.length === 148, '3Dシーンにタグ付けされた機器数が148ではありません: ' + indexedIds.length);
+            assert(indexedIds.length === 151, '3Dシーンにタグ付けされた機器数が151ではありません: ' + indexedIds.length);
 
             app.interactionMgr.setHousingTransparent(false);
             assert(app.interactionMgr.selectEquipment('wr_rolls', false) === true, 'wr_rolls選択失敗');
@@ -228,24 +228,27 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 205機器・7ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 205,
-                'PLTCM機器数が205ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 214機器・10ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 214,
+                'PLTCM機器数が214ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
-            assert(eng.state.steps.length === 7, 'PLTCM工程数が7ではありません');
+            assert(eng.state.steps.length === 10, 'PLTCM工程数が10ではありません');
 
             // ステップ4(溶接停止・入側ルーパー払出中)へジャンプして状態を確認
             assert(eng.jumpToStep(3) === true, 'ステップ4ジャンプ失敗');
             eng.setPlaying(true);
-            eng.update(0.5);
+            for (let i = 0; i < 40; i++) eng.update(0.2);        // 溶接が始まる所まで進める
             assert(eng.state.telemetry.lineSpeedMpm >= 850, '溶接停止中にTCMライン速度が維持されていません');
             assert(eng.state.telemetry.directionText.indexOf('ルーパー吐出') !== -1, '溶接中のルーパー吐出状態が反映されていません');
 
-            // ステップ6(フライングシャー切断・カローゼル180°旋回)へジャンプ
-            assert(eng.jumpToStep(5) === true, 'ステップ6ジャンプ失敗');
-            eng.update(0.8);
-            assert(eng.state.telemetry.directionText.indexOf('カローゼル') !== -1 || eng.state.telemetry.directionText.indexOf('シャー') !== -1,
-                'ステップ6のライン状態表示が不正です: ' + eng.state.telemetry.directionText);
+            // 切断・払出しとカローゼル公転の工程
+            const at = function (type) { return eng.state.steps.findIndex(function (q) { return q.type === type; }); };
+            assert(eng.jumpToStep(at('rotary_shear_carousel')) === true, '切断工程へのジャンプ失敗');
+            eng.update(0.1);
+            assert(eng.state.telemetry.directionText.indexOf('シャー') !== -1, '切断工程の状態表示が不正です: ' + eng.state.telemetry.directionText);
+            assert(eng.jumpToStep(at('inspect_wb_exit_crane')) === true, '公転工程へのジャンプ失敗');
+            eng.update(0.1);
+            assert(eng.state.telemetry.directionText.indexOf('カローゼル') !== -1, '公転工程の状態表示が不正です: ' + eng.state.telemetry.directionText);
         });
 
         runCase('N-13', '正常系(ライン切替)', 'ZRM ⇔ PLTCM リアルタイムライン切替と3D表示/UI連動検証', function () {
@@ -259,32 +262,32 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('205機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('214機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
-            assert(stepPills.length === 7, 'PLTCM工程ピルが7個ではありません: ' + stepPills.length);
+            assert(stepPills.length === 10, 'PLTCM工程ピルが10個ではありません: ' + stepPills.length);
 
             // ZRMへ復帰
             app.switchLine('zrm');
             assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
             assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
-            assert(leftTitle && leftTitle.textContent.indexOf('148機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+            assert(leftTitle && leftTitle.textContent.indexOf('151機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
         });
 
         runCase('N-14', '正常系(PLTCM高度機能)', '連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証', function () {
             const eng = global.ZRM.createPltcmEngine(null);
             eng.setContinuousRepeat(true);
             eng.setSpeedMultiplier(10.0);
-            eng.jumpToStep(6); // Step 7
+            eng.jumpToStep(9); // 最終工程
             eng.setPlaying(true);
-            for (let i = 0; i < 20; i++) eng.update(0.1); // 20秒相当進行 → Step 7完走
+            for (let i = 0; i < 20; i++) eng.update(0.1); // 20秒相当進行 → 最終工程を完走
             assert(eng.state.cycleCount >= 1 && eng.state.stepIndex === 2,
                 '連続リピートで定常サイクル(Step3)へ循環しませんでした: idx=' + eng.state.stepIndex);
 
             eng.setContinuousRepeat(false);
-            eng.jumpToStep(6);
+            eng.jumpToStep(9);
             eng.setPlaying(true);
             for (let i = 0; i < 20; i++) eng.update(0.1);
-            assert(eng.state.isPlaying === false, '単発モードでStep 7完了後に停止しませんでした');
+            assert(eng.state.isPlaying === false, '単発モードで最終工程の完了後に停止しませんでした');
 
             const iframe = document.getElementById('app-frame');
             const app = iframe.contentWindow.ZRM.app;
@@ -323,7 +326,7 @@
 
             // 毎回検査台に行かない間欠分岐検証
             pe.setSamplingInspectionMode(false);
-            pe.jumpToStep(6);
+            pe.jumpToStep(9);
             assert(pe.isSamplingInspectionCycle() === false, '偶数サイクルで通常直行判定になりません');
             assert(pe.state.telemetry.directionText.indexOf('スキップ') !== -1, '通常直行時のメッセージが不適切です');
 
@@ -813,7 +816,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '既存3ラインの全563機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '既存3ラインの全579機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -838,7 +841,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 563, '機器数が563ではありません: ' + list.length);
+            assert(list.length === 579, '機器数が579ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -847,7 +850,10 @@
             const app = ctx.app;
             app.switchLine('pltcm');
             app.pltcmEngine.setPlaying(false);
-            const seq = [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [2, 2]];
+            const seq = [];
+            for (let i = 1; i < 10; i++) seq.push([i, 0]);
+            for (let i = 2; i < 10; i++) seq.push([i, 1]);
+            seq.push([2, 2]);
             const errs = [];
             for (let i = 1; i < seq.length; i++) {
                 pose(app, seq[i - 1][0], 1, seq[i - 1][1]);
@@ -901,10 +907,10 @@
             const eng = global.ZRM.createPltcmEngine(null);
             eng.setContinuousRepeat(false);
             eng.setSpeedMultiplier(10);
-            eng.jumpToStep(6);
+            eng.jumpToStep(9);
             eng.setPlaying(true);
             for (let i = 0; i < 40 && eng.state.isPlaying; i++) eng.update(0.1);
-            assert(!eng.state.isPlaying && eng.state.stepIndex === 6, '最終工程で停止していません');
+            assert(!eng.state.isPlaying && eng.state.stepIndex === 9, '最終工程で停止していません');
             assert(eng.state.cycleCount === 0, '停止した時点でリールの役割が入れ替わりました');
             eng.setPlaying(true);
             eng.update(0.1);
@@ -1055,7 +1061,7 @@
                 const k = Math.floor(rnd() * 7);
                 if (k === 0) e.startRollChange();
                 else if (k === 1) e.reset();
-                else if (k === 2) e.jumpToStep(Math.floor(rnd() * 9) - 1);
+                else if (k === 2) e.jumpToStep(Math.floor(rnd() * 12) - 1);
                 else if (k === 3) e.setSamplingInspectionMode(rnd() > 0.5);
                 else if (k === 4) e.setContinuousRepeat(rnd() > 0.5);
                 else if (k === 5) e.setManualOverride('carouselAngle', rnd() * 3 - 1);
@@ -1092,6 +1098,8 @@
         global.runV10Tests(runCase, assert, getApp, meshesOf);
         // V11 追加分（test_suite_v11.js）
         global.runV11Tests(runCase, assert, getApp, meshesOf);
+        // V12 追加分（test_suite_v12.js）
+        global.runV12Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {

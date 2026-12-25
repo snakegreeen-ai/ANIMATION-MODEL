@@ -94,12 +94,12 @@
         U.addWelderFrame(wf, wx, WY);
         Z.compactGroup(wf);
         wg.add(wf);
-        const welderSpark = box(0.10, 0.16, 0.20, mats.ledAmber, wx, WY + 0.05, 0.45);
-        welderSpark.visible = false;
-        wg.add(welderSpark);
         tag(mg, 'pltcm_welder');
         tag(wg, 'pltcm_welder');
-        root.add(mg, wg);
+        // レーザー溶接の光と火花（溶接中だけ見える）
+        const weldArc = Z.createLaserWeld({ x: wx, y: WY + 0.008, headY: WY + 0.42, gapX: 0.25, halfW: 0.62, floorY: 0.30 });
+        const weldFume = Z.createPlume({ n: 9, rise: 1.5, spread: 0.30, size0: 0.10, size1: 0.75, life: 1.7, opacity: 0.30, color: 0xdfe6ea });
+        root.add(mg, wg, weldArc.group, weldFume.group);
         U.addLocalHmiStand(wx + 1.55, 0, 2.15);
         Z.addContactShadow(root, mats, wx, 0, 0, 2.8, 3.6);
 
@@ -111,7 +111,7 @@
         const strips = {
             lane1Reel: Z.createStrip(mats, 24), lane1: Z.createStrip(mats, 24),
             lane2Reel: Z.createStrip(mats, 24), lane2: Z.createStrip(mats, 24),
-            loopIn: Z.createStrip(mats, 26), weld: Z.createStrip(mats, 4), loopOut: Z.createStrip(mats, 26)
+            loopIn: Z.createStrip(mats, 26), weld: Z.createStrip(mats, 10), loopOut: Z.createStrip(mats, 32)
         };
         Object.keys(strips).forEach(function (k) { strips[k].mesh.name = 'pltcm_strip_' + k; root.add(strips[k].mesh); });
         strips.lane1.setPoints(Z.solveStripPath([P(por1Ctrl.exit[0], 3.60), RL(-32.7, 3.383, 0.217, -1), RL(-30.6, WY + 0.217, 0.217, 1), P(L.LOOP_IN[0], WY)]));
@@ -153,7 +153,8 @@
             por2Ctrl: por2Ctrl,
             shear1: shear1,
             shear2: shear2,
-            welderSpark: welderSpark,
+            weldArc: weldArc,
+            weldFume: weldFume,
             strips: strips,
             lanes: lanes,
             setReelStrip: setReelStrip,

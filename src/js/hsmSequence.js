@@ -19,6 +19,7 @@
         const clamp01 = KT.clamp01;
         const ramp = function (t, a, b) { return KT.smooth(clamp01((t - a) / (b - a))); };
         const T = L.TABLE_Y;
+        const SH = Z.shownThickness;            // 見た目の板厚。ロールの開きも同じ値にそろえる
         const F = L.FURNACE;
         const HL = L.SLAB_L / 2;
         const HW = L.SLAB_W / 2;
@@ -229,8 +230,12 @@
             const temp = roughTemp(tau);
             [0, 1].forEach(function (i) {
                 const s = segs[i];
-                if (s) { m.bars[i].set(s[0], s[1], T, s[2], L.SLAB_W, 0); m.bars[i].setTemp(temp); } else m.bars[i].hide();
+                if (s) m.setBar(i, s[0], s[1], s[2], temp); else m.hideBar(i);
             });
+            // 板の光（粗バーと、仕上圧延機から冷却テーブルまでの帯鋼）
+            const lit = segs.map(function (s) { return [s[0], s[1], temp]; });
+            if (fin && headX > S[0] && tailX < S[6] + 40) lit.push([Math.max(S[0], tailX), Math.min(headX, S[6] + 14), 960]);
+            m.setGlow(lit);
             const x0 = segs.length ? segs[0][0] : 0;
             const x1 = segs.length ? segs[segs.length - 1][1] : 0;
             const over = function (a, b) { return segs.length > 0 && x1 > a && x0 < b; };
@@ -250,8 +255,8 @@
                 });
                 return val;
             };
-            r.r1.setGap(gapOf(0) + (tau > passes[2].t1 ? 0.10 * ramp(tau, passes[2].t1, passes[2].t1 + 1) * (1 - ramp(tau, C - 2, C)) : 0));
-            r.r2.setGap(gapOf(1));
+            r.r1.setGap(SH(gapOf(0)) + (tau > passes[2].t1 ? 0.10 * ramp(tau, passes[2].t1, passes[2].t1 + 1) * (1 - ramp(tau, C - 2, C)) : 0));
+            r.r2.setGap(SH(gapOf(1)));
             const edge = function (e, x) {
                 const near = segs.length ? Math.max(0, x0 - x - 0.6, x - x1 - 0.6) : 9;
                 const fwd = !p || p.dir > 0;
@@ -276,11 +281,11 @@
             n.setCropShear(clamp01(0.5 + (tau - E.cut) / 0.9));
             const cp = cropDrop(tau, E.cut);
             const cropEnd = at('coil', 0.45);
-            if (cp && tau < cropEnd) n.crop.set(cp[0] - CROP / 2, cp[0] + CROP / 2, cp[1], H0, L.SLAB_W, 0); else n.crop.hide();
+            if (cp && tau < cropEnd) n.crop.set(cp[0] - CROP / 2, cp[0] + CROP / 2, cp[1], SH(H0), L.SLAB_W, 0); else n.crop.hide();
             n.crop.setTemp(1020 - 700 * clamp01((tau - E.cut) / 14));
             n.fsb.set(fin && over(L.FSB_X - 1.1, L.FSB_X + 1.1), clock);
             const inStand = S.map(function (x, i) { return fin && q > cum[i] && tailA < cum[i]; });
-            n.stands.forEach(function (st, i) { st.setGap(HF[i]); n.sprays[i].visible = inStand[i]; n.steam[i].set(inStand[i] ? 1 : 0, clock); });
+            n.stands.forEach(function (st, i) { st.setGap(SH(HF[i])); n.sprays[i].visible = inStand[i]; n.steam[i].set(inStand[i] ? 1 : 0, clock); });
             for (let i = 0; i < 6; i++) {
                 const span = cum[i + 1] - cum[i];
                 const b = fin ? clamp01((q - cum[i]) / span) : 0;
@@ -392,7 +397,7 @@
                 text = 'テーブルを横へ送って新しいロールを芯合せ → 押込み → 圧下を戻す';
             }
             n.setRollChanger(q);
-            n.stands.forEach(function (s, i) { s.setGap(HF[i] + 0.05 * gap); s.setWorkRollsVisible(mill); n.sprays[i].visible = false; n.steam[i].set(0, 0); });
+            n.stands.forEach(function (s, i) { s.setGap(SH(HF[i]) + 0.05 * gap); s.setWorkRollsVisible(mill); n.sprays[i].visible = false; n.steam[i].set(0, 0); });
             return text;
         }
 

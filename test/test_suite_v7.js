@@ -91,11 +91,11 @@
         // ============================================================
         // CGL
         // ============================================================
-        runCase('N-31', '正常系(CGL構成)', 'CGL 210機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
+        runCase('N-31', '正常系(CGL構成)', 'CGL 214機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
             const c = open('cgl');
             const Z = c.win.ZRM;
             const L = Z.CGL_LAYOUT;
-            assert(Z.CGL_EQUIPMENT_LIST.length === 210 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 210, '機器数が210ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
+            assert(Z.CGL_EQUIPMENT_LIST.length === 214 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 214, '機器数が214ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
             const none = Z.CGL_EQUIPMENT_LIST.filter(function (eq) { return !meshesOf(c.root, eq.id).length || eq.description.length < 20 || !eq.specs.length; });
             assert(!none.length, 'モデルまたは解説がありません: ' + none.map(function (e) { return e.id; }).join(','));
             c.root.traverse(function (o) { assert(!o.isMesh || !o.userData.equipmentId || Z.CGL_EQUIPMENT_MAP[o.userData.equipmentId], '未登録の機器ID: ' + o.userData.equipmentId); });
@@ -355,7 +355,7 @@
             const e = getApp().win.ZRM.createCglEngine(null);
             [NaN, Infinity, 0, -1, '2', null, true].forEach(function (v) { assert(e.setSpeedMultiplier(v) === false, '不正な速度を受理: ' + v); });
             ['gi', '', null, undefined, 1, {}, '__proto__'].forEach(function (v) { assert(e.setProductMode(v) === false, '不正な製品を受理: ' + v); });
-            [-1, 7, 1.5, NaN, '1', null].forEach(function (v) { assert(e.jumpToStep(v) === false, '不正な工程を受理: ' + v); });
+            [-1, e.state.steps.length, 1.5, NaN, '1', null].forEach(function (v) { assert(e.jumpToStep(v) === false, '不正な工程を受理: ' + v); });
             ['', '__proto__', 'constructor', null, 5].forEach(function (k) { assert(e.setManualOverride(k, 1) === false, '不正な操作名を受理: ' + k); });
             [NaN, Infinity, 'abc', undefined].forEach(function (v) { assert(e.setManualOverride('gaPosition', v) === false, '不正な操作量を受理: ' + v); });
             [NaN, -1, 0, null, 'x'].forEach(function (v) { e.update(v); });
@@ -382,7 +382,7 @@
                 const k = Math.floor(rnd() * 7);
                 if (k === 0) e.startRollChange();
                 else if (k === 1) e.reset();
-                else if (k === 2) e.jumpToStep(Math.floor(rnd() * 9) - 1);
+                else if (k === 2) e.jumpToStep(Math.floor(rnd() * 12) - 1);
                 else if (k === 3) e.setProductMode(rnd() > 0.5 ? 'GA' : 'GI');
                 else if (k === 4) e.setContinuousRepeat(rnd() > 0.5);
                 else if (k === 5) e.setManualOverride(e.manualKeys[Math.floor(rnd() * e.manualKeys.length)], rnd() * 3 - 1);
@@ -431,7 +431,7 @@
             const c = open('pltcm');
             const ui = c.app.uiCtrl;
             [null, undefined, '', '__proto__', 'constructor', 'zzz', 5].forEach(function (v) { assert(ui.goView(v) === false, '不正な視点を受理: ' + v); });
-            [-1, 7, 99, NaN].forEach(function (v) { assert(ui.goStep(v, true) === false, '不正な工程を受理: ' + v); });
+            [-1, c.engine.state.steps.length, 99, NaN].forEach(function (v) { assert(ui.goStep(v, true) === false, '不正な工程を受理: ' + v); });
             const split = c.doc.getElementById('toggle-split-housing');
             split.checked = true;
             split.dispatchEvent(new c.win.Event('change')); // V6では例外になっていた

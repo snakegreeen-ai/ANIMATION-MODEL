@@ -98,10 +98,10 @@
         // ============================================================
         // 熱延
         // ============================================================
-        runCase('N-71', '正常系(V11熱延 構成)', '熱延205機器が3Dモデルと1対1で対応し、加熱炉→粗2基→仕上7基→水冷→巻取2基の順に並ぶこと', function () {
+        runCase('N-71', '正常系(V11熱延 構成)', '熱延207機器が3Dモデルと1対1で対応し、加熱炉→粗2基→仕上7基→水冷→巻取2基の順に並ぶこと', function () {
             const c = open('hsm');
             const L = c.Z.HSM_LAYOUT;
-            checkEquipment(c, c.Z.HSM_EQUIPMENT_LIST, c.Z.HSM_EQUIPMENT_MAP, 205, [['charge', 0.05], ['coil', 0.5], ['deliver', 0.6]]);
+            checkEquipment(c, c.Z.HSM_EQUIPMENT_LIST, c.Z.HSM_EQUIPMENT_MAP, 207, [['charge', 0.05], ['coil', 0.5], ['deliver', 0.6]]);
             const order = [L.FURNACE.x, L.R1_X, L.R2_X, L.CROP_X].concat(Array.from(L.STAND_X), [L.ROT[0], L.ROT[1]], Array.from(L.DC_X));
             order.forEach(function (x, i) { assert(isFinite(x) && (!i || x > order[i - 1] - 0.01), '設備の並び順が不正です: ' + i + '番目 ' + order[i - 1] + '→' + x); });
             assert(L.STAND_X.length === 7 && L.DC_X.length === 2, 'スタンド数・巻取機数が違います');

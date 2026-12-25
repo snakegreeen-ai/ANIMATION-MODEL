@@ -938,7 +938,7 @@
             description: 'ロール組替台車の手前（FL +3.6m, Z = +9.5m）に配置された高架式ガラス張り運転室。傾斜フロントガラス越しにミル・各リール・組替作業を一望しながら操作卓・多連HMIで運転監視を行います。',
             specs: [
                 { label: '床レベル / 配置', value: '2F (FL +3.6m) / 操作側 Z = +9.5m' },
-                { label: '内部設備', value: '操作デスク・多連HMI監視モニター・運転椅子×2・階段' }
+                { label: '内部設備', value: '操作デスク・運転と連動する圧延モニター3画面・運転椅子×2・階段' }
             ],
             cameraPos: [6.5, 6.2, 14.5],
             cameraTarget: [1.5, 4.4, 7.5],
@@ -1062,10 +1062,10 @@
             enName: 'Basement B1F: Main Hydraulic Power Unit',
             shortName: '地下HPUユニット',
             floorContext: 'basement',
-            description: '地下B1Fピット室（FL -4.0m）に設置された大容量作動油タンク、可変吐出アキシャルピストンポンプ×2台、および高圧アキュムレータ群です。',
+            description: '地下に置いた高圧側の油圧ユニットです。ミルの圧下とクラウン調整（AS-U）へ、素早く動かせる高圧の油を送ります。リールやコイルカーなどへ送る低圧側は、別のユニットに分けています。',
             specs: [
                 { label: '設置階層', value: '地下 B1F (FL -4.0m)' },
-                { label: '供給圧力', value: '21.0 MPa（AGC高圧）/ 14.0 MPa（補機）' }
+                { label: '供給圧力', value: '約28 MPa（高圧側・代表値）' }
             ],
             cameraPos: [-9.5, -0.5, -9.8],
             cameraTarget: [-6.5, -2.5, -6.2],

@@ -108,18 +108,7 @@
         pw.add(box(0.9, 0.35, 0.30, mats.panelPaint, px + 1.1, 2.98, -6.3), box(0.14, 2.8, 0.14, mats.structureSteel, px + 1.1, 1.4, -6.45), box(0.9, 0.40, 0.02, Z.makeSignMaterial(['高周波電源'], '#f2c21a', '#1a1a1a', 0.9, 0.40), px + 2, 2.62, pz + 0.30), box(0.05, 0.35, 0.05, mats.darkSteel, px + 2, 2.42, pz + 0.26));
         Z.finishDetail(root, pw, 'cgl_pot_power');
 
-        // ------------------------------------------------------------
-        // 5. 蛇行検出器（CPC）と操舵シリンダー
-        // ------------------------------------------------------------
-        const cp = new THREE.Group();
-        [[L.LOOPERS.entry.x1 + 1.55, L.WELD_Y], [L.LOOPERS.exit.x1 + 1.38, L.PASS_Y]].forEach(function (p) {
-            [-1, 1].forEach(function (s) {
-                cp.add(box(0.16, p[1] + 0.48, 0.12, mats.safetyYellow, p[0], (p[1] + 0.48) / 2, s * 1.10), box(0.34, 0.04, 0.34, mats.darkSteel, p[0], 0.02, s * 1.10));
-                [-0.36, 0.42].forEach(function (dy) { cp.add(box(0.14, 0.10, 0.58, mats.frameBlue, p[0], p[1] + dy, s * 0.84), box(0.10, 0.03, 0.30, dy > 0 ? mats.lineWhite : mats.hoseRubber, p[0], p[1] + dy - Math.sign(dy) * 0.065, s * 0.64)); });
-            });
-            cp.add(box(0.22, 0.30, 0.16, mats.panelPaint, p[0], 1.05, 1.24));
-        });
-        Z.finishDetail(root, cp, 'cgl_cpc');
+        // 5. 蛇行制御（CPC）と溶接点検出器（WPD）は stripGuideKit.js（buildCglStripGuides）
 
         // ------------------------------------------------------------
         // 6. トリマー屑処理（シュート・コンベヤ・回収箱）

@@ -19,7 +19,7 @@
         holes.push({ x0: T.x0, x1: T.x1, z0: T.z0, z1: T.z1 });
         holes.push({ x0: L.ENTRY_STATIONS[0] - 1.4, x1: T.x0, z0: L.ENTRY_WB_Z - 0.65, z1: L.ENTRY_WB_Z + 0.65 });
         ['entry', 'mid', 'pre'].forEach(function (k) {
-            holes.push({ x0: L.LOOPERS[k].x0 - 0.75, x1: L.LOOPERS[k].x1 + 0.75, z0: -1.65, z1: 1.65, looper: true });
+            holes.push({ x0: L.LOOPERS[k].x0 - 0.75, x1: L.LOOPERS[k].x1 + 0.75, z0: -1.65, z1: 1.65, looper: true, x2: L.LOOPERS[k].x2 });
         });
         holes.push({ x0: L.MILL_PIT.x0, x1: L.MILL_PIT.x1, z0: -L.MILL_PIT.z, z1: L.MILL_PIT.z, mill: true });
         holes.push({ x0: L.EXIT_X - h, x1: L.EXIT_X + h, z0: -1.05, z1: L.EXIT_PIT_Z1 });
@@ -60,8 +60,10 @@
             if (h.looper) {
                 [-1, 1].forEach(function (s) {
                     // 側壁は柱形＋下部を開放し、地下通路から内部が見える
-                    civil.add(box(w + 0.4, 0.55, 0.22, mats.concreteMat, mx, -0.50, s * 1.77));
-                    for (let x = h.x0 - 0.1; x <= h.x1 + 0.11; x += (w + 0.2) / Math.max(2, Math.round(w / 2.6))) {
+                    // 台車の走行路は開口より下流まで床下に続くので、柱と梁も走行路の端まで設ける
+                    const run = h.x2 + 0.4 - h.x0;
+                    civil.add(box(run + 0.4, 0.55, 0.22, mats.concreteMat, h.x0 + run / 2, -0.50, s * 1.77));
+                    for (let x = h.x0 - 0.1; x <= h.x2 + 0.51; x += (run + 0.2) / Math.max(2, Math.round(run / 2.9))) {
                         civil.add(box(0.34, -B1_Y - 0.2, 0.30, mats.concreteMat, x, B1_Y / 2 - 0.1, s * 1.80));
                     }
                     civil.add(Z.makeHandrail([h.x0, 0.0, s * 1.72], [h.x1, 0.0, s * 1.72], 1.05, mats.safetyYellow));

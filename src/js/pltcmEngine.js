@@ -184,13 +184,17 @@
             if (ov.weldLoopIn !== undefined || ov.weldLoopOut !== undefined) {
                 model.setWeldLoops(ov.weldLoopIn || 0, ov.weldLoopOut || 0);
             }
+            if (ov.levelerMesh !== undefined) model.setLevelerMesh(Math.max(0, Math.min(1, ov.levelerMesh)));
+            if (ov.trimmerWidthMm !== undefined) model.trimmer.setHalfWidth(Math.max(960, Math.min(1240, ov.trimmerWidthMm)) / 2000);
             if (ov.looperEntryPos !== undefined) model.looperEntry.setPos(ov.looperEntryPos);
             if (ov.looperMidPos !== undefined) model.looperMid.setPos(ov.looperMidPos);
             if (ov.looperPreTcmPos !== undefined) model.looperPreTcm.setPos(ov.looperPreTcmPos);
             if (
                 ov.tcmHydRollGap !== undefined || ov.tcmImrShift !== undefined ||
                 ov.tcmWrShift !== undefined || ov.tcmBender !== undefined ||
-                ov.tcmPasslineWedge !== undefined || ov.tcmShutterOpen !== undefined
+                ov.tcmPasslineWedge !== undefined || ov.tcmShutterOpen !== undefined ||
+                ov.tcmCobbleGuard !== undefined || ov.tcmRollClamp !== undefined ||
+                ov.tcmBurBalance !== undefined || ov.tcmSplashGuard !== undefined
             ) {
                 model.setTcmActuators({
                     hydRollGap: ov.tcmHydRollGap,
@@ -198,7 +202,9 @@
                     wrShift: ov.tcmWrShift,
                     bender: ov.tcmBender,
                     passlineWedge: ov.tcmPasslineWedge,
-                    shutterOpen: ov.tcmShutterOpen
+                    shutterOpen: ov.tcmShutterOpen,
+                    cobbleGuard: ov.tcmCobbleGuard, rollClamp: ov.tcmRollClamp,
+                    burBalance: ov.tcmBurBalance, splashGuard: ov.tcmSplashGuard
                 });
             }
             if (ov.rollChangerStroke !== undefined || ov.pushPullerExt !== undefined) {
@@ -245,6 +251,8 @@
             if (!isFinite(dt) || dt <= 0) return;
             const safeDt = Math.min(0.1, dt);
             if (!state.isPlaying) {
+                // 溶接の点灯試験の間は、停止中でも火花を動かす
+                if (model && state.manualOverrides.welderActive >= 0.5) model.setWeldPose(0.5, true, safeDt);
                 if (model && Object.keys(state.manualOverrides).length === 0 && state.telemetry.coolantLpm > 0) {
                     model.updateCoolantAndFume(safeDt, true);
                 }

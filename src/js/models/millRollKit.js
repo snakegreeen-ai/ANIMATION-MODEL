@@ -139,7 +139,7 @@
             return s;
         });
         parent.add(car);
-        const u = { carGrp: car, pp: stages[2], table: table, oldSet: oldSet, newSet: newSet };
+        const u = { carGrp: car, pp: stages[2], table: table, oldSet: oldSet, newSet: newSet, sliding: [b, tf, oldSet, newSet].concat(stages) };
         /** s: { stroke, ext, shift, oldOn:'none'|'head'|'table', newOn:同 } */
         let mirrored = false;
         /** 組替のたびに左右の受台の役割（新ロール側・旧ロール側）を交代する。台車を瞬時に戻さずに次の組替へ続けるため */

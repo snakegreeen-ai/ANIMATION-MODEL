@@ -132,8 +132,6 @@
             const g = Z.makePressureGauge(0.055, mats);
             g.position.set(x - s * 0.40, 3.05, 1.42);
             man.add(g);
-            man.add(Z.makePipeRun([[x + s * 0.34, 2.94, 1.44], [s * 1.74, 2.94, 1.44], [s * 1.74, 0.12, 1.44]], 0.028, mats.pipeHydraulic));
-            man.add(Z.makePipeRun([[x + s * 0.34, 2.84, 1.44], [s * 1.82, 2.84, 1.44], [s * 1.82, 0.12, 1.44]], 0.028, mats.pipeReturn));
             [0.6, 1.4, 2.2].forEach(function (y) { man.add(box(0.24, 0.05, 0.10, mats.galvSteel, s * 1.78, y, 1.44)); });
         });
         function hoseTo(g, a, b, r) {
@@ -310,8 +308,7 @@
         dg.add(top);
         dg.add(box(1.35, 0.55, 0.10, mats.panelPaint, 0, 1.22, -0.21));
         [-0.36, 0.36].forEach(function (x) {
-            dg.add(box(0.50, 0.32, 0.03, mats.hoseRubber, x, 1.26, -0.15));
-            dg.add(box(0.46, 0.28, 0.034, mats.screenMat || mats.ledGreen, x, 1.26, -0.147));
+            Z.millMonitor.addPanel(dg, mats, { line: 'zrm', page: x < 0 ? 'mill' : 'track', w: 0.50, h: 0.3125, at: [x, 1.27, -0.135] });
         });
         for (let r = 0; r < 3; r++) {
             for (let i = 0; i < 11; i++) {

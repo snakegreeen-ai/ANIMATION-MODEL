@@ -41,6 +41,11 @@
                     <label class="switch-row"><input type="checkbox" id="toggle-labels"><span>機器名を3D画面に出す</span><kbd>L</kbd></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-dim" checked><span>選んだ機器以外を薄くする</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-focus" checked><span>クリックした機器へ近づく</span></label>
+                    <h2>動きと光</h2>
+                    <label class="switch-row" data-for-line="pltcm"><input type="checkbox" id="toggle-strip-color" checked><span>板を色分けし、溶接点を示す</span></label>
+                    <label class="switch-row" data-for-line="zrm pltcm cgl hsm"><input type="checkbox" id="toggle-flow" checked><span>油圧・空圧の流れを見せる</span></label>
+                    <div id="flow-legend" class="flow-legend" data-for-line="zrm pltcm cgl hsm"><span class="flow-high">高圧油</span><span class="flow-low">低圧油</span><span class="flow-return">戻り油</span><span class="flow-air">空気</span></div>
+                    <label class="switch-row" data-for-line="hsm"><input type="checkbox" id="toggle-dim-plant" checked><span>工場を暗くして板の光を見せる</span></label>
                     <h2>画面</h2>
                     <div class="setting-row"><span>配色</span>
                         <div class="segmented" role="group" aria-label="配色">
@@ -90,6 +95,7 @@
 
             <div class="viewport-foot">
                 <div id="viewport-hint" class="viewport-hint">ドラッグで回転、右ドラッグで移動、ホイールで拡大。機器をクリックすると解説が出ます。</div>
+                <div id="weld-tracker" class="weld-tracker" hidden></div>
                 <div class="caption">
                     <span id="caption-step" class="caption-step">工程 1</span>
                     <span id="stage-label">待機中</span>
@@ -238,6 +244,7 @@
     <script src="data/uiProfileData.js"></script>
     <script src="js/lineLayout.js"></script>
     <script src="data/electricalPartsData.js"></script>
+    <script src="data/fluidEquipmentData.js"></script>
     <script src="data/electricalData.js"></script>
     <script src="js/geometryKit.js"></script>
     <script src="js/materialRealism.js"></script>
@@ -248,8 +255,12 @@
     <script src="js/models/machineKit.js"></script>
     <script src="js/models/coilHandlingKit.js"></script>
     <script src="js/models/beltWrapperKit.js"></script>
+    <script src="js/millMonitorKit.js"></script>
+    <script src="js/models/hydraulicKit.js"></script>
+    <script src="js/models/weldSparkKit.js"></script>
     <script src="js/models/stripPathKit.js"></script>
     <script src="js/models/lineUnitsKit.js"></script>
+    <script src="js/models/stripGuideKit.js"></script>
     <script src="js/models/coilTransferKit.js"></script>
     <script src="js/models/millRollKit.js"></script>
     <script src="js/models/buildingBuilder.js"></script>
@@ -263,6 +274,7 @@
     <script src="js/models/coilAndStripBuilder.js"></script>
     <script src="js/models/pltcmFloorBuilder.js"></script>
     <script src="js/models/pltcmEntryUnitsBuilder.js"></script>
+    <script src="js/models/pltcmLooperBuilder.js"></script>
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
     <script src="js/models/pltcmTcmBuilder.js"></script>
     <script src="js/models/pltcmShearUnitsBuilder.js"></script>
@@ -279,7 +291,10 @@
     <script src="js/models/facilityBuilder.js"></script>
     <script src="js/models/zrmLogisticsBuilder.js"></script>
     <script src="js/models/zrmDetailBuilder.js"></script>
+    <script src="js/models/millFluidPowerBuilder.js"></script>
     <script src="js/models/pltcmTcmDetailBuilder.js"></script>
+    <script src="js/models/pltcmTcmGuardBuilder.js"></script>
+    <script src="js/models/pltcmFluidPowerBuilder.js"></script>
     <script src="js/models/pltcmProcessDetailBuilder.js"></script>
     <script src="js/models/pltcmBuilder.js"></script>
     <script src="js/models/cglMaterials.js"></script>
@@ -325,6 +340,7 @@
     <script src="js/uiElecPanel.js"></script>
     <script src="js/uiDetailPanel.js"></script>
     <script src="js/uiPreferences.js"></script>
+    <script src="js/uiWeldTracker.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/main.js"></script>
 </body>

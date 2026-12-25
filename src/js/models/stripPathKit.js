@@ -18,6 +18,9 @@
     /** ロール。s=-1: 帯鋼が時計回りに巻付く（上を通る）、+1: 反時計回り（下を通る） */
     function rl(x, y, r, s) { return { x: x, y: y, r: r, s: s < 0 ? -1 : 1 }; }
 
+    const WHITE = Object.freeze([1, 1, 1]);
+    function isColor(c) { return Array.isArray(c) && c.length === 3 && c.every(function (v) { return typeof v === 'number' && v >= 0 && v <= 1; }); }
+
     /** 開いた帯鋼経路の点列を返す */
     function solveStripPath(items) {
         const out = [];
@@ -111,7 +114,11 @@
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.setIndex(idx);
-        const mesh = new THREE.Mesh(geo, mats.stripSteel);
+        // stripLine は、板を見分けやすく色分けするライン（PLTCM）だけが持つ専用の材質
+        const mat = mats.stripLine || mats.stripSteel;
+        const col = mat.userData.stripTint ? new Float32Array(N * 8 * 3).fill(1) : null;
+        if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const mesh = new THREE.Mesh(geo, mat);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         const w = (width || BASE_WIDTH) / 2;
@@ -119,19 +126,55 @@
         const base = thick || 0.014;
         let h = base / 2;
         let pts = null;
+        let profile = null;          // [{ d:先頭からの距離, w:板幅倍率, t:板厚倍率 }]。d から下流の寸法を表す
+        let ratio = null;            // 点ごとの [幅の比, 板厚の半分, 色]。profile が無い時は null
+        let tint = WHITE;            // 色分け用の色 [r, g, b]
+
+        /** 寸法の切替点に同じ位置の点を2つ置き、段差のある帯鋼にする */
+        function expand(list) {
+            const out = [];
+            ratio = [];
+            const w0 = profile[0].w;
+            let n = 0;
+            let s0 = 0;
+            const push = function (p, q) { out.push(p); ratio.push([q.w / w0, base * q.t / 2, q.c]); };
+            push(list[0], profile[0]);
+            for (let i = 1; i < list.length; i++) {
+                const a = list[i - 1];
+                const b = list[i];
+                const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                while (n + 1 < profile.length && profile[n + 1].d < s0 + len) {
+                    const k = len > 1e-9 ? Math.max(0, profile[n + 1].d - s0) / len : 0;
+                    const m = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+                    push(m, profile[n]);
+                    n += 1;
+                    push(m, profile[n]);
+                }
+                push(b, profile[n]);
+                s0 += len;
+            }
+            return out;
+        }
 
         function finitePoint(p) { return Boolean(p) && isFinite(p[0]) && isFinite(p[1]); }
 
         function rebuild() {
             if (!pts || pts.length < 2) return;
-            const m = Math.min(N, pts.length);
+            const list = profile ? expand(pts) : pts;
+            if (!profile) ratio = null;
+            // 点が用意した上限を超えると、下流側の帯鋼が欠ける。試験で検出できるよう記録する
+            mesh.userData.stripOverflow = Math.max(0, list.length - N);
+            const m = Math.min(N, list.length);
             let len = 0;
             let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
             for (let i = 0; i < N; i++) {
                 const k = Math.min(m - 1, i);
-                const p = pts[k];
-                const a = pts[Math.max(0, k - 1)];
-                const b = pts[Math.min(m - 1, k + 1)];
+                const p = list[k];
+                const a = list[Math.max(0, k - 1)];
+                const b = list[Math.min(m - 1, k + 1)];
+                const rw = ratio ? ratio[k][0] : 1;
+                const hh = ratio ? ratio[k][1] : h;
+                const cc = ratio ? ratio[k][2] : tint;
                 if (i && i < m) len += Math.hypot(p[0] - a[0], p[1] - a[1]);
                 const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
                 const nx = (b[1] - a[1]) / l;
@@ -141,12 +184,13 @@
                 for (let r = 0; r < 8; r++) {
                     const R = ROWS[r];
                     const v = r * N + i;
-                    pos[v * 3] = p[0] + nx * h * R[0];
-                    pos[v * 3 + 1] = p[1] + ny * h * R[0];
-                    pos[v * 3 + 2] = R[1];
+                    pos[v * 3] = p[0] + nx * hh * R[0];
+                    pos[v * 3 + 1] = p[1] + ny * hh * R[0];
+                    pos[v * 3 + 2] = R[1] * rw;
                     nor[v * 3] = r < 4 ? nx * R[0] : 0;
                     nor[v * 3 + 1] = r < 4 ? ny * R[0] : 0;
                     nor[v * 3 + 2] = R[2];
+                    if (col) { col[v * 3] = cc[0]; col[v * 3 + 1] = cc[1]; col[v * 3 + 2] = cc[2]; }
                     uv[v * 2] = len / BASE_WIDTH;
                     uv[v * 2 + 1] = R[1] > 0 ? 1 : 0;
                 }
@@ -154,6 +198,7 @@
             geo.attributes.position.needsUpdate = true;
             geo.attributes.normal.needsUpdate = true;
             geo.attributes.uv.needsUpdate = true;
+            if (col) geo.attributes.color.needsUpdate = true;
             if (!geo.boundingSphere) geo.boundingSphere = new THREE.Sphere();
             geo.boundingSphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
             geo.boundingSphere.radius = Math.hypot((x1 - x0) / 2, (y1 - y0) / 2, w * 1.3) + 0.05;
@@ -166,21 +211,43 @@
                 const ok = Array.isArray(list) ? list : [];
                 // 非有限の点は取り除く（1点でも混ざると描画が壊れるため）
                 pts = ok.every(finitePoint) ? ok : ok.filter(finitePoint);
-                // 点が用意した上限を超えると、下流側の帯鋼が欠ける。試験で検出できるよう記録する
-                mesh.userData.stripOverflow = Math.max(0, pts.length - N);
                 rebuild();
             },
             getPoints: function () { return pts; },
-            /** 板幅倍率・板厚倍率（異幅異厚の溶接点通過を表す） */
-            setScale: function (ws, ts) {
+            /** 板幅倍率・板厚倍率・色（異幅異厚の溶接点通過を表す。色は省略できる） */
+            setScale: function (ws, ts, color) {
                 const sw = Number(ws);
                 const st = Number(ts);
+                const nc = isColor(color) ? color : tint;
+                const had = Boolean(profile) || nc !== tint;
+                profile = null;
+                tint = nc;
                 if (isFinite(sw) && sw > 0) mesh.scale.z = Math.max(0.3, Math.min(1.25, sw));
                 if (isFinite(st) && st > 0) {
                     const nh = base * Math.max(0.4, Math.min(1.8, st)) / 2;
-                    if (Math.abs(nh - h) > 1e-5) { h = nh; rebuild(); }
-                }
-            }
+                    if (had || Math.abs(nh - h) > 1e-5) { h = nh; rebuild(); }
+                } else if (had) rebuild();
+            },
+            /**
+             * 長手方向に寸法が変わる帯鋼。list=[{ d, w, t, c:色 }]（d の小さい順、先頭は d=0）。
+             * 同じ内容なら作り直さない。不正な内容は受け付けず false を返す
+             */
+            setProfile: function (list) {
+                const ok = Array.isArray(list) && list.length > 0 && list.every(function (q, i) {
+                    return Boolean(q) && [q.d, q.w, q.t].every(function (v) { return typeof v === 'number' && isFinite(v); }) && q.w > 0 && q.t > 0 && (i === 0 || q.d >= list[i - 1].d);
+                });
+                if (!ok) return false;
+                const next = list.map(function (q) { return { d: Math.max(0, q.d), w: Math.max(0.3, Math.min(1.25, q.w)), t: Math.max(0.2, Math.min(1.8, q.t)), c: isColor(q.c) ? q.c : WHITE }; });
+                const same = Boolean(profile) && profile.length === next.length && next.every(function (q, i) {
+                    return Math.abs(q.d - profile[i].d) < 1e-4 && q.w === profile[i].w && q.t === profile[i].t && q.c === profile[i].c;
+                });
+                if (same) return true;
+                profile = next;
+                mesh.scale.z = next[0].w;
+                rebuild();
+                return true;
+            },
+            getProfile: function () { return profile; }
         };
     }
 
@@ -188,6 +255,39 @@
         let n = 0;
         for (let i = 1; i < list.length; i++) n += Math.hypot(list[i][0] - list[i - 1][0], list[i][1] - list[i - 1][1]);
         return n;
+    }
+
+    /** 点列の先頭から距離 d の位置と向き [x, y, 向きx, 向きy] */
+    function pointAlong(list, d) {
+        if (!Array.isArray(list) || list.length < 2) return null;
+        let left = isFinite(d) ? Math.max(0, d) : 0;
+        for (let i = 1; i < list.length; i++) {
+            const a = list[i - 1];
+            const b = list[i];
+            const n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (n > 1e-9 && (left <= n || i === list.length - 1)) {
+                const k = Math.min(1, left / n);
+                return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (b[0] - a[0]) / n, (b[1] - a[1]) / n];
+            }
+            left -= n;
+        }
+        return null;
+    }
+
+    /** 点列が高さ y 付近で位置 x を通る所までの距離。無ければ -1 */
+    function distanceAtX(list, x, y, tol) {
+        let s = 0;
+        for (let i = 1; i < list.length; i++) {
+            const a = list[i - 1];
+            const b = list[i];
+            const n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (Math.min(a[0], b[0]) <= x && Math.max(a[0], b[0]) >= x && Math.abs(b[0] - a[0]) > 1e-9) {
+                const k = (x - a[0]) / (b[0] - a[0]);
+                if (Math.abs(a[1] + (b[1] - a[1]) * k - y) < (tol || 0.1)) return s + n * k;
+            }
+            s += n;
+        }
+        return -1;
     }
 
     /** 点列のうち、先頭からの距離 a〜b の範囲を取り出す。範囲が空なら null */
@@ -256,7 +356,7 @@
                 if (r) reelStrip.setPoints(r);
                 if (l) { laneStrip.setPoints(l); laneFull = false; }
             },
-            setScale: function (w, t) { reelStrip.setScale(w, t); laneStrip.setScale(w, t); }
+            setScale: function (w, t, c) { reelStrip.setScale(w, t, c); laneStrip.setScale(w, t, c); }
         };
     }
 
@@ -290,6 +390,9 @@
     Z.trimStripPath = trimStripPath;
     Z.splitStripPath = splitStripPath;
     Z.cutStripPath = cutStripPath;
+    Z.stripPathLength = pathLength;
+    Z.pointAlongStrip = pointAlong;
+    Z.stripDistanceAtX = distanceAtX;
     Z.createPayoffLane = createPayoffLane;
     Z.createStrip = createStrip;
     Z.addLineRoll = addLineRoll;

@@ -268,13 +268,13 @@
 
             // --- ベンディングシリンダーの可動ラム ---
             const benderBlocks = [];
-            [-1.28, 1.28].forEach(function (z) {
-                [-0.530, 0.530].forEach(function (x) {
-                    const b = post(0.028, 0.20, mats.workRoll, x, PASS + 0.44, z, 16);
-                    const c = post(0.028, 0.20, mats.workRoll, x, PASS - 0.44, z, 16);
-                    g.add(b, c);
-                    benderBlocks.push(b, c);
-                });
+            [1, -1].forEach(function (s) {
+                const b = new THREE.Group();
+                [-1.28, 1.28].forEach(function (z) { [-0.530, 0.530].forEach(function (x) { b.add(post(0.028, 0.20, mats.workRoll, x, 0, z, 16)); }); });
+                Z.compactGroup(b);
+                b.position.y = PASS + s * 0.44;
+                g.add(b);
+                benderBlocks.push(b);
             });
 
             // --- 組替時にチョックが滑る下部レール（ミル窓〜カバー前面） ---
@@ -338,7 +338,7 @@
             const rec = {
                 group: g, x: sx, shutterDoor: shutterDoor,
                 wrU: wrU, wrL: wrL, imrU: imrU, imrL: imrL, buU: buU, buL: buL,
-                imrShiftRod: imrShiftRod, wrShiftRod: wrShiftRod, imrShiftRodL: imrShiftRodL, wrShiftRodL: wrShiftRodL, shiftRodZ: SHIFT_ROD_Z, wedgeUnit: wedgeUnit, wedgeBlock: wedgeBlock, rockerPlate: rockerPlate,
+                imrShiftRod: imrShiftRod, wrShiftRod: wrShiftRod, imrShiftRodL: imrShiftRodL, wrShiftRodL: wrShiftRodL, shiftRodZ: SHIFT_ROD_Z, wedgeFixed: wFix, wedgeUnit: wedgeUnit, wedgeBlock: wedgeBlock, rockerPlate: rockerPlate,
                 hydGroup: hydGroup, benderBlocks: benderBlocks, offsets: off, chocks: null
             };
             rec.setRollsVisible = function (v) {
@@ -363,6 +363,17 @@
         for (let i = 0; i < 5; i++) { buildStand(i); buildRollChangerCar(i); }
         Z.compactGroup(rcRails);
         rcRoot.add(rcRails);
+        // 5スタンドで同時に同じ量だけ動くものは1組にまとめて描く
+        tcm.updateMatrixWorld(true);
+        rollChangerUnits[0].sliding.forEach(function (g, k) { Z.mergeParallelGroups(rollChangerUnits.map(function (u) { return u.sliding[k]; })); });
+        // 冷却液の噴流は全スタンド同時に出すので、1つにまとめる
+        const jets = new THREE.Group();
+        tcm.add(jets);
+        spray.splice(0).forEach(function (m) { jets.attach(m); });
+        Z.compactGroup(jets);
+        jets.children.forEach(function (m) { m.castShadow = m.receiveShadow = false; });
+        spray.push(jets);
+        ['wedgeBlock', 'wedgeFixed'].forEach(function (k) { Z.mergeParallelGroups(standList.map(function (st) { return st[k]; })); });
         Z.compactGroup(drives);
         tag(tcm, 'pltcm_tcm');
         standList.forEach(function (st) { tag(st.wedgeUnit, 'pltcm_tcm_wedge'); });
@@ -376,7 +387,7 @@
         // ============================================================
         const F = L.STAND_X;
         const tk = new THREE.Group();
-        [F[0] - 1.75, F[0] + 1.75, F[3] + 1.75, F[4] + 1.25].forEach(function (x) {
+        [F[0] - 1.75, F[0] + 1.75, F[3] + 1.75, F[4] + 1.62].forEach(function (x) {
             // 操作側へ退避できるC形フレーム（線源・検出器一体）
             tk.add(Z.makePlate([[-1.55, -0.62], [0.35, -0.62], [0.35, -0.40], [-1.00, -0.34], [-1.00, 0.34], [0.35, 0.40], [0.35, 0.62], [-1.55, 0.62]], 0.24, mats.safetyYellow, 0, 0, 0));
             const c = tk.children[tk.children.length - 1];

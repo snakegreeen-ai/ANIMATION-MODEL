@@ -89,44 +89,7 @@
         tag(auxStand, 'aux_valve_stand');
         scene.add(auxStand);
 
-        // 7-4. 高圧油圧ライザー配管（B1F弁台 → 1F床貫通 → ミル/リール）
-        const hydPipeGroup = new THREE.Group();
-        // B1F HPU → 弁台
-        hydPipeGroup.add(makePipeRun([
-            [-5.2, B1F_Y + 1.5, -6.0],
-            [-4.4, B1F_Y + 1.5, -6.0],
-            [-4.4, B1F_Y + 1.5, -4.5],
-            [-2.6, B1F_Y + 1.5, -4.5]
-        ], 0.055, mats.pipeHydraulic));
-        // サーボ弁台 → 1Fミル上部圧下シリンダー立上げ
-        hydPipeGroup.add(makePipeRun([
-            [-2.6, B1F_Y + 1.55, -4.3],
-            [-2.6, B1F_Y + 2.6, -4.3],
-            [-2.6, B1F_Y + 2.6, -1.35],
-            [-2.6, 2.85, -1.35],
-            [-0.55, 3.35, -0.95],
-            [-0.55, 3.70, -0.20]
-        ], 0.05, mats.pipeHydraulic));
-        hydPipeGroup.add(makePipeRun([
-            [-2.35, B1F_Y + 1.55, -4.3],
-            [-2.35, B1F_Y + 2.4, -4.3],
-            [-2.35, B1F_Y + 2.4, -1.5],
-            [-2.35, 2.65, -1.5],
-            [0.55, 3.35, -0.95],
-            [0.55, 3.70, -0.20]
-        ], 0.045, mats.pipeReturn));
-        // 補助弁台 → 1F POR/LTR/RTR油圧ヘッダー
-        hydPipeGroup.add(makePipeRun([
-            [-4.4, B1F_Y + 1.4, -4.3],
-            [-4.4, B1F_Y + 2.8, -2.2],
-            [-4.4, 0.12, -2.2],
-            [-4.4, 0.12, -5.2],
-            [global.ZRM.ZRM_LAYOUT.POR_X, 0.12, -5.2],
-            [global.ZRM.ZRM_LAYOUT.POR_X, 0.12, -4.75]
-        ], 0.04, mats.pipeHydraulic));
-        global.ZRM.compactGroup(hydPipeGroup);
-        tag(hydPipeGroup, 'hydraulic_piping');
-        scene.add(hydPipeGroup);
+        // 7-4. 油圧の配管は、流れの見える配管として millFluidPowerBuilder.js で作る
 
         // ============================================================
         // 8. 地下B1F クーラント装置 (X = +3.5 ~ +9.8, Y = -4.0)

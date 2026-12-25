@@ -349,6 +349,23 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .viewport-hint, .caption { background: var(--bg-overlay); border-radius: var(--radius); }
 .viewport-hint { padding: 5px 12px; font-size: 13px; color: var(--text-muted); }
 .caption { display: flex; align-items: baseline; gap: 10px; max-width: 820px; padding: 7px 14px; }
+/* 溶接点の現在地（PLTCM） */
+.weld-tracker { width: min(760px, 100%); padding: 8px 22px 7px; background: var(--bg-overlay); border-radius: var(--radius); }
+.viewport-foot.has-tracker .viewport-hint { display: none; }
+.weld-track-text { margin-bottom: 9px; font-size: 13px; text-align: center; }
+.weld-track-rail { position: relative; height: 4px; margin: 0 5%; border-radius: 2px; background: var(--border); }
+.weld-track-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; background: #ff5a48; }
+.weld-track-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: #ff3d2e; }
+.weld-track-names { display: flex; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+.weld-track-names span { flex: 1 1 0; min-width: 0; text-align: center; line-height: 1.25; }
+.weld-track-names .is-near { color: var(--text); font-weight: 700; }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 0 6px 30px; font-size: 12px; color: var(--text-muted); }
+.flow-legend[hidden] { display: none; }
+.flow-legend span::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 5px; border-radius: 2px; vertical-align: middle; background: currentColor; }
+.flow-legend .flow-high::before { background: #ff4a34; }
+.flow-legend .flow-low::before { background: #ffb21e; }
+.flow-legend .flow-return::before { background: #4b8dff; }
+.flow-legend .flow-air::before { background: #7fe9ff; }
 .caption-step { font-weight: 700; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .stage-overlay {
@@ -544,6 +561,10 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
     .popover { position: fixed; top: 96px; right: 8px; left: 8px; width: auto; max-height: calc(100vh - 110px); overflow-y: auto; }
     .view-bar, .elec-bar { flex-wrap: nowrap; overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
     .viewport-hint { display: none; }
+    .weld-tracker { padding: 6px 10px; }
+    .weld-track-names { font-size: 11px; }
+    .weld-track-names span:not(.is-near) { visibility: hidden; }
+    .weld-track-names .is-near { flex-shrink: 0; white-space: nowrap; }
     .step-pill:not(.is-active) span { display: none; }
     .help-columns { grid-template-columns: 1fr; }
     .param-group { margin-left: 0; }
