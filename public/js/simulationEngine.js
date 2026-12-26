@@ -106,11 +106,12 @@
             speedMultiplier: 1.0,
             passCount: 5,
             winding: { ltr: DEFAULT_WINDING.ltr, rtr: DEFAULT_WINDING.rtr },
+            interleave: true,       // 合紙装置を使うか
             steps: buildSteps(5, DEFAULT_WINDING),
             stepIndex: 0,
             stepElapsed: 0,
             rollChangeElapsed: 0,
-            rollChangeDuration: 36.0,
+            rollChangeDuration: 40.0,
             rollChangeCompletedCount: 0,
             cycleCount: 0,
             housingType: 0, // 0: モノブロック, 1: 分割ハウジング
@@ -199,6 +200,36 @@
             resetRollChangeVisuals();
             restart(buildSteps(state.passCount, state.winding));
             return true;
+        }
+
+        /** 合紙装置を使うか選ぶ。紙の有無は板の動きに影響しないため、工程はそのまま続ける */
+        function setInterleave(flag) {
+            if (typeof flag !== 'boolean') return false;
+            state.interleave = flag;
+            applyVisualState(0);
+            if (state.mode !== 'rolling') applyInterleave();
+            emitChange();
+            return true;
+        }
+
+        const reelFrac = { ltr: 0, rtr: 0 };    // 左右のリールに巻かれている板の量（合紙の計算に使う）
+        /** 合紙装置と、ミル正面の信号灯を今の工程に合わせる */
+        function applyInterleave() {
+            const step = state.steps[state.stepIndex];
+            if (!step || !models || !models.interleave) return;
+            const Z = global.ZRM;
+            const pose = state.interleave
+                ? Z.zrmInterleavePose(step, Math.max(0, Math.min(1, state.stepElapsed / step.durationSec)), reelFrac, state.cycleCount, state.winding.rtr === 'sleeve')
+                : Z.zrmInterleaveIdle();
+            models.interleave.setPose(pose, { ltr: reelFrac.ltr > 0 ? calcCoilRadius(reelFrac.ltr) : 0, rtr: reelFrac.rtr > 0 ? calcCoilRadius(reelFrac.rtr) : 0 });
+            // 紙を挟んで巻いたコイルは、運び出すまで端面が茶色がかる。母材を運び込む間のクレーンと台車は金属色のまま
+            const tint = models.interleave.tintCoil;
+            const cs = models.coilAndStrip;
+            const lg = models.logistics;
+            if (cs) [cs.ltrCoil, cs.rtrCoil, cs.exitTransferCoil, cs.leftTransferCoil, cs.smallTransferCoil].forEach(function (c) { tint(c.mesh, state.interleave); });
+            if (lg) lg.cranes.concat(lg.carriers).forEach(function (c) { tint(c.coil.mesh, state.interleave && step.type !== 'loading' && step.type !== 'threading'); });
+            const busy = ['ltr', 'rtr'].some(function (k) { return pose[k].web > 0 || pose[k].swap !== null; });
+            if (busy && state.mode === 'rolling') state.telemetry.activeEquipment.push('zrm_interleave');
         }
 
         function jumpToStep(index) {
@@ -346,6 +377,11 @@
             const er = models.entryAndReels;
             const rc = models.rollChanger;
 
+            if (ov.zrmPaperSwap !== undefined && models.interleave) {
+                const w = { remain: 0.15, web: 0, swap: Math.max(0, Math.min(1, ov.zrmPaperSwap)) };
+                models.interleave.setPose({ ltr: w, rtr: w }, {});
+            }
+            if (ov.zrmPendantSwing !== undefined && models.pendants) models.pendants.setSwing(ov.zrmPendantSwing);
             if (mill) {
                 if (ov.splitHousingLift !== undefined) mill.setSplitHousingLift(ov.splitHousingLift);
                 if (ov.millDoorOpen !== undefined) mill.setDoorOpenRatio(ov.millDoorOpen);
@@ -873,6 +909,13 @@
                 cs.ltrCoil.setRadius(rLtrFinal);
                 cs.rtrCoil.setRadius(rRtrFinal);
             }
+            reelFrac.ltr = ltrFrac;
+            reelFrac.rtr = rtrFrac;
+            applyInterleave();
+            if (models && models.pendants) {
+                models.pendants.setSwing(0);
+                models.pendants.setLamp(tel.lineSpeedMpm >= 100 ? 'green' : 'amber');
+            }
         }
 
         /**
@@ -915,6 +958,12 @@
             const mill = models.mill;
             const rc = models.rollChanger;
             const cs = models.coilAndStrip;
+            if (models.pendants) {
+                // 扉を開ける前に操作盤を振り分け、扉が閉まってから戻す
+                models.pendants.setSwing(lerp(0, 1, span(p, 0.02, 0.12)));
+                if (p > 0.975) models.pendants.setSwing(lerp(1, 0, span(p, 0.975, 1)));
+                models.pendants.setLamp('red');
+            }
 
             // 帯鋼は通板したまま張力をかけて止め、ワークロールだけを入れ替える
             if (cs) cs.updateFlowArrows(0, 0, 0, 0, 1);
@@ -977,7 +1026,7 @@
                 // 押引き装置を戻してから台車を後退させ、台車が離れた後に扉を閉める
                 setCarriage(rc, -rc.SLOT, lerp(rc.WORK_Z, rc.WAIT_Z, span(localT, 0.22, 0.62)), lerp(rc.STROKE, 0, span(localT, 0, 0.22)));
                 showCarried(rc, false, true);
-                const doorCloseT = span(localT, 0.60, 1);
+                const doorCloseT = span(localT, 0.60, 0.84);
                 mill.setDoorOpenRatio(1 - doorCloseT);
                 mill.setRollGapOffset(lerp(0.055, 0, doorCloseT));
             }
@@ -997,6 +1046,7 @@
             setSpeedMultiplier: setSpeedMultiplier,
             setPassCount: setPassCount,
             setReelWinding: setReelWinding,
+            setInterleave: setInterleave,
             jumpToStep: jumpToStep,
             startRollChange: startRollChange,
             setHousingType: setHousingType,

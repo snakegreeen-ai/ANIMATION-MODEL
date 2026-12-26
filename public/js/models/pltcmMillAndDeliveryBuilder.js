@@ -434,8 +434,9 @@
         root.add(crane.group);
         const carrier = Z.createCoilCarrier(mats, L.CONVEYOR_CY, L.COIL_R);
         carrier.group.position.set(L.CARRIER_OUT_X, 0, WZ);
-        tag(carrier.group, 'pltcm_coil_yard');
+        tag(carrier.group, 'pltcm_coil_shuttle');
         root.add(carrier.group);
+        Z.addShuttleTrack(root, mats, { x0: L.CARRIER_OUT_X - 1.35, x1: L.BUILDING.xMax - 0.25, z: WZ, stop: L.CARRIER_OUT_X, id: 'pltcm_coil_shuttle' });
 
         U.buildOperatorPulpit(L.PULPIT.x, L.PULPIT.y, L.PULPIT.z, 5.4, 3.0, -1, 'pltcm_pulpit');
 

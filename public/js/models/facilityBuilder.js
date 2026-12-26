@@ -396,16 +396,31 @@
     }
 
     /** 帯掛けされた在庫コイル（受け台付き） */
-    function makeStoredCoil(mats, r, width) {
-        const g = new THREE.Group();
-        g.add(Z.makeZRoll(r, width, mats.coilSteel, 0, r + 0.16, 0, 48));
-        g.add(Z.makeZRoll(0.254, width + 0.012, mats.hoseRubber, 0, r + 0.16, 0, 28));
-        [-0.28, 0.28].forEach(function (k) {
-            const band = new THREE.Mesh(new THREE.TorusGeometry(r + 0.003, 0.008, 4, 48), mats.waterPipe);
-            band.position.set(0, r + 0.16, width * k);
-            band.scale.z = 3.2;
+    let coilTags = null;
+    /** コイルに貼る荷札（番号は見本。実在の製品番号ではない） */
+    function coilTag(i) {
+        if (!coilTags) coilTags = ['A-1021', 'B-2047', 'C-3068'].map(function (n) { return Z.makeSignMaterial([n, '見本'], '#f3f1ea', '#222222', 0.30, 0.20); });
+        return coilTags[i % coilTags.length];
+    }
+
+    /** 結束帯を巻いたコイル（芯の高さ cy） */
+    function addBoundCoil(g, mats, r, width, cx, cy) {
+        g.add(Z.makeZRoll(r, width, mats.coilSteel, cx, cy, 0, 48));
+        g.add(Z.makeZRoll(0.254, width + 0.012, mats.hoseRubber, cx, cy, 0, 28));
+        [-0.30, 0, 0.30].forEach(function (k) {
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.004, r + 0.004, 0.032, 48, 1, true), mats.darkSteel);
+            band.rotation.x = Math.PI / 2;
+            band.position.set(cx, cy, width * k);
             g.add(band);
         });
+        const tag = Z.makeBox(0.26, 0.17, 0.004, coilTag(Math.round(r * 100)), cx + r * 0.60, cy + r * 0.10, width / 2 + 0.006);
+        tag.rotation.z = -0.12;
+        g.add(tag);
+    }
+
+    function makeStoredCoil(mats, r, width) {
+        const g = new THREE.Group();
+        addBoundCoil(g, mats, r, width, 0, r + 0.16);
         [-1, 1].forEach(function (s) {
             const wedge = Z.makeBox(0.34, 0.24, width + 0.1, mats.safetyYellow, s * r * 0.62, 0.17, 0);
             wedge.rotation.z = s * 0.42;
@@ -422,7 +437,44 @@
             s.position.set(c[0], 0, c[1]);
             g.add(s);
         });
+        upperTier(coils).forEach(function (u) {
+            const s = new THREE.Group();
+            addBoundCoil(s, mats, u.r, u.width, 0, 0);
+            s.position.set(u.x, u.y, u.z);
+            g.add(s);
+        });
         Z.finishDetail(parent, g, id);
+    }
+
+    /**
+     * 2段目のコイル：同じ列で隣り合う2本の谷へ載せる（[x, z, 半径, 幅] の一覧から、1つおきの谷を選ぶ）。
+     * 下の2本の両方に接する位置を求めるため、浮いたり食い込んだりしない
+     */
+    function upperTier(coils) {
+        const out = [];
+        const rows = {};
+        coils.forEach(function (c) { (rows[c[1]] = rows[c[1]] || []).push(c); });
+        Object.keys(rows).forEach(function (k) {
+            const row = rows[k].slice().sort(function (a, b) { return a[0] - b[0]; });
+            for (let i = 0; i + 1 < row.length; i += 2) {
+                const a = row[i];
+                const b = row[i + 1];
+                const r = Math.min(a[2], b[2]) - 0.02;
+                const ay = a[2] + 0.16;
+                const by = b[2] + 0.16;
+                const dx = b[0] - a[0];
+                const dy = by - ay;
+                const d = Math.hypot(dx, dy);
+                const ra = a[2] + r;
+                const rb = b[2] + r;
+                if (d >= ra + rb || d < 2 * r * 0.98) continue;       // 谷が広すぎて落ちる、または下の2本が重なっている
+                const m = (ra * ra - rb * rb + d * d) / (2 * d);
+                const h = Math.sqrt(Math.max(0, ra * ra - m * m));
+                if (h < 0.75 * r) continue;                           // 谷が広く、押し広げる力が大きい置き方は避ける
+                out.push({ x: a[0] + dx * m / d - dy * h / d, y: ay + dy * m / d + dx * h / d, z: a[1], r: r, width: Math.min(a[3], b[3]) });
+            }
+        });
+        return out;
     }
 
     /** 歩行者通路（緑帯＋白線）と横断部 */
@@ -547,7 +599,7 @@
         Z.finishDetail(scene, safe, 'zrm_safety_facilities');
 
         addCoilYard(scene, mats, [
-            // 無人搬送台車の走行帯（Z=5.6〜7.2）をあけて両側に置く
+            // シャトル台車の走行帯（Z=5.6〜7.2）をあけて両側に置く
             [13.6, 4.2, 0.86, 1.24], [15.7, 4.2, 0.80, 1.24], [17.8, 4.2, 0.88, 1.10], [19.9, 4.2, 0.74, 1.24],
             [13.6, 8.7, 0.72, 1.24], [15.7, 8.7, 0.85, 1.24], [17.8, 8.7, 0.62, 1.00],
             [-17.0, 4.2, 0.88, 1.24], [-19.2, 4.2, 0.88, 1.24], [-17.0, 9.8, 0.84, 1.24], [-19.2, 9.8, 0.88, 1.24]
@@ -653,7 +705,7 @@
         [-4.6, -7.3].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([88.6 + i * 2.1, z, [0.80, 0.78, 0.82, 0.70][(i + k) % 4], 1.22]); });
         addCoilYard(root, mats, yard, 'pltcm_coil_yard');
 
-        // 無人搬送台車の出入口（のれん状シート）
+        // シャトル台車の出入口（のれん状シート）
         const gates = new THREE.Group();
         [[B.xMin, 1, L.ENTRY_WB_Z], [B.xMax, -1, L.EXIT_WB_Z]].forEach(function (d) {
             const x = d[0] + d[1] * 0.10;
@@ -669,7 +721,7 @@
 
     /** 他ラインの建屋ビルダーから使う共通部品 */
     global.ZRM.facilityKit = Object.freeze({
-        buildShell: buildShell, createSteelFrame: createSteelFrame, makeApron: makeApron, markBackground: markBackground, addPipeRack: addPipeRack, addWorkers: addWorkers, addCoilYard: addCoilYard,
+        coilUpperTier: upperTier, addBoundCoil: addBoundCoil, buildShell: buildShell, createSteelFrame: createSteelFrame, makeApron: makeApron, markBackground: markBackground, addPipeRack: addPipeRack, addWorkers: addWorkers, addCoilYard: addCoilYard,
         addWalkway: addWalkway, makeFence: makeFence, makeCo2Rack: makeCo2Rack, makeHydrantBox: makeHydrantBox, makeExtinguisher: makeExtinguisher, buildSigns: buildSigns
     });
     global.ZRM.buildZrmFacility = buildZrmFacility;

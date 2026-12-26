@@ -50,7 +50,7 @@
         sc.add(chute, box(0.9, 0.62, 1.6, mats.safetyYellow, cx + 0.72, -1.36, 0));
         [-0.38, 0.38].forEach(function (dx) { sc.add(box(0.07, 0.62, 1.6, mats.safetyYellow, cx + 0.72 + dx, -1.0, 0)); });
         Z.finishDetail(root, sc, 'hsm_crop_scrap');
-        const crop = Z.createHotBar(1020, 1.55);
+        const crop = Z.createHotBar(1020, 1.55, true);
         Z.tagEquipment(crop.mesh, 'hsm_crop_scrap');
         root.add(crop.mesh);
 

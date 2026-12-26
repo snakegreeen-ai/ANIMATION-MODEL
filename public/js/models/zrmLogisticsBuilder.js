@@ -1,6 +1,6 @@
 /**
  * V7 ZRM コイル搬送（入側・出側）
- * 無人搬送台車 ⇔ 天井クレーン ⇔ 計量スキッドの受渡しを行い、
+ * シャトル台車 ⇔ 天井クレーン ⇔ 計量スキッドの受渡しを行い、
  * コイルが工程の切替わりで突然現れたり消えたりしないようにする。
  */
 (function (global) {
@@ -26,15 +26,17 @@
             root.add(crane.group);
             const carrier = Z.createCoilCarrier(mats, L.CARRIER_CY, L.COIL_R, { small: true });
             carrier.group.position.set(s.station, 0, L.SKID_Z);
-            Z.tagEquipment(carrier.group, 'zrm_coil_yard');
+            Z.tagEquipment(carrier.group, 'zrm_coil_shuttle');
             root.add(carrier.group);
+            const dir = Math.sign(s.out - s.station);
+            Z.addShuttleTrack(root, mats, { x0: s.station - dir * 1.35, x1: s.out - dir * 1.85, z: L.SKID_Z, stop: s.station, id: 'zrm_coil_shuttle' });
             return {
                 station: s.station, skid: s.skid, out: s.out, crane: crane, carrier: carrier,
                 craneSleeve: Z.attachSleeve(mats, crane.coil.group, L.SLEEVE_R), carrierSleeve: Z.attachSleeve(mats, carrier.coil.group, L.SLEEVE_R)
             };
         });
 
-        // 無人搬送台車の出入口（のれん状シート）
+        // シャトル台車の出入口（のれん状シート）
         const gates = new THREE.Group();
         [[B.xMin, 1], [B.xMax, -1]].forEach(function (d) {
             const x = d[0] + d[1] * 0.12;
@@ -63,7 +65,7 @@
             s.craneSleeve(load && load.sleeve);
             s.crane.setPose(s.station + (skidX - s.station) * x, low + (1 - low) * clamp01(pose[1]), pose[2], Math.max(0, Math.min(1.8, pose[3])));
         }
-        /** 無人搬送台車。pose=[離れ量 0:受渡し位置〜1:建屋外（表示しない）, コイル有無] */
+        /** シャトル台車。pose=[離れ量 0:受渡し位置〜1:建屋外（表示しない）, コイル有無] */
         function setCarrier(i, pose, load) {
             const s = sides[i === 1 ? 1 : 0];
             const k = clamp01(pose[0]);

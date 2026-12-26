@@ -25,7 +25,7 @@
         return true;
     }
 
-    /** 無人搬送台車からの吊上げ。t内の[a,b]で行い、空になった台車は建屋外へ出る */
+    /** シャトル台車からの吊上げ。t内の[a,b]で行い、空になった台車は建屋外へ出る */
     function craneGrab(p, t, a, b, w) {
         const k = seg(t, a, b);
         const held = k >= 0.62;

@@ -126,7 +126,7 @@
             const dy = PASS - 0.278 - L.STRIP_HT;    // 帯鋼の板厚分だけ下げる
             df.position.x = side * L.DEFLECTOR_X;
             addStand(df, 0.40, dy - 0.14, 0.94, mats.frameBlue, 0.16);
-            const defRoll = zroll(0.278, BARREL, mats.chromeRoll, 0, dy, 0, 40);
+            const defRoll = zroll(0.278, BARREL, mats.urethaneRed, 0, dy, 0, 40);
             addMark(defRoll, 0.27, BARREL * 0.505, mats.darkSteel);
             df.add(defRoll, zroll(0.095, 2.06, mats.galvSteel, 0, dy, 0, 24));
             addBearing(df, 0.11, 0, dy, 0.94);

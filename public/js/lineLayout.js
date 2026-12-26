@@ -45,13 +45,13 @@
         PIT_HALF_W: 0.86,
         PIT_Z0: -1.05,          // コイルカー車体がリール真下まで入れる長さ
         PIT_Z1: 7.55,
-        // 建屋・コイル搬送（天井クレーンと無人搬送台車）
+        // 建屋・コイル搬送（天井クレーンとシャトル台車）
         BUILDING: Object.freeze({ xMin: -23, xMax: 23, zMin: -15.15, zMax: 12.25, eave: 12.2, ridgeY: 14.1, ridgeZ: -1.5 }),
         ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'zrm_er', name: '電気室', cx: 0 })]),   // 電気室棟（駆動側の屋外）
         CRANE_RAIL_Y: 8.68,     // クレーンレール上面
-        CARRIER_IN_X: -18.35,   // 無人搬送台車の受渡し位置（入側・出側）
+        CARRIER_IN_X: -18.35,   // シャトル台車の受渡し位置（入側・出側）
         CARRIER_OUT_X: 10.0,
-        CARRIER_CY: 1.19        // 無人搬送台車上のコイル中心高さ
+        CARRIER_CY: 1.19        // シャトル台車上のコイル中心高さ
     });
 
     // ------------------------------------------------------------
@@ -85,7 +85,7 @@
         PIT_DEPTH: 1.65,
         PIT_HALF_W: 0.86,
         // 入側コイル搬送
-        CARRIER_IN_X: -54.0,    // 無人搬送台車の受渡し位置（入側・出側クレーンの端）
+        CARRIER_IN_X: -54.0,    // シャトル台車の受渡し位置（入側・出側クレーンの端）
         CARRIER_OUT_X: 95.45,
         CONVEYOR_CY: 1.15,      // コンベヤ上のコイル中心高さ
         ENTRY_WB_Z: 4.8,

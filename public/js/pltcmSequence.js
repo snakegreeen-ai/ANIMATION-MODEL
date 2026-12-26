@@ -148,7 +148,7 @@
                 doors: [0, 0],                        // カローゼルの安全ドア [ラッパー側, コイルカー側]
                 shear: 0, shearPinch: 0,
                 exitCar: [0, 0, false], exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
-                agvIn: [0, true], agvOut: [0, false],      // 無人搬送台車 [離れ量, コイル有無]
+                agvIn: [0, true], agvOut: [0, false],      // シャトル台車 [離れ量, コイル有無]
                 insp: [false, 0, 0], actuators: ROLLING
             };
         }
@@ -291,7 +291,7 @@
                 p.wbCoils = moved ? [craneLoad(p, t, 0.42, 0.98), true, true] : [true, true, true];
                 craneGrab(p, t, 0, 0.40, B.w);
                 p.cutter = pulse(t, 0.44, 0.52, 0.60, 0.70);
-                // 前サイクルの製品：出側クレーンが無人搬送台車へ降ろし、台車が搬出する
+                // 前サイクルの製品：出側クレーンがシャトル台車へ降ろし、台車が搬出する
                 if (!first) {
                     const down = t >= 0.20;
                     p.craneW = B.w;

@@ -112,7 +112,7 @@
         [-3.6, -6.3, -9.0].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([106.2 + i * 2.2, z, [0.84, 0.80, 0.84, 0.76][(i + k) % 4], 1.22]); });
         K.addCoilYard(root, mats, yard, 'cgl_coil_yard');
 
-        // 無人搬送台車の出入口（のれん状シート）
+        // シャトル台車の出入口（のれん状シート）
         const gates = new THREE.Group();
         [[B.xMin, 1, L.ENTRY_WB_Z], [B.xMax, -1, L.OUT_WB_Z]].forEach(function (d) {
             const x = d[0] + d[1] * 0.10;

@@ -321,13 +321,16 @@
 
     /** コイル端面（板の巻き重なり） */
     function createCoilEndTexture() {
-        const S = 512;
+        const S = 1024;
         const t = canvasTexture(S, S, function (ctx) {
             const rand = createRandom(777);
             ctx.fillStyle = '#7d8187';
             ctx.fillRect(0, 0, S, S);
-            for (let r = 40; r < S / 2; r += 1.5) {
-                const v = Math.floor(82 + rand() * 105);
+            // 実物の端面は細かい巻き目がそろい、所々に巻きずれの濃い筋が入る
+            let drift = 0;
+            for (let r = 60; r < S / 2; r += 1.3) {
+                drift = drift * 0.94 + (rand() - 0.5) * 9;
+                const v = Math.floor(rand() < 0.035 ? 62 + rand() * 24 : 124 + drift + rand() * 44);
                 ctx.strokeStyle = 'rgb(' + v + ',' + (v + 2) + ',' + (v + 6) + ')';
                 ctx.lineWidth = 1.1;
                 ctx.beginPath();
@@ -336,8 +339,8 @@
             }
             for (let i = 0; i < 26; i++) {
                 const a = rand() * Math.PI * 2;
-                const r = 60 + rand() * 180;
-                ctx.strokeStyle = 'rgba(30,30,32,0.28)';
+                const r = 120 + rand() * 360;
+                ctx.strokeStyle = 'rgba(30,30,32,0.22)';
                 ctx.lineWidth = 1 + rand() * 2;
                 ctx.beginPath();
                 ctx.arc(S / 2, S / 2, r, a, a + 0.3 + rand() * 1.2);
@@ -523,6 +526,7 @@
         mats.cableJacket = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.62, metalness: 0.0 });
         // V6: 機械部品用（ウレタン受け面・マンドレルセグメント）
         mats.urethane = new THREE.MeshStandardMaterial({ color: '#b8742c', roughness: 0.62, metalness: 0.0 });
+        mats.urethaneRed = new THREE.MeshStandardMaterial({ color: '#a83a2c', roughness: 0.58, metalness: 0.0 });     // デフレクターロールのウレタン巻き
         mats.sleeveSkin = new THREE.MeshStandardMaterial({ color: '#c9b48c', roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
         mats.sleeveInner = mats.sleeveSkin;
         mats.mandrelSteel = new THREE.MeshStandardMaterial({ color: '#8f9498', roughness: 0.30, metalness: 0.85 });

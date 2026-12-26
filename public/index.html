@@ -191,6 +191,12 @@
                         <option value="gripper" selected>グリッパー</option>
                     </select>
                 </label>
+                <label class="select-wrap" data-for-line="zrm" title="板の傷を防ぐ紙を、コイルに挟みながら巻くか選びます。運転の途中でも変えられます"><span>合紙</span>
+                    <select id="interleave-select">
+                        <option value="on" selected>使う</option>
+                        <option value="off">使わない</option>
+                    </select>
+                </label>
                 <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
                 <label class="check-wrap" data-for-line="pltcm cgl steel hsm" title="オンの間、次の材料をつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
                 <button type="button" id="btn-roll-change" class="btn-secondary" data-for-line="zrm pltcm cgl hsm">ロール組替</button>
@@ -249,10 +255,12 @@
     <script src="js/lineLayout.js"></script>
     <script src="data/electricalPartsData.js"></script>
     <script src="data/fluidEquipmentData.js"></script>
+    <script src="data/photoEquipmentData.js"></script>
     <script src="data/electricalData.js"></script>
     <script src="js/geometryKit.js"></script>
     <script src="js/materialRealism.js"></script>
     <script src="js/materials.js"></script>
+    <script src="js/linePaint.js"></script>
     <script src="js/renderQuality.js"></script>
     <script src="js/detailCulling.js"></script>
     <script src="js/sceneManager.js"></script>
@@ -265,6 +273,7 @@
     <script src="js/models/stripPathKit.js"></script>
     <script src="js/models/weldMarkKit.js"></script>
     <script src="js/models/entryMergeKit.js"></script>
+    <script src="js/models/mistKit.js"></script>
     <script src="js/models/lineUnitsKit.js"></script>
     <script src="js/models/stripGuideKit.js"></script>
     <script src="js/models/coilTransferKit.js"></script>
@@ -281,6 +290,7 @@
     <script src="js/models/pltcmFloorBuilder.js"></script>
     <script src="js/models/pltcmEntryUnitsBuilder.js"></script>
     <script src="js/models/pltcmLooperBuilder.js"></script>
+    <script src="js/models/pltcmPhotoUnitsBuilder.js"></script>
     <script src="js/models/pltcmEntryAndPicklingBuilder.js"></script>
     <script src="js/models/pltcmTcmBuilder.js"></script>
     <script src="js/models/pltcmShearUnitsBuilder.js"></script>
@@ -297,6 +307,8 @@
     <script src="js/models/facilityBuilder.js"></script>
     <script src="js/models/zrmLogisticsBuilder.js"></script>
     <script src="js/models/zrmDetailBuilder.js"></script>
+    <script src="js/models/zrmInterleaveBuilder.js"></script>
+    <script src="js/models/zrmPendantBuilder.js"></script>
     <script src="js/models/millFluidPowerBuilder.js"></script>
     <script src="js/models/pltcmTcmDetailBuilder.js"></script>
     <script src="js/models/pltcmTcmGuardBuilder.js"></script>
@@ -309,6 +321,8 @@
     <script src="js/models/cglEntryBuilder.js"></script>
     <script src="js/models/cglCleaningBuilder.js"></script>
     <script src="js/models/cglFurnaceBuilder.js"></script>
+    <script src="js/models/accessKit.js"></script>
+    <script src="js/models/cglPhotoUnitsBuilder.js"></script>
     <script src="js/models/cglCoatingBuilder.js"></script>
     <script src="js/models/cglFinishingBuilder.js"></script>
     <script src="js/models/cglDeliveryBuilder.js"></script>
@@ -328,10 +342,12 @@
     <script src="js/models/hsmRoughingBuilder.js"></script>
     <script src="js/models/hsmFinishingBuilder.js"></script>
     <script src="js/models/hsmCoilerBuilder.js"></script>
+    <script src="js/models/hsmPhotoUnitsBuilder.js"></script>
     <script src="js/models/hsmFacilityBuilder.js"></script>
     <script src="js/models/hsmBuilder.js"></script>
     <script src="js/zrmThreading.js"></script>
     <script src="js/zrmFinishSequence.js"></script>
+    <script src="js/zrmInterleave.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
     <script src="js/entryPayoff.js"></script>

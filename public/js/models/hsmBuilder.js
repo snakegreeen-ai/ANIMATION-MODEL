@@ -22,6 +22,7 @@
         const rough = Z.buildHsmRoughing(root, mats, ctx);
         const finish = Z.buildHsmFinishing(root, mats, ctx);
         const coiler = Z.buildHsmCoilers(root, mats, ctx);
+        Z.buildHsmCoilerGallery(root, mats);
         const fluid = Z.buildHsmFluidPower(root, mats, rough, finish);
         const facility = Z.buildHsmFacility(root, mats);
         const elec = Z.buildElecRooms(root, mats, 'hsm', L);
@@ -35,8 +36,8 @@
         const ZONE_TEMP = [890, 880, 850, 800, 750, 700, 650, 620, 600];
         const RUN_T = shownT(L.PASSES.f[6]);
         const halo = function () { const q = Z.createHeatHalo(); root.add(q.group); return q; };
-        const hot = function (t) { const b = Z.createHotBar(t, GLOW); Z.tagEquipment(b.mesh, 'hsm_strip'); root.add(b.mesh); return b; };
-        const bars = [hot(1200), hot(1150)];
+        const hot = function (t, shaped) { const b = Z.createHotBar(t, GLOW, shaped); Z.tagEquipment(b.mesh, 'hsm_strip'); root.add(b.mesh); return b; };
+        const bars = [hot(1200, true), hot(1150, true)];
         const zones = [47.0, 50.4, 53.4, 58.0, 62.7, 67.3, 72.0, 76.6, 100].map(function (x, i) { return { x0: x, bar: hot(ZONE_TEMP[i]), halo: halo() }; });
         const barHalos = [halo(), halo()];
         const gaps = L.PASSES.f.slice(0, 6).map(function (h, i) {
@@ -78,10 +79,10 @@
             });
         }
 
-        /** 圧延材 i（粗バー）を x0〜x1 に置く。h は実際の板厚、描く厚さは shownThickness で決める */
-        function setBar(i, x0, x1, h, temp) {
+        /** 圧延材 i（粗バー）を x0〜x1 に置く。h は実際の板厚、描く厚さは shownThickness で決める。n0・n1 は両端の舌形の長さ */
+        function setBar(i, x0, x1, h, temp, n0, n1) {
             const s = shownT(h);
-            bars[i].set(x0, x1, T, s, L.SLAB_W, 0);
+            bars[i].set(x0, x1, T, s, L.SLAB_W, 0, n0, n1);
             bars[i].setTemp(temp);
             barHalos[i].set(x0, x1, T + s / 2, s, L.SLAB_W, temp);
         }

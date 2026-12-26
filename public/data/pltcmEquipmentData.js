@@ -597,6 +597,7 @@
             shortName: 'シャー前ピンチロール',
             description: 'ロータリーシャーの手前で帯鋼を上下から挟むロールです。切断で張力が抜ける間も帯鋼をたるませず、切断後の新しい先端をカローゼルリールへ送り込みます。先端が巻き付いて張力が立つと上ロールを開きます。',
             specs: [{ label: '構成', value: '上下1対（φ260mm）・上ロール油圧昇降・下ロール電動機駆動' }, { label: '動作', value: '切断の前に閉じ、新先端の巻付き後に開く' }],
+            insideMill: true,
             actions: [
                 { key: 'shearPinchClose', label: '上ロールの下降（挟み込み）', min: 0, max: 1, step: 0.05, presets: [{ name: '開', value: 0 }, { name: '挟む', value: 1 }] }
             ],
@@ -612,6 +613,7 @@
             shortName: '出側ロータリーシャー',
             description: '上下1対の切欠き回転ドラム外周に対向ロータリーナイフ刃とタイミングギアを備え、連続通板を止めずに走間切断します。',
             specs: [{ label: '形式', value: '上下対向回転ドラム・ロータリーナイフシャー' }],
+            insideMill: true,
             actions: [
                 { key: 'flyingShearCut', label: 'ロータリードラム回転位相差', min: 0, max: 1, step: 0.02 }
             ],

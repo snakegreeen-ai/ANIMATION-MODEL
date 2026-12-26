@@ -264,7 +264,7 @@
             cg.add(m, box(0.44, 0.60, 0.5, mats.darkSteel, x, 0.42, -8.05));
             cg.add(Z.makePipeRun([[x + 0.36, 1.8, -7.3], [x + 0.36, 5.4, -7.3], [cx - 0.95, 5.4, -7.3]], 0.17, mats.galvSteel));
         });
-        cg.add(Z.makePipeRun([[cx - 0.95, 5.4, -7.3], [cx - 0.95, 5.4, -5.3], [cx - 0.95, 0.45, -5.3], [cx - 0.95, 0.45, 1.80]], 0.16, mats.galvSteel));
+        cg.add(Z.makePipeRun([[cx - 0.95, 5.4, -7.3], [cx - 0.95, 5.4, -5.64], [cx - 0.95, 0.45, -5.64], [cx - 0.95, 0.45, 1.80]], 0.16, mats.galvSteel));
         Z.finishDetail(root, cg, 'cgl_combustion');
 
         const ng = new THREE.Group();

@@ -285,7 +285,7 @@
             if (type === 'steady') {
                 p.tr[w] = mix(first ? 0.012 : 0.40, 0.66, t);
                 if (!first) {
-                    // 前サイクルの製品：出側クレーンが無人搬送台車へ降ろし、台車が搬出する
+                    // 前サイクルの製品：出側クレーンがシャトル台車へ降ろし、台車が搬出する
                     const down = t >= 0.20;
                     p.craneOutW = B.w;
                     p.exitCrane = down ? [1 - ease(t, 0.42, 0.62), ease(t, 0.28, 0.42), false, 1.55 * pulse(t, 0.20, 0.27, 0.40, 0.46)] : [1, 1 - ease(t, 0, 0.18), true, 0];

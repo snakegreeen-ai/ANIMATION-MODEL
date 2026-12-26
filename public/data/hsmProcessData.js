@@ -42,7 +42,7 @@
             step('hsm_step_4', 'rough2', '4.粗圧延 R2（3パス）', '粗圧延機R2を往復して 120 → 80 → 55 → 38 mm。長さ約30 mのバーになる', 20, [TABLE, ['hsm_e2', 'hsm_r2', 'hsm_r2_roll', 'hsm_r2_drive', 'hsm_r_screwdown', 'hsm_r_cooling', 'hsm_delay_table', 'hsm_heat_cover', 'hsm_slab_crane'], FURNACE]),
             step('hsm_step_5', 'thread', '5.先端切断・仕上通板', 'クロップシャーで先端を切り落とし → 2次デスケーリング → F1〜F7へ順番にかみ込ませる', 16, [['hsm_crop_shear', 'hsm_crop_scrap', 'hsm_finish_entry', 'hsm_delay_table', 'hsm_heat_cover'], FINISH, FURNACE]),
             step('hsm_step_6', 'coil', '6.仕上圧延・水冷・巻取り', '7スタンド同時に圧延して 38 → 3.0 mm。ランアウトテーブルで約600℃まで水冷し、地下巻取機で巻き取る', 21, [FINISH, COOL, COILER, FURNACE]),
-            step('hsm_step_7', 'deliver', '7.コイル抜出し・搬出', 'コイルカーがコイルを軸から抜き出し → コンベヤ → 結束・マーキング → コイルヤードへ', 15, [['hsm_coil_car', 'hsm_coil_conveyor', 'hsm_binder', 'hsm_marker', 'hsm_hot_coil', 'hsm_mandrel', 'hsm_dc_support', 'hsm_wrapper'], FURNACE])
+            step('hsm_step_7', 'deliver', '7.コイル抜出し・搬出', 'コイルカーがコイルを軸から抜き出し → コンベヤ → 結束・マーキング → コイルヤードへ', 20, [['hsm_coil_car', 'hsm_coil_conveyor', 'hsm_binder', 'hsm_marker', 'hsm_hot_coil', 'hsm_mandrel', 'hsm_dc_support', 'hsm_wrapper'], FURNACE])
         ];
         s[0].isCycleStart = true;
         return s;

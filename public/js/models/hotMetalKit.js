@@ -55,7 +55,10 @@
         const g = new THREE.Group();
         const flat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
         flat.rotation.x = -Math.PI / 2;
-        const up = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        const upMat = mat.clone();
+        const up = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), upMat);
+        // 縦の面は真横から見る時のにじみ用。見下ろすと板の中央に立つ壁に見えるため、見下ろすほど薄くする
+        up.onBeforeRender = function (r, sc, cam) { upMat.opacity = Math.max(0, 1 - Math.abs(cam.matrixWorld.elements[9]) * 3.2); };
         g.add(flat, up);
         g.traverse(function (o) { o.userData.noPick = o.userData.noShadow = o.userData.noCull = o.userData.selfLit = true; o.castShadow = false; });
         g.visible = false;
@@ -69,6 +72,7 @@
                 flat.scale.set(x1 - x0, w + 1.0, 1);
                 up.scale.set(x1 - x0, h + 0.62, 1);
                 mat.color.setRGB(q[0], q[1] + 0.05, q[2]).multiplyScalar(Math.min(0.55, 0.10 + q[3] * 0.34));
+                upMat.color.copy(mat.color);
             },
             hide: function () { g.visible = false; }
         };
@@ -169,19 +173,44 @@
     // ------------------------------------------------------------
     // 赤熱した鋼片（X方向に伸び縮みする直方体）
     // ------------------------------------------------------------
-    function createHotBar(tempC, glow) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), makeHotMaterial(tempC, glow));
+    /** shaped: 圧延で伸びた材料の先端・尾端の舌形（平面で丸みのある形）を作れるようにする */
+    function createHotBar(tempC, glow, shaped) {
+        const NS = 7;                       // 舌形1か所を描く分割数
+        const NX = NS * 2 + 1;
+        const geo = new THREE.BoxGeometry(1, 1, 1, shaped ? NX : 1, 1, 1);
+        const base = shaped ? geo.attributes.position.array.slice() : null;
+        const tongue = [0, 0, 0];           // 今の形（長さ・先端側・尾端側）
+        /** 端から d の位置の幅の割合。n は舌形の長さ */
+        const wide = function (d, n) { const k = n > 0 ? 1 - Math.min(1, d / n) : 0; return 0.30 + 0.70 * Math.sqrt(Math.max(0, 1 - k * k)); };
+        const shape = function (len, n0, n1) {
+            if (tongue[0] === len && tongue[1] === n0 && tongue[2] === n1) return;
+            tongue[0] = len; tongue[1] = n0; tongue[2] = n1;
+            const p = geo.attributes.position;
+            for (let i = 0; i < p.count; i++) {
+                const s = Math.round((base[i * 3] + 0.5) * NX);        // 何番目の断面か
+                const d0 = s <= NS ? n0 * (1 - Math.cos(s / NS * Math.PI / 2)) : Infinity;
+                const d1 = s > NS ? n1 * (1 - Math.cos((NX - s) / NS * Math.PI / 2)) : Infinity;
+                const x = s <= NS ? d0 : len - d1;
+                p.setXYZ(i, x / len - 0.5, base[i * 3 + 1], base[i * 3 + 2] * (s <= NS ? wide(d0, n0) : wide(d1, n1)));
+            }
+            p.needsUpdate = true;
+        };
+        const mesh = new THREE.Mesh(geo, makeHotMaterial(tempC, glow));
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.userData.noCull = mesh.userData.selfLit = true;
         mesh.name = 'hot_bar';
         let last = NaN;
         return {
             mesh: mesh,
-            /** x0〜x1、下面の高さ y、厚さ h、幅 w、奥行き中心 z */
-            set: function (x0, x1, y, h, w, z) {
+            /** x0〜x1、下面の高さ y、厚さ h、幅 w、奥行き中心 z、n0・n1: x0側・x1側の舌形の長さ（shaped の時だけ） */
+            set: function (x0, x1, y, h, w, z, n0, n1) {
                 const on = x1 - x0 > 0.004 && h > 0;
                 mesh.visible = on;
                 if (!on) return;
+                if (shaped) {
+                    const half = (x1 - x0) * 0.45;
+                    shape(x1 - x0, Math.max(0, Math.min(half, n0 || 0)), Math.max(0, Math.min(half, n1 || 0)));
+                }
                 mesh.scale.set(x1 - x0, h, w);
                 mesh.position.set((x0 + x1) / 2, y + h / 2, z || 0);
             },

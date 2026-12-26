@@ -38,6 +38,8 @@
         const ep = Z.buildCglEntry(root, mats, ctx);
         const cl = Z.buildCglCleaning(root, mats, ctx);
         const fu = Z.buildCglFurnace(root, mats, ctx);
+        Z.buildCglFurnaceFrame(root, mats);
+        Z.buildCglEntryBridge(root, mats);
         const ct = Z.buildCglCoating(root, mats, ctx);
         const fi = Z.buildCglFinishing(root, mats, ctx);
         const de = Z.buildCglDelivery(root, exitMats, ctx);
@@ -88,7 +90,7 @@
             const f = CM.exitPhase(phase);
             CM.placeCoils(de.exitWbCoils, XS, L.CONVEYOR_CY, L.COIL_R, de.exitWb.pitch, de.exitWb.set(f.lift, f.adv), f, present, widths, 0);
         }
-        /** 無人搬送台車。i=0:入側 1:出側、away 0=受渡し位置〜1=建屋外（建屋外では表示しない） */
+        /** シャトル台車。i=0:入側 1:出側、away 0=受渡し位置〜1=建屋外（建屋外では表示しない） */
         function setCarrierPose(i, away, hasCoil, w) {
             const c = i === 1 ? de.exitCarrier : ep.carrier;
             const k = clamp01(num(away, 0));

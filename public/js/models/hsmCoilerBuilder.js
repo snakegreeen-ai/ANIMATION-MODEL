@@ -51,6 +51,8 @@
         const lam = new THREE.Group();
         const curtains = [];
         const HY = 2.55;                        // 冷却ヘッダー下端
+        const jet = new THREE.CylinderGeometry(0.013, 0.019, HY - 0.18 - T, 5, 1, true);     // 下ほど少し広がる水柱
+        const jetMat = new THREE.MeshStandardMaterial({ color: 0xdceaf2, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.62, depthWrite: false });
         for (let i = 0; i < N; i++) {
             const x0 = R[0] + zw * i;
             const xc = x0 + zw / 2;
@@ -60,11 +62,14 @@
                 const x = x0 + zw * (k + 0.5) / 4;
                 lam.add(zroll(0.075, 1.7, mats.waterPipe, x, HY + 0.20, 0, 16), box(0.05, 0.14, 1.5, mats.darkSteel, x, HY + 0.07, 0));
                 // 逆U字管
-                for (let j = -4; j <= 4; j++) lam.add(Z.makePost(0.014, 0.34, mats.galvSteel, x + 0.05, HY - 0.02, j * 0.17, 6));
-                const m = new THREE.Mesh(new THREE.PlaneGeometry(1.42, HY - 0.18 - T), mats.waterCurtain);
-                m.rotation.y = Math.PI / 2;
-                m.position.set(x + 0.05, (HY - 0.18 + T) / 2, 0);
-                cg.add(m);
+                // ヘッダーの両側に1列ずつ。水は膜ではなく、管ごとの細い水柱が並んで落ちる
+                [-0.09, 0.09].forEach(function (dx) {
+                    for (let j = -4; j <= 4; j++) {
+                        const z = j * 0.17 + (dx > 0 ? 0.085 : 0) - 0.04;
+                        lam.add(Z.makePost(0.014, 0.34, mats.galvSteel, x + dx, HY - 0.02, z, 6));
+                        cg.add(new THREE.Mesh(jet, jetMat).translateX(x + dx).translateY((HY - 0.18 + T) / 2).translateZ(z));
+                    }
+                });
                 const lo = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.34), mats.waterMist);
                 lo.rotation.y = Math.PI / 2;
                 lo.position.set(x + 0.12, T - 0.19, 0);
@@ -93,9 +98,13 @@
         Z.finishDetail(root, tk, 'hsm_head_tank');
         /** 帯鋼が下にある区間だけ冷却水を出す */
         function setCooling(x0, x1, on) { curtains.forEach(function (c) { c.g.visible = Boolean(on) && c.x1 > x0 && c.x0 < x1; }); }
-        const rotSteam = [0.25, 0.75].map(function (k) {
-            const p = Z.createPlume({ n: 10, rise: 2.8, spread: 2.4, size0: 0.7, size1: 2.6, life: 3.0, opacity: 0.22 });
-            p.group.position.set(R[0] + (R[1] - R[0]) * k, T + 0.3, 0);
+        // 水冷中の湯気：帯鋼の上に低く広がる濃い湯気と、両側へこぼれて昇る湯気。水が出ている区間だけに出す
+        const rotSteam = [
+            { n: 260, area: [R[1] - R[0], 0.30, 1.5], rise: 1.5, spread: [1.0, 2.4], size0: 0.5, size1: 1.7, life: 2.6, opacity: 0.50, y: T + 0.18 },
+            { n: 130, area: [R[1] - R[0], 0.4, 3.0], rise: 4.6, spread: [1.6, 3.0], drift: [0.6, 0, 0.3], size0: 0.9, size1: 3.2, life: 5.2, opacity: 0.20, y: T + 0.6 }
+        ].map(function (o) {
+            const p = Z.createMist(o);
+            p.group.position.set((R[0] + R[1]) / 2, o.y, 0);
             root.add(p.group);
             return p;
         });
@@ -190,7 +199,7 @@
 
             // --- コイル ---
             const coil = Z.createHollowCoil(mats, L.SLAB_W, RM);
-            Z.heatCoil(coil, 1.7)(690);
+            Z.heatCoil(coil, 0.9)(640);       // 巻取り温度は約600℃。動画のコイルと同じ、巻き目が見える暗い赤
             const cg = new THREE.Group();
             cg.add(coil.mesh);
             cg.position.set(dx, L.DC_Y, 0);
