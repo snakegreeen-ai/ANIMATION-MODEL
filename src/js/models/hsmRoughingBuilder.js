@@ -40,12 +40,14 @@
         sp.traverse(function (m) { if (m.isMesh) { m.castShadow = false; m.userData.noPick = true; } });
         root.add(sp);
         const mist = [-1, 1].map(function (s) {
-            const p = Z.createPlume({ n: 9, rise: 1.8, spread: 0.7, size0: 0.4, size1: 1.7, life: 1.6, opacity: 0.42, dir: [s * 0.75, 0.65, 0] });
-            p.group.position.set(o.x + s * w * 0.5, T + 0.35, 0.3);
+            // 高圧水が当たった鋼から、出入口の隙間を通って勢いよく吹き出す水煙
+            const p = Z.createMist({ n: 90, area: [0.3, 0.5, 1.7], rise: 1.7, drift: [s * 1.7, 0, 0.1], spread: [0.6, 1.3], size0: 0.35, size1: 1.9, life: 1.7, opacity: 0.42 });
+            p.group.position.set(o.x + s * w * 0.5, T + 0.35, 0);
             root.add(p.group);
             return p;
         });
-        return { set: function (on, clock) { sp.visible = Boolean(on); mist.forEach(function (p) { p.set(on ? 1 : 0, clock); }); } };
+        /** on: 噴射中か、linger: 噴射を止めた後に残る水煙の強さ（省略時は on に合わせる） */
+        return { set: function (on, clock, linger) { sp.visible = Boolean(on); mist.forEach(function (p) { p.set(on ? 1 : (linger || 0), clock); }); } };
     }
 
     function buildHsmRoughing(root, mats, ctx) {

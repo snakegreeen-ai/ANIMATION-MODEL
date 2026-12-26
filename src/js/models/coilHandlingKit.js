@@ -454,19 +454,22 @@
     }
 
     /**
-     * 無人搬送台車（低床AGV）。原点は床面・コイル直下。
+     * シャトル式コイル台車（床のレール上を往復する無人台車）。原点は床面・コイル直下。
      * setPose(x, コイル有無, 幅の倍率)
+     * opts.small: 小径コイルも載せる台車（荷台の中央に低い車止めを付ける）
      */
-    /** opts.small: 小径コイルも載せる台車（荷台の中央に低い車止めを付ける） */
+    const SHUTTLE_GAUGE = 0.52;               // レール中心からの距離
     function createCoilCarrier(mats, cy, r, opts) {
         const g = new THREE.Group();
         const b = new THREE.Group();
         const len = 2.10;
-        b.add(Z.makeBox(len, 0.16, 1.50, mats.frameBlue, 0, 0.17, 0), Z.makeBox(len - 0.12, 0.02, 1.38, mats.darkSteel, 0, 0.26, 0));
+        // 黄色い車体。側板の下から、レールに乗る鍔付き車輪が見える
+        b.add(Z.makeBox(len, 0.09, 1.50, mats.safetyYellow, 0, 0.205, 0), Z.makeBox(len - 0.12, 0.02, 1.38, mats.darkSteel, 0, 0.26, 0), Z.makeBox(len - 0.5, 0.08, 0.50, mats.darkSteel, 0, 0.13, 0));
+        [-1, 1].forEach(function (s) { b.add(Z.makeBox(len, 0.05, 0.05, mats.safetyYellow, 0, 0.275, s * 0.72), Z.makeBox(0.46, 0.012, 0.012, mats.darkSteel, 0, 0.215, s * 0.756)); });
         [-1, 1].forEach(function (s) {
             b.add(Z.makeBox(0.05, 0.13, 1.54, mats.hazardStripe, s * (len / 2 + 0.02), 0.17, 0));           // 接触検知バンパー
-            b.add(Z.makeBox(len - 0.5, 0.03, 0.02, mats.safetyYellow, 0, 0.17, s * 0.76));
-            [-0.42, 0.42].forEach(function (z) { b.add(Z.makeZRoll(0.095, 0.12, mats.hoseRubber, s * 0.80, 0.095, z, 20)); });
+            b.add(Z.makeBox(0.34, 0.10, 0.20, mats.darkSteel, s * 0.38, 0.12, 0.36));
+            [-SHUTTLE_GAUGE, SHUTTLE_GAUGE].forEach(function (z) { b.add(Z.makeZRoll(0.085, 0.10, mats.galvSteel, s * 0.80, 0.135, z, 20), Z.makeZRoll(0.105, 0.02, mats.galvSteel, s * 0.80, 0.135, z - Math.sign(z) * 0.06, 20)); });
             [-0.74, 0.74].forEach(function (z) { b.add(Z.makePost(0.045, 0.07, mats.darkSteel, s * (len / 2 - 0.10), 0.30, z, 16), Z.makePost(0.047, 0.018, mats.ledAmber, s * (len / 2 - 0.10), 0.30, z, 16)); });
             // V形受け台（コイル外周に接する傾斜パッド）
             const a = 0.62;
@@ -501,6 +504,25 @@
                 if (isFinite(w) && w > 0) coil.group.scale.z = w;
             }
         };
+    }
+
+    /** シャトル台車のレール。床に置く青い受け梁・レール・給電線の溝・終端の車止め。o: { x0, x1, z, stop:車止めを付ける端のx, id } */
+    function addShuttleTrack(root, mats, o) {
+        const g = new THREE.Group();
+        const a = Math.min(o.x0, o.x1);
+        const b = Math.max(o.x0, o.x1);
+        const c = (a + b) / 2;
+        const n = Math.max(1, Math.round((b - a) / 0.9));
+        [-SHUTTLE_GAUGE, SHUTTLE_GAUGE].forEach(function (dz) {
+            g.add(Z.makeBox(b - a, 0.024, 0.20, mats.frameBlue, c, 0.012, o.z + dz), Z.makeBox(b - a, 0.026, 0.055, mats.galvSteel, c, 0.037, o.z + dz));
+            for (let i = 0; i <= n; i++) g.add(Z.makeBox(0.07, 0.022, 0.29, mats.darkSteel, a + 0.06 + (b - a - 0.12) * i / n, 0.013, o.z + dz));
+        });
+        g.add(Z.makeBox(b - a, 0.016, 0.10, mats.frameBlue, c, 0.008, o.z), Z.makeBox(b - a, 0.006, 0.05, mats.darkSteel, c, 0.018, o.z));
+        if (typeof o.stop !== 'number' || !isFinite(o.stop)) { Z.finishDetail(root, g, o.id); return; }      // 隣の設備が近い側には車止めを置かない
+        const s = o.stop > c ? 1 : -1;
+        const sx = o.stop + s * 1.20;
+        [-SHUTTLE_GAUGE, SHUTTLE_GAUGE].forEach(function (dz) { g.add(Z.makeBox(0.14, 0.26, 0.16, mats.frameBlue, sx, 0.13, o.z + dz), Z.makeXRoll(0.05, 0.06, mats.darkSteel, sx - s * 0.10, 0.19, o.z + dz, 16)); });
+        Z.finishDetail(root, g, o.id);
     }
 
     /** 位置決め用グループ付きの中空コイル */
@@ -547,6 +569,7 @@
     Z.buildScaleSkid = buildScaleSkid;
     Z.createWalkingBeam = createWalkingBeam;
     Z.createCoilCarrier = createCoilCarrier;
+    Z.addShuttleTrack = addShuttleTrack;
     Z.createTransferCar = createTransferCar;
     Z.createCoilCrane = createCoilCrane;
     Z.createCoilHolder = createHollowCoilHolder;

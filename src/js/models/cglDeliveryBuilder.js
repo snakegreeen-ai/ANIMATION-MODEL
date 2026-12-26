@@ -279,7 +279,7 @@
         });
 
         // ============================================================
-        // 5. 搬出（横行台車・ウォーキングビーム・クレーン・無人搬送台車）
+        // 5. 搬出（横行台車・ウォーキングビーム・クレーン・シャトル台車）
         // ============================================================
         const ST = L.OUT_STATIONS;
         const WZ = L.OUT_WB_Z;
@@ -310,8 +310,9 @@
         root.add(crane.group);
         const carrier = Z.createCoilCarrier(mats, L.CONVEYOR_CY, L.COIL_R);
         carrier.group.position.set(L.CARRIER_OUT_X, 0, WZ);
-        Z.tagEquipment(carrier.group, 'cgl_coil_yard');
+        Z.tagEquipment(carrier.group, 'cgl_coil_shuttle');
         root.add(carrier.group);
+        Z.addShuttleTrack(root, mats, { x0: L.CARRIER_OUT_X - 1.35, x1: L.BUILDING.xMax - 0.25, z: WZ, stop: L.CARRIER_OUT_X, id: 'cgl_coil_shuttle' });
         U.buildOperatorPulpit(L.PULPITS.exit.x, L.PULPITS.exit.y, L.PULPITS.exit.z, 5.0, 3.0, -1, 'cgl_pulpit_exit');
 
         // ============================================================

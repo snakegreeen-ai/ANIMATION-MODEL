@@ -1,4 +1,4 @@
-# 機器配置・造形の根拠資料（V14）
+# 機器配置・造形の根拠資料（V15）
 
 座標の定義元は `src/js/lineLayout.js` の1か所だけです。配置を変えるときは、このファイルを編集してください。
 
@@ -81,7 +81,7 @@
 | 項目 | 値 | 備考 |
 | :--- | :--- | :--- |
 | クレーンのレール高さ | 8.68 m | 建屋の軒高は 10.6 m から 12.2 m へ変更 |
-| 無人搬送台車の停止位置 | 入側 X=-18.35／出側 X=10.0 | |
+| シャトル台車の停止位置 | 入側 X=-18.35／出側 X=10.0 | |
 
 ### ZRM ベンディングロール・シャー（V8で追加）
 
@@ -219,7 +219,37 @@
 
 - CGLの溶接機は、電極輪で押さえるシーム溶接のままです。レーザー溶接にしたのは PLTCM です。
 
-## 10. 出典
+## 10. 実物の写真・動画との比較（V15）
+
+動画は通しで再生せず、数秒から25秒おきに止めて見ました。写真・動画の保存や転載はしていません。**寸法・時間は目測か、見やすさを優先したモデル値です。**
+
+### 動画・写真で確かめて反映したこと
+
+| 対象 | 確かめたこと | モデルへの反映 |
+| :--- | :--- | :--- |
+| ZRM 合紙装置 | 紙ロールはリールの斜め上に水平に載り、長さは板幅とほぼ同じ。紙を挟んだコイルは端面が茶色く見える | 位置と太さを合わせ、「使う」時だけ端面を茶色がからせた |
+| ZRM 操作盤・信号灯 | 圧延機の左右に1台ずつ、吊り下げた縦長の盤。緑・橙・赤の灯 | 同じ配置で追加 |
+| PLTCM 酸洗槽 | 短い板状のカバーが連なり、運転中は閉じたまま | 自動運転では閉じ、単独動作でだけ開く |
+| PLTCM 溶接部の熱処理 | 誘導加熱は溶接ヘッドと一体で、一緒に板幅方向へ走る（3D映像） | 溶接ヘッドの後ろに付けた |
+| カローゼル | 切断 → 次の軸で巻き始め → コイル抜出し → 旋回（巻取りは継続） | 以前から同じ順番のため変更なし |
+| CGL 焼鈍炉 | 鉄骨と黄色手すりの歩廊が7段以上重なる | 高さを短縮しているため6段。中が見えるよう手前側は省いた |
+| コイルヤード | 2段目は、下の2本の谷に載る | 同じ置き方で追加 |
+| 熱延 巻取機 | 巻取機の上を歩廊が横切る。巻付けロールは巻き始めの後に開く。抜出しの前に先端支持を外す | 歩廊を追加。動く順番は以前から同じ |
+| 熱延 巻き終わり | 抜出しに12〜20秒かかる | 工程全体を短縮しているため、抜出しの工程を15秒から20秒へ延ばすにとどめた |
+| 熱延 湯気 | 板の上で強く、板が抜けた後も4〜5秒以上残る | 抜けた後も約4.5秒残して消す |
+| 熱延 冷却水 | 水は膜ではなく、細い水柱が並ぶ | ヘッダー両側の管ごとの水柱へ変更 |
+| 熱延 粗バー | 圧延を重ねると先端が舌形になる | パスごとに丸みを増やし、クロップシャーの後は真っすぐ |
+| 熱延 コイルの色 | 白橙から暗い灰色まで幅がある | 薄い赤から、巻き目の見える暗い赤へ変更 |
+| 製銑・製鋼 | 転炉を傾けて装入、湯が出たら開孔機を離す、など | 以前から同じため変更なし |
+
+### 確かめられず、推定で決めたこと
+
+- 合紙の紙ロールの交換手順と昇降台、紙の回る向き、操作盤のアームの動き。
+- 酸洗槽カバーの開き方。両開きの3D映像は1例あったが、モデルは駆動側を軸にした片開きとした。
+- 溶接部の熱処理・検査の実写、熱延の切替ゲート、鉄鋼熱延のシャトル台車。
+- シャトル台車は、親台車と子台車に分かれる実例を1つ確認した。モデルは1台がレールを走る形にした。
+
+## 11. 出典
 
 - 6Hi可逆式冷間圧延機の仕様例: <https://pt.slideshare.net/steelcosmos/6-high-reversible-cold-rolling-mill>
 - タンデム冷間圧延機: <https://primetals.com/portfolio/cold-rolling/tandem-cold-mill>、<https://sms-group.com/plants/tandem-cold-mills-for-steel>
@@ -234,3 +264,10 @@
 - 高炉・転炉: <https://mhcc.pressbooks.pub/metallurgy/chapter/blast-furnace/>、<https://wikiwand.com/en/Blast_furnace>
 - コークス炉: <https://www.osti.gov/biblio/6839559>、<https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3959082>
 - 熱延・連続鋳造・高炉・転炉・コークス炉の出典は検索結果の要約で確かめたもので、原文の全体は読んでいない。
+- V15 写真で形を見た資料: <https://primetals.com/portfolio/cold-rolling/tandem-cold-mill>、<https://sms-group.com/plants/tandem-cold-mills-for-steel>、<https://www.primetals.com/en/metals-magazine/cgl-value-added-strip-for-the-automotive-market>
+- V15 動画（20段ミル・合紙）: <https://www.youtube.com/watch?v=DWUto5m8w48>、<https://www.youtube.com/watch?v=Iukb50KtGbg>、<https://www.youtube.com/watch?v=FRfDOhcBlP4>、<https://www.youtube.com/watch?v=lkuFt0myvIc>、<https://www.youtube.com/watch?v=Ap5oN0wGVaU>
+- V15 動画（酸洗・冷間圧延・溶接・カローゼル）: <https://www.youtube.com/watch?v=E4iDpjzJB9g>、<https://www.youtube.com/watch?v=hvy26KkIzAg>、<https://www.youtube.com/watch?v=40D5YX5tbN4>、<https://www.youtube.com/watch?v=rPdWgN_UAuA>、<https://www.youtube.com/watch?v=51g-vWGoYlY>、<https://www.youtube.com/watch?v=Ab95QyK1u_o>、<https://www.youtube.com/watch?v=ZAkGPSA5v6Y>、<https://www.youtube.com/watch?v=HNoF6QqL-Ao>、<https://www.youtube.com/watch?v=sWb4ztA6_Ng>
+- V15 動画（めっきライン）: <https://www.youtube.com/watch?v=d-5f8oXVrss>、<https://www.youtube.com/watch?v=u6hIaRdXleE>、<https://www.youtube.com/watch?v=GpBuekCaKcY>
+- V15 動画（熱延）: <https://www.youtube.com/watch?v=uVn0yhqwwh0>、<https://www.youtube.com/watch?v=KaV1ml6d0oE>、<https://www.youtube.com/watch?v=8P-kFlQRUr0>、<https://www.youtube.com/watch?v=16ypEtvt0Lg>、<https://www.youtube.com/watch?v=AuuP8L-WppI>、<https://www.youtube.com/watch?v=oavjlfpSXMg>、<https://www.youtube.com/watch?v=SQ-gCmQ4R64>、<https://www.youtube.com/watch?v=NuLBNEU8ayw>、<https://www.youtube.com/watch?v=LkQ_NwzL5S0>、<https://www.youtube.com/watch?v=3gUxhvawKv8>、<https://www.youtube.com/watch?v=c6Imso2vCaI>
+- V15 動画（コイル搬送・結束）: <https://www.youtube.com/watch?v=MjmxH1jD0zw>、<https://www.youtube.com/watch?v=eY7hHNVhZIs>、<https://www.youtube.com/watch?v=btx8y9Hy7F8>、<https://www.youtube.com/watch?v=eA7idFb89fQ>、<https://www.youtube.com/watch?v=1Yb9fX7736c>、<https://www.youtube.com/watch?v=y2WdeIuJ-Uc>、<https://www.youtube.com/watch?v=SDb1c2xkCDE>、<https://www.youtube.com/watch?v=yw2Iyx0Y_Bg>
+- V15 動画（製銑・製鋼）: <https://www.youtube.com/watch?v=BwUHuiPJO6U>、<https://www.youtube.com/watch?v=lhuervu-PMA>、<https://www.youtube.com/watch?v=SKl87k-7PiI>、<https://www.youtube.com/watch?v=wjDnN9wo0us>、<https://www.youtube.com/watch?v=4BLX8jZpvtA>、<https://www.youtube.com/watch?v=FLKJvL8OCMM>、<https://www.youtube.com/watch?v=gaD7FWUnUWw>、<https://www.youtube.com/watch?v=HrCFTCIUBkc>

@@ -8,6 +8,8 @@
 
     global.ZRM = global.ZRM || {};
 
+    const COVER_KEYS = Object.freeze(['pickleCover1', 'pickleCover2', 'pickleCover3', 'pickleCoverRinse']);
+
     function createPltcmEngine(model) {
         const buildSteps = global.ZRM.buildPltcmFlowSteps;
         const buildRcSteps = global.ZRM.buildPltcmRollChangeSteps;
@@ -186,6 +188,7 @@
             if (ov.weldLoopIn !== undefined || ov.weldLoopOut !== undefined) {
                 model.setWeldLoops(ov.weldLoopIn || 0, ov.weldLoopOut || 0);
             }
+            COVER_KEYS.forEach(function (key, i) { if (ov[key] !== undefined) model.setTankCover(i, ov[key]); });
             if (ov.levelerMesh !== undefined) model.setLevelerMesh(Math.max(0, Math.min(1, ov.levelerMesh)));
             if (ov.trimmerWidthMm !== undefined) model.trimmer.setHalfWidth(Math.max(960, Math.min(1240, ov.trimmerWidthMm)) / 2000);
             if (ov.looperEntryPos !== undefined) model.looperEntry.setPos(ov.looperEntryPos);
@@ -241,6 +244,8 @@
             const step = state.steps[state.stepIndex];
             const t = Math.max(0, Math.min(1, state.stepElapsed / step.durationSec));
             const tel = state.telemetry;
+            // 酸洗槽のカバーは、単独で開けている間のほかは閉じておく
+            if (model) COVER_KEYS.forEach(function (key, i) { if (state.manualOverrides[key] === undefined) model.setTankCover(i, 0); });
             tel.stageLabel = step.label;
             tel.stepShortLabel = step.shortLabel;
             tel.progressPct = Math.round(t * 100);

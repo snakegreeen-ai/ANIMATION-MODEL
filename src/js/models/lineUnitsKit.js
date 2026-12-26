@@ -122,36 +122,14 @@
         // 共通CADヘルパー：蒸気・ヒュームファン
         // ------------------------------------------------------------
         function buildSteamEmitter(xStart, xEnd, yBase, zPos, count) {
-            const group = new THREE.Group();
-            const puffs = [];
-            const geo = new THREE.SphereGeometry(0.45, 10, 8);
-            const mat = new THREE.MeshStandardMaterial({
-                color: 0xf4f6f7, roughness: 1.0, metalness: 0.0,
-                transparent: true, opacity: 0.16, depthWrite: false
+            // 点の集まり1つで描く（球を並べていた時より描画部品が少なく、輪郭も出ない）
+            const mist = global.ZRM.createMist({
+                n: Math.max(12, count * 9), area: [Math.abs(xEnd - xStart), 0.15, 1.5], rise: 1.9, drift: [0.15, 0, -0.35],
+                spread: [0.7, 0.9], size0: 0.45, size1: 1.7, life: 3.4, opacity: 0.20
             });
-            for (let i = 0; i < count; i++) {
-                const m = new THREE.Mesh(geo, mat);
-                const px = xStart + (xEnd - xStart) * ((i * 0.37) % 1);
-                const pz = zPos + ((i % 3) - 1) * 0.35;
-                m.position.set(px, yBase, pz);
-                group.add(m);
-                puffs.push({ mesh: m, phase: i / count });
-            }
-            root.add(group);
-            return {
-                group: group,
-                update: function (timeSec, active) {
-                    group.visible = Boolean(active);
-                    if (!active) return;
-                    for (let i = 0; i < puffs.length; i++) {
-                        const p = puffs[i];
-                        const cyc = (timeSec * 0.45 + p.phase) % 1.0;
-                        p.mesh.position.y = yBase + cyc * 1.9;
-                        const s = 0.55 + cyc * 1.15;
-                        p.mesh.scale.set(s * 1.3, s * 0.85, s * 1.1);
-                    }
-                }
-            };
+            mist.group.position.set((xStart + xEnd) / 2, yBase, zPos);
+            root.add(mist.group);
+            return { group: mist.group, update: function (timeSec, active) { mist.set(active ? 1 : 0, timeSec); } };
         }
 
         // ------------------------------------------------------------

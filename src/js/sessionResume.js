@@ -57,6 +57,7 @@
             passCount: isInt(raw.passCount, 1, 9) ? raw.passCount : null,
             product: raw.product === 'GI' || raw.product === 'GA' ? raw.product : null,
             winding: w && typeof w.ltr === 'string' && typeof w.rtr === 'string' ? { ltr: w.ltr, rtr: w.rtr } : null,
+            interleave: raw.interleave !== false,
             view: typeof raw.view === 'string' && raw.view.length <= 40 ? raw.view : null,
             see: {},
             pos: isPoint(raw.pos) ? raw.pos.slice() : null,
@@ -82,7 +83,8 @@
             inspect: state.forceSamplingInspection === true,
             passCount: state.passCount,
             product: state.productMode,
-            winding: state.winding ? { ltr: state.winding.ltr, rtr: state.winding.rtr } : null
+            winding: state.winding ? { ltr: state.winding.ltr, rtr: state.winding.rtr } : null,
+            interleave: state.interleave !== false
         };
     }
 
@@ -97,6 +99,7 @@
             engine.setReelWinding('ltr', rec.winding.ltr);
             engine.setReelWinding('rtr', rec.winding.rtr);
         }
+        if (engine.setInterleave) engine.setInterleave(rec.interleave);
         if (rec.product && engine.setProductMode && engine.setProductMode(rec.product)) st.gaPos = rec.product === 'GA' ? 1 : 0;
         if (engine.setContinuousRepeat) engine.setContinuousRepeat(rec.repeat);
         if (engine.setSamplingInspectionMode) engine.setSamplingInspectionMode(rec.inspect);

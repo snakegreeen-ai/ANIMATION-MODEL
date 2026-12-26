@@ -139,6 +139,7 @@
             const tail = timeOf(pinchA[dc] + VF, dc);
             return {
                 cut: timeOf(areaAt(L.CROP_X), dc), head: head, tail: tail, wrap: timeOf(pinchA[dc] + NOSE * HF[6], dc), end: TF1,
+                leave: S.map(function (x, i) { return timeOf(cum[i] + VF, dc); }),      // 尾端がスタンドを抜ける時刻
                 loopUp: S.slice(0, 6).map(function (x, i) { return timeOf(cum[i + 1], dc); }),
                 loopDown: S.slice(0, 6).map(function (x, i) { return timeOf(cum[i] + VF, dc); })
             };
@@ -169,6 +170,24 @@
         const bindOdd = KT.track([[0, 0], k('extract', 0.10, 0), k('extract', 0.35, 1), k('rough1', 0.30, 1), k('rough1', 0.50, 0)]);
         const wrapD = KT.track([k(D, 0, 1), k(D, 0.10, 0)]);
         const roughTemp = KT.track([[0, 1240], k('extract', 0.64, 1230), k('rough1', 0, 1190), k('rough1', 1, 1140), k('rough2', 1, 1060), k('coil', 0.5, 1010)]);
+
+        const LINGER = 4.5;                         // 板が抜けた後に湯気が残る時間（秒）
+        /** 粗バーが占める範囲 [x0, x1, パス]。無い時は null */
+        const barAt = function (t) {
+            if (t < SWAP) return null;
+            if (t < TF0) { const s = roughState(t); return [s.segs[0][0], s.segs[s.segs.length - 1][1], s.pass]; }
+            return null;
+        };
+        /** 直前まで a〜b に鋼があった時に残る水煙の強さ（0〜1）。mill を渡すと、その圧延機のパスだけを数える */
+        const linger = function (tau, a, b, mill) {
+            for (let d = 0.25; d < LINGER; d += 0.25) {
+                const t = tau - d;
+                let s = barAt(t);
+                if (t >= TF0) { const x = posAt(qOf(t, 0) - VF); s = x < S[0] ? [x, S[0], null] : null; }
+                if (s && s[1] > a && s[0] < b && (mill === undefined || (s[2] && s[2].mill === mill))) return 0.85 * (1 - d / LINGER);
+            }
+            return 0;
+        };
 
         /** 1周の時刻 tau、周回番号 cyc の姿勢。prev は直前の時刻（回転量の計算に使う） */
         function pose(tau, cyc, prev) {
@@ -230,7 +249,9 @@
             const temp = roughTemp(tau);
             [0, 1].forEach(function (i) {
                 const s = segs[i];
-                if (s) m.setBar(i, s[0], s[1], s[2], temp); else m.hideBar(i);
+                // 圧延を重ねるほど、先端・尾端の中央が伸びて舌形になる。ロールにかんでいる側と、切断した後の先端は真っすぐ
+                const n = s ? 0.34 * (1 - s[2] / L.SLAB_T) : 0;
+                if (s) m.setBar(i, s[0], s[1], s[2], temp, i === 0 ? n : 0, i === segs.length - 1 && !(fin && tau >= E.cut) ? n : 0); else m.hideBar(i);
             });
             // 板の光（粗バーと、仕上圧延機から冷却テーブルまでの帯鋼）
             const lit = segs.map(function (s) { return [s[0], s[1], temp]; });
@@ -272,20 +293,20 @@
             const on2 = over(L.R2_X - 0.8, L.R2_X + 0.8) && Boolean(p) && p.mill === 1;
             r.jets[0].visible = on1;
             r.jets[1].visible = on2;
-            r.steam[0].set(on1 ? 1 : 0, clock);
-            r.steam[1].set(on2 ? 1 : 0, clock);
-            r.hsb.set(tau >= SWAP && !fin && over(L.HSB_X - 1.3, L.HSB_X + 1.3), clock);
+            r.steam[0].set(on1 ? 1 : linger(tau, L.R1_X - 0.8, L.R1_X + 0.8, 0), clock);
+            r.steam[1].set(on2 ? 1 : linger(tau, L.R2_X - 0.8, L.R2_X + 0.8, 1), clock);
+            r.hsb.set(tau >= SWAP && !fin && over(L.HSB_X - 1.3, L.HSB_X + 1.3), clock, linger(tau, L.HSB_X - 1.3, L.HSB_X + 1.3));
 
             // --- 仕上圧延機 ---
             const n = m.finish;
             n.setCropShear(clamp01(0.5 + (tau - E.cut) / 0.9));
             const cp = cropDrop(tau, E.cut);
             const cropEnd = at('coil', 0.45);
-            if (cp && tau < cropEnd) n.crop.set(cp[0] - CROP / 2, cp[0] + CROP / 2, cp[1], SH(H0), L.SLAB_W, 0); else n.crop.hide();
+            if (cp && tau < cropEnd) n.crop.set(cp[0] - CROP / 2, cp[0] + CROP / 2, cp[1], SH(H0), L.SLAB_W, 0, 0, 0.34 * (1 - H0 / L.SLAB_T)); else n.crop.hide();
             n.crop.setTemp(1020 - 700 * clamp01((tau - E.cut) / 14));
-            n.fsb.set(fin && over(L.FSB_X - 1.1, L.FSB_X + 1.1), clock);
+            n.fsb.set(fin && over(L.FSB_X - 1.1, L.FSB_X + 1.1), clock, linger(tau, L.FSB_X - 1.1, L.FSB_X + 1.1));
             const inStand = S.map(function (x, i) { return fin && q > cum[i] && tailA < cum[i]; });
-            n.stands.forEach(function (st, i) { st.setGap(SH(HF[i])); n.sprays[i].visible = inStand[i]; n.steam[i].set(inStand[i] ? 1 : 0, clock); });
+            n.stands.forEach(function (st, i) { st.setGap(SH(HF[i])); n.sprays[i].visible = inStand[i]; n.steam[i].set(inStand[i] ? 1 : (fin && tau > E.leave[i] ? 1 - ramp(tau, E.leave[i], E.leave[i] + LINGER) : 0), clock); });
             for (let i = 0; i < 6; i++) {
                 const span = cum[i + 1] - cum[i];
                 const b = fin ? clamp01((q - cum[i]) / span) : 0;
@@ -299,7 +320,10 @@
             m.setRunout(fin ? Math.max(S[6], tailX) : 0, fin ? headX : 0, px);
             const wet = fin && headX > L.ROT[0] && tailX < L.ROT[1];
             o.setCooling(Math.max(tailX, 0), Math.min(headX, px), wet);
-            o.rotSteam.forEach(function (s) { s.set(wet ? 1 : 0, clock); });
+            // 湯気は、板が通り過ぎた後もしばらく低く残る（尾端より LINGER 秒遅れて引く）
+            const steamTail = fin ? posAt(qOf(Math.max(TF0, tau - LINGER), dc) - VF) : 0;
+            const foggy = fin && headX > L.ROT[0] && steamTail < L.ROT[1];
+            o.rotSteam.forEach(function (s) { s.set(foggy ? 1 : 0, clock, steamTail, Math.min(headX, px)); });
             let coilR = 0;
             const dl = fin ? (q - pinchA[dc]) / HF[6] : -1;               // ピンチロールを過ぎた長さ
             const wound = clamp01((q - pinchA[dc] - NOSE * HF[6]) / VF) * VF;

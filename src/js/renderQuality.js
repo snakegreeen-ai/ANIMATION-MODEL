@@ -11,10 +11,10 @@
 
     // 軽い順に並べる（自動で下げる時は、この順に1段ずつ下げる）。maxFps: 0 は制限なし
     const PRESETS = {
-        minimal: { label: '極低画質', minPartPx: 14, pixelRatio: 0.7, shadowSize: 512, shadowEvery: 60, shadowSoft: false, shadows: false, maxFps: 30, weather: 0, ssao: false },
-        low: { label: '軽量', minPartPx: 5, pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, shadowSoft: false, shadows: true, maxFps: 0, weather: 0, ssao: false },
-        standard: { label: '標準', minPartPx: 3, pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, ssao: false },
-        high: { label: '高画質', minPartPx: 0, pixelRatio: 2, shadowSize: 4096, shadowEvery: 1, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, ssao: true }
+        minimal: { label: '極低画質', minPartPx: 14, pixelRatio: 0.7, shadowSize: 512, shadowEvery: 60, shadowSoft: false, shadows: false, maxFps: 30, weather: 0, mist: false, ssao: false },
+        low: { label: '軽量', minPartPx: 5, pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, shadowSoft: false, shadows: true, maxFps: 0, weather: 0, mist: false, ssao: false },
+        standard: { label: '標準', minPartPx: 3, pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, mist: true, ssao: false },
+        high: { label: '高画質', minPartPx: 0, pixelRatio: 2, shadowSize: 4096, shadowEvery: 1, shadowSoft: true, shadows: true, maxFps: 0, weather: 1, mist: true, ssao: true }
     };
     const DEFAULT_QUALITY = 'standard';
     const STORAGE_KEY = 'zrm.renderQuality';
@@ -228,6 +228,7 @@
         function applyQuality() {
             const p = PRESETS[quality];
             renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, p.pixelRatio));
+            if (global.ZRM.setMistEnabled) global.ZRM.setMistEnabled(p.mist);     // 水煙は標準以上だけ
             if (global.ZRM.setWeatherStrength) global.ZRM.setWeatherStrength(p.weather);
             if (!p.ssao) disposeTargets();
             if (typeof onQualityApplied === 'function') onQualityApplied(p);

@@ -435,6 +435,7 @@
         const len = o.len || 1.44;
         const roll = Z.makeZRoll(r, len, o.mat || mats.chromeRoll, x, y, 0, r > 0.2 ? 36 : 24);
         Z.addRollRotationMark(roll, r * 0.95, len / 2 + 0.01, mats.safetyOrange);
+        Z.compactGroup(roll);       // 両端の回転目印を1つにまとめる
         parent.add(roll);
         if (fixed) {
             const jr = Math.max(0.035, r * 0.34);

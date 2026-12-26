@@ -460,6 +460,17 @@
                 updateUI();
             });
         });
+        /** 合紙装置を使うか。使わない時は紙を出さず、装置は待機する */
+        const interleaveSelect = document.getElementById('interleave-select');
+        const syncInterleave = function () {
+            const v = simEngine.state.interleave;
+            if (interleaveSelect && typeof v === 'boolean') interleaveSelect.value = v ? 'on' : 'off';
+        };
+        on(interleaveSelect, 'change', function () {
+            if (simEngine.setInterleave) simEngine.setInterleave(interleaveSelect.value === 'on');
+            syncInterleave();
+            updateUI();
+        });
         on(toggleRepeat, 'change', function () { if (simEngine.setContinuousRepeat) simEngine.setContinuousRepeat(toggleRepeat.checked); });
         on(toggleInspect, 'change', function () { if (simEngine.setSamplingInspectionMode) simEngine.setSamplingInspectionMode(toggleInspect.checked); });
         productButtons.forEach(function (b) {
@@ -503,6 +514,8 @@
 
         function updateUI() {
             elecBar.update();
+            syncWinding();          // 続きからの再開で条件が戻った時も、選択欄を実際の設定に合わせる
+            syncInterleave();
             const st = simEngine.state;
             const tel = st.telemetry;
             const manual = Object.keys(st.manualOverrides).length > 0;

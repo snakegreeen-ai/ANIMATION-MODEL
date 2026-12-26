@@ -57,7 +57,8 @@
         }
 
         const Z = global.ZRM;
-        const mats = Z.createMaterials();
+        const sharedMats = Z.createMaterials();
+        const mats = Z.createLinePaints(sharedMats, 'zrm');     // ここから先は ZRM の塗装色
         // ラインごとに1つの親へまとめる。工程側が部品の表示・非表示を変えても、他ラインの画面には現れない
         const zrmRoot = new THREE.Group();
         zrmRoot.name = 'ZRM_Root';
@@ -77,11 +78,13 @@
             details: Z.buildZrmDetails(zrmRoot, mats, millModel),
             fluid: Z.buildZrmFluidPower(zrmRoot, mats),
             facility: Z.buildZrmFacility(zrmRoot, mats),
+            interleave: Z.buildZrmInterleave(zrmRoot, mats),
+            pendants: Z.buildZrmPendants(zrmRoot, mats),
             elec: Z.buildElecRooms(zrmRoot, mats, 'zrm', Z.ZRM_LAYOUT)
         };
         buildingModel.setElecWallTransparent = models.elec.setWallTransparent;
 
-        const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, mats);
+        const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, Z.createLinePaints(sharedMats, 'pltcm'));
         showRoot(pltcmModel.root, false);
         Z.trimShadowCasters(sceneMgr.scene, 0.07);
 
@@ -100,7 +103,7 @@
         function lazyLine(def, buildLine, createEngine, names) {
             return Object.assign({ root: null, engine: null, facility: null, elec: null, enclosure: null }, def, {
                 build: function () {
-                    const model = buildLine(sceneMgr.scene, mats);
+                    const model = buildLine(sceneMgr.scene, Z.createLinePaints(sharedMats, this.id));
                     Z.trimShadowCasters(model.root, 0.07);
                     this.root = model.root;
                     this.facility = model.facility;
@@ -124,12 +127,15 @@
                 areas: Z.PLTCM_AREAS, list: Z.PLTCM_EQUIPMENT_LIST, map: Z.PLTCM_EQUIPMENT_MAP, cameras: Z.PLTCM_CAMERA_PRESETS
             },
             cgl: lazyLine({
+                id: 'cgl',
                 title: '連続溶融亜鉛めっきライン（CGL）', areas: Z.CGL_AREAS, list: Z.CGL_EQUIPMENT_LIST, map: Z.CGL_EQUIPMENT_MAP, cameras: Z.CGL_CAMERA_PRESETS
             }, Z.buildCglLine, Z.createCglEngine, ['cglModel', 'cglEngine']),
             steel: lazyLine({
+                id: 'steel',
                 title: '製銑・製鋼ライン（コークス炉〜連続鋳造）', areas: Z.STEEL_AREAS, list: Z.STEEL_EQUIPMENT_LIST, map: Z.STEEL_EQUIPMENT_MAP, cameras: Z.STEEL_CAMERA_PRESETS
             }, Z.buildSteelLine, Z.createSteelEngine, ['steelModel', 'steelEngine']),
             hsm: lazyLine({
+                id: 'hsm',
                 title: '熱間圧延ライン（熱延）', areas: Z.HSM_AREAS, list: Z.HSM_EQUIPMENT_LIST, map: Z.HSM_EQUIPMENT_MAP, cameras: Z.HSM_CAMERA_PRESETS
             }, Z.buildHsmLine, Z.createHsmEngine, ['hsmModel', 'hsmEngine'])
         };

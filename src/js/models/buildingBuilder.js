@@ -71,6 +71,9 @@
         const pits = [L.POR_X, L.LTR_X, L.RTR_X].map(function (x) {
             return { x0: x - L.PIT_HALF_W, x1: x + L.PIT_HALF_W, z0: L.PIT_Z0, z1: L.PIT_Z1 };
         });
+        // 合紙の紙ロールを地下の保管場所へ下ろす昇降台の開口（左右）
+        const lf = global.ZRM.ZRM_INTERLEAVE.LIFT;
+        [-1, 1].forEach(function (s) { pits.push({ x0: Math.min(s * lf.x0, s * lf.x1), x1: Math.max(s * lf.x0, s * lf.x1), z0: lf.z0, z1: lf.z1 }); });
         global.ZRM.tileFloor(-23, 23, -14.95, 12.05, pits, addFloorSlab);
         // 安全ライン（Z=0 中心線）
         const centerStrip = makeBox(3.4, 0.015, 0.07, mats.safetyYellow, 0, 0.008, 0);

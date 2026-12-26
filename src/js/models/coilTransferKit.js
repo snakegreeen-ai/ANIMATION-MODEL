@@ -1,7 +1,7 @@
 /**
  * V7 コイル搬送システムキット（PLTCM入側 / CGL入側・出側 共用）
  * ・横行トランスファーカー（浅いピット・跳上げレール橋）とピット走行コイルカー2台
- * ・入側一式：クレーン／無人搬送台車／ウォーキングビーム／自動バンドカッター
+ * ・入側一式：クレーン／シャトル台車／ウォーキングビーム／自動バンドカッター
  */
 (function (global) {
     'use strict';
@@ -150,8 +150,10 @@
         root.add(crane.group);
         const carrier = Z.createCoilCarrier(mats, L.CONVEYOR_CY, L.COIL_R);
         carrier.group.position.set(L.CARRIER_IN_X, 0, WZ);
-        tag(carrier.group, ids.yard);
+        const shuttleId = ids.yard.replace('_coil_yard', '_coil_shuttle');
+        tag(carrier.group, shuttleId);
         root.add(carrier.group);
+        Z.addShuttleTrack(root, mats, { x0: L.BUILDING.xMin + 0.25, x1: L.CARRIER_IN_X + 1.04, z: WZ, id: shuttleId });
 
         const wb = Z.createWalkingBeam(mats, {
             stations: ST, z: WZ, cy: CY, r: R, pitX0: ST[0] - 1.4, pitX1: L.TRENCH.x0, openStations: [3], crankEnd: -0.52

@@ -95,6 +95,8 @@
             });
         }
         const pf = new THREE.Group();
+        const covers = [];
+        const liquid = new THREE.MeshStandardMaterial({ color: 0x5c6a34, roughness: 0.10, metalness: 0.05, transparent: true, opacity: 0.34, depthWrite: false });
         function squeegeeFrame(x) {
             [-0.90, 0.90].forEach(function (z) {
                 pf.add(box(0.24, 1.35, 0.14, mats.frpTank, x, DF + 0.70, z), post(0.055, 0.26, mats.safetyOrange, x, DF + 1.50, z, 18), post(0.03, 0.16, mats.galvSteel, x, DF + 1.32, z, 12));
@@ -103,26 +105,18 @@
         }
         function tank(cx, len, lids, no) {
             // 樹脂ライニング槽・外周補強リブ・フランジ縁
-            pf.add(box(len, 0.72, 1.92, mats.industrialGreenSteel, cx, DF + 0.42, 0), box(len + 0.06, 0.07, 2.06, mats.frpTank, cx, DF + 0.79, 0));
+            // 中は空で、カバーを開けると酸液に浸かって走る帯鋼が見える
+            pf.add(box(len, 0.30, 1.92, mats.industrialGreenSteel, cx, DF + 0.21, 0), box(len - 0.10, 0.02, 1.80, mats.frpTank, cx, DF + 0.375, 0));
+            [-1, 1].forEach(function (s) {
+                pf.add(box(len, 0.44, 0.08, mats.industrialGreenSteel, cx, DF + 0.56, s * 0.92), box(len + 0.06, 0.07, 0.17, mats.frpTank, cx, DF + 0.79, s * 0.945));
+                pf.add(box(0.08, 0.44, 1.80, mats.industrialGreenSteel, cx + s * (len / 2 - 0.04), DF + 0.56, 0), box(0.17, 0.07, 1.78, mats.frpTank, cx + s * (len / 2 - 0.055), DF + 0.79, 0));
+            });
             const nr = Math.round(len / 0.75);
             for (let i = 0; i <= nr; i++) [-1, 1].forEach(function (s) { pf.add(box(0.05, 0.68, 0.07, mats.industrialGreenSteel, cx - len / 2 + 0.05 + (len - 0.1) / nr * i, DF + 0.42, s * 0.99)); });
-            // 分割蓋（駆動側ヒンジ＋油圧開閉アーム）
-            const lw = len / lids;
-            for (let k = 0; k < lids; k++) {
-                const lx = cx - len / 2 + lw * (k + 0.5);
-                pf.add(Z.makePlate([[-0.98, 0], [0.98, 0], [0.80, 0.24], [-0.80, 0.24]], lw - 0.06, mats.frpTank, 0, 0, 0));
-                const lid = pf.children[pf.children.length - 1];
-                lid.rotation.y = Math.PI / 2;
-                lid.position.set(lx, DF + 0.83, 0);
-                pf.add(box(0.05, 0.05, 1.5, mats.galvSteel, lx - lw * 0.30, DF + 1.09, 0), box(0.05, 0.05, 1.5, mats.galvSteel, lx + lw * 0.30, DF + 1.09, 0));
-                [-0.30, 0.30].forEach(function (q) {
-                    const ax = lx + lw * q;
-                    pf.add(box(0.16, 0.62, 0.16, mats.frameTeal, ax, DF + 0.60, -1.20));
-                    pf.add(makeCylinderBetween([ax, DF + 0.92, -1.20], [ax, DF + 1.22, -0.62], 0.045, mats.frameTeal, 12), makeCylinderBetween([ax, DF + 1.22, -0.62], [ax, DF + 1.12, 0.35], 0.045, mats.frameTeal, 12));
-                    pf.add(makeCylinderBetween([ax + 0.10, DF + 0.35, -1.22], [ax + 0.10, DF + 0.95, -1.02], 0.045, mats.safetyOrange, 14), makeCylinderBetween([ax + 0.10, DF + 0.95, -1.02], [ax + 0.10, DF + 1.16, -0.92], 0.022, mats.workRoll, 10));
-                });
-                pf.add(zroll(0.045, 0.02, mats.galvSteel, lx, DF + 0.92, 0.985, 18));
-            }
+            // 開閉カバー（駆動側を軸に、油圧シリンダーで斜めに開く）と、中の酸液・側面の排気口
+            pf.add(box(len - 0.18, 0.006, 1.74, liquid, cx, DF + 0.765, 0));
+            pf.add(box(0.46, 0.40, 0.30, mats.exhaustDuct, cx, DF + 0.52, -1.12), box(0.40, 0.34, 0.24, mats.exhaustDuct, cx, DF + 0.52, -1.36));
+            covers.push(Z.buildTankCover(root, mats, { fixed: pf, x: cx, len: len, lids: lids, floorY: DF, id: 'pltcm_pickling_cover' }));
             // 循環酸ヘッダー（操作側）・枝管・弁・圧力計
             const hy = DF + 0.42;
             pf.add(xroll(0.085, len - 0.5, mats.acidPipe, cx, hy, 1.30, 20));
@@ -162,7 +156,7 @@
         const fanX = 8.0;
         const picklingFumeFan = buildFumeFanUnit({
             x0: L.TANK_X[0] - 2.4, x1: L.DRYER_X + 0.4, y: 6.35, z: -1.75, fanX: fanX, id: 'pltcm_pickling_fume',
-            branches: L.TANK_X.concat([L.RINSE_X]).map(function (x) { return [x + 0.9, DF + 1.02, -0.45]; }),
+            branches: L.TANK_X.concat([L.RINSE_X]).map(function (x) { return [x, DF + 0.66, -1.46]; }),
             out: [[fanX + 0.44, 8.75, -1.75], [fanX + 0.44, 8.75, -10.2], [fanX + 0.44, 6.6, -10.2]]
         });
         // 排気ヘッダーの支持架構
@@ -282,6 +276,9 @@
             setNotcher: setNotcher,
             trimmer: trimmer,
             picklingSteam: picklingSteam,
+            /** 酸洗槽・リンス槽のカバー。i=0〜3、v=0:閉〜1:開 */
+            setTankCover: function (i, v) { if (covers[i]) covers[i].setOpen(v); },
+            tankCovers: covers,
             picklingFumeFan: picklingFumeFan,
             setEntryLineStrips: function (lane1, lane2, mainOn) {
                 eu.lanes[0].setRange(lane1);

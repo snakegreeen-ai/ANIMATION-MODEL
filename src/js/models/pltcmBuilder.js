@@ -34,6 +34,8 @@
         md.guards = Z.buildPltcmTcmGuards(root, mats, md);
         const fluid = Z.buildPltcmFluidPower(root, mats, md);
         const pd = Z.buildPltcmProcessDetails(root, mats);
+        const weldTreat = Z.buildWeldTreatment(root, mats, pd.weldHead, L.WELDER_X, L.WELD_Y);
+        const exitCover = Z.buildPltcmExitCover(root, mats, ctx.housingMeshes);
         const guides = Z.buildPltcmStripGuides(root, mats, ctx.processRolls);
         const facility = Z.buildPltcmFacility(root, mats);
         const elec = Z.buildElecRooms(root, mats, 'pltcm', L);
@@ -95,8 +97,11 @@
         let weldClock = 0;
         function setWeldPose(k, sparkOn, dt) {
             const c = clamp01(k);
-            const z = c > 0 ? -0.60 + 1.20 * c : -0.75;
-            const on = Boolean(sparkOn) && c > 0;
+            // 溶接を終えた後も、後ろの加熱コイルとカメラが板幅を抜けるまで進む
+            const z = c > 0 ? -0.60 + 1.70 * c : -0.75;
+            const busy = Boolean(sparkOn) && c > 0;
+            const on = busy && z <= 0.605;
+            weldTreat.set(busy, z);
             pd.weldHead.position.z = z;
             tracker.mark.setHidden(on);
             weldClock += dt > 0 && isFinite(dt) ? dt : 0;
@@ -105,7 +110,7 @@
             ep.weldFume.set(on ? 1 : 0, weldClock);
         }
         /** 溶接を中断する（帯鋼とヘッドの姿勢は変えない） */
-        function stopWeldArc(dt) { ep.weldArc.update(false, 0, dt); ep.weldFume.set(0, weldClock); }
+        function stopWeldArc(dt) { weldTreat.set(false); ep.weldArc.update(false, 0, dt); ep.weldFume.set(0, weldClock); }
         /** 溶接の光を周囲へ当てる。見ている場所が溶接機から遠い時は使わない */
         function getGlow(x) {
             const g = ep.weldArc.getLight();
@@ -215,7 +220,7 @@
             md.exitCrane.setPose(XS[3] + (L.CARRIER_OUT_X - XS[3]) * clamp01(xNorm), clamp01(hoistNorm), hasCoil, Math.max(0, Math.min(1.8, safeNum(slide, 0))));
             md.exitCrane.coil.group.scale.z = Math.max(0.3, Math.min(1.2, safeNum(width, 1)));
         }
-        /** 無人搬送台車。i=0:入側 1:出側、away 0=受渡し位置〜1=建屋外（建屋外では表示しない） */
+        /** シャトル台車。i=0:入側 1:出側、away 0=受渡し位置〜1=建屋外（建屋外では表示しない） */
         function setCarrierPose(i, away, hasCoil, width) {
             const c = i === 1 ? md.carrier : ep.carrier;
             const k = clamp01(safeNum(away, 0));
@@ -380,6 +385,10 @@
             shear1: ep.shear1,
             shear2: ep.shear2,
             weldArc: ep.weldArc,
+            weldTreat: weldTreat,
+            setTankCover: ep.setTankCover,
+            tankCovers: ep.tankCovers,
+            exitCover: exitCover,
             stopWeldArc: stopWeldArc,
             getGlow: getGlow,
             setWeldPose: setWeldPose,
@@ -416,7 +425,7 @@
             /** 追従する視点の行き先。圧延機の中では、ハウジングを透かす */
             getWeldPoint: function () {
                 const p = tracker.getWeldPoint();
-                p.xray = p.live && p.x > L.STAND_X[0] - 1.5 && p.x < L.STAND_X[4] + 1.5;
+                p.xray = p.live && p.x > L.STAND_X[0] - 1.5 && p.x < exitCover.x1 + 0.4;
                 return p;
             },
             weldMark: tracker.mark.group,
