@@ -1,5 +1,5 @@
 /**
- * V15 で加えた機器の解説（公開されている実物写真・動画と見比べて追加した設備）
+ * V15・V16 で加えた機器の解説（公開されている実物写真・動画と見比べて追加した設備）
  * 寸法・本数・時間は、見た目から推定したモデル値または一般的な代表値。特定の実機の値ではない。
  */
 (function (global) {
@@ -67,9 +67,28 @@
             eq('hsm_dc_gallery', 'hsm_coiler_area', '巻取機まわりの歩廊・駆動機', 'Down Coiler Galleries & Pinch Roll Drives', '巻取機の歩廊・駆動',
                 '地下巻取機の点検に使う歩廊と、ピンチロールを回す駆動機です。歩廊はテーブルの両側を通り、2基の間の橋で行き来できます。大型電動機の回転を減速機で落とし、長い軸で上ロールへ伝えます。門形の上の大きなシリンダーは、先端を地下へ曲げ込む時に上ロールを板へ押し付けます。',
                 [['歩廊の高さ', '床上 約1.95 m（モデル値）'], ['渡り橋', '2基の巻取機の間に1か所'], ['駆動', '電動機 → 減速機 → スピンドル → 上ロール'], ['押付けシリンダー', '1基に2本']],
-                [[93.6, 5.6, 8.2], [84.6, 1.2, -0.8], [84.7, 3.4, 2.4]])
+                [[93.6, 5.6, 8.2], [84.6, 1.2, -0.8], [84.7, 3.4, 2.4]]),
+            eq('hsm_mill_gallery', 'hsm_finish_area', '仕上圧延機の歩廊・操作側配管', 'Finishing Mill Operator Platforms & Front Piping', '仕上の歩廊・配管',
+                '仕上圧延機の操作側に張り出した黄色い歩廊と、圧延機の前面を縦に走る配管です。歩廊はF1からF7まで続き、圧下装置や補強ロールの点検に使います。ワークロールの交換では、軸受箱ごと歩廊の下を通して手前へ引き出すため、歩廊は補強ロールの軸受箱より高い位置にあります。縦の配管は、冷却水・油圧・潤滑油・空気を上下の機器へ送ります。',
+                [['歩廊の高さ', '床上 約3.4 m（モデル値）'], ['範囲', 'F1〜F7の操作側に連続'], ['上り口', 'F1の入側の階段'], ['縦配管', '1基あたり左右各5本（モデル値）']],
+                [[24.0, 5.2, 11.0], [30.0, 2.6, 1.4], [30.5, 4.7, 2.3]]),
+            eq('hsm_rough_gallery', 'hsm_rough_area', '粗圧延機の歩廊・階段・機側盤', 'Roughing Mill Platforms, Stairs & Local Panels', '粗圧延の歩廊',
+                '粗圧延機の操作側の歩廊と、床から上る階段、頂部の点検床です。圧下スクリューを回す大きな減速機と電動機が圧延機の頂部に載るため、その点検に使います。青い盤は圧延機の近くで動作を確かめる機側盤で、柵は赤熱した粗バーと人の通り道を分けています。',
+                [['歩廊の高さ', 'R1 約2.8 m／R2 約3.0 m（モデル値）'], ['頂部の点検床', '圧延機の入側に張り出し'], ['機側盤', '1基に2面']],
+                [[-41.2, 5.4, 9.6], [-49.6, 2.4, 1.2], [-49.4, 4.6, 2.3]])
+        ],
+        steel: [
+            eq('steel_bof_enclosure', 'steel_bof_area', '転炉の耐熱壁', 'Converter Heat Shield Enclosure', '転炉の耐熱壁',
+                '転炉のまわりを囲む、耐熱板を張った壁です。吹錬中の炎や、装入のときに飛び散る湯から、奥にある傾動装置と建屋を守ります。実物では炉の四方を囲みますが、ここでは炉の中が見えるように奥の面だけを付けています。',
+                [['構造', '鉄骨の枠に耐熱板を並べて張る'], ['モデルでの範囲', '奥の面だけ（手前と左右は省略）'], ['傾動軸の貫通部', '丸い受け輪で囲む']],
+                [[-3.4, 7.6, 8.6], [1.5, 6.4, -1.6], [3.9, 9.4, -2.9]]),
+            eq('steel_cc_chamber', 'steel_cc_area', '二次冷却室・出口フード', 'Secondary Cooling Chamber & Exit Hood', '二次冷却室',
+                '鋳片に水を吹きかけて中まで固める区間を囲む、コンクリートの部屋です。大量に出る湯気が建屋へ広がらないよう閉じ込め、出口のフードの上から吸い出します。実物は手前にも壁がありますが、ここではロール帯が見えるように省いています。',
+                [['壁', 'コンクリート（モデルでは奥の面だけ）'], ['出口フード', '防熱板の八角形の枠'], ['湯気', 'フードの上の管から排気']],
+                [[45.4, 4.8, 9.4], [37.6, 1.9, -0.6], [39.6, 3.6, 0]])
         ]
     };
+    const V16_IDS = Object.freeze(['hsm_mill_gallery', 'hsm_rough_gallery', 'steel_bof_enclosure', 'steel_cc_chamber']);
 
     /** 機器を各ラインの区分へ加える。区分が無い項目は加えない */
     function add(areas, list, map, items) {
@@ -80,12 +99,13 @@
         });
     }
     add(Z.EQUIPMENT_AREAS, Z.EQUIPMENT_LIST, Z.EQUIPMENT_MAP, ITEMS.zrm);
-    ['pltcm', 'cgl', 'hsm'].forEach(function (k) {
+    ['pltcm', 'cgl', 'hsm', 'steel'].forEach(function (k) {
         const p = k.toUpperCase() + '_';
         add(Z[p + 'AREAS'], Z[p + 'EQUIPMENT_LIST'], Z[p + 'EQUIPMENT_MAP'], ITEMS[k]);
     });
 
     const ids = {};
-    Object.keys(ITEMS).forEach(function (k) { ids[k] = Object.freeze(ITEMS[k].map(function (e) { return e.id; })); });
+    Object.keys(ITEMS).forEach(function (k) { ids[k] = Object.freeze(ITEMS[k].map(function (e) { return e.id; }).filter(function (id) { return V16_IDS.indexOf(id) < 0; })); });
     Z.V15_EQUIPMENT_IDS = Object.freeze(ids);
+    Z.V16_EQUIPMENT_IDS = V16_IDS;
 })(window);

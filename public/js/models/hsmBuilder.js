@@ -23,6 +23,7 @@
         const finish = Z.buildHsmFinishing(root, mats, ctx);
         const coiler = Z.buildHsmCoilers(root, mats, ctx);
         Z.buildHsmCoilerGallery(root, mats);
+        Z.buildHsmMillDress(root, mats, ctx, rough, finish);
         const fluid = Z.buildHsmFluidPower(root, mats, rough, finish);
         const facility = Z.buildHsmFacility(root, mats);
         const elec = Z.buildElecRooms(root, mats, 'hsm', L);

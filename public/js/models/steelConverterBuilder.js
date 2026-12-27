@@ -124,10 +124,13 @@
         const vb = new THREE.Group();
         const shellP = outer.concat(outer.slice().reverse().map(function (p) { return [Math.max(0, p[0] - 0.07), p[1] + (p[1] < -1 ? 0.07 : 0)]; }));
         const inn = [[0, -1.42], [0.62, -1.40], [0.95, -1.18], [1.15, -0.85], [1.15, 0.72], [0.64, V.above - 0.02]];
-        const shellG = Z.makeRevolved(shellP, mats.vesselRed, CUT, mats.vesselShell, 56);
+        const shellG = Z.makeRevolved(shellP, mats.converterShell, CUT, mats.vesselShell, 56);
         vb.add(shellG);
         vb.add(Z.makeRevolved(outer.map(function (p) { return [Math.max(0, p[0] - 0.075), p[1] + (p[1] < -1 ? 0.075 : 0)]; }).concat(inn.slice().reverse()), mats.liningBrick, CUT, mats.liningCut, 56));
         vb.add(Z.makeRevolved([[0.90, V.above - 0.16], [1.02, V.above - 0.16], [1.02, V.above + 0.03], [0.62, V.above + 0.03], [0.62, V.above - 0.05]], mats.castIron, CUT, mats.castIron, 44));
+        // 肩の補強輪・胴の継ぎ目と、炉口に付いた地金
+        [[V.r + 0.02, 0.74, 0.05], [V.r + 0.02, -0.90, 0.05]].forEach(function (q) { vb.add(Z.makeRevolved([[q[0] - 0.02, q[1]], [q[0] + 0.05, q[1]], [q[0] + 0.05, q[1] + 0.07], [q[0] - 0.02, q[1] + 0.07]], mats.vesselShell, CUT, mats.vesselShell, 48)); });
+        Z.addMouthSkull(vb, mats, V.r, 0.80, 0.90, V.above, CUT + 0.10);
         // 出鋼口（+X側の肩）
         vb.add(Z.makeCylinderBetween([1.02, 1.05, 0], [1.44, 1.26, 0], 0.15, mats.castIron));
         Z.compactGroup(vb);
@@ -154,7 +157,7 @@
 
         // 傾動軸は奥行き方向。軸受台と駆動装置（駆動側）、操作側は低い受け台で支える
         const td = new THREE.Group();
-        td.add(Z.makeZRoll(0.30, 0.9, mats.galvSteel, V.x, V.y, -2.15, 30), box(1.1, 1.0, 0.7, mats.frameTeal, V.x, V.y, -2.35), box(1.0, V.y - 0.5, 0.8, mats.concreteMat, V.x, (V.y - 0.5) / 2, -2.35), Z.makeZRoll(0.95, 0.62, mats.frameTeal, V.x, V.y, -3.15, 40), Z.makeZRoll(0.32, 0.7, mats.darkSteel, V.x, V.y, -3.2, 26));
+        td.add(Z.makeZRoll(0.30, 0.9, mats.galvSteel, V.x, V.y, -2.15, 30), box(1.1, 1.0, 0.7, mats.frameTeal, V.x, V.y, -2.35), box(1.0, V.y - 0.5, 0.8, mats.concreteMat, V.x, (V.y - 0.5) / 2, -2.35), Z.makeZRoll(0.95, 0.50, mats.frameTeal, V.x, V.y, -3.27, 40), Z.makeZRoll(0.32, 0.7, mats.darkSteel, V.x, V.y, -3.2, 26));
         [[-0.8, 0.75], [0.8, 0.75], [-0.8, -0.75], [0.8, -0.75]].forEach(function (p) { const m = Z.makeCoolingMotor(0.24, 0.7, mats.motorBody, mats.darkSteel); m.position.set(V.x + p[0], V.y + p[1], -3.95); td.add(m, Z.makeZRoll(0.20, 0.3, mats.safetyOrange, V.x + p[0], V.y + p[1], -3.5, 22)); });
         td.add(box(2.4, V.y - 1.0, 0.6, mats.concreteMat, V.x, (V.y - 1.0) / 2, -3.3));
         Z.finishDetail(root, td, 'steel_bof_tilt');
@@ -169,6 +172,7 @@
         for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; hd.add(Z.makePost(0.035, 1.7, mats.waterPipe, V.x + Math.cos(a) * 0.90, HY + 2.55, Math.sin(a) * 0.90, 10)); }
         hd.add(Z.makePost(0.26, 0.9, mats.darkSteel, V.x, HY + 4.75, 0, 24));
         Z.finishDetail(root, hd, 'steel_bof_hood');
+        Z.buildConverterEnclosure(root, mats, V, HY);
         const skirt = new THREE.Group();
         skirt.add(Z.makeRevolved([[1.12, 0], [1.20, 0], [1.14, 0.75], [1.06, 0.75]], mats.frameTeal, 0, null, 40));
         skirt.position.set(V.x, HY, 0);

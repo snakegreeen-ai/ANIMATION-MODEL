@@ -153,6 +153,14 @@
         mats.furnacePaint = std({ color: 0x8f5a48, roughness: 0.62, metalness: 0.20, side: THREE.DoubleSide });
         mats.plantSteel = std({ color: 0x7f5b4d, roughness: 0.66, metalness: 0.20 });
         mats.castIron = std({ color: 0x4d4f52, roughness: 0.70, metalness: 0.55 });
+        mats.chockSteel = std({ color: 0x4a4d4b, roughness: 0.62, metalness: 0.40 });      // 軸受箱（油と煤で黒ずんだ鋳鋼）
+        mats.heavyGrey = std({ color: 0x6f7270, roughness: 0.66, metalness: 0.30 });       // 出銑場の機械（粉じんをかぶった灰色）
+        mats.torpedoShell = std({ color: 0x594a42, roughness: 0.80, metalness: 0.25, side: THREE.DoubleSide });
+        mats.castSand = std({ color: 0x7c6f60, roughness: 0.97, metalness: 0 });          // 出銑場の床（砂と粉じん）
+        mats.skull = std({ color: 0x5b5551, roughness: 0.95, metalness: 0.15, flatShading: true });   // 冷えて固まった地金
+        mats.coolGreen = std({ color: 0x4d8a5c, roughness: 0.50, metalness: 0.10 });       // 冷却水の環状管
+        mats.converterShell = std({ color: 0x8b8780, roughness: 0.74, metalness: 0.28, side: THREE.DoubleSide });
+        if (Z.applyHotPaints) Z.applyHotPaints(mats);
         const coalTex = noiseTexture('#17181a', ['#26282b', '#0c0d0e', '#34373a'], 420, 3, 9, 11);
         coalTex.repeat.set(2, 2);
         mats.coal = std({ map: coalTex, roughness: 0.95, metalness: 0 });

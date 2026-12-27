@@ -107,7 +107,7 @@
         const jets = [L.R1_X, L.R2_X].map(function (x) {
             const j = new THREE.Group();
             [-1, 1].forEach(function (s) {
-                cool.add(Z.makeZRoll(0.05, 1.7, mats.waterPipe, x + s * 0.92, T + 0.92, 0, 16), Z.makePipeRun([[x + s * 0.92, T + 0.92, 0.85], [x + s * 0.92, T + 0.92, 2.1], [x + s * 1.45, 3.3, 2.1]], 0.04, mats.waterPipe));
+                cool.add(Z.makeZRoll(0.05, 1.7, mats.waterPipe, x + s * 0.92, T + 0.92, 0, 16), Z.makePipeRun([[x + s * 0.92, T + 0.92, 0.85], [x + s * 0.92, T + 0.92, 1.79], [x + s * 1.46, T + 0.92, 1.79], [x + s * 1.46, 3.05, 1.79], [x + s * 1.46, 3.05, -2.2], [x + s * 1.46, 0.2, -2.2]], 0.04, mats.waterPipe));
                 const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.5), mats.waterMist);
                 m.rotation.set(Math.PI / 2, 0, 0);
                 m.position.set(x + s * 0.72, T + 0.88, 0);

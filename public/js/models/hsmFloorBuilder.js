@@ -53,12 +53,7 @@
                 if (h.key !== 'furnace') civil.add(box(w, 0.02, 0.08, mats.hazardStripe, mx, 0.006, mz + s * (d / 2 + 0.04)), box(0.08, 0.02, d + 0.16, mats.hazardStripe, mx + s * (w / 2 + 0.04), 0.006, mz));
             });
         });
-        // 圧延機前の作業区画
-        [[L.R1_X, 5.0, 4.6], [L.R2_X, 5.0, 4.6], [(L.STAND_X[0] + L.STAND_X[6]) / 2, 4.9, L.STAND_X[6] - L.STAND_X[0] + 5.2]].forEach(function (b) {
-            const d = 3.6;
-            civil.add(box(b[2], 0.015, d, mats.factoryRedFloorMat, b[0], 0.008, b[1]));
-            [-d / 2, d / 2].forEach(function (dz) { civil.add(box(b[2], 0.017, 0.08, mats.lineWhite, b[0], 0.010, b[1] + dz)); });
-        });
+        // 圧延機前の床（溝付きの鋼板）は hsmMillDressBuilder.js で敷く
         Z.compactGroup(civil);
         root.add(civil);
 
