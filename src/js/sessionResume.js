@@ -14,7 +14,7 @@
     const LINES = Object.freeze(['zrm', 'pltcm', 'cgl', 'steel', 'hsm']);
     const SPEEDS = Object.freeze([0.5, 1, 2, 5, 10]);   // 画面で選べる速度
     const SEE_KEYS = Object.freeze(['xray', 'floor', 'elec']);
-    const MAX_LEN = 2000;          // 保存文字列の上限。これより長い値は読まない
+    const MAX_LEN = 4000;          // 保存文字列の上限。これより長い値は読まない
     const MAX_FAILS = 3;           // 続けて落ちた回数がこれに達したら、再開をやめて最初から始める
     const STABLE_SEC = 60;         // この時間だけ動き続けたら、落ちた回数を0へ戻す
     const REPLAY_DT = 0.1;
@@ -39,6 +39,22 @@
     const isInt = function (v, lo, hi) { return Number.isInteger(v) && v >= lo && v <= hi; };
     const isPoint = function (p) { return Array.isArray(p) && p.length === 3 && p.every(function (v) { return isNum(v, -500, 500); }); };
 
+    /** 「学ぶ」の続き。ここでは形だけを確かめ、実在する場所かどうかは uiTour・uiTheory が確かめる */
+    function cleanLearn(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const word = function (v) { return typeof v === 'string' && v.length > 0 && v.length <= 20; };
+        const t = raw.tour;
+        const p = raw.page;
+        const out = { tour: null, page: null };
+        if (t && typeof t === 'object' && word(t.kind) && isInt(t.index, 0, 199)) out.tour = { kind: t.kind, line: word(t.line) ? t.line : null, index: t.index, auto: t.auto === true, hold: t.hold === true };
+        if (p && typeof p === 'object' && (p.dialog === 'theory' || p.dialog === 'control') && word(p.id)) {
+            const input = {};
+            if (p.input && typeof p.input === 'object') Object.keys(p.input).slice(0, 30).forEach(function (k) { const v = p.input[k]; if (word(k) && k !== '__proto__' && (isNum(v, -1e9, 1e9) || word(v))) input[k] = v; });
+            out.page = { dialog: p.dialog, id: p.id, input: input };
+        }
+        return out.tour || out.page ? out : null;
+    }
+
     /** 保存値を検査し、使える項目だけの新しい記録を返す。ライン・工程が不正なら null */
     function sanitize(raw) {
         if (!raw || typeof raw !== 'object') return null;
@@ -62,6 +78,7 @@
             see: {},
             pos: isPoint(raw.pos) ? raw.pos.slice() : null,
             target: isPoint(raw.target) ? raw.target.slice() : null,
+            learn: cleanLearn(raw.learn),
             quality: typeof raw.quality === 'string' && raw.quality.length <= 20 ? raw.quality : null
         };
         SEE_KEYS.forEach(function (k) { out.see[k] = see[k] === true; });

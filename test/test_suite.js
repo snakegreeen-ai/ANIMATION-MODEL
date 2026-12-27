@@ -1108,6 +1108,7 @@
         global.runV18Tests(runCase, assert, getApp, meshesOf);
         global.runV19Tests(runCase, assert, getApp);
         global.runV20Tests(runCase, assert, getApp);
+        global.runV21Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

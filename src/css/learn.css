@@ -6,6 +6,7 @@
 .learn-popover { width: 340px; }
 .btn-menu { display: block; width: 100%; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; text-align: left; }
 .btn-menu:hover { background: var(--bg-hover); }
+.btn-menu.is-continue { margin: 6px 0; border-color: var(--accent); }
 .btn-menu b { display: block; }
 .btn-menu span { display: block; font-size: 12px; color: var(--text-muted); }
 
@@ -63,6 +64,9 @@
 .study-eq .chip { margin-bottom: 8px; }
 .study-link { width: 100%; margin-top: 8px; }
 .detail-safety ul, .advice ul { margin: 4px 0 0; padding-left: 1.3em; }
+
+/* 知らせが、案内の札の「次へ」や右端の視点ボタンに重ならない場所へ出す */
+.viewport-head:has(.tour-card:not([hidden])) ~ .app-notice { left: auto; right: 116px; transform: none; max-width: max(240px, min(420px, calc(100% - 570px))); }
 
 /* 狭い画面では、右端の視点ボタンが札の文字に重なるため、案内の間は隠す */
 @media (max-width: 900px) {

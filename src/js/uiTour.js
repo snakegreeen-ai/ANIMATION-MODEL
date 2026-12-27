@@ -12,7 +12,7 @@
 
     /**
      * @param {HTMLElement} root 案内の札を出す場所
-     * @param {Object} opt { getLine(), goLine(id, then), goView(key), goStep(type), getEquipment(id), onPick(id), onTerm(g), onMap(), onStart(), onTheory(id), onControl(id), isBusy(), isMoving(), getFloor()（札の下端の限り。画面上のpx） }
+     * @param {Object} opt { getLine(), goLine(id, then), goView(key), goStep(type), getEquipment(id), onPick(id), onTerm(g), onMap(), onStart(), onTheory(id), onControl(id), isBusy(), isMoving(), getFloor()（札の下端の限り。画面上のpx）, onMove(place)（場所が変わった。最後まで見終えたら null） }
      */
     function createTour(root, opt) {
         const Z = global.ZRM;
@@ -21,6 +21,7 @@
         let mode = null;
         let route = [];              // [{ line, s: 説明する場所, say: ラインの始めの一言 }]
         let whole = false;           // 通し見学
+        let kind = null;             // 'visit'（1つのライン）・'course'（通し見学）・'study'（学習）
         let line = null;             // 今いる（移動中なら、これから行く）ライン
         let index = -1;
         let hold = null;             // 説明している間、くり返し見せる工程の種類
@@ -36,7 +37,7 @@
         function stop() {
             index = -1;
             shownAt += 1;                                         // ラインの移動を待っている間なら、着いても何もしない
-            mode = line = hold = null;
+            mode = line = hold = kind = null;
             route = [];
             whole = false;
             if (!root) return;
@@ -52,6 +53,7 @@
             shownAt += 1;
             const at = shownAt;
             const stop1 = route[i];
+            opt.onMove(getPlace());
             line = stop1.line;                                    // ライン切替の通知より先に決め、自分の移動では終わらないようにする
             const arrive = function () {
                 if (at !== shownAt || !isOn()) return;            // 移動を待つ間に、ほかの場所へ進んだか終わった
@@ -63,23 +65,52 @@
             if (opt.getLine() === line) arrive(); else { render(stop1); opt.goLine(line, arrive); }
             return true;
         }
-        function begin(kind, list, all) {
-            stop();
-            mode = kind;
-            route = list;
-            whole = Boolean(all);
-            opt.onStart();
-            return show(0);
+        /** 回る場所の一覧。知らない種類やラインは null */
+        function routeOf(k, id) {
+            if (k === 'course') {
+                const list = [];
+                Z.COURSE.forEach(function (c) { c.stops.forEach(function (n, i) { list.push({ line: c.line, s: Z.TOURS[c.line][n], say: i ? '' : c.say }); }); });
+                return list;
+            }
+            const all = k === 'visit' ? Z.TOURS : k === 'study' ? Z.LESSONS : null;
+            return all && own(all, id) ? all[id].map(function (s) { return { line: id, s: s, say: '' }; }) : null;
         }
-        /** 見学（1つのライン） */
-        function start(id) { return own(Z.TOURS, id) && begin('visit', Z.TOURS[id].map(function (s) { return { line: id, s: s, say: '' }; })); }
-        /** 学習（1つのライン） */
-        function startStudy(id) { return own(Z.LESSONS, id) && begin('study', Z.LESSONS[id].map(function (s) { return { line: id, s: s, say: '' }; })); }
-        /** 見学（主要設備の通し） */
-        function startCourse() {
-            const list = [];
-            Z.COURSE.forEach(function (c) { c.stops.forEach(function (n, i) { list.push({ line: c.line, s: Z.TOURS[c.line][n], say: i ? '' : c.say }); }); });
-            return begin('visit', list, true);
+        /** 用意だけして、まだ動かさない */
+        function prepare(k, id) {
+            const list = routeOf(k, id);
+            if (!list) return false;
+            stop();
+            kind = k;
+            mode = k === 'study' ? 'study' : 'visit';
+            route = list;
+            whole = k === 'course';
+            opt.onStart();
+            return true;
+        }
+        const begin = function (k, id) { return prepare(k, id) && show(0); };
+        /** 今の場所。ここから続きを始められる */
+        const getPlace = function () { return isOn() ? { kind: kind, line: whole ? null : route[index].line, index: index, auto: auto, hold: Boolean(hold) } : null; };
+        /** 保存した場所が実在するか確かめ、画面に出す名前を返す。無ければ null */
+        function describe(p) {
+            const list = p && typeof p === 'object' ? routeOf(p.kind, p.line) : null;
+            if (!list || !Number.isInteger(p.index) || p.index < 0 || p.index >= list.length) return null;
+            const at = list[p.index];
+            return (p.kind === 'study' ? '学習 ' : p.kind === 'course' ? '通し見学 ' : '見学 ') + nameOf(at.line) + '　' + (p.index + 1) + ' / ' + list.length + '　' + at.s.title.replace(/^\d+\.\s*/, '');
+        }
+        /**
+         * 続きから始める。inPlace は、視点と工程がもう戻してある時（ページの読み直しの後）で、札だけを出す
+         */
+        function resume(p, inPlace) {
+            if (!describe(p) || !prepare(p.kind, p.line)) return false;
+            auto = p.auto === true;
+            if (!inPlace || opt.getLine() !== route[p.index].line) return show(p.index);
+            index = p.index;
+            line = route[index].line;
+            hold = p.hold === true && route[index].s.step ? route[index].s.step : null;
+            spent = 0;
+            last = 0;
+            render(route[index]);
+            return true;
         }
 
         // ------------------------------------------------------------
@@ -171,7 +202,7 @@
                 const c = make('input');
                 c.type = 'checkbox';
                 c.checked = auto;
-                c.addEventListener('change', function () { auto = c.checked; spent = 0; });
+                c.addEventListener('change', function () { auto = c.checked; spent = 0; opt.onMove(getPlace()); });
                 w.appendChild(c);
                 w.appendChild(make('span', '', '自動で進む'));
                 nav.appendChild(w);
@@ -181,8 +212,8 @@
             if (index < total - 1) {
                 const n = route[index + 1].line;
                 nav.appendChild(button('btn-primary', n === id ? '次へ' : '次へ（' + nameOf(n) + '）', function () { show(index + 1); }));
-            } else if (next) nav.appendChild(button('btn-primary', '次のラインへ（' + nameOf(next) + '）', function () { (mode === 'study' ? startStudy : start)(next); }));
-            else nav.appendChild(button('btn-primary', '全体の流れへ戻る', function () { stop(); opt.onMap(); }));
+            } else if (next) nav.appendChild(button('btn-primary', '次のラインへ（' + nameOf(next) + '）', function () { begin(kind, next); }));
+            else nav.appendChild(button('btn-primary', '全体の流れへ戻る', function () { stop(); opt.onMove(null); opt.onMap(); }));
             return nav;
         }
 
@@ -204,7 +235,13 @@
             if (index < route.length - 1 && spent > READ_BASE + (s.text.length + route[index].say.length) / READ_RATE) show(index + 1);
         }
         return {
-            start: start, startStudy: startStudy, startCourse: startCourse, stop: stop, isOn: isOn, tick: tick,
+            /** 見学（1つのライン） */
+            start: function (id) { return begin('visit', id); },
+            /** 学習（1つのライン） */
+            startStudy: function (id) { return begin('study', id); },
+            /** 見学（主要設備の通し） */
+            startCourse: function () { return begin('course', null); },
+            resume: resume, describe: describe, getPlace: getPlace, stop: stop, isOn: isOn, tick: tick,
             release: function () { hold = null; },
             setAuto: function (v) { auto = v === true; spent = 0; if (isOn()) render(route[index]); },
             next: function () { return isOn() && show(index + 1); },
