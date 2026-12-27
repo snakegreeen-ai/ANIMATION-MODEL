@@ -62,6 +62,13 @@
                             <option value="high">高画質</option>
                         </select>
                     </label>
+                    <label class="setting-row" title="ホイールの拡大・縮小と、右ドラッグの移動の速さ"><span>移動・拡大の速さ</span>
+                        <select id="view-speed-select">
+                            <option value="slow">ゆっくり</option>
+                            <option value="normal" selected>標準</option>
+                            <option value="fast">速い</option>
+                        </select>
+                    </label>
                 </div>
             </div>
             <button type="button" id="btn-help" class="btn-top" title="操作方法（?）">操作方法</button>
@@ -222,8 +229,8 @@
                 <h3>マウス</h3>
                 <dl>
                     <dt>左ドラッグ</dt><dd>つかんだ場所を中心に回転</dd>
-                    <dt>右ドラッグ</dt><dd>つかんだ場所を動かす（中ボタン、Shift＋左でも同じ）</dd>
-                    <dt>ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd>
+                    <dt>右ドラッグ</dt><dd>上下左右へ移動（中ボタン、Shift＋左でも同じ）</dd>
+                    <dt>ホイール</dt><dd>カーソルの向きへ近づく・離れる</dd>
                     <dt>機器をクリック</dt><dd>解説を表示</dd>
                     <dt>機器をダブルクリック</dt><dd>解説を表示して近づく</dd>
                     <dt>工程をクリック</dt><dd>その工程の場所へ移動</dd>

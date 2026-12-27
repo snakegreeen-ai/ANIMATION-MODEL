@@ -1,5 +1,5 @@
 /**
- * 配色（黒基調・白基調）、表示設定メニュー、操作方法の案内、キーボード操作
+ * 配色（黒基調・白基調）、視点の速さ、表示設定メニュー、操作方法の案内、キーボード操作
  */
 (function (global) {
     'use strict';
@@ -43,6 +43,20 @@
         buttons.forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.themeChoice); }); });
         apply();
         return { setTheme: setTheme, getTheme: function () { return theme; } };
+    }
+
+    const SPEED_KEY = 'zrm.viewSpeed';
+
+    /** 視点の移動と拡大の速さの選択。apply(名前) は、使えない名前なら false を返す */
+    function createViewSpeedSwitch(select, apply) {
+        if (!select) return;
+        let saved = null;
+        try { saved = global.localStorage.getItem(SPEED_KEY); } catch (e) { /* 保存領域が使えない環境では標準の速さ */ }
+        select.value = apply(saved) ? saved : 'normal';
+        select.addEventListener('change', function () {
+            if (!apply(select.value)) return;
+            try { global.localStorage.setItem(SPEED_KEY, select.value); } catch (e) { /* 保存できなくても、選んだ速さで動く */ }
+        });
     }
 
     /** ボタンで開閉する小さな設定メニュー。外側のクリックとEscキーで閉じる */
@@ -100,7 +114,7 @@
     }
 
     global.ZRM.uiPreferences = Object.freeze({
-        THEMES: THEMES, createThemeSwitch: createThemeSwitch, createPopover: createPopover,
+        THEMES: THEMES, createThemeSwitch: createThemeSwitch, createViewSpeedSwitch: createViewSpeedSwitch, createPopover: createPopover,
         createHelpDialog: createHelpDialog, bindShortcuts: bindShortcuts
     });
 })(window);

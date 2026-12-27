@@ -66,7 +66,7 @@
                 const first = d0 - c.cam.position.distanceTo(g.point);
                 settle(c);
                 const all = d0 - c.cam.position.distanceTo(g.point);
-                assert(all > d0 * 0.35, line + ' で近づきません: ' + d0.toFixed(1) + ' → ' + (d0 - all).toFixed(1));
+                assert(all > d0 * 0.2, line + ' で近づきません: ' + d0.toFixed(1) + ' → ' + (d0 - all).toFixed(1));
                 assert(first > 0 && first < all * 0.4, line + ' の拡大が1コマで飛びます: ' + (first / all).toFixed(2));
                 assert(px(screen(c, g.point), [g.x, g.y]) < 2, line + ' でカーソルの場所がずれます: ' + px(screen(c, g.point), [g.x, g.y]).toFixed(1) + 'px');
                 close(c);
@@ -115,16 +115,19 @@
             });
         });
 
-        runCase('N-134', '正常系(V17 移動)', '右ドラッグ・中ボタン・Shift＋左ドラッグで、つかんだ場所がカーソルに付いてくること', function () {
+        runCase('N-134', '正常系(V17 移動)', '右ドラッグ・中ボタン・Shift＋左ドラッグで、カーソルと同じ向きへ、つかんだ物の遠近によらず同じ量だけ動くこと', function () {
             const c = open('hsm');
+            const got = [];
             [{ button: 2 }, { button: 1 }, { button: 0, shiftKey: true }].forEach(function (o) {
                 c.app.uiCtrl.goView('overview'); c.sm.update(5);
                 const g = grab(c);
                 drag(c, g.x, g.y, 90, 40, o);
                 settle(c);
-                const s = px(screen(c, g.point), [g.x + 90, g.y + 40]);
-                assert(s < 6, 'カーソルから離れます: ' + s.toFixed(1) + 'px / ボタン' + o.button);
+                const s = screen(c, g.point);
+                assert(s[0] - g.x > 40 && s[1] - g.y > 15, 'カーソルと同じ向きに動きません: ' + s.join() + ' / ボタン' + o.button);
+                got.push(c.cam.position.clone());
             });
+            assert(got[0].distanceTo(got[1]) < 1e-6 && got[0].distanceTo(got[2]) < 1e-6, 'ボタンによって動く量が違います');
             close(c);
         });
 
@@ -201,12 +204,12 @@
             const n = c.tools.depth();
             key('keydown', 'KeyB', 'b'); c.sm.update(5); settle(c);
             assert(!c.tools.isWalking() && c.tools.depth() < n, 'Bキーで戻りません');
-            const far = function () { return c.cam.position.distanceTo(c.ctl.target); };
-            const d0 = far();
+            const from = c.cam.position.clone();
+            const f0 = c.cam.getWorldDirection(new c.T.Vector3());
             key('keydown', 'Semicolon', '+', { shiftKey: true }); settle(c);
-            const d1 = far();
+            const go = c.cam.position.clone().sub(from);
             key('keydown', 'Minus', '-'); settle(c);
-            assert(d1 < d0 * 0.97 && Math.abs(far() - d0) < d0 * 0.02, '＋－キーで拡大・縮小できません: ' + [d0, d1, far()].map(function (v) { return v.toFixed(2); }));
+            assert(go.dot(f0) > 0.5 && c.cam.position.distanceTo(from) < go.length() * 0.05, '＋－キーで拡大・縮小できません: ' + [go.dot(f0), c.cam.position.distanceTo(from)].map(function (v) { return v.toFixed(2); }));
             close(c);
         });
 
