@@ -507,11 +507,11 @@
         {
             id: 'pltcm_tcm_roll_changer',
             areaId: 'pltcm_tcm_area',
-            name: '各STD個別 ロール組替台車×5基（横移動テーブル＋伸縮プッシュプラー）',
+            name: '各STD個別 ロール組替台車×5基（4段レール＋プッシュプラー）',
             enName: 'Per-Stand Long-Stroke Roll Changing Cars (5 Units) & Push-Pullers',
             shortName: '各STD組替台車(5基)',
-            description: '各スタンドの操作側に1基ずつ置いた組替台車です。ミル前まで前進し、3段伸縮のプッシュプラーで旧WR・IMRをチョックごと引き抜きます。テーブルを横へ動かして新ロールを芯に合わせ、押し込みます。シャッターが全開でないとプッシュプラーは防音カバーの手前で止まります。',
-            specs: [{ label: '台車配置', value: 'F1〜F5 個別専用（台車前進4.05m＋プッシュプラー5.25m）' }],
+            description: '各スタンドの操作側に1基ずつ置いた組替台車です。本体の車輪は、床より低いピットの中のレールを走ります。台車には4段のレールがあり、上下のIMRとWRが1段ずつ、軸受箱（チョック）ごと載ります。床の高さのレールを車輪で走る小さな台車「プッシュプラー」が、チョックのピンにフックを掛けて古いロールを引き戻します。次に、プッシュプラーより低い位置にある台を横へずらし（サイドシフト）、新しいロールを芯に合わせて押し込みます。シャッターが全開でないと、プッシュプラーは防音カバーの手前で止まります。',
+            specs: [{ label: '台車配置', value: 'F1〜F5 個別専用（台車前進4.05m＋プッシュプラー5.25m）' }, { label: 'ロール置き場', value: '4段レール × 2組（旧ロール用・新ロール用）' }, { label: 'プッシュプラー', value: '車輪駆動・フック8本（1チョックに2本）' }],
             actions: [
                 { key: 'tcmShutterOpen', label: '縦シャッター開度', min: 0, max: 1, step: 0.05 },
                 { key: 'rollChangerStroke', label: '全STD組替台車ストローク', min: 0, max: 1, step: 0.02 },
@@ -520,6 +520,19 @@
             cameraPos: [54.2, 5.2, 16.4],
             cameraTarget: [60, 1.3, 8.4],
             labelPos: [60, 3.2, 9.3]
+        },
+        {
+            id: 'pltcm_tcm_floor_plate',
+            areaId: 'pltcm_tcm_area',
+            name: 'ミル前フロアプレート（昇降する通行用の床板）×5',
+            enName: 'Retractable Mill-Front Floor Plates (5 Units)',
+            shortName: 'フロアプレート',
+            description: 'ミルの前を人が歩くための、上げ下げできる床板です。組替台車のプッシュプラーを床の高さで走らせるため、本体の車輪は床より低いピットの中を走ります。圧延中はこの床板が上がってピットをふさぎ、床と平らな通路になります。ロール組替の時は、台車が前進する前にピットの底まで下がって道を空け、台車が後退し終わると再び上がります。',
+            specs: [{ label: '枚数', value: '各スタンドに1枚（幅2.0m × 奥行4.0m。モデル値）' }, { label: '昇降量', value: '約0.49m（モデル値）' }, { label: '動く順番', value: '台車の前進前に下降／後退後に上昇' }, { label: 'インターロック', value: '台車が前に出ている間は上がらない' }],
+            actions: [{ key: 'tcmFloorPlate', label: 'フロアプレート', min: 0, max: 1, step: 0.05, presets: [{ name: '上（通行できる）', value: 0 }, { name: '下（台車が通れる）', value: 1 }] }],
+            cameraPos: [46.9, 2.9, 6.3],
+            cameraTarget: [53.6, -0.1, 4.8],
+            labelPos: [60, 0.7, 4.9]
         },
         {
             id: 'pltcm_thickness_gauges',

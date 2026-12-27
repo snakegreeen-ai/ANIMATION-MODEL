@@ -2,7 +2,7 @@
  * V6 PLTCM 圧延部ビルダー（IH・#6ブライドル・6Hi 5スタンド）
  * ・実寸ロール径（WR φ425 / IMR φ490 / BUR φ1250）と、それに見合うハウジング・チョック窓
  * ・防音カバー・縦型シャッター・主機駆動（ピニオンスタンド・スピンドル・電動機）
- * ・ロール組替台車5基（2ポジション横移動台＋3段伸縮プッシュプラー＋WR/IMRチョック一体組）
+ * ・ロール組替台車5基（4段レールの置き場＋低い位置のサイドシフト台＋車輪で走るプッシュプラー。pushPullerCarKit.js）
  * ・板厚計・張力計・形状計、地下クーラント設備、ヒュームファン
  */
 (function (global) {
@@ -11,7 +11,10 @@
     global.ZRM = global.ZRM || {};
 
     const PASS = 1.65;
-    const BARREL = 1.45;
+    const BARREL = 1.60;          // WR・IMR の胴の長さ（板幅1240mm＋シフトの余裕）
+    const NECK_END = 1.47;        // ネックの先端（ロール中心から）
+    /** ロール組替の時に、圧延中の位置からロールを上下へ離す量。下側は圧下シリンダーを縮めた分だけ大きく下がる */
+    const OPEN = Object.freeze({ wrU: 0.015, wrL: 0.030, imrU: 0.030, imrL: 0.060, buU: 0.040, buL: 0.080 });
     const SHIFT_ROD_Z = -1.84;    // シフトシリンダーロッドの中立位置
     const GAP = 0.006;            // 圧延中のロール表面とパスラインの距離
 
@@ -20,7 +23,7 @@
         const wr = L.WR_R + GAP;
         const imr = L.WR_R * 2 + L.IMR_R + GAP;
         const bur = L.WR_R * 2 + L.IMR_R * 2 + L.BUR_R + GAP;
-        return { wr: wr, imr: imr, bur: bur };
+        return { wr: wr, imr: imr, bur: bur, open: OPEN };
     }
 
     /** ロール組（上下WR＋上下IMR＋チョック）。mode 'set' は組替台車に載せる固定表示用 */
@@ -30,27 +33,33 @@
         const g = new THREE.Group();
         const body = fresh ? mats.chromeRoll : mats.workRoll;
         [1, -1].forEach(function (s) {
-            [[off.wr, L.WR_R, 0.105, true], [off.imr, L.IMR_R, 0.125, false]].forEach(function (r) {
+            const wrAt = off.wr + (s > 0 ? OPEN.wrU : OPEN.wrL);
+            const imrAt = off.imr + (s > 0 ? OPEN.imrU : OPEN.imrL);
+            [[wrAt, L.WR_R, 0.105, true], [imrAt, L.IMR_R, 0.125, false]].forEach(function (r) {
                 const y = PASS + s * r[0];
                 g.add(Z.makeZRoll(r[1], BARREL, body, 0, y, 0, 40));
-                [1, -1].forEach(function (e) { g.add(Z.makeZRoll(r[2], 0.86, mats.galvSteel, 0, y, e * (BARREL / 2 + 0.43), 24)); });
-                if (r[3]) g.add(Z.makeBox(r[2] * 1.9, r[2] * 1.1, 0.40, mats.darkSteel, 0, y, -(BARREL / 2 + 1.02)));
+                [1, -1].forEach(function (e) { g.add(Z.makeZRoll(r[2], NECK_END - BARREL / 2, mats.galvSteel, 0, y, e * (BARREL / 2 + NECK_END) / 2, 24)); });
+                if (r[3]) g.add(Z.makeBox(r[2] * 1.9, r[2] * 1.1, 0.40, mats.darkSteel, 0, y, -1.745));
             });
             const w = Z.makeChockPair(mats, CHOCK.wr(mats));
-            w.position.y = PASS + s * off.wr;
+            w.position.y = PASS + s * wrAt;
             const i = Z.makeChockPair(mats, CHOCK.imr(mats));
-            i.position.y = PASS + s * off.imr;
+            i.position.y = PASS + s * imrAt;
             g.add(w, i);
         });
         // 新ロールは緑、旧ロールは橙の識別札
-        g.add(Z.makeBox(0.16, 0.10, 0.012, fresh ? mats.ledGreen : mats.safetyOrange, 0.30, PASS + off.imr + 0.12, 1.57));
+        const tagMat = fresh ? mats.ledGreen : mats.safetyOrange;
+        const top = PASS + off.imr + OPEN.imrU;
+        g.add(Z.makeBox(0.12, 0.07, 0.012, tagMat, 0.37, top - 0.095, 1.456), Z.makeBox(0.30, 0.012, 0.14, tagMat, 0, top + 0.156, 1.30));
         return Z.compactGroup(g);
     }
 
+    // チョックの高さは、ロール中央の胴の直径よりはっきり小さくする（WR 270 < 425、IMR 300 < 490、BUR 1040 < 1250 mm）。
+    // 胴どうしが接していても、チョックどうしの間には必ず 15 cm 以上のすき間が残る
     const CHOCK = {
-        wr: function (m) { return { w: 0.96, h: 0.385, d: 0.54, z: 1.28, capR: 0.150, mat: m.frameBlue }; },
-        imr: function (m) { return { w: 0.96, h: 0.440, d: 0.54, z: 1.28, capR: 0.175, ear: true, mat: m.frameTeal }; },
-        bur: function (m) { return { w: 1.34, h: 1.16, d: 0.58, z: 1.28, capR: 0.430, mat: m.safetyOrange }; }
+        wr: function (m) { return { w: 0.96, h: 0.270, d: 0.34, z: 1.28, capR: 0.130, hook: true, mat: m.frameBlue }; },
+        imr: function (m) { return { w: 0.96, h: 0.300, d: 0.34, z: 1.28, capR: 0.145, ear: true, hook: true, mat: m.frameTeal }; },
+        bur: function (m) { return { w: 1.34, h: 1.04, dy: 0.06, d: 0.58, z: 1.28, capR: 0.430, mat: m.safetyOrange }; }
     };
 
     function buildPltcmTcm(root, mats, ctx) {
@@ -159,6 +168,10 @@
         const rollChangerUnits = [];
         const spray = [];
         const jetMat = new THREE.MeshBasicMaterial({ color: 0x8ed8f5, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+        // 組替の棚の高さ。軸受箱の底が載る（上IMR・上WR・下WR・下IMR）
+        const rollAxes = [off.imr + OPEN.imrU, off.wr + OPEN.wrU, -off.wr - OPEN.wrL, -off.imr - OPEN.imrL].map(function (d) { return PASS + d; });
+        const chockH = [CHOCK.imr(mats).h, CHOCK.wr(mats).h, CHOCK.wr(mats).h, CHOCK.imr(mats).h];
+        const rackLevels = rollAxes.map(function (y, i) { return y - chockH[i] / 2; });
         const oldProto = buildRollSet(mats, L, false);
         const newProto = buildRollSet(mats, L, true);
 
@@ -234,10 +247,10 @@
             g.add(hydGroup);
 
             // --- ロール（胴・ネック・駆動端） ---
-            const wrU = Z.makeMillRoll(mats, L.WR_R, mats.workRoll, { neck: 0.105, drive: true });
-            const wrL = Z.makeMillRoll(mats, L.WR_R, mats.workRoll, { neck: 0.105, drive: true });
-            const imrU = Z.makeMillRoll(mats, L.IMR_R, mats.chromeRoll, { neck: 0.125 });
-            const imrL = Z.makeMillRoll(mats, L.IMR_R, mats.chromeRoll, { neck: 0.125 });
+            const wrU = Z.makeMillRoll(mats, L.WR_R, mats.workRoll, { neck: 0.105, drive: true, barrel: BARREL, end: NECK_END });
+            const wrL = Z.makeMillRoll(mats, L.WR_R, mats.workRoll, { neck: 0.105, drive: true, barrel: BARREL, end: NECK_END });
+            const imrU = Z.makeMillRoll(mats, L.IMR_R, mats.chromeRoll, { neck: 0.125, barrel: BARREL, end: NECK_END });
+            const imrL = Z.makeMillRoll(mats, L.IMR_R, mats.chromeRoll, { neck: 0.125, barrel: BARREL, end: NECK_END });
             const buU = Z.makeMillRoll(mats, L.BUR_R, mats.bubRoll, { neck: 0.34 });
             const buL = Z.makeMillRoll(mats, L.BUR_R, mats.bubRoll, { neck: 0.34 });
             wrU.position.y = PASS + off.wr; wrL.position.y = PASS - off.wr;
@@ -256,7 +269,7 @@
                 f.add(zroll(0.070, 0.62, mat, x, y, -2.22, 20), zroll(0.085, 0.05, mats.darkSteel, x, y, -1.90, 20));
                 f.add(box(0.52, 0.16, 0.06, mats.frameTeal, x + e * 0.17, y, -1.85), box(0.12, 0.16, 0.28, mats.frameTeal, x + e * 0.37, y, -1.70));
                 const rod = new THREE.Group();
-                rod.add(zroll(0.038, 0.58, mats.workRoll, 0, 0, 0, 16));
+                rod.add(zroll(0.038, 0.68, mats.workRoll, 0, 0, 0.05, 16));       // 先端がチョックの端面に届く長さ
                 rod.position.set(x, y, SHIFT_ROD_Z);
                 g.add(rod);
                 return rod;
@@ -277,9 +290,9 @@
                 benderBlocks.push(b);
             });
 
-            // --- 組替時にチョックが滑る下部レール（ミル窓〜カバー前面） ---
+            // --- 組替時にチョックが滑るレール（ミル窓の中は下段だけ、窓の手前〜シャッターは台車と同じ4段） ---
+            Z.addMillFrontRails(f, mats, rackLevels);
             [-0.40, 0.40].forEach(function (x) {
-                f.add(box(0.10, 0.09, 1.70, mats.galvSteel, x, 0.685, 2.45), box(0.08, 0.68, 0.10, mats.structureSteel, x, 0.32, 3.18), box(0.08, 0.68, 0.10, mats.structureSteel, x, 0.32, 2.25));
                 f.add(box(0.10, 0.09, 0.62, mats.galvSteel, x, 0.685, 1.28));
             });
 
@@ -355,9 +368,9 @@
         // ============================================================
         const rcRails = new THREE.Group();
         function buildRollChangerCar(st) {
-            rollChangerUnits.push(Z.createRollChangerCar(rcRoot, rcRails, mats, {
-                x: L.STAND_X[st], waitZ: L.RC_WAIT_Z, workZ: L.RC_WORK_Z, slot: L.RC_SLOT, passY: PASS, pusherH: 1.52,
-                grips: [off.imr, off.wr, -off.wr, -off.imr], oldSet: oldProto.clone(), newSet: newProto.clone()
+            rollChangerUnits.push(Z.createPushPullerCar(rcRoot, rcRails, mats, {
+                x: L.STAND_X[st], waitZ: L.RC_WAIT_Z, workZ: L.RC_WORK_Z, slot: L.RC_SLOT, pit: L.RC_PIT, railZ: L.FLOOR_PLATE.z1,
+                levels: rackLevels, axes: rollAxes, chockH: chockH, oldSet: oldProto.clone(), newSet: newProto.clone()
             }));
         }
         for (let i = 0; i < 5; i++) { buildStand(i); buildRollChangerCar(i); }
@@ -366,6 +379,9 @@
         // 5スタンドで同時に同じ量だけ動くものは1組にまとめて描く
         tcm.updateMatrixWorld(true);
         rollChangerUnits[0].sliding.forEach(function (g, k) { Z.mergeParallelGroups(rollChangerUnits.map(function (u) { return u.sliding[k]; })); });
+        // ミル前のフロアプレート（圧延中は床と同じ高さ、台車が前進する前に下がる）
+        const plateRoot = new THREE.Group();
+        const floorPlates = Z.createFloorPlates(plateRoot, mats, { xs: L.STAND_X, z0: L.FLOOR_PLATE.z0, z1: L.FLOOR_PLATE.z1, half: L.RC_PIT.half, depth: L.RC_PIT.depth, lineZ: L.FLOOR_PLATE.lineZ });
         // 冷却液の噴流は全スタンド同時に出すので、1つにまとめる
         const jets = new THREE.Group();
         tcm.add(jets);
@@ -379,7 +395,8 @@
         standList.forEach(function (st) { tag(st.wedgeUnit, 'pltcm_tcm_wedge'); });
         tag(drives, 'pltcm_tcm_drives');
         tag(rcRoot, 'pltcm_tcm_roll_changer');
-        root.add(tcm, drives, rcRoot);
+        tag(plateRoot, 'pltcm_tcm_floor_plate');
+        root.add(tcm, drives, rcRoot, plateRoot);
         ctx.units.addLocalHmiStand(L.TCM_CX + 2.25, 0, 7.4);
 
         // ============================================================
@@ -478,6 +495,7 @@
         return {
             standList: standList,
             rollChangerUnits: rollChangerUnits,
+            floorPlates: floorPlates,
             sprayConeMeshes: spray,
             tcmSteam: steam,
             tcmFumeFan: fumeFan,

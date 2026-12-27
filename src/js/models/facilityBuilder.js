@@ -694,7 +694,7 @@
 
         addWorkers(root, mats, [
             [L.WELDER_X + 1.55, 0, 2.75, Math.PI, 'panel'], [-48.6, 0, 8.0, -2.6, 'point'], [2.0, dy + 0.01, 2.25, Math.PI, 'panel'],
-            [L.TCM_CX + 2.25, 0, 8.05, Math.PI, 'panel'], [L.INSPECTION_TABLE_X, 0.20, L.INSPECTION_Z + 1.22, Math.PI, 'point'], [22.0, 0, 11.4, Math.PI / 2, 'stand'],
+            [L.TCM_CX + 2.42, 0, 8.05, Math.PI, 'panel'], [L.INSPECTION_TABLE_X, 0.20, L.INSPECTION_Z + 1.22, Math.PI, 'point'], [22.0, 0, 11.4, Math.PI / 2, 'stand'],
             [75.2, -4.12, 6.2, Math.PI, 'panel']
         ], 'pltcm_workers');
 

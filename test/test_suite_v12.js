@@ -126,8 +126,9 @@
             const S = c.model.weldStations;
             let last = -1;
             const seen = {};
+            // 1周目は始業の時の溶接点がライン内に残るため、2周目で調べる
             for (let i = at; i < types.length; i++) for (let k = 0; k <= 100; k++) {
-                const t = pose(c, i, k / 100 * 0.9999);
+                const t = pose(c, i, k / 100 * 0.9999, 1);
                 const p = t.weldPos;
                 if (p === null) continue;
                 assert(p >= last - 1e-6, '溶接点が戻りました: ' + types[i] + ' ' + last + '→' + p);

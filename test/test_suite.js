@@ -228,9 +228,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 218機器・10ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 218,
-                'PLTCM機器数が218ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 219機器・10ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 219,
+                'PLTCM機器数が219ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 10, 'PLTCM工程数が10ではありません');
 
@@ -262,7 +262,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('218機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('219機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 10, 'PLTCM工程ピルが10個ではありません: ' + stepPills.length);
 
@@ -816,7 +816,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '既存3ラインの全589機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '既存3ラインの全590機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -841,7 +841,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 589, '機器数が589ではありません: ' + list.length);
+            assert(list.length === 590, '機器数が590ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -891,7 +891,7 @@
             e.startRollChange();
             let removed = false;
             let zMin = Infinity;
-            for (let i = 0; i < 400 && e.state.mode === 'roll_change'; i++) {
+            for (let i = 0; i < 440 && e.state.mode === 'roll_change'; i++) {
                 e.update(0.1);
                 zMin = Math.min(zMin, pm.rollChangerUnits[2].carGrp.position.z);
                 if (!pm.standList[2].wrU.visible) removed = true;
@@ -1105,6 +1105,7 @@
         global.runV15Tests(runCase, assert, getApp, meshesOf);
         global.runV16Tests(runCase, assert, getApp, meshesOf);
         global.runV17Tests(runCase, assert, getApp, meshesOf);
+        global.runV18Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {

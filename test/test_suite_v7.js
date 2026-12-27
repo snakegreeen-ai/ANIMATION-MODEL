@@ -115,7 +115,7 @@
             const seen = new Set();
             const speeds = {};
             e.setPlaying(true);
-            for (let s = 0; e.state.cycleCount < 3 && s < 4000; s++) {
+            for (let s = 0; e.state.cycleCount < 3 && s < 9500; s++) {
                 e.update(0.1);
                 const type = e.state.steps[e.state.stepIndex].type;
                 const t = e.state.telemetry;
@@ -124,7 +124,7 @@
                 [t.entryLooperPct, t.exitLooperPct].forEach(function (p) { assert(p >= 0 && p <= 100, 'ルーパー量が範囲外です: ' + p); });
                 if (s % 40 === 0) [0, 1].forEach(function (i) { assert(at(i).distanceTo(home[i]) < 0.01, '巻取リールの位置が動きました（カローゼルになっています）'); });
             }
-            assert(e.state.cycleCount === 3 && seen.size === 7, '3周できません: ' + e.state.cycleCount + '周 / ' + seen.size + '工程');
+            assert(e.state.cycleCount === 3 && seen.size === 8, '3周できません: ' + e.state.cycleCount + '周 / ' + seen.size + '工程');
             const vals = Object.keys(speeds).map(function (k) { return speeds[k]; });
             assert(Math.min.apply(null, vals) > 0 && Math.max.apply(null, vals) === Math.min.apply(null, vals), 'めっき速度が一定ではありません: ' + JSON.stringify(speeds));
             close(c);

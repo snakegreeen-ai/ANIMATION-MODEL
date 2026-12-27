@@ -187,7 +187,10 @@
         trim.add(box(1.10, 0.50, 0.012, mat('frameBlue'), 74.82, 2.45, C.z + 0.056));
         Z.finishDetail(root, trim, 'pltcm_exit_cover');
         trim.traverse(function (o) { if (o.isMesh) housingMeshes.push(o); });
-        return COVER;
+        /** 表示・非表示の切替。隠している間は、クリックの対象にも影にもならない */
+        let shown = true;
+        const setVisible = function (flag) { shown = Boolean(flag); shell.visible = trim.visible = shown; return shown; };
+        return Object.assign({ setVisible: setVisible, getVisible: function () { return shown; } }, COVER);
     }
 
     Z.PLTCM_EXIT_COVER = COVER;

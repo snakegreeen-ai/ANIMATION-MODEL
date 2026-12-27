@@ -21,18 +21,18 @@
 
 | ファイルパス | 行数目安 | 機能要約 |
 | :--- | :---: | :--- |
-| `src/index.html` | 約393行 | 画面の部品（ライン切替、視点、表示設定、機器一覧、運転モニタ、工程、操作方法）とスクリプトの読込順。 |
+| `src/index.html` | 約399行 | 画面の部品（ライン切替、視点、表示設定、機器一覧、運転モニタ、工程、操作方法）とスクリプトの読込順。 |
 | `src/css/style.css` | 約601行 | V7 画面の見た目。黒基調・白基調の配色を変数で定義し、文字色は背景に合わせて切り替わる。画面幅への対応。 |
 | `src/lib/three.min.js` | 同梱OSS | Three.js r147 非モジュール本体（MITライセンス・ローカル同梱）。 |
 | `src/data/equipmentData.js` | 約1226行 | ZRM の機器マスターデータ（電気室の盤は `electricalData.js`）（配置階層・単独動作 `actions`・諸元・視点）。V6でPOR周辺の視点を新配置へ更新。 |
 | `src/data/processData.js` | 約215行 | ZRM 実寸準拠コイル諸元（φ508〜1,760mm）、拡張自動フロー、カメラプリセット定義。 |
-| `src/data/pltcmEquipmentData.js` | 約786行 | PLTCM 全5エリア・47機器マスターデータ。V6で全機器の視点・諸元を新配置へ更新。 |
-| `src/data/pltcmProcessData.js` | 約190行 | PLTCM 10工程の連続通板＆リピート循環フロー・3段階ロール組替シーケンス(`RC1`〜`RC3`)・9視点プリセット定義。 |
+| `src/data/pltcmEquipmentData.js` | 約799行 | PLTCM 全5エリアの機器マスターデータ。V6で全機器の視点・諸元を新配置へ更新。 |
+| `src/data/pltcmProcessData.js` | 約192行 | PLTCM 10工程の連続通板＆リピート循環フロー・3段階ロール組替シーケンス(`RC1`〜`RC3`)・9視点プリセット定義。 |
 | `src/data/detailEquipmentData.js` | 約267行 | V5 追加詳細設備マスターデータ（ZRM +19＝V8で ZRM 計91機器／PLTCM +28＝V8で計74機器）と新エリア「建屋・共通設備」。既存リストへ重複を防いで追記する。 |
 | `src/js/materials.js` | 約1013行 | PBR質感、CAD機械要素の部品、銘板・計量表示器・運転監視画面のテクスチャ。 |
 | `src/js/geometryKit.js` | 約484行 | V5 面取り箱/円柱、静止部品の結合（`compactGroup`/`mergeDirect`）、小物の影の除外、ホース・はしご・グレーチング・ポンプ・タンク等の共通部品。 |
 | `src/js/materialRealism.js` | 約567行 | V5 質感調整。汚れ・塗装剥がれシェーダー、昼間工場の環境反射、標識・コンクリート・折板壁などの生成テクスチャ。 |
-| `src/js/lineLayout.js` | 約480行 | 5ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`/`STEEL_LAYOUT`/`HSM_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
+| `src/js/lineLayout.js` | 約484行 | 5ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`/`STEEL_LAYOUT`/`HSM_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
 | `src/js/detailCulling.js` | 約110行 | V6 見えない部品の描画省略（遠方の小部品、閉じた防音カバーの内側）。 |
 | `src/js/renderQuality.js` | 約302行 | 画質4段階（極低画質/軽量/標準/高画質）と描画パイプライン。画質ごとに省略する部品の大きさも定義。 |
 | `src/js/sceneManager.js` | 約333行 | Three.jsシーン、照明、注視点に追従する影、カメラ移動、描画省略の呼び出し（`setCullingScope`）。 |
@@ -41,7 +41,7 @@
 | `src/js/models/beltWrapperKit.js` | 約392行 | V6 ベルトラッパー（抱込みアーム・プーリー・無端ベルト）。 |
 | `src/js/models/stripPathKit.js` | 約468行 | 帯鋼の経路計算（ロール巻付き・接線）と帯鋼メッシュ。払出しレーンの先端・尾端を長さの割合で表す `createPayoffLane`。 |
 | `src/js/models/entryMergeKit.js` | 約163行 | V14 PLTCM・CGL共用の入側合流部（合流ロール・案内板・溶接機前後のループ・クランプロール・帯鋼）。 |
-| `src/js/models/weldMarkKit.js` | 約162行 | V14 溶接点の札と位置の計算、前後の板の色分け（PLTCM・CGL共用）。 |
+| `src/js/models/weldMarkKit.js` | 約194行 | V14 溶接点の札と位置の計算、前後の板の色分け（PLTCM・CGL共用）。 |
 | `src/js/models/buildingBuilder.js` | 約243行 | ZRM の地下室・床・鉄骨・2F運転室。外や上から見る時は手前の柱と屋根梁を隠す（`updateView`）。 |
 | `src/js/models/millStandBuilder.js` | 約523行 | モノブロック/分割ハウジング切替、20段ロール、1st IMRシフト、圧下/AS-U、スプレー、前面扉。 |
 | `src/js/models/entryAndReelsBuilder.js` | 約428行 | V6 ZRM のPOR/LTR/RTR（拡縮マンドレル・先端支持・押えロール・ストリッパー）、口出し、ピット走行コイルカー、ベルトラッパー、スリーブ挿入装置。 |
@@ -52,39 +52,44 @@
 | `src/js/models/utilitySystemsBuilder.js` | 約220行 | 地下B1F配置の油圧装置（HPU・サーボ弁台・補助弁台）・クーラント装置（2槽タンク・ポンプ・濾過・熱交換器）、1F貫通ライザー配管、ヒューム排気設備を構築。 |
 | `src/js/models/coilAndStripBuilder.js` | 約243行 | 渦巻きテクスチャ付き動的コイル、板形状（耳波・中伸び・平坦）の3D波形変形対応メッシュストリップ、進行方向矢印を構築。 |
 | `src/js/models/zrmDetailBuilder.js` | 約364行 | V5 ZRM詳細設備（偏心調整・スラスト受け・通板ガイド・油圧マニホールド・点検歩廊・オイルパン・スピンドル支持・通風・潤滑・ブレーキ・操作デスク・ロール保管）。 |
-| `src/js/models/pltcmFloorBuilder.js` | 約151行 | V6 PLTCM の1F床（ピット開口）・地下。 |
+| `src/js/models/pltcmFloorBuilder.js` | 約171行 | V6 PLTCM の1F床（ピット開口）・地下。 |
 | `src/js/models/pltcmEntryUnitsBuilder.js` | 約97行 | V6 PLTCM 入側（クレーン・コンベヤ・バンドカッター・横行台車・コイルカー・上下リール・シャー・溶接機）。 |
 | `src/js/models/facilityBuilder.js` | 約729行 | 両ライン共用の建屋外装、配管ラック、CO2消火、安全柵・標識、コイルヤード、作業員、シャトル台車の出入口。 |
 | `src/js/models/pltcmEntryAndPicklingBuilder.js` | 約292行 | PLTCM ブライドル・地下ルーパー・テンションレベラー・酸洗槽・ノッチャー・トリマー・運転室。 |
-| `src/js/models/pltcmTcmBuilder.js` | 約491行 | V6 PLTCM 6Hi 5スタンド本体・防音カバー・シャッター・主電動機・組替台車・クーラント。 V10でウェッジとロッカープレートを作り直し。 |
+| `src/js/models/pltcmTcmBuilder.js` | 約509行 | V6 PLTCM 6Hi 5スタンド本体・防音カバー・シャッター・主電動機・組替台車・クーラント。 V10でウェッジとロッカープレートを作り直し。 |
 | `src/js/models/pltcmMillAndDeliveryBuilder.js` | 約521行 | V6 PLTCM シャー・押えロール・カローゼル・ベルトラッパー・出側コイルカー・検査リール/検査台・出側コンベヤ・クレーン・運転室。 V10で払出側が高いカローゼル、下から巻くラッパー、安全ドアの開閉条件へ変更。 |
 | `src/js/models/pltcmCarouselDoorBuilder.js` | 約131行 | V10 カローゼルの安全ドア（ラッパー側・コイルカー側の引き戸、固定柵、表示灯）。 |
-| `src/js/models/pltcmTcmDetailBuilder.js` | 約221行 | TCM詳細設備（チョック・ベンディング・HAGC・スタンド間ガイド・減速機・電動機冷却・ヘッダー・歩廊・ろ過装置）。 |
+| `src/js/models/pltcmTcmDetailBuilder.js` | 約223行 | TCM詳細設備（チョック・ベンディング・HAGC・スタンド間ガイド・減速機・電動機冷却・ヘッダー・歩廊・ろ過装置）。 |
 | `src/js/models/pltcmProcessDetailBuilder.js` | 約337行 | 入側・酸洗・出側の詳細設備（ブレーキ・レーザー発振器・ウインチ・CPC・酸循環・リンス・酸貯槽・スクラバー・屑搬出・塗油・結束・ラベル）。 |
-| `src/js/models/pltcmBuilder.js` | 約479行 | V6 PLTCM全体の統合と操作API。姿勢設定は全て範囲制限付き。シャッター未開時は組替プッシュプラーを制限。 |
+| `src/js/models/pltcmBuilder.js` | 約496行 | V6 PLTCM全体の統合と操作API。姿勢設定は全て範囲制限付き。シャッター未開時は組替プッシュプラーを制限。 |
 | `src/js/simulationEngine.js` | 約1064行 | ZRM の圧延フロー、板形状計算、単独動作、コイル搬送クレーン・台車、尾端抜け、組替後の中断位置からの再開。 V10で巻付け方式の選択 `setReelWinding` を追加し、最終パス後とコイル搬送を `zrmFinishSequence.js` へ分けた。 |
 | `src/js/zrmFinishSequence.js` | 約447行 | V10 ZRM の仕上げ工程（分割・小コイル払出し・リワインド・製品払出し）と、クレーン・シャトル台車の動き。 |
 | `src/js/zrmThreading.js` | 約100行 | V13 ZRM の口出し・通板の時間割。板の先端の位置・速さと、口出しテーブルの昇降・旋回・前後を返す。 |
 | `src/js/pltcmEngine.js` | 約325行 | V6 PLTCM運転の状態管理（工程送り・リピート/単発・検査分岐・手動操作）。姿勢の計算は `pltcmSequence.js`。 |
-| `src/js/pltcmSequence.js` | 約676行 | V6 PLTCM の工程ごとの姿勢計算（圧延・組替）。同じ進捗には必ず同じ姿勢を返す。 |
+| `src/js/pltcmSequence.js` | 約632行 | V6 PLTCM の工程ごとの姿勢計算（圧延・組替）。同じ進捗には必ず同じ姿勢を返す。 |
 | `src/js/interactionManager.js` | 約334行 | 3Dクリック選択、ラベル、選択強調と他機器の減光、階層別の自動透過、前面扉の透過。 |
-| `src/js/uiController.js` | 約718行 | V7 画面全体のまとめ役。機器一覧と検索、視点、透過の自動復帰、工程の操作、ライン切替時の入替え。 |
+| `src/js/uiController.js` | 約731行 | V7 画面全体のまとめ役。機器一覧と検索、視点、透過の自動復帰、工程の操作、ライン切替時の入替え。 |
 | `src/js/main.js` | 約329行 | 起動とライン定義（`LINES`）。ライン切替 `switchLine`、CGLの初回構築、直前のラインの記憶、描画装置の復帰、描画ループ。 |
 | `src/js/sessionResume.js` | 約156行 | V13 続きからの再開。工程・視点・運転条件をタブ内に記録し、検査してから戻す。続けて落ちた回数も数える。 |
 | `src/js/gpuGuard.js` | 約55行 | V13 描画装置の停止と復帰の見張り。戻らない時はページを読み直す。 |
 | `src/data/cglEquipmentData.js` | 約308行 | V7 CGL 8エリアマスターデータ（解説・諸元・視点・単独動作）。 |
-| `src/data/cglProcessData.js` | 約69行 | V7 CGL 7工程と調質圧延機ロール組替3工程、13視点。 |
-| `src/data/uiProfileData.js` | 約179行 | V7 ラインごとの画面設定（工程の短い名前と視点、運転モニタの項目）。 |
+| `src/data/cglProcessData.js` | 約70行 | V7 CGL 8工程（V18で「溶接点の通過」を追加）と調質圧延機ロール組替3工程、13視点。 |
+| `src/data/uiProfileData.js` | 約182行 | V7 ラインごとの画面設定（工程の短い名前と視点、運転モニタの項目）。 |
 | `src/js/cglEngine.js` | 約256行 | V7 CGL 運転の状態管理（工程送り、GI/GA切替、組替、単独動作）。 |
-| `src/js/cglSequence.js` | 約546行 | V7 CGL の工程ごとの姿勢計算。同じ進捗には必ず同じ姿勢を返す。 |
-| `src/js/entryPayoff.js` | 約151行 | V14 PLTCM・CGL共用の入側の時間割（尾端切断→通板→次の先端→突合せ）と、ペイオフリールの残量計算。 |
-| `src/js/sequenceKit.js` | 約63行 | V7 工程計算の共用関数（補間、クレーン動作、払出し帯鋼の先端・尾端 `payoffStrip`）。 |
+| `src/js/cglSequence.js` | 約525行 | V7 CGL の工程ごとの姿勢計算。同じ進捗には必ず同じ姿勢を返す。 |
+| `src/js/entryPayoff.js` | 約143行 | V14 PLTCM・CGL共用の入側の時間割（尾端切断→通板→次の先端→突合せ）と、ペイオフリールの残量計算。 |
+| `src/js/stripFlow.js` | 約184行 | V18 板の速度の積算。溶接点・ルーパー・残量・巻取量を1つの式から出し、全工程を先に表にして、どの時刻でも同じ値を返す。 |
+| `src/js/pltcmFlow.js` | 約182行 | V18 PLTCMの速度の決め方（速度の上限、レベラー・トリマー・圧延機の前の減速）。 |
+| `src/js/cglFlow.js` | 約96行 | V18 CGLの速度の決め方（めっき一定、入側・出側の停止と取り戻し）。 |
+| `src/js/sequenceKit.js` | 約72行 | V7 工程計算の共用関数（補間、クレーン動作、払出し帯鋼の先端・尾端 `payoffStrip`）。 |
 | `src/js/uiMonitor.js` | 約158行 | V7 運転モニタ。項目は `uiProfileData.js` から組み立てる。 |
 | `src/js/uiDetailPanel.js` | 約138行 | V7 機器詳細と単独動作。文字はHTMLとして解釈させない。 |
 | `src/js/uiPreferences.js` | 約106行 | V7 配色の切替、表示設定メニュー、操作方法、キーボード操作。 |
 | `src/js/models/lineUnitsKit.js` | 約726行 | V7 連続ライン共用の機械（ペイオフリール、シャー、溶接機、4本ロールのブライドル、トリマー、運転室など）。 |
 | `src/js/models/coilTransferKit.js` | 約254行 | V7 コイル搬送一式（横行台車、コイルカー、コンベヤ、バンドカッター）。PLTCM・CGL共用。 |
-| `src/js/models/millRollKit.js` | 約167行 | V7 圧延ロール・軸受箱・ロール組替台車。PLTCM・CGL共用。 |
+| `src/js/models/millRollKit.js` | 約171行 | V7 圧延ロール・軸受箱・ロール組替台車。PLTCM・CGL共用。 |
+| `src/js/models/pushPullerCarKit.js` | 約222行 | V18 PLTCMのロール組替台車（ピット内を走る本体、4段レール、プッシュプラー、フック、サイドシフト）。 |
+| `src/js/models/floorPlateKit.js` | 約100行 | V18 ミル前の昇降式フロアプレート（床板、押上げ腕、シリンダー）。 |
 | `src/js/models/verticalLooperKit.js` | 約175行 | V7 縦型ルーパー（鉄塔・昇降台車・帯鋼の貯蔵計算）。 |
 | `src/js/models/zrmLogisticsBuilder.js` | 約92行 | V7 ZRM のコイル搬送クレーン2基とシャトル台車2台。 V10で小径コイルとスリーブ付きコイルに対応。 |
 | `src/js/models/cglMaterials.js` | 約123行 | V7 CGL 専用の材質（溶融亜鉛、めっき鋼板、赤熱した帯鋼など）。 |
@@ -97,7 +102,7 @@
 | `src/js/models/cglDeliveryBuilder.js` | 約380行 | V7 CGL 出側（トリマー、縦型検査台、オイラー、シャー、固定リール2基、搬出）。 |
 | `src/js/models/cglUtilityBuilder.js` | 約151行 | V7 CGL 運転室・地下設備。 |
 | `src/js/models/cglFacilityBuilder.js` | 約133行 | V7 CGL 建屋外装と共通設備。 |
-| `src/js/models/cglBuilder.js` | 約292行 | V7 CGL 全体の統合と操作API。 |
+| `src/js/models/cglBuilder.js` | 約295行 | V7 CGL 全体の統合と操作API。 |
 | `src/data/electricalPartsData.js` | 約201行 | V9 盤の種類（大きさ・電圧・つながるケーブル）、盤の部品の名前と役割、部屋・HMI端末・ケーブル区分の解説。 |
 | `src/data/electricalData.js` | 約302行 | V9 5棟の盤の並びと、そこから作る機器データ・視点。`lineLayout.js` の後に読み込む。 |
 | `src/js/uiElecPanel.js` | 約181行 | V9 電気室の案内バーと、機器詳細の「盤の中身」（扉の開閉・部品の一覧と役割）。 |
@@ -148,7 +153,7 @@
 | `src/js/zrmInterleave.js` | 約106行 | V15 ZRM の合紙の計算（紙ロールの残量・交換・昇降台での補充）。 |
 | `src/js/models/zrmInterleaveBuilder.js` | 約296行 | V15 合紙装置の3Dモデル（紙ロール・案内ロール・旋回クレーン・昇降台）。 |
 | `src/js/models/zrmPendantBuilder.js` | 約80行 | V15 ミル正面の旋回アーム式操作盤と信号灯。 |
-| `src/js/models/pltcmPhotoUnitsBuilder.js` | 約197行 | V15 PLTCM の酸洗槽カバー、溶接部の熱処理・検査装置、圧延機出側の防音カバー。 |
+| `src/js/models/pltcmPhotoUnitsBuilder.js` | 約200行 | V15 PLTCM の酸洗槽カバー、溶接部の熱処理・検査装置、圧延機出側の防音カバー。 |
 | `src/js/models/accessKit.js` | 約85行 | V15 階段・歩廊・階段塔の共通部品。 |
 | `src/js/models/cglPhotoUnitsBuilder.js` | 約145行 | V15 CGL の炉の鉄骨・歩廊と、入側の渡りデッキ。 |
 | `src/js/models/mistKit.js` | 約107行 | V15 水煙・湯気の共通部品（点の集まり1つで描く。画質に合わせて止める）。 |
@@ -181,6 +186,7 @@
 | `test/test_suite_v15.js` | V15 追加分（合紙の選択と交換、操作盤、酸洗カバー、溶接部の処理、出側カバー、鉄骨と歩廊、水煙と画質、動画との照合）19件。 |
 | `test/test_suite_v16.js` | V16 追加分（圧延機の歩廊と組替の通り道、送風支管、耐熱壁、二次冷却室、塗装と描画負荷）13件。 |
 | `test/test_suite_v17.js` | V17 追加分（視点の操作、当たり判定、材質の共有、操作中の軽量化、カローゼルの割込み、単独動作の入力検査）16件。 |
+| `test/test_suite_v18.js` | V18 追加分（板の速度、溶接後の発進、レベラー通過、防音カバー、組替台車、チョックのすき間、フロアプレート）16件。 |
 | `test/run_tests.ps1` | 静的チェックおよび自動テスト実行用のPowerShellスクリプト。`-TargetDir public` で配布版を試験する。 |
 | `test/test_results.md` | テスト実施結果および検出バグの原因・対策・再発防止記録。 |
 
@@ -225,3 +231,4 @@
 - 2026-12-26: V15 実物の写真・動画との比較。塗装色と質感の見直し、利用者が選んだ追加設備（合紙装置、旋回操作盤、酸洗カバー、溶接部の熱処理・検査、出側カバー、CGLの鉄骨と渡りデッキ、熱延の歩廊と駆動機、水煙、シャトル台車と2段積み）、熱延の湯気の残り方・粗バー先端・冷却水の形。ZRM 154・PLTCM 218・CGL 217・熱延 208機器。テスト207件。
 - 2026-12-27: V16 熱延と製銑・製鋼を実物の写真と見比べ、形と質感を見直し。仕上圧延機の歩廊・縦配管・軸受ふた、粗圧延機の減速機・歩廊・機側盤、溝付き鋼板の床、高炉の送風支管と冷却水の環状管、出銑場の機械と床、溶銑台車、転炉の耐熱壁と地金、連続鋳造の二次冷却室。製銑・製鋼 208・熱延 210機器。テスト220件。
 - 2026-12-27: V17 視点の操作を作り直し。つかんだ場所を中心に回転、カーソルの場所へ拡大、クリックは選択だけでダブルクリックで近づく、前の視点へ戻る、歩いて見る。材質の共有と当たり判定の見直しで軽くし、視点を動かす間だけ画質を自動で下げる。カローゼルの瞬間移動と、単独動作の入力検査の不足を修正。テスト236件。
+- 2026-12-27: V18 板を実際の速さと縮尺で動かすように変更（PLTCM 入側600・酸洗300・トリマー450 m/min、CGL 150 m/min）。溶接後のループ吸収と張力、レベラーの減速通過、出側防音カバーの表示切替、4段レールの組替台車とプッシュプラー、チョックの寸法、ピットと昇降式フロアプレート。PLTCM 219機器。テスト252件。`public/` は未反映。

@@ -16,6 +16,15 @@
     /** a〜bで立上り、c〜dで戻る動作 */
     function pulse(t, a, b, c, d) { return ease(t, a, b) * (1 - ease(t, c, d)); }
 
+    /**
+     * 溶接点での切断を中心にした工程の進み（0〜1）。切断の時刻 cut（秒）で必ず k になる。
+     * 切断の後は full 秒で全体が進む速さ。切断が早い時は、前の準備だけを速めて、工程の始まりを必ず 0 にする
+     */
+    function cutProgress(sec, cut, k, full) {
+        const pre = Math.max(1e-3, Math.min(cut, k * full));
+        return sec < cut ? k * clamp01((sec - (cut - pre)) / pre) : clamp01(k + (sec - cut) / full);
+    }
+
     /** コンベヤ先頭へのクレーン積込み。t内の[a,b]で行う。戻り値: 受台にコイルが載ったか */
     function craneLoad(p, t, a, b) {
         const k = seg(t, a, b);
@@ -57,7 +66,7 @@
     }
 
     global.ZRM.sequenceKit = Object.freeze({
-        clamp01: clamp01, seg: seg, ease: ease, mix: mix, pulse: pulse,
+        clamp01: clamp01, seg: seg, ease: ease, mix: mix, pulse: pulse, cutProgress: cutProgress,
         payoffStrip: payoffStrip, craneLoad: craneLoad, craneGrab: craneGrab, loadReel: loadReel
     });
 })(window);

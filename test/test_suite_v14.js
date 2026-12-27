@@ -176,7 +176,7 @@
                             const w = box(c, c.d.pre + 'weld');
                             if (w && w.min.x > c.L.LOOP_IN[0] + 0.3 && w.min.x < c.L.LOOP_IN[1] - 0.05) gapSeen += 1;
                             const t = c.e.state.telemetry;
-                            if (t.weldPos !== null && joinedAt < 0) joinedAt = s;
+                            if (t.weldPos !== null && t.weldPos < 1 && joinedAt < 0) joinedAt = s;       // 1周目は、始業の時の溶接点が先を進んでいる
                             if (/溶接中/.test(t.directionText) && weldAt < 0) weldAt = s;
                         }
                     } finally { S.setCut = real[0]; S.setCrop = real[1]; }
@@ -224,7 +224,7 @@
                 const prev = [0, 0];
                 const fell = [0, 0];
                 let still = 0;
-                for (let n = 0; c.e.state.cycleCount < 3 && n < 6000; n++) {
+                for (let n = 0; c.e.state.cycleCount < 3 && n < 9500; n++) {
                     c.e.update(0.1);
                     const st = c.e.state;
                     const type = st.steps[st.stepIndex].type;
@@ -254,7 +254,7 @@
             const S = c.m.weldStations;
             const seen = [];
             let last = -1;
-            ['refill', 'exit_change'].forEach(function (type) {
+            ['refill', 'traverse', 'exit_change'].forEach(function (type) {
                 const D = durOf(c, type);
                 for (let s = 0; s < D; s += 0.25) {
                     pose(c, type, s, 0);
@@ -321,18 +321,22 @@
         runCase('N-110', '正常系(V14 最初の溶接点)', '最初の溶接点も目印付きでラインの最後まで進み、連続運転の途中で消えずに巻き取られること', function () {
             BOTH.forEach(function (line) {
                 const c = open(line);
+                const S = c.m.weldStations;
+                const steps = c.e.state.steps.map(function (q) { return q.type; });
                 let last = 0;
-                [c.d.thread, c.d.steady].forEach(function (type) {
-                    const first = type === c.d.thread;
-                    for (let s = first ? 16 : 0; s < durOf(c, type) * (first ? 1 : 0.85); s += 0.2) {
+                let gone = false;
+                // V18：板の実際の速さで進むため、次の溶接が始まった後も「先を行く溶接点」としてライン内を進む
+                steps.slice(steps.indexOf(c.d.thread)).forEach(function (type, k) {
+                    for (let s = k ? 0 : c.Z[line === 'cgl' ? 'CGL_SPEED' : 'PLTCM_SPEED'].RUN0; s < durOf(c, type) && !gone; s += 0.2) {
                         pose(c, type, s, 0);
-                        const u = c.e.state.telemetry.weldPos;
-                        assert(u !== null && u >= last - 0.02, line + ' ' + type + ' ' + s.toFixed(1) + '秒: 溶接点が途切れました ' + u);
+                        const t = c.e.state.telemetry;
+                        const u = t.weldPosAhead === null ? t.weldPos : t.weldPosAhead;
+                        if (u === null || u < last - 0.02) { gone = true; break; }
+                        assert(t.weldPosAhead === null ? c.m.weldMark.visible : c.m.aheadWeldMark.visible, line + ' ' + type + ' ' + s.toFixed(1) + '秒: 目印が出ていません');
                         last = u;
                     }
                 });
-                pose(c, c.d.steady, durOf(c, c.d.steady), 0);
-                assert(c.e.state.telemetry.weldPos === null, line + ' 巻き取った後も溶接点が残っています');
+                assert(gone && last > S.shear - 0.4, line + ' 最初の溶接点が、シャーに届く前に消えました: ' + last + ' / ' + S.shear);
                 close(c);
             });
         });

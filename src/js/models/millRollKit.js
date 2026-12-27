@@ -1,5 +1,5 @@
 /**
- * V7 圧延機ロール・組替台車キット（PLTCM 6Hi / CGL 調質圧延機 共用）
+ * V7 圧延機ロール・組替台車キット（ロールと軸受箱は PLTCM・CGL 共用。組替台車は CGL 調質圧延機用。PLTCM 用は pushPullerCarKit.js）
  * ・段付きネック付きロール、左右一組のロールチョック
  * ・2ポジション横移動台＋3段伸縮プッシュプラーのロール組替台車
  */
@@ -9,41 +9,45 @@
     global.ZRM = global.ZRM || {};
     const BARREL = 1.45;
 
-    /** 胴・段付きネック・駆動端を持つロール1本（回転グループ） */
+    /** 胴・段付きネック・駆動端を持つロール1本（回転グループ）。o: { neck: 半径, drive, barrel: 胴の長さ, end: ネックの先端の位置 } */
     function buildRoll(mats, r, bodyMat, o) {
         const Z = global.ZRM;
         const g = new THREE.Group();
         const fixed = new THREE.Group();
-        const half = BARREL / 2;
-        fixed.add(Z.makeZRoll(r, BARREL, bodyMat, 0, 0, 0, r > 0.4 ? 64 : 44));
+        const len = o.barrel || BARREL;
+        const half = len / 2;
+        const end = o.end || half + 0.86;
+        const cup = BARREL / 2;                     // 駆動端の継手は、胴の長さによらず同じ位置に付く
+        fixed.add(Z.makeZRoll(r, len, bodyMat, 0, 0, 0, r > 0.4 ? 64 : 44));
         [1, -1].forEach(function (s) {
             fixed.add(Z.makeZRoll(r * 0.80, 0.07, mats.galvSteel, 0, 0, s * (half + 0.035), 36));
-            fixed.add(Z.makeZRoll(o.neck, 0.86, mats.galvSteel, 0, 0, s * (half + 0.43), 32));
+            fixed.add(Z.makeZRoll(o.neck, end - half, mats.galvSteel, 0, 0, s * (half + end) / 2, 32));
         });
-        if (o.drive) fixed.add(Z.makeZRoll(o.neck * 0.82, 0.40, mats.galvSteel, 0, 0, -(half + 1.02), 28), Z.makeBox(o.neck * 1.9, o.neck * 1.1, 0.26, mats.darkSteel, 0, 0, -(half + 1.10)));
+        if (o.drive) fixed.add(Z.makeZRoll(o.neck * 0.82, 0.40, mats.galvSteel, 0, 0, -(cup + 1.02), 28), Z.makeBox(o.neck * 1.9, o.neck * 1.1, 0.26, mats.darkSteel, 0, 0, -(cup + 1.10)));
         Z.compactGroup(fixed);
         g.add(fixed);
         Z.addRollRotationMark(g, r * 0.62, half + 0.072, mats.safetyOrange);
         return g;
     }
 
-    /** 左右1組のロールチョック。原点はロール軸芯 */
+    /** 左右1組のロールチョック。原点はロール軸芯。o.dy: 軸芯に対する箱の上下のずれ（省略時 0） */
     function buildChockPair(mats, o) {
         const Z = global.ZRM;
         const g = new THREE.Group();
+        if (o.hook) Z.addChockCatch(g, mats, o);          // 組替のフックを掛ける耳とピン（操作側）
         [1, -1].forEach(function (s) {
             const w = o.w / 2;
             const h = o.h / 2;
             // 角を落とした鋳鋼ブロック＋中央の軸受ボス
-            g.add(Z.makePlate([[-w, -h * 0.72], [-w * 0.86, -h], [w * 0.86, -h], [w, -h * 0.72], [w, h * 0.72], [w * 0.86, h], [-w * 0.86, h], [-w, h * 0.72]], o.d, o.mat, 0, 0, s * o.z));
+            g.add(Z.makePlate([[-w, -h * 0.72], [-w * 0.86, -h], [w * 0.86, -h], [w, -h * 0.72], [w, h * 0.72], [w * 0.86, h], [-w * 0.86, h], [-w, h * 0.72]], o.d, o.mat, 0, o.dy || 0, s * o.z));
             // 中間ロールチョックの耳（ベンディングシリンダーのラムを受ける）
-            if (o.ear) [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) { g.add(Z.makeBox(0.085, 0.13, 0.34, o.mat, sx * (w + 0.030), sy * -0.052, s * o.z)); }); });
+            if (o.ear) [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) { g.add(Z.makeBox(0.085, 0.13, Math.min(0.34, o.d * 0.8), o.mat, sx * (w + 0.030), sy * -0.052, s * o.z)); }); });
             const f = Z.makeBoltedFlange(o.capR, 0.07, 12, mats.galvSteel, mats.darkSteel);
             f.position.set(0, 0, s * (o.z + o.d / 2 + 0.035));
             g.add(f, Z.makeZRoll(o.capR * 0.52, 0.06, s > 0 ? mats.brass : mats.darkSteel, 0, 0, s * (o.z + o.d / 2 + 0.085), 26));
             [-1, 1].forEach(function (sx) {
                 // 摺動ライナーと吊り金具、オイルミスト継手
-                g.add(Z.makeBox(0.022, o.h * 0.70, o.d * 0.82, mats.brass, sx * (w + 0.008), 0, s * o.z));
+                g.add(Z.makeBox(0.022, o.h * 0.70, o.d * 0.82, mats.brass, sx * (w + 0.008), o.dy || 0, s * o.z));
                 g.add(Z.makeZRoll(0.018, 0.07, mats.brass, sx * w * 0.62, h * 0.50, s * (o.z + o.d / 2 + 0.03), 10));
             });
         });

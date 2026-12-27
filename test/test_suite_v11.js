@@ -300,8 +300,12 @@
             assert(L.MILL_PINCH_X < L.STAND_X[0] && L.MILL_SHEAR_X < L.STAND_X[0] && Math.abs(L.MILL_PINCH_X - L.MILL_SHEAR_X) < 2.5, 'ミル入側の並びが不正です');
             ['pltcm_shear_pinch', 'pltcm_mill_pinch', 'pltcm_mill_shear'].forEach(function (id) { assert(c.Z.PLTCM_EQUIPMENT_MAP[id] && meshesOf(c.root, id).length, '機器がありません: ' + id); });
             const i = stepOf(c, 'rotary_shear_carousel');
-            [0.20, 0.24, 0.28].forEach(function (t) { pose(c, i, t); assert(u.shearPinch.state.close === 1, '切断中に帯鋼を挟んでいません t=' + t); });
-            pose(c, i, 0.8);
+            const D = c.engine.state.steps[i].durationSec;
+            let cut = -1;
+            for (let s = 0; s < D && cut < 0; s += 0.05) { pose(c, i, s / D); if (c.engine.state.telemetry.weldPos >= 9) cut = s; }
+            assert(cut > 1, '切断の時刻が不正です: ' + cut);
+            [-0.5, 0, 0.5].forEach(function (t) { pose(c, i, (cut + t) / D); assert(u.shearPinch.state.close === 1, '切断中に帯鋼を挟んでいません 切断から ' + t + '秒'); });
+            pose(c, i, (cut + 6.8) / D);
             assert(u.shearPinch.state.close === 0, '切断後に開いていません');
             c.engine.setManualOverride('millPinchClose', 1);
             c.engine.setManualOverride('millShearCut', 1);
