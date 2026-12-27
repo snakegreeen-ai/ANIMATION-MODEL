@@ -348,6 +348,8 @@
         const help = Z.uiPreferences.createHelpDialog($('btn-help'), $('help-dialog'));
         const theme = Z.uiPreferences.createThemeSwitch(function () { monitor.refreshColors(); });
 
+        Z.uiPreferences.createViewSpeedSwitch($('view-speed-select'), sceneMgr.controls.setSpeed);
+
         const toggleDim = $('toggle-dim');
         const toggleLabels = $('toggle-labels');
         const toggleFocus = $('toggle-focus');
