@@ -33,6 +33,7 @@
                 <div id="display-popover" class="popover" hidden>
                     <h2>中を見る</h2>
                     <label class="switch-row"><input type="checkbox" id="toggle-xray"><span>圧延機のハウジングを透かす</span><kbd>X</kbd></label>
+                    <label class="switch-row" data-for-line="pltcm"><input type="checkbox" id="toggle-exit-cover" checked><span>圧延機出側の防音カバーを出す</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-floor1"><span>床を透かす（地下設備）</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-elec"><span>電気室の壁を透かす</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-elec-doors"><span>盤の扉をすべて開く</span></label>
@@ -294,6 +295,8 @@
     <script src="js/models/stripGuideKit.js"></script>
     <script src="js/models/coilTransferKit.js"></script>
     <script src="js/models/millRollKit.js"></script>
+    <script src="js/models/pushPullerCarKit.js"></script>
+    <script src="js/models/floorPlateKit.js"></script>
     <script src="js/models/buildingBuilder.js"></script>
     <script src="js/models/millStandBuilder.js"></script>
     <script src="js/models/zrmBenderShearBuilder.js"></script>
@@ -369,8 +372,11 @@
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
     <script src="js/entryPayoff.js"></script>
+    <script src="js/stripFlow.js"></script>
+    <script src="js/pltcmFlow.js"></script>
     <script src="js/pltcmSequence.js"></script>
     <script src="js/pltcmEngine.js"></script>
+    <script src="js/cglFlow.js"></script>
     <script src="js/cglSequence.js"></script>
     <script src="js/cglEngine.js"></script>
     <script src="js/keyTrackKit.js"></script>

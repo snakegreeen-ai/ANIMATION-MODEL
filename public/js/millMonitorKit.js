@@ -19,7 +19,7 @@
     // kf: 変形抵抗(MPa) / stiff: ミル剛性(kN/mm) / share: 荷重の割合 / draft: 圧下の割合（板厚が決まっていない時）
     const MILLS = Object.freeze({
         zrm: Object.freeze({ title: 'ZRM 20段ミル リバース圧延', names: ['20段ミル'], high: [20], kf: 950, stiff: 5200, share: [1], width: 1240 }),
-        pltcm: Object.freeze({ title: 'PLTCM 5スタンド タンデム圧延', names: ['#1', '#2', '#3', '#4', '#5'], high: [6, 6, 6, 6, 6], kf: 720, stiff: 5000, share: [0.94, 1, 0.97, 0.95, 0.90], draft: [0.24, 0.24, 0.22, 0.19, 0.11], width: 1240 }),
+        pltcm: Object.freeze({ title: 'PLTCM 5スタンド タンデム圧延', names: ['#1', '#2', '#3', '#4', '#5'], high: [6, 6, 6, 6, 6], kf: 720, stiff: 5000, share: [0.94, 1, 0.97, 0.95, 0.90], draft: Z.PLTCM_DRAFT, width: 1240 }),
         cgl: Object.freeze({ title: 'CGL 調質圧延', names: ['SPM'], high: [4], kf: 420, stiff: 4500, share: [1], width: 1240 }),
         hsm: Object.freeze({ title: '熱延 粗・仕上圧延', names: ['R1', 'R2', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'], high: [2, 4, 4, 4, 4, 4, 4, 4, 4], hot: true, kf: 150, stiff: 6000, share: [1, 1, 1, 0.98, 0.92, 0.80, 0.72, 0.60, 0.50], width: 1240 })
     });
@@ -267,7 +267,7 @@
                 const lp = Array.isArray(t.looperPct) ? t.looperPct : [0, 0, 0];
                 const v = Array.isArray(t.sectionMpm) ? t.sectionMpm : [0, 0, 0, 0];
                 bars([['入側ルーパー', lp[0] / 100, fmt(num(lp[0])) + ' %'], ['中間ルーパー', lp[1] / 100, fmt(num(lp[1])) + ' %'], ['圧延前ルーパー', lp[2] / 100, fmt(num(lp[2])) + ' %'],
-                    ['入側速度', v[0] / 900, fmt(num(v[0])) + ' m/min', C.warn], ['酸洗速度', v[1] / 900, fmt(num(v[1])) + ' m/min', C.warn], ['圧延機入側速度', v[3] / 900, fmt(num(v[3])) + ' m/min', C.warn]], 168);
+                    ['入側速度', v[0] / 600, fmt(num(v[0])) + ' m/min', C.warn], ['酸洗速度', v[1] / 300, fmt(num(v[1])) + ' m/min', C.warn], ['トリマー速度', v[2] / 450, fmt(num(v[2])) + ' m/min', C.warn], ['圧延機入側速度', v[3] / 300, fmt(num(v[3])) + ' m/min', C.warn]], 168);
             } else if (s.lineId === 'hsm') {
                 frame('温度・材料追跡', s);
                 const T = function (name, v) { return [name, num(v) / 1300, num(v) ? fmt(num(v)) + ' ℃' : '-', C.hot]; };
@@ -277,7 +277,7 @@
                 frame('ライン監視', s);
                 drawWeldRail(t);
                 bars([['入側ルーパー', num(t.entryLooperPct) / 100, fmt(num(t.entryLooperPct)) + ' %'], ['出側ルーパー', num(t.exitLooperPct) / 100, fmt(num(t.exitLooperPct)) + ' %'],
-                    ['入側速度', num(t.entrySpeedMpm) / 200, fmt(num(t.entrySpeedMpm)) + ' m/min', C.warn], ['めっき速度', num(t.lineSpeedMpm) / 200, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn],
+                    ['入側速度', num(t.entrySpeedMpm) / 240, fmt(num(t.entrySpeedMpm)) + ' m/min', C.warn], ['めっき速度', num(t.lineSpeedMpm) / 240, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn],
                     ['均熱温度', num(t.soakTempC) / 1000, fmt(num(t.soakTempC)) + ' ℃', C.hot], ['亜鉛ポット温度', num(t.potTempC) / 1000, fmt(num(t.potTempC)) + ' ℃', C.hot]], 168);
             } else {
                 frame('パススケジュール', s);

@@ -168,8 +168,9 @@
             notcher: tracker.stationAt(6, L.NOTCHER_X, DY), trimmer: tracker.stationAt(6, L.TRIMMER_X, DY),
             tcmIn: tracker.stationAt(8, L.STAND_X[0], L.PASS_Y), tcmOut: tracker.stationAt(8, L.STAND_X[4], L.PASS_Y), shear: tracker.stationAt(8, L.SHEAR_X, L.PASS_Y)
         });
-        function setWeldPosition(u, up, down, showMark) {
-            const p = tracker.setWeldPosition(u, up, down, showMark, u > weldStations.notcher + 1e-6 && u < weldStations.shear);
+        const flowInfo = Z.measureStripFlow(tracker, { 3: ep.looperEntry, 5: ep.looperMid, 7: ep.looperPreTcm });
+        function setWeldPosition(u, up, down, showMark, feed) {
+            const p = tracker.setWeldPosition(u, up, down, showMark, u > weldStations.notcher + 1e-6 && u < weldStations.shear, feed);
             // 溶接点が通る間だけ、出側のスプラッシュガードを上げて段差を逃がす
             const far = p && Math.floor(u) === 8 ? Math.abs(p[0] - md.guards.splashX) : 9;
             md.guards.set({ splash: clamp01((1.9 - far) / 0.9) });
@@ -190,7 +191,7 @@
         const wp = new THREE.Vector3();
         ctx.processRolls.forEach(function (r) {
             const x = r.mesh.getWorldPosition(wp).x;
-            r.section = r.looper || (x < L.LOOPERS.mid.x0 + 0.6 ? 'proc' : (x < L.LOOPERS.pre.x0 + 0.6 ? 'trim' : 'mill'));
+            r.section = r.looper || (x < L.LOOPERS.mid.x0 + 0.6 ? 'proc' : (x < L.LOOPERS.pre.x0 + 0.6 ? 'trim' : (x < L.STAND_X[4] ? 'mill' : 'out')));
         });
         /** lane1/lane2: 払出しレーンの帯鋼 [尾端, 先端]（0〜1）。true=全長、なし=null */
         function setStripVisibility(lane1, lane2, mainLine) { ep.setEntryLineStrips(lane1, lane2, mainLine); }
@@ -273,18 +274,22 @@
             });
             md.standList.forEach(function (st) {
                 const f = st.offsets;
-                st.wrL.position.y = L.PASS_Y - f.wr - gap;
-                st.imrL.position.y = L.PASS_Y - f.imr - gap;
-                st.buL.position.y = L.PASS_Y - f.bur - gap;
-                st.hydGroup.position.y = -gap;
+                // 組替の時は、フックと受けレールが入るように、ロールを上下へ離す
+                st.wrU.position.y = L.PASS_Y + f.wr + f.open.wrU * free;
+                st.imrU.position.y = L.PASS_Y + f.imr + f.open.imrU * free;
+                st.buU.position.y = L.PASS_Y + f.bur + f.open.buU * free;
+                st.wrL.position.y = L.PASS_Y - f.wr - gap - f.open.wrL * free;
+                st.imrL.position.y = L.PASS_Y - f.imr - gap - f.open.imrL * free;
+                st.buL.position.y = L.PASS_Y - f.bur - gap - f.open.buL * free;
+                st.hydGroup.position.y = -gap - f.open.buL * free;
                 st.imrU.position.z = imrSh;
                 st.imrL.position.z = -imrSh;
                 st.wrU.position.z = wrSh;
                 st.wrL.position.z = -wrSh;
                 st.imrShiftRod.position.z = st.shiftRodZ + imrSh;
                 st.wrShiftRod.position.z = st.shiftRodZ + wrSh;
-                st.imrShiftRodL.position.set(st.imrShiftRodL.position.x, st.imrL.position.y, st.shiftRodZ - imrSh);
-                st.wrShiftRodL.position.set(st.wrShiftRodL.position.x, st.wrL.position.y, st.shiftRodZ - wrSh);
+                st.imrShiftRodL.position.set(st.imrShiftRodL.position.x, L.PASS_Y - f.imr - gap, st.shiftRodZ - imrSh);
+                st.wrShiftRodL.position.set(st.wrShiftRodL.position.x, L.PASS_Y - f.wr - gap, st.shiftRodZ - wrSh);
                 st.wedgeBlock.position.x = (wedge - 0.4) * 0.10;
                 st.rockerPlate.rotation.z = (wedge - 0.4) * 0.012;
                 st.benderBlocks.forEach(function (b) { b.scale.y = 1.0 + bend * 0.16; });
@@ -293,10 +298,11 @@
         }
 
         /**
-         * ロール組替の状態。s: { stroke, ext, shift, mill:ミル内ロールの有無, oldOn, newOn }
-         * シャッターが開いていないときは、プッシュプラーをカバー手前で止める（インターロック）
+         * ロール組替の状態。s: { stroke, ext, shift, plate:フロアプレート(0=床の高さ/1=下げた), mill:ミル内ロールの有無, oldOn, newOn }
+         * シャッターが開いていないときは、プッシュプラーをカバー手前で止める（インターロック）。
+         * 台車が少しでも前に出ている間は、フロアプレートを必ず下げておく（台車の下から床板が上がらないようにする）
          */
-        const rc = { stroke: 0, ext: 0, shift: 0, limited: false };
+        const rc = { stroke: 0, ext: 0, shift: 0, limited: false, plate: 0 };
         function setRollChangerState(state) {
             const s = state || {};
             const stroke = clamp01(s.stroke);
@@ -304,14 +310,16 @@
             const max = shutterOpen > 0.98 ? 1 : clamp01((carZ + 1.65 - (L.ENCLOSURE.z + 0.25)) / L.RC_WORK_Z);
             const ext = Math.min(clamp01(s.ext), max);
             rc.stroke = stroke; rc.ext = ext; rc.shift = clamp01(s.shift); rc.limited = ext < clamp01(s.ext) - 1e-6;
+            rc.plate = stroke > 0 ? 1 : clamp01(s.plate);
+            md.floorPlates.set(rc.plate);
             md.rollChangerUnits.forEach(function (u) {
-                u.setState({ stroke: stroke, ext: ext, shift: rc.shift, oldOn: s.oldOn || 'none', newOn: s.newOn || 'none' });
+                u.setState({ stroke: stroke, ext: ext, hook: s.hook, shift: rc.shift, oldOn: s.oldOn || 'none', newOn: s.newOn || 'none' });
             });
             md.standList.forEach(function (st) { st.setRollsVisible(s.mill !== false); });
             return rc;
         }
-        function setRollChangerPose(strokeNorm, extNorm) {
-            return setRollChangerState({ stroke: strokeNorm, ext: extNorm, shift: 0, mill: true, oldOn: 'none', newOn: 'table' });
+        function setRollChangerPose(strokeNorm, extNorm, plateNorm) {
+            return setRollChangerState({ stroke: strokeNorm, ext: extNorm, plate: plateNorm, shift: 0, mill: true, oldOn: 'none', newOn: 'table' });
         }
 
         // ------------------------------------------------------------
@@ -332,11 +340,14 @@
          * lanes: {1:bool,2:bool} で運転中のレーンだけリールとレベラーを回す。
          * trimSpeed / millSpeed: トリマー部・圧延部の速度（省略時は処理部と同じ）
          */
-        function rotateContinuousRolls(dt, entrySpeed, procSpeed, lanes, trimSpeed, millSpeed) {
+        /** v: { entry, proc, trim, mill, out: 圧延機の出側, stand: [各スタンドの出側] }（m/s） */
+        function rotateContinuousRolls(dt, speeds, lanes) {
+            const q = speeds && typeof speeds === 'object' ? speeds : {};
             const d = safeNum(dt, 0);
-            const es = safeNum(entrySpeed, 0);
-            const ps = safeNum(procSpeed, 0);
-            if (es > 0 || (lanes && (lanes[1] > 0 || lanes[2] > 0))) {
+            const es = safeNum(q.entry, 0);
+            const ps = Math.max(0, safeNum(q.proc, 0));
+            const live = function (n) { return lanes && (lanes[n] === true || safeNum(lanes[n], 0) !== 0); };
+            if (es > 0 || live(1) || live(2)) {
                 ctx.entryRolls.forEach(function (r) {
                     if (r.lane && lanes && !lanes[r.lane]) return;
                     // 順番待ちの板を送るレーンは、入側とは別の速さ（数値）で回す
@@ -345,13 +356,13 @@
                     r.mesh.rotation.z += (r.inverted ? 1 : -1) * v / rad * d;
                 });
             }
-            const ts = Math.max(0, safeNum(trimSpeed, ps));
-            const ms = Math.max(0, safeNum(millSpeed, ps));
+            const ts = Math.max(0, safeNum(q.trim, ps));
+            const ms = Math.max(0, safeNum(q.mill, ps));
             // ルーパーのロールは、前後の区間の平均の速さで回る
-            const v = { proc: ps, trim: ts, mill: ms, entry: (es + ps) / 2, mid: (ps + ts) / 2, pre: (ts + ms) / 2 };
+            const v = { proc: ps, trim: ts, mill: ms, out: Math.max(0, safeNum(q.out, ms)), entry: (es + ps) / 2, mid: (ps + ts) / 2, pre: (ts + ms) / 2 };
             ctx.processRolls.forEach(function (r) { const s = v[r.section]; if (s > 0) r.mesh.rotation.z += (r.inverted ? 1 : -1) * s / r.radius * d; });
             // 後段ほど板が薄くなるため、体積一定則に従って速くなる
-            if (ms > 0) ctx.tcmRolls.forEach(function (r) { r.mesh.rotation.z += r.sign * ms * (1 + r.stand * 0.55) / r.radius * d; });
+            if (ms > 0) ctx.tcmRolls.forEach(function (r) { r.mesh.rotation.z += r.sign * safeNum(q.stand && q.stand[r.stand], ms) / r.radius * d; });
         }
         /** カローゼルのマンドレル回転。i=0/1、v=周速(m/s) */
         function rotateTr(dt, i, v) {
@@ -390,6 +401,8 @@
             setTankCover: ep.setTankCover,
             tankCovers: ep.tankCovers,
             exitCover: exitCover,
+            setExitCoverVisible: exitCover.setVisible,
+            getExitCoverVisible: exitCover.getVisible,
             stopWeldArc: stopWeldArc,
             getGlow: getGlow,
             setWeldPose: setWeldPose,
@@ -407,6 +420,7 @@
             inspPorCoil: md.inspPorCoil,
             exitWbCoils: md.exitWbCoils,
             rollChangerUnits: md.rollChangerUnits,
+            floorPlates: md.floorPlates,
             standList: md.standList,
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
@@ -420,6 +434,9 @@
             trimmer: ep.trimmer,
             weldStations: weldStations,
             guides: guides, guards: md.guards, fluid: fluid,
+            flowInfo: flowInfo,
+            setAheadWeld: tracker.setAheadWeld,
+            aheadWeldMark: tracker.aheadMark.group,
             weldTravel: tracker.weldTravel,
             setWeldPosition: setWeldPosition,
             getWeldPosition: tracker.getWeldPosition,

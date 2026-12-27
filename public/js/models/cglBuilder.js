@@ -120,9 +120,10 @@
             furnace: (indexOf('cgl_strip_furnace_1') + indexOf('cgl_strip_wet')) / 2, pot: indexOf('cgl_strip_wet') + 0.2, tower: indexOf('cgl_strip_tower') + 0.5,
             spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5, inspect: iD + 0.55, shear: iD + 0.9995
         });
+        const flowInfo = Z.measureStripFlow(tracker, (function (m) { m[indexOf('cgl_strip_entry_looper')] = ep.entryLooper; m[indexOf('cgl_strip_exit_looper')] = fi.exitLooper; return m; })({}));
         /** u: 溶接点の位置（null=ライン内に無い）。up / down = { w, t, c } */
-        function setWeldPosition(u, up, down, showMark) {
-            const p = tracker.setWeldPosition(u, up, down, showMark, false);
+        function setWeldPosition(u, up, down, showMark, feed) {
+            const p = tracker.setWeldPosition(u, up, down, showMark, false, feed);
             // 溶接点がその検出器の区間を通る間、表示灯が赤に変わる
             guides.wpd.forEach(function (d, i) { d.setDetect(Boolean(p) && Math.abs(u - guideAt[i]) < 0.35); });
         }
@@ -182,7 +183,8 @@
             const d = num(dt, 0);
             if (!(d > 0)) return;
             const s = { entry: num(v.entry, 0), proc: num(v.proc, 0), exit: num(v.exit, 0) };
-            if (s.entry || (v.lanes && (v.lanes[1] > 0 || v.lanes[2] > 0))) {
+            const live = function (n) { return v.lanes && (v.lanes[n] === true || num(v.lanes[n], 0) !== 0); };
+            if (s.entry || live(1) || live(2)) {
                 ctx.entryRolls.forEach(function (r) {
                     if (r.lane && v.lanes && !v.lanes[r.lane]) return;
                     // 順番待ちの板を送るレーンは、入側とは別の速さ（数値）で回す
@@ -260,6 +262,7 @@
             setRollChanger: fi.setRollChanger,
             setRollChangerMirrored: fi.setRollChangerMirrored,
             spmRolls: fi.spmRolls,
+            flowInfo: flowInfo, setAheadWeld: tracker.setAheadWeld, aheadWeldMark: tracker.aheadMark.group,
             weldStations: weldStations, weldTravel: tracker.weldTravel, setWeldPosition: setWeldPosition, getWeldPosition: tracker.getWeldPosition,
             getWeldPoint: tracker.getWeldPoint, weldMark: tracker.mark.group,
             setStripEmphasis: setStripEmphasis, getStripEmphasis: tracker.getEmphasis,

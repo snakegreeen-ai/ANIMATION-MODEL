@@ -9,7 +9,7 @@
 
     const B1_Y = -4.12;
 
-    /** 床開口の一覧（コイルカーピット・搬送ピット・ルーパー・ミル基礎） */
+    /** 床開口の一覧（コイルカーピット・搬送ピット・ルーパー・ミル基礎・ロール組替台車のピット） */
     function pltcmFloorHoles() {
         const L = global.ZRM.PLTCM_LAYOUT;
         const h = L.PIT_HALF_W;
@@ -22,6 +22,8 @@
             holes.push({ x0: L.LOOPERS[k].x0 - 0.75, x1: L.LOOPERS[k].x1 + 0.75, z0: -1.65, z1: 1.65, looper: true, x2: L.LOOPERS[k].x2 });
         });
         holes.push({ x0: L.MILL_PIT.x0, x1: L.MILL_PIT.x1, z0: -L.MILL_PIT.z, z1: L.MILL_PIT.z, mill: true });
+        const RP = L.RC_PIT;
+        L.STAND_X.forEach(function (x) { holes.push({ x0: x - RP.half, x1: x + RP.half, z0: RP.z0, z1: RP.z1, change: true }); });
         holes.push({ x0: L.EXIT_X - h, x1: L.EXIT_X + h, z0: -1.05, z1: L.EXIT_PIT_Z1 });
         // カローゼルの旋回ピット（コイルカーピットとつながる）とベルトラッパーの浅いピット
         const TP = L.TURRET_PIT;
@@ -74,6 +76,18 @@
                     const z0 = L.BRIDLES.some(function (b) { return Math.abs(b - x) < 1.1; }) ? 1.18 : 0.80;
                     civil.add(Z.makeHandrail([x, 0, -1.72], [x, 0, -z0], 1.05, mats.safetyYellow), Z.makeHandrail([x, 0, z0], [x, 0, 1.72], 1.05, mats.safetyYellow));
                 });
+            } else if (h.change) {
+                // ロール組替台車のピット（底・側壁・縁の注意表示）
+                const d = L.RC_PIT.depth;
+                const l = h.z1 - h.z0;
+                const mz = (h.z0 + h.z1) / 2;
+                civil.add(box(w + 0.32, 0.16, l + 0.32, mats.concreteMat, mx, -d - 0.08, mz));
+                [-1, 1].forEach(function (s) {
+                    civil.add(box(0.16, d - 0.22, l + 0.32, mats.concreteMat, mx + s * (w / 2 + 0.08), -0.22 - (d - 0.22) / 2, mz));
+                    civil.add(box(w, d - 0.22, 0.16, mats.concreteMat, mx, -0.22 - (d - 0.22) / 2, s < 0 ? h.z0 - 0.08 : h.z1 + 0.08));
+                    civil.add(box(0.09, 0.02, l, mats.hazardStripe, mx + s * (w / 2 + 0.045), 0.002, mz));
+                });
+                civil.add(box(w + 0.18, 0.02, 0.09, mats.hazardStripe, mx, 0.002, h.z1 + 0.045));
             } else if (h.mill) {
                 [-1, 1].forEach(function (s) {
                     civil.add(box(w + 0.4, 1.35, 0.22, mats.concreteMat, mx, -0.89, s * (h.z1 + 0.11)));
@@ -97,6 +111,12 @@
             zone.add(p);
             [-2.5, 2.5].forEach(function (dz) { zone.add(box(b[2], 0.017, 0.08, lineMat, b[0], 0.010, b[1] + dz)); });
             [-b[2] / 2, b[2] / 2].forEach(function (dx) { zone.add(box(0.08, 0.017, 5.0, lineMat, b[0] + dx, 0.010, b[1])); });
+        });
+        // ミルの前の通路の線。ピットの上はフロアプレートに描いた線がつなぐ
+        [-1, 0, 1, 2, 3, 4].forEach(function (i) {
+            const a = i < 0 ? L.ENCLOSURE.x0 : L.STAND_X[i] + L.RC_PIT.half + 0.09;
+            const b = i > 3 ? L.ENCLOSURE.x1 : L.STAND_X[i + 1] - L.RC_PIT.half - 0.09;
+            L.FLOOR_PLATE.lineZ.forEach(function (z) { zone.add(box(b - a, 0.008, 0.08, lineMat, (a + b) / 2, 0.005, z)); });
         });
         Z.compactGroup(zone);
         zone.traverse(function (m) { if (m.isMesh) { m.receiveShadow = true; ctx.floor1Meshes.push(m); } });

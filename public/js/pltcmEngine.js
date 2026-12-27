@@ -38,7 +38,7 @@
                 directionText: '連続運転待機',
                 lineSpeedMpm: 0,
                 hInMm: 3.60,
-                hOutMm: 0.45,
+                hOutMm: 0.80,
                 reductionPct: 87.5,
                 tensionInKn: 85,
                 tensionOutKn: 165,
@@ -212,8 +212,8 @@
                     burBalance: ov.tcmBurBalance, splashGuard: ov.tcmSplashGuard
                 });
             }
-            if (ov.rollChangerStroke !== undefined || ov.pushPullerExt !== undefined) {
-                model.setRollChangerPose(ov.rollChangerStroke || 0, ov.pushPullerExt || 0);
+            if (ov.rollChangerStroke !== undefined || ov.pushPullerExt !== undefined || ov.tcmFloorPlate !== undefined) {
+                model.setRollChangerPose(ov.rollChangerStroke || 0, ov.pushPullerExt || 0, ov.tcmFloorPlate || 0);
             }
             if (ov.flyingShearCut !== undefined) {
                 model.fsDrumU.rotation.z = ov.flyingShearCut * Math.PI * 2;

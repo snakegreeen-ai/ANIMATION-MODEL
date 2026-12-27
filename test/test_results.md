@@ -1,14 +1,14 @@
 # 鉄鋼ライン 3Dシミュレーター テスト結果・不具合対策記録 (`test/test_results.md`)
 
 - **実施日時**: 2026-12-27（V18 板の実速度・ロール組替の見直し）
-- **対象**: `src/`（V18）で252件を実行し全合格。`public/` は V17 のままで、今回は実行していない
+- **対象**: `src/` と `public/`（どちらも V18）。それぞれで252件を実行し全合格
 - **テストプログラム**: [test_runner.html](test_runner.html)、[test_suite.js](test_suite.js)、[test_suite_v7.js](test_suite_v7.js)、[test_suite_v8.js](test_suite_v8.js)、[test_suite_v9.js](test_suite_v9.js)、[test_suite_v10.js](test_suite_v10.js)、[test_suite_v11.js](test_suite_v11.js)、[test_suite_v12.js](test_suite_v12.js)、[test_suite_v13.js](test_suite_v13.js)、[test_suite_v14.js](test_suite_v14.js)、[run_tests.ps1](run_tests.ps1)
 
 ---
 
 ## 1. 自動テストスイート結果サマリー（回帰236件＋V18新規16件）
 
-- **合計**: 252件（`run_tests.ps1` ヘッドレスChrome。`src/`、分割数6で全合格）
+- **合計**: 252件（`run_tests.ps1` ヘッドレスChrome。`src/`・`public/` とも分割数6で全合格）
 - **合格 (PASS)**: 252件
 - **失敗 (FAIL)**: 0件
 - **うち想定外テスト（異常系・境界値・割込み・セキュリティ・型防御）**: 103件（基準5件以上を達成）
@@ -627,7 +627,7 @@ V6で仕様変更に合わせて期待値を直した既存テスト: `N-15`（�
 - チョックの上下のすき間（圧延中）：BUR–IMR 260、IMR–WR 172、WR–WR 167 mm。
 - 目視：フロアプレートの上・途中・下、台車の前進、引き戻し後、CGLの「溶接点の通過」、防音カバーの切替。
 - 描画部品数：組替中の確認した視点で約510〜950個（上限2,300個以内）。
-- 未実施：`public/` での全件テスト、Edge・Firefox、描画の速さ（毎秒のコマ数）の計測、実機の図面・動画との照合。
+- 未実施：Edge・Firefox、描画の速さ（毎秒のコマ数）の計測、実機の図面・動画との照合。
 
 ## 30. V18 攻撃者視点のレビュー
 

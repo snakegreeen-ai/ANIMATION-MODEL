@@ -84,6 +84,8 @@
         const total = order.length;
         const mark = createWeldMark(o.name);
         root.add(mark.group);
+        const aheadMark = createWeldMark(o.name + '_ahead');      // 先に進んでいる、1つ前の溶接点
+        root.add(aheadMark.group);
         const num = function (v, d) { const n = Number(v); return isFinite(n) ? n : d; };
         const lengthOf = function (i) { return Z.stripPathLength(order[i].getPoints() || []); };
         const cleanPos = function (u) { return Math.max(0, Math.min(total, num(u, 0))); };
@@ -121,11 +123,12 @@
          * 溶接点の位置に合わせて、帯鋼の板幅・板厚・色を切り替える。戻り値は溶接点 [x, y, 向きx, 向きy]（無ければ null）
          * u=null は溶接点なし（全区間が down の寸法）。up / down = { w, t, c }。notch: 溶接部の板端を切り欠いてあるか
          */
-        function setWeldPosition(u, up, down, showMark, notch) {
+        function setWeldPosition(u, up, down, showMark, notch, feed) {
             const none = typeof u !== 'number' || !isFinite(u);
             const pos = none ? -1 : cleanPos(u);
             const at = Math.floor(pos);
-            o.upstream.forEach(function (s) { s.setScale(up.w, up.t, up.c); });
+            const lead = feed || up;                                // 溶接機より上流の板（溶接の前は、次のコイル）
+            o.upstream.forEach(function (s) { s.setScale(lead.w, lead.t, lead.c); });
             order.forEach(function (s, i) {
                 if (i !== at) { const q = i < at ? up : down; s.setScale(q.w, q.t, q.c); return; }
                 const d = (pos - at) * lengthOf(i);
@@ -143,8 +146,19 @@
             point = p;
             return p;
         }
+        /** 1つ前の溶接点の目印。前後の板が同じ寸法の時だけ使うため、板の形は変えない */
+        function setAheadWeld(u, w, t) {
+            const on = typeof u === 'number' && isFinite(u) && u >= 0 && u < total;
+            const i = Math.floor(u);
+            const p = on ? Z.pointAlongStrip(order[i].getPoints(), (u - i) * lengthOf(i)) : null;
+            aheadMark.group.visible = Boolean(p && emphasis);
+            if (p) aheadMark.place(p, num(w, 1), 0.007 * num(t, 1) + 0.004);
+        }
         return {
             total: total,
+            lengthOf: lengthOf,
+            setAheadWeld: setAheadWeld,
+            aheadMark: aheadMark,
             mark: mark,
             stationAt: stationAt,
             weldTravel: weldTravel,
@@ -152,11 +166,29 @@
             getWeldPosition: function () { return weldPos; },
             /** 追従する視点の行き先。溶接点が無い間は、次に溶接する場所（溶接機） */
             getWeldPoint: function () { return point ? { x: point[0], y: point[1], live: true } : { x: o.home[0], y: o.home[1], live: false }; },
-            setEmphasis: function (on) { emphasis = Boolean(on); if (!emphasis) mark.group.visible = false; },
+            setEmphasis: function (on) { emphasis = Boolean(on); if (!emphasis) mark.group.visible = aheadMark.group.visible = false; },
             getEmphasis: function () { return emphasis; }
         };
     }
 
+    /**
+     * 速度の計算に使う、帯鋼区間の長さ（m）。loopers: { 区間の番号: ルーパー }
+     * ルーパーは、台車の位置 0〜1 を10等分した時の長さを測る。終わったら中央へ戻す
+     */
+    function measureStripFlow(tracker, loopers) {
+        const len = [];
+        const loop = {};
+        for (let i = 0; i < tracker.total; i++) {
+            if (!loopers[i]) { len.push(tracker.lengthOf(i)); continue; }
+            len.push(0);
+            loop[i] = [];
+            for (let k = 0; k <= 10; k++) { loopers[i].setPos(k / 10); loop[i].push(tracker.lengthOf(i)); }
+            loopers[i].setPos(0.5);
+        }
+        return Object.freeze({ len: len, loop: loop });
+    }
+
+    global.ZRM.measureStripFlow = measureStripFlow;
     global.ZRM.createStripLineMaterial = createStripLineMaterial;
     global.ZRM.createStripTracker = createStripTracker;
 })(window);

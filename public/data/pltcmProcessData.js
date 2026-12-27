@@ -42,8 +42,8 @@
                 id: 'pltcm_step_2',
                 type: 'por_peeler_thread',
                 shortLabel: '2.先端位置決め→ピラー口出・通板',
-                label: '先端の位置決め → 口出し → 先端をシャーで切断 → 溶接機へ通板・溶接 → 地下4層ルーパーへ貯蔵',
-                durationSec: 20.0,
+                label: '先端の位置決め → 口出し → 先端をシャーで切断 → 溶接機へ通板・溶接 → ループを吸収し、PORで張力を入れてから立上げ → 地下4層ルーパーへ貯蔵',
+                durationSec: 31.0,
                 activeEquipment: [
                     'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_bridle1',
                     'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
@@ -57,8 +57,8 @@
                 id: 'pltcm_step_3',
                 type: 'steady_and_prep2',
                 shortLabel: '3.連続圧延＆後続コイル装入',
-                label: '2F酸洗/トリマー＋6Hi TCM連続圧延中（並行してWBの1区画送りと、空いているPORへの後続コイル装入・口出し）',
-                durationSec: 18.0,
+                label: '2F酸洗/トリマー＋6Hi TCM連続圧延中。酸洗は 300 m/min（並行してWBの1区画送りと、空いているPORへの後続コイル装入・口出し）',
+                durationSec: 28.0,
                 isCycleStart: true,
                 activeEquipment: [
                     'pltcm_por1', 'pltcm_por2', 'pltcm_entry_crane', 'pltcm_entry_wb',
@@ -76,8 +76,8 @@
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
                 shortLabel: '4.溶接＆POR切替（ルーパー吐出）',
-                label: '前のコイルの尾端をシャーで切断して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接（停止中も地下ルーパーの吐出で圧延は継続）',
-                durationSec: 16.0,
+                label: '前のコイルの尾端をシャーで切断して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進（停止中も地下ルーパーの吐出で圧延は継続）',
+                durationSec: 22.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_welder',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
@@ -92,7 +92,7 @@
                 id: 'pltcm_step_5',
                 type: 'looper_refill',
                 shortLabel: '5.ルーパー追込み',
-                label: '溶接完了 → 入側を高速にして地下ルーパーを追い込み（空になったルーパーへ板をためる）。溶接点もルーパーへ入る',
+                label: '張力を入れ終えた入側を 600 m/min まで上げ、地下ルーパーを追い込み（空になったルーパーへ板をためる）。溶接点もルーパーへ入る',
                 durationSec: 12.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_welder', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_bridle1', 'pltcm_looper_entry',
@@ -108,8 +108,8 @@
                 id: 'pltcm_step_6',
                 type: 'leveler_change',
                 shortLabel: '6.テンションレベラーのインターメッシュ変更',
-                label: '溶接点がテンションレベラーに近づくと処理部を減速 → ロールを開放して溶接点を通過 → 次の板に合わせてインターメッシュ（かみ合い量）を変更',
-                durationSec: 13.0,
+                label: '溶接点がテンションレベラーに近づくと酸洗を減速（止めない） → ロールを開放して溶接点を低速で通過 → 次の板に合わせてインターメッシュ（かみ合い量）を閉じ、再加速',
+                durationSec: 12.0,
                 activeEquipment: ['pltcm_tension_leveler', 'pltcm_bridle2', 'pltcm_bridle3', 'pltcm_looper_entry', 'pltcm_looper_mid', 'pltcm_pickling', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_wpd', 'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume', 'pltcm_carousel_tr']
             },
             {
@@ -117,7 +117,7 @@
                 type: 'trimmer_width',
                 shortLabel: '7.ノッチング・トリマー停止・幅替え',
                 label: '溶接点をノッチャーで止めて板端を切り欠き → トリマーで止めて刃の幅を次の板へ変更 → 再起動（停止中も前後のルーパーで酸洗と圧延は継続）',
-                durationSec: 18.0,
+                durationSec: 20.0,
                 activeEquipment: ['pltcm_notcher', 'pltcm_trimmer', 'pltcm_scrap_conveyor', 'pltcm_bridle4', 'pltcm_bridle5', 'pltcm_looper_mid', 'pltcm_looper_pre_tcm', 'pltcm_pulpit_trim', 'pltcm_pickling', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume', 'pltcm_carousel_tr']
             },
             {
@@ -125,7 +125,7 @@
                 type: 'tcm_decel',
                 shortLabel: '8.TCM入側で自動減速・溶接点通過',
                 label: '圧延機の手前で溶接点を検出 → 圧延速度を自動で減速 → 溶接点を低速で通しながら板厚の設定を変更 → シャーの手前へ',
-                durationSec: 13.0,
+                durationSec: 13.5,
                 activeEquipment: ['pltcm_ih', 'pltcm_bridle6', 'pltcm_mill_pinch', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_wpd', 'pltcm_tcm_hagc', 'pltcm_tcm_bending', 'pltcm_tcm_drives', 'pltcm_thickness_gauges', 'pltcm_tension_meters', 'pltcm_shape_rolls', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume', 'pltcm_looper_pre_tcm', 'pltcm_carousel_tr', 'pltcm_pulpit']
             },
             {
@@ -133,7 +133,7 @@
                 type: 'rotary_shear_carousel',
                 shortLabel: '9.切断→巻付→満巻コイル払出し',
                 label: '溶接点を低速のまま走間切断 → 待機中のベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉',
-                durationSec: 12.0,
+                durationSec: 14,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors',
                     'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
@@ -160,31 +160,33 @@
             {
                 id: 'pltcm_rc_1',
                 type: 'rc_shutter_open',
-                shortLabel: 'RC1.ミル停止＆縦型シャッター全開',
-                label: '圧延ライン停止・クーラント停止 → F1〜F5 全5STDの縦型保護シャッターを上方へ全開',
+                shortLabel: 'RC1.ミル停止＆シャッター全開・フロアプレート下降',
+                label: '圧延ライン停止・クーラント停止 → F1〜F5 全5STDの縦型保護シャッターを上方へ全開し、ミル前のフロアプレートをピットの底へ下げる',
                 durationSec: 5.0,
-                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer', 'pltcm_mill_pinch', 'pltcm_shear_pinch', 'pltcm_pulpit']
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer', 'pltcm_tcm_floor_plate', 'pltcm_mill_pinch', 'pltcm_shear_pinch', 'pltcm_pulpit']
             },
             {
                 id: 'pltcm_rc_2',
                 type: 'rc_extract',
                 shortLabel: 'RC2.組替台車前進＆旧ロール引抜',
-                label: '各スタンドの組替台車がミル前まで前進し、伸縮プッシュプラーで旧WR/IMRをチョックごと引き抜き',
-                durationSec: 8.0,
+                label: '各スタンドの組替台車がミル前まで前進し、台車の上を走るプッシュプラーがチョックにフックを掛けて旧WR/IMRを引き戻す',
+                durationSec: 16.0,
                 activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer']
             },
             {
                 id: 'pltcm_rc_3',
                 type: 'rc_insert',
-                shortLabel: 'RC3.新ロール挿入＆縦型シャッター閉止',
-                label: 'テーブル横移動で新ロールを芯合せ → 押込み → 離脱・台車後退 → 全縦型シャッター閉止（組替完了）',
-                durationSec: 7.0,
-                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer', 'pltcm_pulpit']
+                shortLabel: 'RC3.新ロール挿入＆シャッター閉止・フロアプレート上昇',
+                label: '低い位置の台が横へずれて（サイドシフト）新ロールを芯合せ → プッシュプラーで押込み → フックを外して台車が後退 → 全縦型シャッター閉止 → フロアプレートを床の高さへ上げる（組替完了）',
+                durationSec: 19.0,
+                activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer', 'pltcm_tcm_floor_plate', 'pltcm_pulpit']
             }
         ];
     }
 
     global.ZRM.PLTCM_CAMERA_PRESETS = PLTCM_CAMERA_PRESETS;
+    /** 5スタンドの圧下の割合。圧延機の中の板の速さと、運転室の圧延モニターで同じ値を使う */
+    global.ZRM.PLTCM_DRAFT = Object.freeze([0.24, 0.24, 0.22, 0.19, 0.11]);
     global.ZRM.buildPltcmFlowSteps = buildPltcmFlowSteps;
     global.ZRM.buildPltcmRollChangeSteps = buildPltcmRollChangeSteps;
 })(window);

@@ -368,10 +368,23 @@
             const flag = Boolean(toggleStripColor && toggleStripColor.checked);
             if (m && m.getStripEmphasis() !== flag) m.setStripEmphasis(flag);
         }
+        const toggleExitCover = $('toggle-exit-cover');
+        /** PLTCM の圧延機出側の防音カバーを出す・隠す */
+        function setExitCover(flag) {
+            const m = Z.app ? Z.app.pltcmModel : null;
+            if (m) m.setExitCoverVisible(flag);
+            if (toggleExitCover) toggleExitCover.checked = flag;
+        }
+        on(toggleExitCover, 'change', function () {
+            setExitCover(toggleExitCover.checked);
+            // 隠した機器を選んだままにしない
+            if (!toggleExitCover.checked && interactionMgr.getSelectedId() === 'pltcm_exit_cover') interactionMgr.selectEquipment(null, false);
+        });
+        interactionMgr.onSelect(function (eq) { if (eq && eq.id === 'pltcm_exit_cover') setExitCover(true); });     // 一覧から選んだ時は、隠していても出す
         on(toggleStripColor, 'change', function () { applyStripColor(); updateUI(); });
         on(toggleFlow, 'change', function () { Z.fluidPower.setFlowVisible(toggleFlow.checked); });
         on(toggleDimPlant, 'change', function () { sceneMgr.setPlantDim(toggleDimPlant.checked); });
-        [toggleStripColor, toggleFlow, toggleDimPlant].forEach(function (b) { if (b) b.checked = true; });
+        [toggleStripColor, toggleFlow, toggleDimPlant, toggleExitCover].forEach(function (b) { if (b) b.checked = true; });
         on(toggleSplitHousing, 'change', function () {
             // ハウジングの型を選べるのはZRMだけ
             if (typeof simEngine.setHousingType !== 'function') { toggleSplitHousing.checked = false; return; }

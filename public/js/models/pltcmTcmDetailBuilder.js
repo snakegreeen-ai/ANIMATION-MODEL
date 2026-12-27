@@ -32,7 +32,9 @@
             const parts = {};
             [['wr', f.wr], ['imr', f.imr], ['bur', f.bur]].forEach(function (k) {
                 ['U', 'L'].forEach(function (s) {
-                    const c = Z.makeChockPair(mats, Z.TCM_CHOCK[k[0]](mats));
+                    const spec = Z.TCM_CHOCK[k[0]](mats);
+                    if (spec.dy && s === 'L') spec.dy = -spec.dy;       // バックアップロールの箱は、中間ロールの箱から離して外側へ寄せる
+                    const c = Z.makeChockPair(mats, spec);
                     c.position.y = PASS + (s === 'U' ? 1 : -1) * k[1];
                     const key = (k[0] === 'bur' ? 'bu' : k[0]) + s;
                     parts[key] = c;
