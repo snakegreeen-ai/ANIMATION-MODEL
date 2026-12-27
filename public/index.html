@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>鉄鋼ライン 3Dシミュレーター</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/learn.css">
 </head>
 <body>
     <!-- 画面で使うアイコン（外部ファイルは読み込まない） -->
@@ -26,6 +27,39 @@
         </div>
         <h1 id="app-main-title">冷間圧延 20段リバースミル（ZRM）</h1>
         <div class="top-actions">
+            <div class="popover-anchor">
+                <button type="button" id="btn-learn" class="btn-top btn-learn" aria-expanded="false" aria-controls="learn-popover">学ぶ</button>
+                <div id="learn-popover" class="popover learn-popover" hidden>
+                    <div class="segmented learn-modes" role="group" aria-label="学び方">
+                        <button type="button" data-learn-mode="visit">見学モード</button>
+                        <button type="button" data-learn-mode="study">学習モード</button>
+                    </div>
+                    <div data-learn-for="visit">
+                        <p class="learn-note">主要な設備を流れの順に見て、鉄の板ができるまでを知る</p>
+                        <button type="button" id="learn-map" class="btn-menu"><b>全体の流れ</b><span>鉄鉱石から製品まで、5つのラインのつながり</span></button>
+                        <button type="button" id="learn-course" class="btn-menu"><b>通しで見学する</b><span>5つのラインの主要設備を、工程の順に回る</span></button>
+                        <button type="button" id="learn-tour" class="btn-menu"><b id="learn-tour-name">このラインを見学する</b><span>今のラインの要点を、順番に見て回る</span></button>
+                    </div>
+                    <div data-learn-for="study" hidden>
+                        <p class="learn-note">機器の用途・動作の注意点・理論式・制御を詳しく学ぶ</p>
+                        <button type="button" id="learn-study" class="btn-menu"><b id="learn-study-name">このラインを学習する</b><span>板の流れに沿って、機器を細かく学ぶ</span></button>
+                        <button type="button" id="learn-control" class="btn-menu"><b>制御のしくみ</b><span>張力・板厚・形状・めっき付着量・流量・温度</span></button>
+                        <button type="button" id="learn-theory" class="btn-menu"><b>理論式と関係グラフ</b><span>圧延・張力・電動機（d-q軸）</span></button>
+                        <button type="button" id="learn-units" class="btn-menu"><b>単位の変換</b><span>荷重・張力・圧力・速度・I-unitなど15種類</span></button>
+                    </div>
+                    <h2>調べる</h2>
+                    <button type="button" id="learn-glossary" class="btn-menu"><b>用語集</b><span>現場で使う言葉を、やさしく説明</span></button>
+                    <button type="button" id="learn-safety" class="btn-menu"><b>安全の基本</b><span>工場にある危険と、防ぎ方</span></button>
+                    <h2>見せ方</h2>
+                    <label class="switch-row"><input type="checkbox" id="toggle-hazard"><span>危険な場所を3D画面に出す</span></label>
+                    <div class="setting-row"><span>説明の文</span>
+                        <div class="segmented" role="group" aria-label="説明の文">
+                            <button type="button" data-text-level="easy">やさしい</button>
+                            <button type="button" data-text-level="expert">専門</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <button type="button" id="btn-toggle-left" class="btn-top is-active" title="機器一覧を開閉（E）">機器一覧</button>
             <button type="button" id="btn-toggle-right" class="btn-top is-active" title="運転モニタを開閉（M）">運転モニタ</button>
             <div class="popover-anchor">
@@ -90,6 +124,7 @@
         <section class="viewport-section">
             <div id="viewport-container" class="viewport-container"></div>
             <div id="label-3d-layer" class="label-3d-layer"></div>
+            <div id="hazard-layer" class="label-3d-layer"></div>
 
             <div class="viewport-head">
             <nav id="camera-presets" class="view-bar" aria-label="視点の切替"></nav>
@@ -100,6 +135,7 @@
                 <button type="button" id="btn-open-detail" class="btn-ghost-sm">詳細</button>
                 <button type="button" id="btn-clear-selection" class="btn-icon" aria-label="機器の選択を解除"><svg><use href="#i-close"/></svg></button>
             </div>
+            <section id="tour-card" class="tour-card" aria-label="見学と学習の案内" aria-live="polite" hidden></section>
             </div>
 
             <div class="viewport-foot">
@@ -258,6 +294,45 @@
         </div>
     </dialog>
 
+    <dialog id="map-dialog" class="help-dialog learn-dialog" aria-labelledby="map-title">
+        <form method="dialog"><button class="btn-icon" aria-label="全体の流れを閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="map-title">鉄ができるまで：全体の流れ</h2>
+        <div id="map-body" class="learn-body"></div>
+        <label class="switch-row map-start"><input type="checkbox" id="map-start"><span>アプリを開いた時に、この画面を出す</span></label>
+    </dialog>
+
+    <dialog id="glossary-dialog" class="help-dialog learn-dialog is-narrow" aria-labelledby="glossary-title">
+        <form method="dialog"><button class="btn-icon" aria-label="用語集を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="glossary-title">用語集</h2>
+        <div class="search-box"><input type="search" id="glossary-search" placeholder="用語・読み・意味で検索" aria-label="用語を検索" autocomplete="off" maxlength="60"></div>
+        <div id="glossary-list" class="learn-scroll"></div>
+    </dialog>
+
+    <dialog id="units-dialog" class="help-dialog learn-dialog" aria-labelledby="units-title">
+        <form method="dialog"><button class="btn-icon" aria-label="単位の変換を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="units-title">単位の変換</h2>
+        <div id="units-body" class="learn-body"></div>
+    </dialog>
+
+    <dialog id="safety-dialog" class="help-dialog learn-dialog" aria-labelledby="safety-title">
+        <form method="dialog"><button class="btn-icon" aria-label="安全の基本を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="safety-title">安全の基本</h2>
+        <div id="safety-body" class="learn-body"></div>
+    </dialog>
+
+    <dialog id="theory-dialog" class="help-dialog learn-dialog is-wide" aria-labelledby="theory-title">
+        <form method="dialog"><button class="btn-icon" aria-label="理論式を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="theory-title">理論式と関係グラフ</h2>
+        <div class="theory-tabs" role="tablist" aria-label="理論式の種類"></div>
+        <div class="theory-body"></div>
+    </dialog>
+    <dialog id="control-dialog" class="help-dialog learn-dialog is-wide" aria-labelledby="control-title">
+        <form method="dialog"><button class="btn-icon" aria-label="制御のしくみを閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="control-title">制御のしくみ</h2>
+        <div class="theory-tabs" role="tablist" aria-label="制御の種類"></div>
+        <div class="theory-body"></div>
+    </dialog>
+
     <!-- 完全オフライン同梱スクリプト（外部通信ゼロ） -->
     <script src="lib/three.min.js"></script>
     <script src="data/equipmentData.js"></script>
@@ -272,6 +347,12 @@
     <script src="data/hsmEquipmentData.js"></script>
     <script src="data/hsmProcessData.js"></script>
     <script src="data/uiProfileData.js"></script>
+    <script src="data/tourData.js"></script>
+    <script src="data/glossaryData.js"></script>
+    <script src="data/safetyData.js"></script>
+    <script src="data/unitData.js"></script>
+    <script src="data/lessonData.js"></script>
+    <script src="data/easyTextData.js"></script>
     <script src="js/lineLayout.js"></script>
     <script src="data/electricalPartsData.js"></script>
     <script src="data/fluidEquipmentData.js"></script>
@@ -398,6 +479,13 @@
     <script src="js/uiWeldTracker.js"></script>
     <script src="js/weldFollow.js"></script>
     <script src="js/viewTools.js"></script>
+    <script src="js/theoryModels.js"></script>
+    <script src="js/controlModels.js"></script>
+    <script src="js/uiTheory.js"></script>
+    <script src="js/uiTour.js"></script>
+    <script src="js/uiSafety.js"></script>
+    <script src="js/uiUnits.js"></script>
+    <script src="js/uiLearn.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/sessionResume.js"></script>
     <script src="js/gpuGuard.js"></script>

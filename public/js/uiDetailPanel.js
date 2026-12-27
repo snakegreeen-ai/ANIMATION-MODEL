@@ -8,7 +8,7 @@
     global.ZRM = global.ZRM || {};
 
     /**
-     * @param {Object} opt { getEngine, getAreas, getElecRooms, onFocus(eq), onHousingChange(isSplit) }
+     * @param {Object} opt { getEngine, getAreas, getElecRooms, onFocus(eq), onHousingChange(isSplit), renderText(eq) }
      */
     function createDetailPanel(opt) {
         const make = global.ZRM.uiKit.make;
@@ -88,7 +88,7 @@
             root.appendChild(head);
             root.appendChild(make('h2', 'detail-name', eq.name));
             root.appendChild(make('div', 'detail-en', eq.enName));
-            root.appendChild(make('p', 'detail-desc', eq.description));
+            root.appendChild(opt.renderText ? opt.renderText(eq) : make('p', 'detail-desc', eq.description));     // 渡されない時は、専門の説明だけを出す
 
             interior = opt.getElecRooms ? global.ZRM.createElecInterior(eq, opt.getElecRooms()) : null;
             if (interior) root.appendChild(interior.element);
