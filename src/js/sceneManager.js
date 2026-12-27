@@ -47,12 +47,9 @@
         }
         buildEnvironment();
 
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.07;
-        controls.maxPolarAngle = Math.PI * 0.85;
-        controls.minDistance = 0.8;
-        controls.maxDistance = 68;
+        // 視点の操作。カーソルの指す場所は、機器の選択と同じ当たり判定で調べる（interactionManager が登録する）
+        let picker = null;
+        const controls = global.ZRM.createViewControls(camera, renderer.domElement, function (x, y) { return picker ? picker(x, y) : null; });
         controls.target.set(0, 1.4, -1.0);
 
         // 天窓・側窓から回り込む拡散光
@@ -195,7 +192,8 @@
             shadowCenter.x = Math.round(shadowCenter.x / texel) * texel;
             shadowCenter.y = Math.round(shadowCenter.y / texel) * texel;
             shadowCenter.applyQuaternion(lightQuat);
-            if (!mainDirLight.target.position.equals(shadowCenter)) frameNo = 0; // 範囲が動いた時は即時更新
+            // 範囲が動いた時は即時更新。ただし視点を動かして負荷を下げている間は、毎コマの描き直しを避ける
+            if (!pipeline.isLite() && !mainDirLight.target.position.equals(shadowCenter)) frameNo = 0;
             mainDirLight.target.position.copy(shadowCenter);
             mainDirLight.position.copy(shadowCenter).addScaledVector(LIGHT_DIR, LIGHT_DIST);
         }
@@ -203,6 +201,7 @@
         // 影は画質に応じた間隔で更新する（動きは滑らかなまま、影の再描画負荷だけを下げる）
         renderer.shadowMap.autoUpdate = false;
         let shadowEvery = 1;
+        const LITE_SHADOW_EVERY = 6;
 
         setLineLighting('zrm');
 
@@ -222,6 +221,7 @@
                     if (!o.isMesh) return;
                     (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { m.needsUpdate = true; });
                 });
+                global.ZRM.materialStates.forEachMaterial(function (m) { m.needsUpdate = true; });
             }
         });
         pipeline.applyQuality();
@@ -229,7 +229,7 @@
         // 見えない部品の描画省略（囲いの情報は表示中のラインから受け取る）
         let enclosureSource = null;
         const culler = global.ZRM.createDetailCuller(scene, camera, {
-            getMinRadiusPx: function () { return pipeline.getPreset().minPartPx; },
+            getMinRadiusPx: function () { return pipeline.getMinPartPx(); },
             getEnclosure: function () { return enclosureSource ? enclosureSource() : null; }
         });
         /** 表示ラインの切替時に呼ぶ。source は閉じた囲いを返す関数（無ければ null） */
@@ -240,7 +240,8 @@
 
         function render() {
             culler.update(renderer.domElement.clientHeight);
-            if (frameNo % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+            const every = pipeline.isLite() ? Math.max(shadowEvery, LITE_SHADOW_EVERY) : shadowEvery;
+            if (frameNo % every === 0) renderer.shadowMap.needsUpdate = true;
             frameNo = (frameNo + 1) % 60000;
             pipeline.render();
         }
@@ -256,6 +257,7 @@
 
         function flyTo(posArr, targetArr, durationMs) {
             if (!Array.isArray(posArr) || !Array.isArray(targetArr)) return;
+            controls.stop();
             cameraTween = {
                 startPos: camera.position.clone(),
                 endPos: new THREE.Vector3(posArr[0], posArr[1], posArr[2]),
@@ -279,7 +281,8 @@
                 controls.target.lerpVectors(cameraTween.startTarget, cameraTween.endTarget, t);
                 if (rawT >= 1) cameraTween = null;
             }
-            controls.update();
+            controls.update(dt);
+            if (pipeline.trackMotion(dt, Boolean(cameraTween) || controls.isMoving())) frameNo = 0;
             updateShadowFrame();
         }
 
@@ -299,6 +302,15 @@
             renderer: renderer,
             controls: controls,
             flyTo: flyTo,
+            /** 今の視点。移動の途中なら、その行き先を返す */
+            getPose: function () {
+                return cameraTween ? { pos: cameraTween.endPos.toArray(), target: cameraTween.endTarget.toArray() } : { pos: camera.position.toArray(), target: controls.target.toArray() };
+            },
+            setPicker: function (fn) { picker = typeof fn === 'function' ? fn : null; },
+            /** 機器を選んだ時の減光に使う描画プログラムを、先に作っておく（最初の選択で画面が固まるのを防ぐ） */
+            warmUp: function (swapIn, swapOut) {
+                try { swapIn(); renderer.compile(scene, camera); } catch (e) { /* 失敗しても、選択した時に作られる */ } finally { swapOut(); }
+            },
             /** 視点の移動を途中で止める（溶接点を追う視点が、カメラを引き継ぐ時） */
             stopFly: function () { cameraTween = null; },
             update: update,

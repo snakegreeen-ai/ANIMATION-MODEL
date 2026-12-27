@@ -1,6 +1,6 @@
 /**
  * V2 3Dインタラクション管理
- * ・クリック選択＆双方向フォーカス
+ * ・クリックで選択、ダブルクリックで機器へ近づく（V17）
  * ・ハウジング透過 / 1F床透過（地下B1F用）/ 電気室壁透過 の自動・手動切替
  * ・3D投影HTMLラベル管理
  */
@@ -22,11 +22,15 @@
         const meshIndex = {};
         const allEquipmentMeshes = [];
         const pickableMeshes = []; // 建屋外装など背景扱いの部品はクリック対象から外す
-        const originalStates = new Map();
+        const States = global.ZRM.materialStates;
         const indexed = new Set();
 
         /** 指定した階層の機器部品を索引へ加える（CGLのように後から構築するラインは、構築後に呼ぶ） */
         function indexSceneEquipment(rootObj) {
+            const uses = new Map();     // 材質 → 使っている部品の数
+            rootObj.traverse(function (obj) {
+                if (obj.isMesh && !indexed.has(obj) && obj.material && !Array.isArray(obj.material)) uses.set(obj.material, (uses.get(obj.material) || 0) + 1);
+            });
             rootObj.traverse(function (obj) {
                 if (indexed.has(obj)) return;
                 if (obj.isMesh && obj.userData && obj.userData.equipmentId) {
@@ -40,14 +44,8 @@
                     // noTint かつ noDim の部品（電気室の盤など）は、選択で見た目を変えないので材質を共有したままにする
                     if (obj.userData.noTint && obj.userData.noDim) return;
                     if (obj.material && !Array.isArray(obj.material) && eqId !== 'mill_housing') {
-                        obj.material = obj.material.clone();
-                        originalStates.set(obj, {
-                            emissiveHex: obj.material.emissive ? obj.material.emissive.getHex() : 0x000000,
-                            emissiveIntensity: obj.material.emissiveIntensity || 0,
-                            transparent: obj.material.transparent,
-                            opacity: obj.material.opacity,
-                            depthWrite: obj.material.depthWrite
-                        });
+                        // 前面扉は、ハウジングの透過に合わせて1枚ずつ透かすため、専用の材質にする
+                        States.register(obj, eqId === 'mill_front_door' ? 1 : uses.get(obj.material));
                     }
                 }
             });
@@ -61,9 +59,10 @@
         let isFloor1Transparent = false;
         let isElecWallTransparent = false;
         let isDimOthers = true;
-        let focusOnPick = true;     // 3D画面で機器をクリックした時、その機器へ視点を寄せるか
+        let focusOnPick = false;    // 1回のクリックでも機器へ視点を寄せるか（通常はダブルクリックで寄せる）
         let showLabels = false;
         const selectListeners = [];
+        const focusListeners = [];  // 機器へ視点を寄せる直前の通知先
         const partListeners = [];   // 盤の中の部品をクリックした時の通知先
         let elecRooms = null;       // 表示中のラインの電気室
 
@@ -120,54 +119,20 @@
             }
         }
 
-        /** 透過状態を設定する。透過の有無が変わる時は描画プログラムの更新が要る（省くと不透明のまま描かれる） */
-        function setBlend(material, transparent, opacity, depthWrite) {
-            if (material.transparent !== transparent) material.needsUpdate = true;
-            material.transparent = transparent;
-            material.opacity = opacity;
-            material.depthWrite = depthWrite;
-        }
-
         /** ハウジング透過中は、前面扉も透かして内部のロールを見せる（扉自体の選択中は除く） */
         function applyDoorClear() {
             if (!isHousingTransparent || selectedEquipmentId === 'mill_front_door') return;
             (meshIndex.mill_front_door || []).forEach(function (mesh) {
                 if (!mesh.material) return;
-                setBlend(mesh.material, true, 0.12, false);
+                States.setBlend(mesh.material, true, 0.12, false);
             });
         }
 
-        /** selfLit の部品（赤熱した鋼など）は、温度で光り方を変え続けるため、ここでは光を書き換えない */
         function applyHighlightStyles() {
             allEquipmentMeshes.forEach(function (mesh) {
                 const eqId = mesh.userData.equipmentId;
                 if (eqId === 'mill_housing') return;
-                const orig = originalStates.get(mesh);
-                if (!orig || !mesh.material) return;
-
-                if (!selectedEquipmentId) {
-                    if (mesh.material.emissive && !mesh.userData.selfLit) {
-                        mesh.material.emissive.setHex(orig.emissiveHex);
-                        mesh.material.emissiveIntensity = orig.emissiveIntensity;
-                    }
-                    setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
-                } else if (eqId === selectedEquipmentId) {
-                    if (mesh.material.emissive && !mesh.userData.noTint && !mesh.userData.selfLit) {
-                        mesh.material.emissive.setHex(0x0ea5e9);
-                        mesh.material.emissiveIntensity = 0.36; // 元の色や凹凸が残る強さ
-                    }
-                    setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
-                } else {
-                    if (mesh.material.emissive && !mesh.userData.selfLit) {
-                        mesh.material.emissive.setHex(orig.emissiveHex);
-                        mesh.material.emissiveIntensity = orig.emissiveIntensity;
-                    }
-                    if (isDimOthers && !mesh.userData.noDim) {
-                        setBlend(mesh.material, true, 0.22, false);
-                    } else {
-                        setBlend(mesh.material, orig.transparent, orig.opacity, orig.depthWrite);
-                    }
-                }
+                States.setState(mesh, !selectedEquipmentId ? 'normal' : (eqId === selectedEquipmentId ? 'selected' : (isDimOthers ? 'dim' : 'normal')));
             });
             applyDoorClear();
             // 強調・減光で書き換わった部品へ、現在の透過設定を再適用する
@@ -181,6 +146,7 @@
             if (eqId !== null && !EQUIPMENT_MAP[eqId]) {
                 return false;
             }
+            if (eqId && shouldFocusCamera !== false) focusListeners.forEach(function (fn) { fn(); });
             selectedEquipmentId = eqId;
             const eq = eqId ? EQUIPMENT_MAP[eqId] : null;
             if (elecRooms) elecRooms.setSelected(eqId);
@@ -214,52 +180,54 @@
             return true;
         }
 
-        let downX = 0;
-        let downY = 0;
-
-        domElement.addEventListener('pointerdown', function (e) {
-            downX = e.clientX;
-            downY = e.clientY;
-        });
-
-        domElement.addEventListener('pointerup', function (e) {
-            const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-            if (dist > 6) return;
-
+        /** クリックできる部品か。電気室の床や壁は、向こう側を選ばせないための目隠しとして当てる */
+        function canHit(mesh) {
+            const u = mesh.userData;
+            if (u.pickBlock) return true;
+            return !u.noPick && !(isHousingTransparent && u.equipmentId === 'mill_housing') && Boolean(EQUIPMENT_MAP[u.equipmentId]);
+        }
+        /** 画面の位置で最初に当たる部品 { object, distance }。無ければ null */
+        function hitAt(clientX, clientY) {
             const rect = domElement.getBoundingClientRect();
-            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
+            if (!(rect.width > 0 && rect.height > 0) || !isFinite(clientX) || !isFinite(clientY)) return null;
+            pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            camera.updateMatrixWorld();
             raycaster.setFromCamera(pointer, camera);
-            const hits = raycaster.intersectObjects(pickableMeshes, false);
-
-            for (let i = 0; i < hits.length; i++) {
-                // 非表示ラインのメッシュはスキップ
-                let p = hits[i].object;
-                let vis = true;
-                while (p) {
-                    if (p.visible === false) { vis = false; break; }
-                    p = p.parent;
-                }
-                if (!vis) continue;
-
-                const data = hits[i].object.userData;
-                if (data.pickBlock) return;             // 電気室の床や壁の向こう側は選ばない
-                if (data.noPick) continue;
-                const hitEqId = data.equipmentId;
-                if (isHousingTransparent && hitEqId === 'mill_housing') {
-                    continue;
-                }
-                if (hitEqId && EQUIPMENT_MAP[hitEqId]) {
-                    // 扉の開いた盤では、中の部品まで特定する。選択中の盤なら視点は動かさない
-                    const part = elecRooms && !data.isDoor ? elecRooms.pickPart(hitEqId, raycaster.ray) : -1;
-                    if (part < 0 && hitEqId === selectedEquipmentId && !data.isDoor && elecRooms && elecRooms.isOpen(hitEqId)) return;    // 部品の無い所
-                    if (hitEqId !== selectedEquipmentId || part < 0) selectEquipment(hitEqId, focusOnPick);
-                    if (part >= 0) partListeners.forEach(function (fn) { fn(hitEqId, part); });
-                    return;
-                }
-            }
+            return global.ZRM.pickNearest(raycaster, pickableMeshes, canHit);
+        }
+        sceneMgr.setPicker(function (x, y) {
+            const h = hitAt(x, y);
+            return h ? raycaster.ray.at(h.distance, new THREE.Vector3()) : null;
         });
+
+        const DOUBLE_MS = 380;
+        let lastClick = { id: null, time: -Infinity, x: 0, y: 0 };
+        domElement.addEventListener('pointerup', function (e) {
+            if (e.button !== 0 || sceneMgr.controls.wasDrag()) return;
+            const hit = hitAt(e.clientX, e.clientY);
+            const data = hit ? hit.object.userData : null;
+            if (!data || data.pickBlock) { lastClick.id = null; return; }
+            const hitEqId = data.equipmentId;
+            const now = performance.now();
+            const twice = lastClick.id === hitEqId && now - lastClick.time < DOUBLE_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 8;
+            lastClick = { id: twice ? null : hitEqId, time: now, x: e.clientX, y: e.clientY };
+            // 扉の開いた盤では、中の部品まで特定する。選択中の盤なら視点は動かさない
+            const part = elecRooms && !data.isDoor ? elecRooms.pickPart(hitEqId, raycaster.ray) : -1;
+            if (twice && part < 0) { selectEquipment(hitEqId, true); return; }
+            if (part < 0 && hitEqId === selectedEquipmentId && !data.isDoor && elecRooms && elecRooms.isOpen(hitEqId)) return;    // 部品の無い所
+            if (hitEqId !== selectedEquipmentId || part < 0) selectEquipment(hitEqId, focusOnPick);
+            if (part >= 0) partListeners.forEach(function (fn) { fn(hitEqId, part); });
+        });
+
+        /** 減光の材質を先に用意し、描画プログラムも作っておく */
+        function warmUp(rootObj) {
+            const list = [];
+            rootObj.traverse(function (o) { if (o.isMesh && States.isRegistered(o)) list.push(o); });
+            sceneMgr.warmUp(
+                function () { list.forEach(function (m) { States.setState(m, 'dim'); }); },
+                applyHighlightStyles);
+        }
 
         // 3D投影HTMLラベル管理
         const labelElements = [];
@@ -346,6 +314,9 @@
             setFocusOnPick: function (flag) { focusOnPick = Boolean(flag); },
             updateLabels: updateLabels,
             onSelect: onSelect,
+            onBeforeFocus: function (fn) { if (typeof fn === 'function') focusListeners.push(fn); },
+            warmUp: warmUp,
+            hitAt: hitAt,
             onPart: function (fn) { if (typeof fn === 'function') partListeners.push(fn); },
             setElecRooms: function (rooms) { if (elecRooms) elecRooms.setSelected(null); elecRooms = rooms || null; },
             getElecRooms: function () { return elecRooms; },

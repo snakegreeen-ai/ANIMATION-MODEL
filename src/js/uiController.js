@@ -173,6 +173,18 @@
             elec: { box: $('toggle-elec'), set: interactionMgr.setElecWallTransparent, get: interactionMgr.getElecWallTransparent }
         };
         const autoClear = { xray: false, floor: false, elec: false };
+        /** 視点の補助。視点を移す処理は、移す直前に tools.remember() を呼ぶ */
+        const tools = Z.createViewTools(sceneMgr, {
+            getSee: function () { const s = {}; Object.keys(SEE_THROUGH).forEach(function (k) { s[k] = { on: SEE_THROUGH[k].get(), auto: autoClear[k] }; }); return s; },
+            setSee: function (s) { Object.keys(SEE_THROUGH).forEach(function (k) { if (s[k]) setSeeThrough(k, s[k].on, s[k].auto); else if (autoClear[k]) setSeeThrough(k, false, false); }); },
+            onLeave: function () {
+                if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+                stopWeldFollow();
+                markView(null);
+                elecBar.clearMark();
+            }
+        });
+        interactionMgr.onBeforeFocus(function () { tools.remember(); tools.leaveWalk(); });
 
         function setSeeThrough(key, flag, isAuto) {
             const s = SEE_THROUGH[key];
@@ -209,6 +221,8 @@
         const elecBar = Z.createElecBar($('elec-bar'), {
             doorBox: $('toggle-elec-doors'),
             onGo: function (v) {
+                tools.remember();
+                tools.leaveWalk();
                 if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
                 stopWeldFollow();
                 applySeeThrough(v);
@@ -238,6 +252,8 @@
             markView(null);
             elecBar.clearMark();
             followNeed = '';
+            tools.remember();
+            tools.leaveWalk();
             follower.setOn(true);
         }
         if (toggleWeldFollow) {
@@ -256,6 +272,8 @@
             if (key !== followNeed) { followNeed = key; applySeeThrough(need); }
         }
         function flyTo(pos, target, ms) {
+            tools.remember();
+            tools.leaveWalk();
             stopWeldFollow();
             markView(null);
             elecBar.clearMark();
@@ -264,6 +282,8 @@
         function goView(key) {
             const v = typeof key === 'string' && Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, key) ? CAMERA_PRESETS[key] : null;
             if (!v) return false;
+            tools.remember();
+            tools.leaveWalk();
             // 機器を選んだままだと、行き先の設備が薄く表示されて見えないため解除する
             if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
             stopWeldFollow();
@@ -336,7 +356,7 @@
         on(toggleLabels, 'change', function () { interactionMgr.setShowLabels(toggleLabels.checked); });
         on(toggleFocus, 'change', function () { interactionMgr.setFocusOnPick(toggleFocus.checked); });
         if (toggleDim) toggleDim.checked = true;
-        if (toggleFocus) toggleFocus.checked = true;
+        if (toggleFocus) toggleFocus.checked = false;
         if (toggleLabels) toggleLabels.checked = false;
         const weldTracker = Z.weldTracker.create($('weld-tracker'));
         const toggleStripColor = $('toggle-strip-color');
@@ -597,6 +617,7 @@
             switchRightTab('monitor');
             updateUI();
             goView('overview');
+            tools.clear();              // 別のラインの視点へは戻さない
         }
 
         // ------------------------------------------------------------
@@ -614,18 +635,23 @@
             x: function () { flip(SEE_THROUGH.xray.box); },
             e: function () { setPanelVisible('left', !isPanelOpen('left')); },
             m: function () { setPanelVisible('right', !isPanelOpen('right')); },
+            b: tools.back,
+            v: function () { tools.setWalk(!tools.isWalking()); },
+            '+': function () { sceneMgr.controls.zoomBy(-2); },
+            '-': function () { sceneMgr.controls.zoomBy(2); },
             '/': function () { setPanelVisible('left', true); if (searchInput) searchInput.focus(); },
             '?': help.open,
             Escape: function (el) {
                 if (popover.close(true)) return;
                 if (el === searchInput && searchInput.value) { searchInput.value = ''; renderEquipmentTree(''); return; }
+                if (tools.isWalking()) { tools.setWalk(false); return; }
                 if (interactionMgr.getSelectedId()) clearSelection();
             }
         }, help.isOpen);
 
         // 最初に3D画面へ触れたら、操作の案内を消す
         const hint = $('viewport-hint');
-        on(sceneMgr.renderer.domElement, 'pointerdown', function () { if (hint) hint.hidden = true; });
+        on(sceneMgr.renderer.domElement, 'pointerdown', function () { if (hint && !tools.isWalking()) hint.hidden = true; });
 
         setPanelVisible('left', !isNarrow());
         setPanelVisible('right', !isNarrow());
@@ -644,6 +670,7 @@
                 if (known) sceneMgr.flyTo(v.pos, v.target, 1);
                 else flyTo(v.pos, v.target, 1);
             }
+            tools.clear();
             // パス数を選べるのはZRMだけ。ほかのラインの値を入れると欄が空になる
             if (passCountSelect && currentLineId === 'zrm') passCountSelect.value = String(simEngine.state.passCount);
             if (qualitySelect) qualitySelect.value = sceneMgr.pipeline.getQuality();
@@ -682,6 +709,7 @@
             goElecRoom: elecBar.go,
             goStep: goStep,
             setPanelVisible: function (side, visible) { if (side === 'left' || side === 'right') setPanelVisible(side, Boolean(visible)); },
+            viewTools: tools,
             theme: theme
         };
     }

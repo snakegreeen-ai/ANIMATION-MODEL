@@ -93,6 +93,7 @@
         pltcmEngine.setPlaying(false);
         const interactionMgr = Z.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
         interactionMgr.addLineModel(pltcmModel);
+        interactionMgr.warmUp(sceneMgr.scene);
         interactionMgr.setElecRooms(models.elec);
         const uiCtrl = Z.createUIController(sceneMgr, simEngine, interactionMgr);
 
@@ -110,6 +111,7 @@
                     this.elec = model.elec;
                     this.getGlow = model.getGlow;
                     interactionMgr.addLineModel(model);
+                    interactionMgr.warmUp(model.root);
                     this.engine = createEngine(model);
                     Z.app[names[0]] = model;
                     Z.app[names[1]] = this.engine;
@@ -276,7 +278,8 @@
         function animate(now) {
             requestAnimationFrame(animate);
             // コマ数に上限のある画質では、間のコマを描かずに描画装置を休ませる（4ms は画面の更新間隔のばらつき分）
-            const maxFps = sceneMgr.pipeline.getPreset().maxFps;
+            // 視点を動かしている間は、滑らかさを優先して制限を外す
+            const maxFps = sceneMgr.controls.isMoving() ? 0 : sceneMgr.pipeline.getPreset().maxFps;
             if (maxFps && now - prevTime < 1000 / maxFps - 4) return;
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
             prevTime = now;

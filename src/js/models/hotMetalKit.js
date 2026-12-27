@@ -618,10 +618,11 @@
         const on = Boolean(flag);
         meshes.forEach(function (m) {
             if (!m.material || Array.isArray(m.material)) return;
-            m.material.transparent = on;
-            m.material.opacity = on ? opacity : 1.0;
-            m.material.depthWrite = !on;
-            m.material.needsUpdate = true;
+            const own = Z.privateMaterial(m);
+            own.transparent = on;
+            own.opacity = on ? opacity : 1.0;
+            own.depthWrite = !on;
+            own.needsUpdate = true;
         });
     }
 

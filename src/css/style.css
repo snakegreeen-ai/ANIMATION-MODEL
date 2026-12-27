@@ -346,6 +346,12 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
     gap: 6px;
     pointer-events: none;
 }
+/* 視点の補助（右端の中央。上の視点一覧と下の案内に重ならない位置） */
+.view-tools { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.view-tools .btn-view { width: 100%; min-height: 36px; }
+.view-tools .btn-view:disabled { opacity: 0.45; }
+.view-zoom { display: flex; gap: 4px; }
+.view-zoom .btn-view { flex: 1; padding: 0; font-size: 16px; }
 .viewport-hint, .caption { background: var(--bg-overlay); border-radius: var(--radius); }
 .viewport-hint { padding: 5px 12px; font-size: 13px; color: var(--text-muted); }
 .caption { display: flex; align-items: baseline; gap: 10px; max-width: 820px; padding: 7px 14px; }
@@ -580,6 +586,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
     .popover { position: fixed; top: 96px; right: 8px; left: 8px; width: auto; max-height: calc(100vh - 110px); overflow-y: auto; }
     .view-bar, .elec-bar { flex-wrap: nowrap; overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
     .viewport-hint { display: none; }
+    .view-tools .btn-view { padding: 0 8px; font-size: 12px; }
     .weld-tracker { padding: 6px 10px; }
     .weld-track-names { font-size: 11px; }
     .weld-track-names span:not(.is-near) { visibility: hidden; }

@@ -60,10 +60,11 @@
             const on = Boolean(flag);
             meshes.forEach(function (m) {
                 if (!m.material) return;
-                m.material.transparent = on;
-                m.material.opacity = on ? opacity : 1.0;
-                m.material.depthWrite = !on;
-                m.material.needsUpdate = true;
+                const own = Z.privateMaterial(m);
+                own.transparent = on;
+                own.opacity = on ? opacity : 1.0;
+                own.depthWrite = !on;
+                own.needsUpdate = true;
             });
         }
 
@@ -165,7 +166,7 @@
             if (tracker.getEmphasis()) [coat.strip, coat.zone].forEach(function (m) { m.color.lerp(TINT_BASE, 0.55); m.metalness = Math.min(m.metalness, 0.35); m.roughness = Math.max(m.roughness, 0.36); });
             coat.zone.emissive.setHex(0xff5a18);
             coat.zone.emissiveIntensity = 0.10 * k;
-            coilMeshes.forEach(function (o) { look(o.material, LOOK.coil, k); });
+            coilMeshes.forEach(function (o) { look(Z.privateMaterial(o), LOOK.coil, k); });
         }
 
         // ------------------------------------------------------------

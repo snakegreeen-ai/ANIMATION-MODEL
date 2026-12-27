@@ -40,7 +40,7 @@
                     <h2>機器の見せ方</h2>
                     <label class="switch-row"><input type="checkbox" id="toggle-labels"><span>機器名を3D画面に出す</span><kbd>L</kbd></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-dim" checked><span>選んだ機器以外を薄くする</span></label>
-                    <label class="switch-row"><input type="checkbox" id="toggle-focus" checked><span>クリックした機器へ近づく</span></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-focus"><span>1回のクリックで機器へ近づく</span></label>
                     <h2>動きと光</h2>
                     <label class="switch-row" data-for-line="pltcm cgl"><input type="checkbox" id="toggle-strip-color" checked><span>板を色分けし、溶接点を示す</span></label>
                     <label class="switch-row" data-for-line="zrm pltcm cgl hsm"><input type="checkbox" id="toggle-flow" checked><span>油圧・空圧の流れを見せる</span></label>
@@ -95,12 +95,21 @@
             </div>
 
             <div class="viewport-foot">
-                <div id="viewport-hint" class="viewport-hint">ドラッグで回転、右ドラッグで移動、ホイールで拡大。機器をクリックすると解説が出ます。</div>
+                <div id="viewport-hint" class="viewport-hint"></div>
                 <div id="weld-tracker" class="weld-tracker" hidden></div>
                 <div class="caption">
                     <span id="caption-step" class="caption-step">工程 1</span>
                     <span id="stage-label">待機中</span>
                 </div>
+            </div>
+
+            <div class="view-tools" role="group" aria-label="視点の補助">
+                <button type="button" id="btn-view-back" class="btn-view" title="ひとつ前の視点へ戻る（B）" disabled>前の視点へ戻る</button>
+                <button type="button" id="btn-walk" class="btn-view" aria-pressed="false" title="人の目の高さで歩いて見る（V）">歩いて見る</button>
+                <span class="view-zoom">
+                    <button type="button" id="btn-zoom-in" class="btn-view" title="拡大（+）" aria-label="拡大">＋</button>
+                    <button type="button" id="btn-zoom-out" class="btn-view" title="縮小（-）" aria-label="縮小">－</button>
+                </span>
             </div>
 
             <div class="stage-overlay overlay-building" role="status">ラインを組み立てています…</div>
@@ -211,10 +220,11 @@
             <section>
                 <h3>マウス</h3>
                 <dl>
-                    <dt>左ドラッグ</dt><dd>回転</dd>
-                    <dt>右ドラッグ</dt><dd>平行移動</dd>
-                    <dt>ホイール</dt><dd>拡大・縮小</dd>
+                    <dt>左ドラッグ</dt><dd>つかんだ場所を中心に回転</dd>
+                    <dt>右ドラッグ</dt><dd>つかんだ場所を動かす（中ボタン、Shift＋左でも同じ）</dd>
+                    <dt>ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd>
                     <dt>機器をクリック</dt><dd>解説を表示</dd>
+                    <dt>機器をダブルクリック</dt><dd>解説を表示して近づく</dd>
                     <dt>工程をクリック</dt><dd>その工程の場所へ移動</dd>
                     <dt>電気室の盤をクリック</dt><dd>扉を開けて中を表示</dd>
                     <dt>盤の中の部品をクリック</dt><dd>部品の名前と役割を表示</dd>
@@ -226,6 +236,9 @@
                     <dt><kbd>スペース</kbd></dt><dd>再生・一時停止</dd>
                     <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>前・次の工程</dd>
                     <dt><kbd>1</kbd>〜<kbd>9</kbd></dt><dd>視点（左から順）</dd>
+                    <dt><kbd>B</kbd></dt><dd>前の視点へ戻る</dd>
+                    <dt><kbd>V</kbd></dt><dd>歩いて見る（<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動）</dd>
+                    <dt><kbd>+</kbd> / <kbd>-</kbd></dt><dd>拡大 / 縮小</dd>
                     <dt><kbd>F</kbd></dt><dd>工程を追う</dd>
                     <dt><kbd>W</kbd></dt><dd>溶接点を追う（PLTCM・CGL）</dd>
                     <dt><kbd>E</kbd> / <kbd>M</kbd></dt><dd>機器一覧 / 運転モニタ</dd>
@@ -239,7 +252,6 @@
 
     <!-- 完全オフライン同梱スクリプト（外部通信ゼロ） -->
     <script src="lib/three.min.js"></script>
-    <script src="lib/OrbitControls.js"></script>
     <script src="data/equipmentData.js"></script>
     <script src="data/processData.js"></script>
     <script src="data/pltcmEquipmentData.js"></script>
@@ -263,7 +275,11 @@
     <script src="js/linePaint.js"></script>
     <script src="js/renderQuality.js"></script>
     <script src="js/detailCulling.js"></script>
+    <script src="js/materialStates.js"></script>
+    <script src="js/pickKit.js"></script>
+    <script src="js/viewControls.js"></script>
     <script src="js/sceneManager.js"></script>
+    <script src="js/manualInput.js"></script>
     <script src="js/models/machineKit.js"></script>
     <script src="js/models/coilHandlingKit.js"></script>
     <script src="js/models/beltWrapperKit.js"></script>
@@ -368,6 +384,7 @@
     <script src="js/uiPreferences.js"></script>
     <script src="js/uiWeldTracker.js"></script>
     <script src="js/weldFollow.js"></script>
+    <script src="js/viewTools.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/sessionResume.js"></script>
     <script src="js/gpuGuard.js"></script>

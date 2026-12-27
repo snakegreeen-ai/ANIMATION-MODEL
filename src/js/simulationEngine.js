@@ -268,10 +268,10 @@
          * 対象機器の単独動作確認オーバーライド設定
          * 操作時は安全のため自動フローを一時停止する
          */
+        const checkManual = global.ZRM.createManualCheck(global.ZRM.EQUIPMENT_LIST);
         function setManualOverride(key, value) {
-            if (typeof key !== 'string' || !key) return false;
-            const num = Number(value);
-            if (!isFinite(num)) return false;
+            const num = checkManual(key, value);
+            if (num === null) return false;
 
             if (key === 'housingType') {
                 setHousingType(num >= 0.5);
