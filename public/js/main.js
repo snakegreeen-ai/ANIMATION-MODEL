@@ -143,6 +143,7 @@
         };
         let activeLineId = 'zrm';
         let active = LINES.zrm;
+        let previousId = null;              // すぐ戻ることが多い、1つ前のライン
 
         function switchLine(lineId) {
             if (typeof lineId !== 'string' || !Object.prototype.hasOwnProperty.call(LINES, lineId)) return false;
@@ -152,6 +153,12 @@
                 if (LINES[k].engine) LINES[k].engine.setPlaying(false);
                 if (LINES[k].root) showRoot(LINES[k].root, k === lineId);
             });
+            if (lineId !== activeLineId) {
+                previousId = activeLineId;
+                // 今と1つ前のラインだけを描画装置に残す。ほかのラインの分は手放し、戻った時に送り直す
+                const keep = [next.root, LINES[previousId].root];
+                Z.releaseGpu(Object.keys(LINES).map(function (k) { return LINES[k].root; }).filter(function (r) { return r && keep.indexOf(r) === -1; }), keep);
+            }
             activeLineId = lineId;
             active = next;
             sceneMgr.setLineLighting(lineId);
@@ -213,7 +220,7 @@
         let gpu = null;
         function saveRecord() {
             record = Object.assign(R.capture(activeLineId, active.engine.state, record), uiCtrl.getViewState(),
-                { quality: sceneMgr.pipeline.isTemporary() ? sceneMgr.pipeline.getQuality() : null });
+                { learn: uiCtrl.learn.capture(), quality: sceneMgr.pipeline.isTemporary() ? sceneMgr.pipeline.getQuality() : null });
             R.save(record);
         }
         window.addEventListener('pagehide', function () {
@@ -230,6 +237,7 @@
                 switchLine(rec.line);                       // 画面の選択欄を、戻した運転条件に合わせる
                 active.engine.setPlaying(rec.playing);
                 uiCtrl.restoreViewState(rec);
+                uiCtrl.learn.restore(rec.learn);
                 record = rec;
                 return ok;
             } catch (err) {
@@ -243,10 +251,10 @@
         const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
         const loweredText = '負荷を下げるため、画質を1段軽くしました（「表示設定」で戻せます）。';
         if (saved && !run.giveUp()) {
-            if (resume(saved) && run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (lowered ? loweredText : ''));
+            if (resume(saved) && run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : '') + (lowered ? loweredText : ''));
         } else {
             const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
-            if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (lowered ? loweredText : ''));
+            if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (uiCtrl.learn.lastPlace() ? '見学・学習の続きは「学ぶ」の「前回の続きから」で見られます。' : '') + (lowered ? loweredText : ''));
             else if (last && last !== 'zrm') switchLine(last);
             if (!run.crashed) uiCtrl.learn.showStart();     // 初めて開いた時の入口。続きからの再開では出さない
         }

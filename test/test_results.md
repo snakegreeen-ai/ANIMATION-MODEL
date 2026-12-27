@@ -1,14 +1,14 @@
 # 鉄鋼ライン 3Dシミュレーター テスト結果・不具合対策記録 (`test/test_results.md`)
 
 - **実施日時**: 2026-12-28（V21 見学・学習の続きからの再開）
-- **対象**: `src/`（V21）で308件を実行し全合格。`public/` は V20 のまま（V20 の296件で全合格済み。V21 は未反映・未実行）
+- **対象**: `src/` と `public/`（どちらも V21）で308件を実行し全合格
 - **テストプログラム**: [test_runner.html](test_runner.html)、[test_suite.js](test_suite.js)、[test_suite_v7.js](test_suite_v7.js)、[test_suite_v8.js](test_suite_v8.js)、[test_suite_v9.js](test_suite_v9.js)、[test_suite_v10.js](test_suite_v10.js)、[test_suite_v11.js](test_suite_v11.js)、[test_suite_v12.js](test_suite_v12.js)、[test_suite_v13.js](test_suite_v13.js)、[test_suite_v14.js](test_suite_v14.js)、[run_tests.ps1](run_tests.ps1)
 
 ---
 
 ## 1. 自動テストスイート結果サマリー（回帰296件＋V21新規12件）
 
-- **合計**: 308件（`run_tests.ps1` ヘッドレスChrome。`src/` を分割数6で全合格）
+- **合計**: 308件（`run_tests.ps1` ヘッドレスChrome。`src/`・`public/` を分割数6で全合格）
 - **合格 (PASS)**: 308件
 - **失敗 (FAIL)**: 0件
 - **うち想定外テスト（異常系・境界値・割込み・セキュリティ・型防御）**: 128件（基準5件以上を達成）

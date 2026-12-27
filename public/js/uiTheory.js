@@ -488,7 +488,14 @@
         });
         if (dialog) dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
         global.addEventListener('resize', function () { if (dialog && dialog.open) refresh(); });
-        return { open: open, getInput: function () { return Object.assign({}, inputs[page.id]); }, getPage: function () { return page.id; } };
+        /** 続きからの再開。値は、画面で入れた時と同じ検査を通す */
+        function restore(id, raw) {
+            const p = PAGES.find(function (q) { return q.id === id; });
+            if (!p) return false;
+            inputs[p.id] = K.clean(p, raw);
+            return open(p.id);
+        }
+        return { open: open, restore: restore, isOpen: function () { return Boolean(dialog && dialog.open); }, getInput: function () { return Object.assign({}, inputs[page.id]); }, getPage: function () { return page.id; } };
     }
 
     global.ZRM.uiTheory = Object.freeze({ create: createTheoryView, renderFormula: renderFormula, drawChart: drawChart });

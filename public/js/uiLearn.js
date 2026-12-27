@@ -9,6 +9,7 @@
     const MAP_KEY = 'zrm.startMap';          // 'off' の時は、起動時に全体の流れを出さない
     const LEVEL_KEY = 'zrm.textLevel';
     const MODE_KEY = 'zrm.learnMode';
+    const PLACE_KEY = 'zrm.learnPlace';      // 見学・学習の最後の場所。ブラウザを閉じても残す
     const MODES = Object.freeze({ visit: 'easy', study: 'expert' });      // モードと、それに合わせる説明の文
     const LEVELS = Object.freeze(['easy', 'expert']);
 
@@ -105,9 +106,53 @@
             onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
             onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); },
             getFloor: function () { const f = document.querySelector('.viewport-foot'); return f ? f.getBoundingClientRect().top : NaN; },
+            onMove: function (p) {
+                write(PLACE_KEY, p ? JSON.stringify(p) : '');
+                if (Z.app && Z.app.saveRecord) Z.app.saveRecord();      // 次のラインの組立で止まっても、ここから始められるように
+            },
             isMoving: function () { return document.body.classList.contains('is-building'); },
             isBusy: function () { return document.hidden || Boolean(document.querySelector('dialog[open]')); }
         });
+
+        // ------------------------------------------------------------
+        // 前回の続き
+        // ------------------------------------------------------------
+        /** 最後に見ていた場所。壊れた値や、今は無い場所なら null */
+        function lastPlace() {
+            const s = read(PLACE_KEY);
+            if (typeof s !== 'string' || !s || s.length > 200) return null;
+            try { const p = JSON.parse(s); return tour.describe(p) ? p : null; } catch (e) { return null; }
+        }
+        function continueLast() {
+            const p = lastPlace();
+            if (!p) return false;
+            setMode(p.kind === 'study' ? 'study' : 'visit');
+            return tour.resume(p, false);
+        }
+        /** 「前回の続きから」のボタンに、場所の名前を入れる。続きが無い時と、案内の最中は出さない */
+        function markContinue() {
+            const p = tour.isOn() ? null : lastPlace();
+            [['learn-continue', 'learn-continue-name'], ['map-continue', 'map-continue-name']].forEach(function (k) {
+                const box = $(k[0]);
+                if (!box) return;
+                box.hidden = !p;
+                setText($(k[1]), p ? tour.describe(p) : '');
+            });
+        }
+        on($('btn-learn'), 'click', markContinue);
+        /** ページの読み直しに備える記録。何もしていなければ null */
+        function capture() {
+            const page = control.isOpen() ? ['control', control] : theory.isOpen() ? ['theory', theory] : null;
+            const p = tour.getPlace();
+            return p || page ? { tour: p, page: page ? { dialog: page[0], id: page[1].getPage(), input: page[1].getInput() } : null } : null;
+        }
+        /** 読み直しの後に、札と、開いていた理論式・制御の画面を元へ戻す（視点と工程は、先に戻してある） */
+        function restore(rec) {
+            if (!rec) return false;
+            const a = tour.resume(rec.tour, true);
+            const b = Boolean(rec.page) && (rec.page.dialog === 'control' ? control : theory).restore(rec.page.id, rec.page.input);
+            return a || b;
+        }
 
         // ------------------------------------------------------------
         // 全体の流れ
@@ -120,6 +165,11 @@
             const box = $('map-body');
             if (!box || box.childElementCount) return;
             box.appendChild(make('p', 'learn-lead', Z.PLANT_MAP.lead));
+            const cont = make('div', 'map-course');
+            cont.id = 'map-continue';
+            cont.appendChild(button('btn-primary', '前回の続きから', function () { dialogs.map.close(); continueLast(); }));
+            cont.appendChild(make('span', '')).id = 'map-continue-name';
+            box.appendChild(cont);
             const whole = make('div', 'map-course');
             const places = Z.COURSE.reduce(function (n, c) { return n + c.stops.length; }, 0);
             whole.appendChild(button('btn-primary', '通しで見学する', function () { dialogs.map.close(); course(); }));
@@ -153,6 +203,7 @@
         }
         function openMap() {
             buildMap();
+            markContinue();
             if (startBox) startBox.checked = read(MAP_KEY) !== 'off';
             const id = opt.getLine().id;
             Array.from(document.querySelectorAll('.map-stage')).forEach(function (el) { el.classList.toggle('is-current', el.dataset.line === id); });
@@ -282,6 +333,7 @@
         // ------------------------------------------------------------
         const go = function (id, fn) { on($(id), 'click', function () { menu.close(); fn(); }); };
         go('learn-map', openMap);
+        go('learn-continue', continueLast);
         go('learn-course', course);
         go('learn-tour', function () { visit(opt.getLine().id); });
         go('learn-study', function () { study(opt.getLine().id); });
@@ -293,7 +345,7 @@
 
         return {
             openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, tour: tour, marks: marks,
-            closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, renderText: renderText,
+            closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, lastPlace: lastPlace, continueLast: continueLast, capture: capture, restore: restore, renderText: renderText,
             /** 起動時に呼ぶ。続きからの再開でなければ、全体の流れを出す */
             showStart: function () { return read(MAP_KEY) === 'off' ? false : openMap(); },
             /** ラインが替わった時に呼ぶ */
