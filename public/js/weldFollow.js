@@ -26,6 +26,7 @@
                 const next = Boolean(flag);
                 if (next === on) return;
                 on = next;
+                sceneMgr.controls.lockTarget = next;      // 追っている間は、溶接点を中心に回す
                 settle = next;
                 dip = 0;
                 if (next) sceneMgr.stopFly();

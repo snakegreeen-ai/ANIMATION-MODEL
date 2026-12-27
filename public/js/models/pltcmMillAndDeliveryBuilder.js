@@ -275,9 +275,10 @@
             updateDoors();
             return doors.state;
         }
-        function setCarouselPose(angle, belt, tip) {
+        /** manual=true（単独動作）では、コイルカーが塞いでいる間は今の角度のまま動かさない */
+        function setCarouselPose(angle, belt, tip, manual) {
             const want = clamp01(angle);
-            const a = carBlocks ? Math.round(want) : want;
+            const a = !carBlocks ? want : (manual ? cpose.angle : Math.round(want));
             const moving = a > 0.002 && a < 0.998;
             const wind = a > 0.5 ? 1 : 0;            // 巻取位置にあるマンドレル
             const rw = trCoils[wind].getRadius();

@@ -55,6 +55,7 @@
             }
         };
 
+        const checkManual = global.ZRM.createManualCheck(global.ZRM.PLTCM_EQUIPMENT_LIST);
         const listeners = [];
         function onStateChange(fn) {
             if (typeof fn === 'function') listeners.push(fn);
@@ -131,9 +132,8 @@
             emitChange();
         }
         function setManualOverride(key, value) {
-            if (typeof key !== 'string' || !key) return false;
-            const num = Number(value);
-            if (!isFinite(num)) return false;
+            const num = checkManual(key, value);
+            if (num === null) return false;
             state.isPlaying = false;
             state.manualOverrides[key] = num;
             applyManualOverrides();
@@ -229,7 +229,7 @@
                 model.setExitCarPose(0, ov.exitCarZ || 0, ov.exitCarLift || 0);
             }
             if (ov.carouselAngle !== undefined || ov.trBeltWrap !== undefined || ov.trTipSupport !== undefined) {
-                model.setCarouselPose(ov.carouselAngle || 0, ov.trBeltWrap, ov.trTipSupport);
+                model.setCarouselPose(ov.carouselAngle === undefined ? model.getCarouselState().angle : ov.carouselAngle, ov.trBeltWrap, ov.trTipSupport, true);
             }
             if (ov.trWrapperDoor !== undefined || ov.trCarDoor !== undefined) model.setCarouselDoors(ov.trWrapperDoor, ov.trCarDoor);
             if (ov.exitWbLift !== undefined || ov.exitWbAdv !== undefined) {

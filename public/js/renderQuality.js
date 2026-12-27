@@ -3,6 +3,7 @@
  * ・極低画質：影なし・粗い解像度・毎秒30コマまで。描画装置を休ませ、止まりにくくする
  * ・軽量 / 標準：画面へ直接描画（MSAA）
  * ・高画質：深度から陰影の溜まり（SSAO）を計算して合成
+ * ・視点を動かす間は、コマ数が足りない時だけ解像度・影・小部品を軽くし、止めると元に戻す
  */
 (function (global) {
     'use strict';
@@ -18,6 +19,7 @@
     };
     const DEFAULT_QUALITY = 'standard';
     const STORAGE_KEY = 'zrm.renderQuality';
+    const LITE = Object.freeze({ slowSec: 0.021, frames: 8, ratio: 0.72, minRatio: 0.6, minPartPx: 6 });   // slowSec: 毎秒約48コマを下回る時間
 
     function isValidQuality(q) {
         return typeof q === 'string' && Object.prototype.hasOwnProperty.call(PRESETS, q);
@@ -225,9 +227,32 @@
             renderer.render(scene, camera);
         }
 
+        let lite = false;        // 視点を動かす間だけ軽くしているか
+        let slow = 0;
+        function applyPixelRatio() {
+            const full = Math.min(global.devicePixelRatio || 1, PRESETS[quality].pixelRatio);
+            renderer.setPixelRatio(lite ? Math.min(full, Math.max(LITE.minRatio, full * LITE.ratio)) : full);
+        }
+        /** 毎コマ呼ぶ。軽くした状態から戻った時だけ true */
+        function trackMotion(dt, moving) {
+            if (!moving) {
+                slow = 0;
+                if (!lite) return false;
+                lite = false;
+                applyPixelRatio();
+                return true;
+            }
+            if (lite || !(dt > 0)) return false;
+            slow = dt > LITE.slowSec ? slow + 1 : Math.max(0, slow - 1);
+            if (slow >= LITE.frames) { lite = true; applyPixelRatio(); }
+            return false;
+        }
+
         function applyQuality() {
             const p = PRESETS[quality];
-            renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, p.pixelRatio));
+            lite = false;
+            slow = 0;
+            applyPixelRatio();
             if (global.ZRM.setMistEnabled) global.ZRM.setMistEnabled(p.mist);     // 水煙は標準以上だけ
             if (global.ZRM.setWeatherStrength) global.ZRM.setWeatherStrength(p.weather);
             if (!p.ssao) disposeTargets();
@@ -262,6 +287,9 @@
             setQuality: setQuality,
             lowerQuality: lowerQuality,
             restore: restore,
+            trackMotion: trackMotion,
+            isLite: function () { return lite; },
+            getMinPartPx: function () { return lite ? Math.max(PRESETS[quality].minPartPx, LITE.minPartPx) : PRESETS[quality].minPartPx; },
             isTemporary: function () { return temporary; },
             getQuality: function () { return quality; },
             getPreset: function () { return PRESETS[quality]; },
