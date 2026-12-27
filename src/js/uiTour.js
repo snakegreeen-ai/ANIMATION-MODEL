@@ -1,0 +1,217 @@
+/**
+ * V20 見学と学習の進行役。決めた順に、視点と工程を合わせながら札で説明する
+ *  visit  … 見学（TOURS）。1つのライン、または主要設備の通し（COURSE）。概要だけを短く
+ *  study  … 学習（LESSONS）。1つのライン。機器の用途・注意点・理論式・制御まで
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+    const READ_BASE = 9;             // 自動で進む時の、1か所の最短の秒数
+    const READ_RATE = 7;             // 1秒に読む文字数の目安（3D画面も見るため、遅めに取る）
+
+    /**
+     * @param {HTMLElement} root 案内の札を出す場所
+     * @param {Object} opt { getLine(), goLine(id, then), goView(key), goStep(type), getEquipment(id), onPick(id), onTerm(g), onMap(), onStart(), onTheory(id), onControl(id), isBusy(), isMoving(), getFloor()（札の下端の限り。画面上のpx） }
+     */
+    function createTour(root, opt) {
+        const Z = global.ZRM;
+        const make = Z.uiKit.make;
+        const own = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
+        let mode = null;
+        let route = [];              // [{ line, s: 説明する場所, say: ラインの始めの一言 }]
+        let whole = false;           // 通し見学
+        let line = null;             // 今いる（移動中なら、これから行く）ライン
+        let index = -1;
+        let hold = null;             // 説明している間、くり返し見せる工程の種類
+        let auto = false;            // 自動で進む
+        let shownAt = 0;
+        let last = 0;
+        let spent = 0;               // 今の場所を見せている秒数（画面を開いている間は数えない）
+
+        const button = function (cls, text, fn) { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+        const isOn = function () { return index >= 0; };
+        const nameOf = function (id) { return Z.UI_PROFILES[id].shortName; };
+
+        function stop() {
+            index = -1;
+            shownAt += 1;                                         // ラインの移動を待っている間なら、着いても何もしない
+            mode = line = hold = null;
+            route = [];
+            whole = false;
+            if (!root) return;
+            root.hidden = true;
+            root.textContent = '';
+        }
+        function show(i) {
+            if (!Number.isInteger(i) || i < 0 || i >= route.length || opt.isMoving()) return false;
+            index = i;
+            hold = null;
+            spent = 0;
+            last = 0;
+            shownAt += 1;
+            const at = shownAt;
+            const stop1 = route[i];
+            line = stop1.line;                                    // ライン切替の通知より先に決め、自分の移動では終わらないようにする
+            const arrive = function () {
+                if (at !== shownAt || !isOn()) return;            // 移動を待つ間に、ほかの場所へ進んだか終わった
+                if (stop1.s.step && opt.goStep(stop1.s.step)) hold = stop1.s.step;
+                opt.goView(stop1.s.view);
+                spent = 0;
+                render(stop1);                                    // 機器の一覧がそろってから出す
+            };
+            if (opt.getLine() === line) arrive(); else { render(stop1); opt.goLine(line, arrive); }
+            return true;
+        }
+        function begin(kind, list, all) {
+            stop();
+            mode = kind;
+            route = list;
+            whole = Boolean(all);
+            opt.onStart();
+            return show(0);
+        }
+        /** 見学（1つのライン） */
+        function start(id) { return own(Z.TOURS, id) && begin('visit', Z.TOURS[id].map(function (s) { return { line: id, s: s, say: '' }; })); }
+        /** 学習（1つのライン） */
+        function startStudy(id) { return own(Z.LESSONS, id) && begin('study', Z.LESSONS[id].map(function (s) { return { line: id, s: s, say: '' }; })); }
+        /** 見学（主要設備の通し） */
+        function startCourse() {
+            const list = [];
+            Z.COURSE.forEach(function (c) { c.stops.forEach(function (n, i) { list.push({ line: c.line, s: Z.TOURS[c.line][n], say: i ? '' : c.say }); }); });
+            return begin('visit', list, true);
+        }
+
+        // ------------------------------------------------------------
+        // 札
+        // ------------------------------------------------------------
+        function chips(title, list) {
+            if (!list.length) return null;
+            const box = make('div', 'tour-chips');
+            if (title) box.appendChild(make('span', '', title));
+            list.forEach(function (c) { box.appendChild(button('chip', c[0], c[1])); });
+            return box;
+        }
+        function render(at) {
+            if (!root) return;
+            const s = at.s;
+            const total = route.length;
+            root.textContent = '';
+            root.scrollTop = 0;
+            root.classList.toggle('is-study', mode === 'study');
+            const add = function (el) { if (el) root.appendChild(el); };
+            const head = make('div', 'tour-head');
+            head.appendChild(make('span', 'tour-count', (mode === 'study' ? '学習' : whole ? '通し見学' : '見学') + '　' + (index + 1) + ' / ' + total));
+            if (whole) head.appendChild(make('span', 'tour-line', nameOf(at.line)));
+            head.appendChild(button('btn-ghost-sm', '終わる', stop));
+            add(head);
+            if (at.say) add(make('p', 'tour-say', at.say));
+            add(make('h2', '', s.title));
+            add(make('p', '', s.text));
+            const map = opt.getLine() === at.line ? opt.getEquipment : function () { return null; };
+            const items = s.eq.map(map).filter(Boolean);
+            if (mode === 'study') renderStudy(s, items, add);
+            else add(chips('見どころ', items.map(function (eq) { return [eq.shortName || eq.name, function () { opt.onPick(eq.id); }]; })));
+            add(chips('用語', Z.findTerms(s.title + '。' + s.text, 5).map(function (g) { return [g.term, function () { opt.onTerm(g); }]; })));
+            add(navigation(total));
+            root.hidden = false;
+            fit();
+        }
+        /** 下の説明や溶接点の表示に重ならない高さへ収める（それらの高さは、文の長さで変わる） */
+        function fit() {
+            const floor = opt.getFloor();
+            if (!root || !isFinite(floor)) return;
+            // 画面の幅が狭い時は、札で3D画面がすべて隠れないように、高さを4割までにする
+            const room = global.innerWidth <= 900 ? Math.min(floor - root.getBoundingClientRect().top - 8, global.innerHeight * 0.4) : floor - root.getBoundingClientRect().top - 8;
+            const h = Math.max(200, Math.floor(room)) + 'px';
+            if (root.style.maxHeight !== h) root.style.maxHeight = h;
+        }
+        function renderStudy(s, items, add) {
+            if (items.length) {
+                add(make('h3', '', '機器の用途'));
+                items.forEach(function (eq, i) {
+                    const d = make('details', 'study-eq');
+                    d.open = i === 0;
+                    d.appendChild(make('summary', '', eq.name));
+                    d.appendChild(make('p', '', eq.description));
+                    d.appendChild(button('chip', '3Dで見る', function () { opt.onPick(eq.id); }));
+                    add(d);
+                });
+            }
+            const care = make('div', 'detail-safety');
+            care.appendChild(make('div', 'detail-safety-title', '動作の注意点'));
+            const ul = make('ul');
+            s.care.forEach(function (t) { ul.appendChild(make('li', '', t)); });
+            care.appendChild(ul);
+            add(care);
+            if (s.fx.length || s.theory) {
+                add(make('h3', '', '理論式'));
+                s.fx.forEach(function (f) {
+                    const box = make('div', 'theory-scroll theory-fx');
+                    f[0].split('　　').forEach(function (part) { box.appendChild(Z.uiTheory.renderFormula(part)); });
+                    add(box);
+                    add(make('p', 'theory-note', f[1]));
+                });
+                const page = Z.theory.PAGES.find(function (p) { return p.id === s.theory; });
+                if (page) add(button('btn-secondary study-link', '値を変えて確かめる（' + page.title + '）', function () { opt.onTheory(page.id); }));
+            }
+            const ctl = s.control.map(function (id) { return Z.control.PAGES.find(function (p) { return p.id === id; }); }).filter(Boolean);
+            if (ctl.length) {
+                add(make('h3', '', '関係する制御'));
+                add(chips('', ctl.map(function (p) { return [p.title + 'の制御', function () { opt.onControl(p.id); }]; })));
+            }
+        }
+        function navigation(total) {
+            const nav = make('div', 'tour-nav');
+            const back = button('btn-secondary', '前へ', function () { show(index - 1); });
+            back.disabled = index === 0;
+            nav.appendChild(back);
+            if (mode === 'visit') {
+                const w = make('label', 'tour-auto');
+                const c = make('input');
+                c.type = 'checkbox';
+                c.checked = auto;
+                c.addEventListener('change', function () { auto = c.checked; spent = 0; });
+                w.appendChild(c);
+                w.appendChild(make('span', '', '自動で進む'));
+                nav.appendChild(w);
+            }
+            const id = route[index].line;
+            const next = whole ? null : Z.TOUR_NEXT[id];
+            if (index < total - 1) {
+                const n = route[index + 1].line;
+                nav.appendChild(button('btn-primary', n === id ? '次へ' : '次へ（' + nameOf(n) + '）', function () { show(index + 1); }));
+            } else if (next) nav.appendChild(button('btn-primary', '次のラインへ（' + nameOf(next) + '）', function () { (mode === 'study' ? startStudy : start)(next); }));
+            else nav.appendChild(button('btn-primary', '全体の流れへ戻る', function () { stop(); opt.onMap(); }));
+            return nav;
+        }
+
+        /** 毎秒10回ほど呼ばれる。now は秒 */
+        function tick(st, now) {
+            if (!isOn() || opt.getLine() !== line) return;
+            fit();
+            // 説明している工程が終わったら、もう一度その工程の頭から見せる
+            if (hold && st.isPlaying && st.mode === 'rolling') {
+                const cur = st.steps[st.stepIndex];
+                if (cur && cur.type !== hold) { const s = hold; hold = opt.goStep(s) ? s : null; }
+            }
+            const t = typeof now === 'number' && isFinite(now) ? now : performance.now() / 1000;
+            const dt = last ? Math.max(0, Math.min(1, t - last)) : 0;      // 画面が隠れていた間の分は、まとめて数えない
+            last = t;
+            if (!auto || mode !== 'visit' || opt.isBusy()) return;
+            spent += dt;
+            const s = route[index].s;
+            if (index < route.length - 1 && spent > READ_BASE + (s.text.length + route[index].say.length) / READ_RATE) show(index + 1);
+        }
+        return {
+            start: start, startStudy: startStudy, startCourse: startCourse, stop: stop, isOn: isOn, tick: tick,
+            release: function () { hold = null; },
+            setAuto: function (v) { auto = v === true; spent = 0; if (isOn()) render(route[index]); },
+            next: function () { return isOn() && show(index + 1); },
+            back: function () { return isOn() && show(index - 1); },
+            getState: function () { return { line: line, index: index, mode: mode, total: route.length }; }
+        };
+    }
+
+    global.ZRM.createTour = createTour;
+})(window);

@@ -42,6 +42,8 @@
         // 試験対象の切替。?target=public のときだけ配布版、それ以外（不正値を含む）は開発版を試験する
         (function () {
             const target = new URLSearchParams(location.search).get('target') === 'public' ? 'public' : 'src';
+            // 起動時の「全体の流れ」は、ほかの試験のキー操作を止めるため出さない（出ることは V20 の試験で確かめる）
+            try { localStorage.setItem('zrm.startMap', 'off'); } catch (e) { /* 保存できない環境でも試験は続ける */ }
             document.getElementById('app-frame').src = '../' + target + '/index.html';
             document.querySelector('h1').textContent += '（対象: ' + target + '/）';
             const files = [
@@ -51,7 +53,7 @@
                 'js/lineLayout.js', 'data/electricalPartsData.js', 'data/fluidEquipmentData.js', 'data/electricalData.js', 'data/photoEquipmentData.js', 'js/detailCulling.js', 'js/renderQuality.js', 'js/materialStates.js', 'js/pickKit.js', 'js/viewControls.js', 'js/sceneManager.js', 'js/manualInput.js',
                 'js/models/beltWrapperKit.js', 'js/models/stripPathKit.js', 'js/sequenceKit.js', 'js/entryPayoff.js', 'js/zrmThreading.js', 'js/zrmFinishSequence.js', 'js/simulationEngine.js', 'js/stripFlow.js', 'js/pltcmFlow.js', 'js/cglFlow.js', 'js/pltcmSequence.js', 'js/pltcmEngine.js'
             ].map(function (f) { return '../' + target + '/' + f; });
-            files.push('test_suite_v7.js', 'test_suite_v8.js', 'test_suite_v9.js', 'test_suite_v10.js', 'test_suite_v11.js', 'test_suite_v12.js', 'test_suite_v13.js', 'test_suite_v14.js', 'test_suite_v15.js', 'test_suite_v16.js', 'test_suite_v17.js', 'test_suite_v18.js', 'test_suite_v19.js', 'test_suite.js');
+            files.push('test_suite_v7.js', 'test_suite_v8.js', 'test_suite_v9.js', 'test_suite_v10.js', 'test_suite_v11.js', 'test_suite_v12.js', 'test_suite_v13.js', 'test_suite_v14.js', 'test_suite_v15.js', 'test_suite_v16.js', 'test_suite_v17.js', 'test_suite_v18.js', 'test_suite_v19.js', 'test_suite_v20.js', 'test_suite.js');
             files.forEach(function (src) {
                 const el = document.createElement('script');
                 el.src = src;

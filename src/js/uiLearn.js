@@ -1,0 +1,314 @@
+/**
+ * V20 学ぶ（教育用の機能の入口）：見学モードと学習モード、全体の流れ、用語集、安全の基本、理論式、制御、説明のやさしさ
+ */
+(function (global) {
+    'use strict';
+
+    global.ZRM = global.ZRM || {};
+
+    const MAP_KEY = 'zrm.startMap';          // 'off' の時は、起動時に全体の流れを出さない
+    const LEVEL_KEY = 'zrm.textLevel';
+    const MODE_KEY = 'zrm.learnMode';
+    const MODES = Object.freeze({ visit: 'easy', study: 'expert' });      // モードと、それに合わせる説明の文
+    const LEVELS = Object.freeze(['easy', 'expert']);
+
+    function read(key) { try { return global.localStorage.getItem(key); } catch (e) { return null; } }
+    function write(key, v) { try { global.localStorage.setItem(key, v); } catch (e) { /* 保存できなくても表示は変わる */ } }
+
+    /**
+     * @param {Object} opt { sceneMgr, interactionMgr, getLine(): { id, state, list, map }, goView, goStepType, onTourStart(), onLevel(), select(id) }
+     */
+    function createLearnCenter(opt) {
+        const Z = global.ZRM;
+        const make = Z.uiKit.make;
+        const setText = Z.uiKit.setText;
+        const $ = function (id) { return document.getElementById(id); };
+        const on = function (el, type, fn) { if (el) el.addEventListener(type, fn); };
+        const button = function (cls, text, fn) { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+
+        const menu = Z.uiPreferences.createPopover($('btn-learn'), $('learn-popover'));
+        const dialogs = { map: $('map-dialog'), glossary: $('glossary-dialog'), safety: $('safety-dialog'), units: $('units-dialog') };
+        const theory = Z.uiTheory.create($('theory-dialog'), { getLine: opt.getLine });
+        const LISTS = { zrm: Z.EQUIPMENT_LIST, pltcm: Z.PLTCM_EQUIPMENT_LIST, cgl: Z.CGL_EQUIPMENT_LIST, steel: Z.STEEL_EQUIPMENT_LIST, hsm: Z.HSM_EQUIPMENT_LIST };
+        const control = Z.uiTheory.create($('control-dialog'), {
+            getLine: opt.getLine, pages: Z.control.PAGES, name: 'control',
+            nameOf: function (line, id) { const e = LISTS[line].find(function (q) { return q.id === id; }); return e ? Z.UI_PROFILES[line].shortName + '：' + (e.shortName || e.name) : ''; },
+            onWhere: function (line, id) { if (opt.getLine().id === line) opt.select(id); else goLine(line, function () { opt.select(id); }); }
+        });
+
+        function openDialog(d) {
+            if (!d || typeof d.showModal !== 'function') return false;
+            if (!d.open) d.showModal();
+            return true;
+        }
+        Object.keys(dialogs).forEach(function (k) { on(dialogs[k], 'click', function (e) { if (e.target === dialogs[k]) dialogs[k].close(); }); });
+
+        // ------------------------------------------------------------
+        // 説明のやさしさ
+        // ------------------------------------------------------------
+        let level = LEVELS.indexOf(read(LEVEL_KEY)) === -1 ? 'easy' : read(LEVEL_KEY);
+        const levelButtons = Array.from(document.querySelectorAll('[data-text-level]'));
+        function markLevel() { levelButtons.forEach(function (b) { const a = b.dataset.textLevel === level; b.classList.toggle('is-active', a); b.setAttribute('aria-pressed', String(a)); }); }
+        function setLevel(v) {
+            if (typeof v !== 'string' || LEVELS.indexOf(v) === -1) return false;
+            level = v;
+            write(LEVEL_KEY, v);
+            markLevel();
+            opt.onLevel();
+            return true;
+        }
+        levelButtons.forEach(function (b) { on(b, 'click', function () { setLevel(b.dataset.textLevel); }); });
+        markLevel();
+
+        // ------------------------------------------------------------
+        // 見学モードと学習モード
+        // ------------------------------------------------------------
+        const modeButtons = Array.from(document.querySelectorAll('[data-learn-mode]'));
+        const isMode = function (v) { return typeof v === 'string' && Object.prototype.hasOwnProperty.call(MODES, v); };
+        const savedMode = function () { const v = read(MODE_KEY); return isMode(v) ? v : 'visit'; };
+        let mode = savedMode();
+        function markMode() {
+            modeButtons.forEach(function (b) { const a = b.dataset.learnMode === mode; b.classList.toggle('is-active', a); b.setAttribute('aria-pressed', String(a)); });
+            Array.from(document.querySelectorAll('[data-learn-for]')).forEach(function (el) { el.hidden = el.dataset.learnFor !== mode; });
+        }
+        /** 切り替えると、説明の文も合わせる（見学＝やさしい、学習＝専門）。文だけを後から変えてもよい */
+        function setMode(v) {
+            if (!isMode(v)) return false;
+            if (v !== mode) { mode = v; write(MODE_KEY, v); setLevel(MODES[v]); }
+            markMode();
+            return true;
+        }
+        modeButtons.forEach(function (b) { on(b, 'click', function () { setMode(b.dataset.learnMode); }); });
+        markMode();
+
+        // ------------------------------------------------------------
+        // 見学と学習の進行
+        // ------------------------------------------------------------
+        let pending = 0;
+        function goLine(id, then) {
+            const btn = document.querySelector('.btn-line[data-line="' + id + '"]');
+            if (!btn) return;
+            btn.click();                                  // 初回の組立の案内も、ラインのボタンと同じ流れで出す
+            const ticket = ++pending;
+            let tries = 0;
+            const wait = function () {
+                if (ticket !== pending) return;           // 待つ間に、別のラインが選ばれた
+                if (opt.getLine().id === id) { then(); return; }
+                if (++tries < 600) setTimeout(wait, 50);
+            };
+            wait();
+        }
+        const tour = Z.createTour($('tour-card'), {
+            getLine: function () { return opt.getLine().id; },
+            goLine: goLine, goView: opt.goView, goStep: opt.goStepType,
+            getEquipment: function (id) { const m = opt.getLine().map; return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null; },
+            onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
+            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); },
+            getFloor: function () { const f = document.querySelector('.viewport-foot'); return f ? f.getBoundingClientRect().top : NaN; },
+            isMoving: function () { return document.body.classList.contains('is-building'); },
+            isBusy: function () { return document.hidden || Boolean(document.querySelector('dialog[open]')); }
+        });
+
+        // ------------------------------------------------------------
+        // 全体の流れ
+        // ------------------------------------------------------------
+        const startBox = $('map-start');
+        const visit = function (line) { setMode('visit'); return tour.start(line); };
+        const study = function (line) { setMode('study'); return tour.startStudy(line); };
+        const course = function () { setMode('visit'); return tour.startCourse(); };
+        function buildMap() {
+            const box = $('map-body');
+            if (!box || box.childElementCount) return;
+            box.appendChild(make('p', 'learn-lead', Z.PLANT_MAP.lead));
+            const whole = make('div', 'map-course');
+            const places = Z.COURSE.reduce(function (n, c) { return n + c.stops.length; }, 0);
+            whole.appendChild(button('btn-primary', '通しで見学する', function () { dialogs.map.close(); course(); }));
+            whole.appendChild(make('span', '', '5つのラインの主要設備 ' + places + 'か所を、工程の順に回ります。「自動で進む」を選ぶと、見ているだけで先へ進みます。'));
+            box.appendChild(whole);
+            const flow = make('ol', 'map-flow');
+            Z.PLANT_MAP.stages.forEach(function (s) {
+                const li = make('li', 'map-stage');
+                li.dataset.line = s.line;
+                const head = make('div', 'map-stage-head');
+                head.appendChild(make('span', 'map-no', s.no));
+                head.appendChild(make('h3', '', s.name));
+                head.appendChild(make('span', 'map-temp', s.temp));
+                li.appendChild(head);
+                const io = make('p', 'map-io');
+                io.appendChild(make('span', '', s.from));
+                io.appendChild(make('b', '', '→'));
+                io.appendChild(make('span', '', s.to));
+                li.appendChild(io);
+                li.appendChild(make('p', '', s.text));
+                const act = make('div', 'map-actions');
+                act.appendChild(button('btn-primary', '見学する', function () { dialogs.map.close(); visit(s.line); }));
+                act.appendChild(button('btn-secondary', '3Dで見る', function () { dialogs.map.close(); tour.stop(); if (opt.getLine().id !== s.line) goLine(s.line, function () {}); }));
+                act.appendChild(button('btn-secondary', '学習する', function () { dialogs.map.close(); study(s.line); }));
+                li.appendChild(act);
+                flow.appendChild(li);
+            });
+            box.appendChild(flow);
+            box.appendChild(make('p', '', Z.PLANT_MAP.uses));
+            box.appendChild(make('p', 'learn-note', Z.PLANT_MAP.note));
+        }
+        function openMap() {
+            buildMap();
+            if (startBox) startBox.checked = read(MAP_KEY) !== 'off';
+            const id = opt.getLine().id;
+            Array.from(document.querySelectorAll('.map-stage')).forEach(function (el) { el.classList.toggle('is-current', el.dataset.line === id); });
+            return openDialog(dialogs.map);
+        }
+        on(startBox, 'change', function () { write(MAP_KEY, startBox.checked ? 'on' : 'off'); });
+
+        // ------------------------------------------------------------
+        // 用語集
+        // ------------------------------------------------------------
+        const search = $('glossary-search');
+        // 全角と半角、大文字と小文字、カタカナとひらがなの違いを区別しない
+        const plain = function (s) { return String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); };
+        function renderGlossary(query) {
+            const list = $('glossary-list');
+            if (!list) return;
+            const q = plain(query || '').trim();
+            list.textContent = '';
+            let group = null;
+            let count = 0;
+            Z.GLOSSARY.forEach(function (g) {
+                if (q && ![g.term, g.read, g.text].concat(g.alias).some(function (s) { return plain(s).indexOf(q) !== -1; })) return;
+                if (g.group !== group) { group = g.group; list.appendChild(make('h3', '', group)); }
+                const item = make('div', 'glossary-item');
+                const dt = make('div', 'glossary-term', g.term);
+                dt.appendChild(make('span', '', g.read));
+                item.appendChild(dt);
+                item.appendChild(make('p', '', g.text));
+                if (g.alias.length) item.appendChild(make('p', 'glossary-alias', '別の書き方：' + g.alias.join('、')));
+                item.dataset.term = g.term;
+                list.appendChild(item);
+                count += 1;
+            });
+            if (!count) list.appendChild(make('p', 'tree-empty', '該当する用語が見つかりませんでした。'));
+        }
+        on(search, 'input', function () { renderGlossary(search.value); });
+        /** term を渡すと、その用語の所を開く */
+        function openGlossary(term) {
+            if (!openDialog(dialogs.glossary)) return false;
+            if (search) search.value = '';
+            renderGlossary('');
+            const el = Array.from($('glossary-list').children).find(function (e) { return e.dataset.term === term; });
+            if (el) { el.classList.add('is-target'); el.scrollIntoView({ block: 'center' }); } else { $('glossary-list').scrollTop = 0; if (search) search.focus(); }
+            return true;
+        }
+
+        function openUnits() {
+            const box = $('units-body');
+            if (box && !box.childElementCount) Z.buildUnits(box);
+            return openDialog(dialogs.units);
+        }
+
+        // ------------------------------------------------------------
+        // 安全
+        // ------------------------------------------------------------
+        const marks = Z.createHazardMarks($('hazard-layer'), { sceneMgr: opt.sceneMgr, interactionMgr: opt.interactionMgr, onPick: opt.select });
+        const toggleHazard = $('toggle-hazard');
+        if (toggleHazard) toggleHazard.checked = false;
+        on(toggleHazard, 'change', function () { marks.setOn(toggleHazard.checked); });
+        function openSafety() {
+            const box = $('safety-body');
+            if (box && !box.childElementCount) {
+                box.appendChild(make('p', 'learn-note', Z.safety.NOTE));
+                box.appendChild(make('h3', '', '安全の基本'));
+                const base = make('div', 'safety-grid');
+                Z.safety.BASICS.forEach(function (b) { const c = make('div', 'safety-card'); c.appendChild(make('h4', '', b[0])); c.appendChild(make('p', '', b[1])); base.appendChild(c); });
+                box.appendChild(base);
+                box.appendChild(make('h3', '', '工場にある危険'));
+                const grid = make('div', 'safety-grid');
+                Object.keys(Z.safety.HAZARDS).forEach(function (k) { grid.appendChild(hazardCard(Z.safety.HAZARDS[k])); });
+                box.appendChild(grid);
+            }
+            return openDialog(dialogs.safety);
+        }
+        function hazardCard(h) {
+            const c = make('div', 'safety-card is-hazard');
+            c.appendChild(make('h4', '', h.name));
+            c.appendChild(make('p', '', h.risk));
+            c.appendChild(make('p', 'safety-guard', '防ぐには：' + h.guard));
+            return c;
+        }
+
+        // ------------------------------------------------------------
+        // 機器詳細へ足す部品
+        // ------------------------------------------------------------
+        function renderText(eq) {
+            const box = make('div', 'detail-text');
+            const easy = Z.easyText.equipment(eq.id);
+            if (level === 'easy' && easy) {
+                box.appendChild(make('p', 'detail-easy', easy));
+                const more = make('details', 'detail-more');
+                more.appendChild(make('summary', '', '専門の説明'));
+                more.appendChild(make('p', 'detail-desc', eq.description));
+                box.appendChild(more);
+            } else box.appendChild(make('p', 'detail-desc', eq.description));
+            const terms = Z.findTerms(eq.name + '。' + eq.description, 6);
+            if (terms.length) {
+                const t = make('div', 'tour-chips');
+                t.appendChild(make('span', '', '用語'));
+                terms.forEach(function (g) { t.appendChild(button('chip', g.term, function () { openGlossary(g.term); })); });
+                box.appendChild(t);
+            }
+            const hz = Z.safety.hazardsFor(eq);
+            if (hz.length) {
+                const s = make('div', 'detail-safety');
+                s.appendChild(make('div', 'detail-safety-title', '危険：' + hz.map(function (h) { return h.name; }).join('・')));
+                hz.forEach(function (h) { s.appendChild(make('p', '', h.risk + h.guard)); });
+                box.appendChild(s);
+            }
+            const page = theoryFor(eq);
+            if (page) box.appendChild(button('btn-secondary detail-theory', '理論式で確かめる（' + page.title + '）', function () { theory.open(page.id); }));
+            Z.control.forEquipment(eq.id).forEach(function (p) { box.appendChild(button('btn-secondary detail-theory', '制御を学ぶ（' + p.title + '）', function () { control.open(p.id); })); });
+            return box;
+        }
+        /** 機器に関係する理論式のページ */
+        function theoryFor(eq) {
+            const P = Z.theory.PAGES;
+            if (eq.alwaysOn) return null;
+            if (/(^|_)(mill_housing|wr_rolls|screwdown_asu|tcm|tcm_hagc|spm|r1|r2|f[1-7]|finish_agc|finish_wr|r_screwdown)$/.test(eq.id)) return P[0];
+            if (/(bridle\d|looper|tension_meters|deflector|tension_leveler)/.test(eq.id)) return P[1];
+            if (/(^|_)(ltr|rtr|por\d?|tr\d|carousel_tr|ltr_drive|rtr_drive|por_drive|main_motor|tcm_drives|finish_drive|dc_drive|mandrel)$/.test(eq.id)) return P[2];
+            return null;
+        }
+
+        // ------------------------------------------------------------
+        // メニュー
+        // ------------------------------------------------------------
+        const go = function (id, fn) { on($(id), 'click', function () { menu.close(); fn(); }); };
+        go('learn-map', openMap);
+        go('learn-course', course);
+        go('learn-tour', function () { visit(opt.getLine().id); });
+        go('learn-study', function () { study(opt.getLine().id); });
+        go('learn-control', function () { control.open(); });
+        go('learn-glossary', function () { openGlossary(); });
+        go('learn-theory', function () { theory.open(); });
+        go('learn-units', openUnits);
+        go('learn-safety', openSafety);
+
+        return {
+            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, tour: tour, marks: marks,
+            closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, renderText: renderText,
+            /** 起動時に呼ぶ。続きからの再開でなければ、全体の流れを出す */
+            showStart: function () { return read(MAP_KEY) === 'off' ? false : openMap(); },
+            /** ラインが替わった時に呼ぶ */
+            setLine: function (line) {
+                const s = tour.getState();
+                if (s.line && s.line !== line.id) tour.stop();
+                marks.setLine(line.list);
+                const name = Z.UI_PROFILES[line.id].shortName;
+                setText($('learn-tour-name'), 'このラインを見学する（' + name + '）');
+                setText($('learn-study-name'), 'このラインを学習する（' + name + '）');
+            },
+            /** 工程の説明。やさしい説明が無い時は null */
+            stepText: function (lineId, type, mode) { return level === 'easy' ? Z.easyText.step(lineId, type, mode) : null; }
+        };
+    }
+
+    global.ZRM.createLearnCenter = createLearnCenter;
+})(window);

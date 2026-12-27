@@ -248,6 +248,7 @@
             const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
             if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (lowered ? loweredText : ''));
             else if (last && last !== 'zrm') switchLine(last);
+            if (!run.crashed) uiCtrl.learn.showStart();     // 初めて開いた時の入口。続きからの再開では出さない
         }
 
         const reload = function () { saveRecord(); window.location.reload(); };
@@ -303,6 +304,7 @@
             uiCtrl.updateFollow(dt);
             sceneMgr.update(dt);
             interactionMgr.updateLabels();
+            uiCtrl.learn.marks.update();
             active.facility.updateView(sceneMgr.camera);
             active.elec.update(dt, sceneMgr.camera, getActiveState);
             sceneMgr.setRoomLamps(active.elec.getLamps());

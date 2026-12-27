@@ -160,6 +160,7 @@
             getEngine: function () { return simEngine; },
             getAreas: function () { return AREAS; },
             getElecRooms: interactionMgr.getElecRooms,
+            renderText: function (eq) { return learn.renderText(eq); },
             onFocus: function (eq) { flyTo(eq.cameraPos, eq.cameraTarget, 650); },
             onHousingChange: function (isSplit) { if (toggleSplitHousing) toggleSplitHousing.checked = isSplit; }
         });
@@ -444,6 +445,7 @@
         function goStep(index, showPlace) {
             const st = simEngine.state;
             if (st.mode !== 'rolling' || !Number.isInteger(index) || index < 0 || index >= st.steps.length) return false;
+            learn.tour.release();       // 利用者が工程を選んだら、ツアーの場面に戻さない
             simEngine.jumpToStep(index);
             simEngine.setPlaying(true);
             followedStep = simEngine.state.steps[index];
@@ -518,6 +520,24 @@
             });
         }
 
+        /** 見学と学習が場面を合わせる。その種類の工程が無ければ false */
+        function goStepType(type) {
+            if (simEngine.state.mode !== 'rolling') simEngine.reset();      // ロール組替の途中なら、通常の運転へ戻す
+            const i = simEngine.state.steps.findIndex(function (s) { return s.type === type; });
+            return i >= 0 && goStep(i, false);
+        }
+        const learn = Z.createLearnCenter({
+            sceneMgr: sceneMgr, interactionMgr: interactionMgr, goStepType: goStepType,
+            getLine: function () { return { id: currentLineId, state: simEngine.state, list: EQUIPMENT_LIST, map: EQUIPMENT_MAP }; },
+            goView: function (key) {
+                if (toggleFollow) toggleFollow.checked = false;             // ツアーの視点を、工程に合わせて動かさない
+                return goView(key);
+            },
+            onTourStart: function () { setPanelVisible('left', false); },
+            select: function (id) { interactionMgr.selectEquipment(id, true); },
+            onLevel: function () { if (detail.getCurrent()) detail.render(detail.getCurrent()); updateUI(); }
+        });
+
         // ------------------------------------------------------------
         // 9. 画面の更新（毎秒10回）
         // ------------------------------------------------------------
@@ -568,7 +588,11 @@
             if ($('btn-prev')) $('btn-prev').disabled = st.mode !== 'rolling' || st.stepIndex === 0;
             if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;
             setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
-            setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。' : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+            const step = st.steps[st.stepIndex];
+            const easy = step ? learn.stepText(currentLineId, step.type, st.mode) : null;
+            setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。'
+                : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+            learn.tour.tick(st);
             weldTracker.update(tel, Boolean(weldModel()) && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
             productButtons.forEach(function (b) {
                 const active = b.dataset.product === st.productMode;
@@ -628,6 +652,7 @@
             renderViews();
             elecBar.setRooms(interactionMgr.getElecRooms());
             monitor.setProfile(profile);
+            learn.setLine({ id: currentLineId, list: EQUIPMENT_LIST });
             detail.render(null);
             switchRightTab('monitor');
             updateUI();
@@ -657,12 +682,13 @@
             '/': function () { setPanelVisible('left', true); if (searchInput) searchInput.focus(); },
             '?': help.open,
             Escape: function (el) {
-                if (popover.close(true)) return;
+                if (popover.close(true) || learn.closeMenu(true)) return;
                 if (el === searchInput && searchInput.value) { searchInput.value = ''; renderEquipmentTree(''); return; }
                 if (tools.isWalking()) { tools.setWalk(false); return; }
-                if (interactionMgr.getSelectedId()) clearSelection();
+                if (interactionMgr.getSelectedId()) { clearSelection(); return; }
+                learn.tour.stop();
             }
-        }, help.isOpen);
+        }, function () { return help.isOpen() || Boolean(document.querySelector('dialog[open]')); });
 
         // 最初に3D画面へ触れたら、操作の案内を消す
         const hint = $('viewport-hint');
@@ -725,6 +751,7 @@
             goStep: goStep,
             setPanelVisible: function (side, visible) { if (side === 'left' || side === 'right') setPanelVisible(side, Boolean(visible)); },
             viewTools: tools,
+            learn: learn,
             theme: theme
         };
     }
