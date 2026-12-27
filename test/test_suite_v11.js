@@ -98,10 +98,10 @@
         // ============================================================
         // 熱延
         // ============================================================
-        runCase('N-71', '正常系(V11熱延 構成)', '熱延208機器が3Dモデルと1対1で対応し、加熱炉→粗2基→仕上7基→水冷→巻取2基の順に並ぶこと', function () {
+        runCase('N-71', '正常系(V11熱延 構成)', '熱延210機器が3Dモデルと1対1で対応し、加熱炉→粗2基→仕上7基→水冷→巻取2基の順に並ぶこと', function () {
             const c = open('hsm');
             const L = c.Z.HSM_LAYOUT;
-            checkEquipment(c, c.Z.HSM_EQUIPMENT_LIST, c.Z.HSM_EQUIPMENT_MAP, 208, [['charge', 0.05], ['coil', 0.5], ['deliver', 0.6]]);
+            checkEquipment(c, c.Z.HSM_EQUIPMENT_LIST, c.Z.HSM_EQUIPMENT_MAP, 210, [['charge', 0.05], ['coil', 0.5], ['deliver', 0.6]]);
             const order = [L.FURNACE.x, L.R1_X, L.R2_X, L.CROP_X].concat(Array.from(L.STAND_X), [L.ROT[0], L.ROT[1]], Array.from(L.DC_X));
             order.forEach(function (x, i) { assert(isFinite(x) && (!i || x > order[i - 1] - 0.01), '設備の並び順が不正です: ' + i + '番目 ' + order[i - 1] + '→' + x); });
             assert(L.STAND_X.length === 7 && L.DC_X.length === 2, 'スタンド数・巻取機数が違います');
@@ -172,10 +172,10 @@
         // ============================================================
         // 製銑・製鋼
         // ============================================================
-        runCase('N-75', '正常系(V11製鋼 構成)', '製銑・製鋼206機器が3Dモデルと1対1で対応し、コークス炉→高炉→転炉→二次精錬→連続鋳造の順に並ぶこと', function () {
+        runCase('N-75', '正常系(V11製鋼 構成)', '製銑・製鋼208機器が3Dモデルと1対1で対応し、コークス炉→高炉→転炉→二次精錬→連続鋳造の順に並ぶこと', function () {
             const c = open('steel');
             const L = c.Z.STEEL_LAYOUT;
-            checkEquipment(c, c.Z.STEEL_EQUIPMENT_LIST, c.Z.STEEL_EQUIPMENT_MAP, 206, [['bf_charge', 0.3], ['coking', 0.6], ['push', 0.4], ['hotmetal', 0.9], ['blow', 0.6]]);
+            checkEquipment(c, c.Z.STEEL_EQUIPMENT_LIST, c.Z.STEEL_EQUIPMENT_MAP, 208, [['bf_charge', 0.3], ['coking', 0.6], ['push', 0.4], ['hotmetal', 0.9], ['blow', 0.6]]);
             const order = [L.COKE.x0, L.STOVES.x[0], L.BF.x, L.TORPEDO_BF_X, L.TORPEDO_BOF_X, L.BOF.x, L.TAP_X, L.RH_X, L.LIFT_X, L.CC.turretX, L.CC.x, L.CC.straightX, L.CC.cutX, L.TRANSFER_X, L.OUT_X];
             order.forEach(function (x, i) { assert(isFinite(x) && (!i || x > order[i - 1]), '設備の並び順が不正です: ' + i); });
             assert(near(L.CC.slabT, c.Z.HSM_LAYOUT.SLAB_T, 1e-9) && near(L.CC.slabL, c.Z.HSM_LAYOUT.SLAB_L, 1e-9), '熱延に渡すスラブの寸法が合っていません');

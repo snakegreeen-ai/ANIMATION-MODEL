@@ -33,6 +33,7 @@
             const roll = hotRoll(mats, r, barrel, mat, true);
             roll.position.y = y;
             const c = Z.makeChockPair(mats, chockOf(mats, r, barrel, 'wr'));
+            dressChock(c, mats, r, 'wr', barrel);
             c.position.y = y;
             g.add(roll, c);
         });
@@ -41,8 +42,23 @@
     }
     function chockOf(mats, r, barrel, kind) {
         const z = barrel / 2 + 0.46;
-        if (kind === 'bur') return { w: 1.36, h: r * 1.72, d: 0.60, z: z, capR: r * 0.56, mat: mats.safetyOrange };
-        return { w: 1.02, h: r * 1.72, d: 0.54, z: z, capR: Math.min(0.30, r * 0.52), mat: mats.frameBlue };
+        if (kind === 'bur') return { w: 1.36, h: r * 1.72, d: 0.60, z: z, capR: r * 0.56, mat: mats.chockSteel || mats.darkSteel };
+        return { w: 1.02, h: r * 1.72, d: 0.54, z: z, capR: Math.min(0.30, r * 0.52), mat: mats.chockSteel || mats.darkSteel };
+    }
+
+    /** 操作側の軸受ふた。補強ロールは大きな丸ふたをボルトで締め、ワークロールは黄色い抜け止めが中央に見える */
+    function dressChock(c, mats, r, kind, barrel) {
+        const z = barrel / 2 + 0.46 + (kind === 'bur' ? 0.30 : 0.27);
+        if (kind === 'bur') {
+            const f = Z.makeBoltedFlange(r * 0.66, 0.10, 16, mats.chockSteel || mats.darkSteel, mats.galvSteel);
+            f.position.z = z + 0.05;
+            c.add(f, Z.makeZRoll(r * 0.40, 0.09, mats.darkSteel, 0, 0, z + 0.135, 36), Z.makeZRoll(r * 0.20, 0.05, mats.galvSteel, 0, 0, z + 0.20, 24));
+            [-1, 1].forEach(function (s) { c.add(Z.makeBox(0.10, 0.16, 0.10, mats.brass, s * r * 0.74, -r * 0.62, z + 0.05)); });
+        } else {
+            const cap = Math.min(0.30, r * 0.52);
+            c.add(Z.makeZRoll(cap * 0.46, 0.05, mats.safetyYellow, 0, 0, z + 0.24, 20));
+            [-1, 1].forEach(function (s) { c.add(Z.makeZRoll(cap * 0.40, 0.12, mats.galvSteel, s * 0.40, 0, z + 0.06, 18)); });
+        }
     }
 
     /**
@@ -74,13 +90,14 @@
             [-1, 1].forEach(function (k) { hs.add(box(0.05, topRoll * 1.7, 0.50, mats.brass, k * (win - 0.02), P, s * zc)); });
         });
         [-W + 0.22, W - 0.22].forEach(function (x) { hs.add(box(0.30, 0.42, zc * 2 - 0.5, mats.housingSolid, x, yTop - 0.42, 0), box(0.30, 0.34, zc * 2 - 0.5, mats.housingSolid, x, yBot + 0.42, 0)); });
-        hs.add(box(1.5, 0.05, zc * 2 + 0.5, mats.checkerPlate || mats.galvSteel, 0, yTop + 0.03, 0));
+        hs.add(box(1.5, 0.05, zc * 2 + (o.screw ? 1.42 : 0.5), mats.checkerPlate || mats.galvSteel, 0, yTop + 0.03, 0));
         if (o.name) [1].forEach(function (s) { hs.add(box(0.80, 0.42, 0.02, Z.makeSignMaterial([o.name], '#16425b', '#ffffff', 0.80, 0.42), 0, winTop + 0.30, s * (zc + 0.32))); });
         Z.compactGroup(hs);
         Z.tagEquipment(hs, o.ids.housing);
         g.add(hs);
         const rail = new THREE.Group();
-        [-1, 1].forEach(function (s) { rail.add(Z.makeHandrail([-0.72, yTop + 0.05, s * (zc + 0.2)], [0.72, yTop + 0.05, s * (zc + 0.2)], 1.0, mats.safetyYellow)); });
+        const railZ = zc + (o.screw ? 0.66 : 0.2);
+        [-1, 1].forEach(function (s) { rail.add(Z.makeHandrail([-0.72, yTop + 0.05, s * railZ], [0.72, yTop + 0.05, s * railZ], 1.0, mats.safetyYellow)); });
         Z.compactGroup(rail);
         Z.tagEquipment(rail, o.ids.housing);
         g.add(rail);
@@ -96,7 +113,9 @@
             return roll;
         };
         const chock = function (parent, r, y, kind, id) {
-            const c = Z.compactGroup(Z.makeChockPair(mats, chockOf(mats, r, B, kind)));
+            const raw = Z.makeChockPair(mats, chockOf(mats, r, B, kind));
+            dressChock(raw, mats, r, kind, B);
+            const c = Z.compactGroup(raw);
             c.position.y = y;
             Z.tagEquipment(c, id);
             parent.add(c);
@@ -127,10 +146,13 @@
             agcFix.add(Z.makePost(o.screw ? 0.24 : 0.34, winTop - seat - o.gapMax + 0.02, o.screw ? mats.frameBlue : mats.safetyOrange, 0, (winTop + seat + o.gapMax) / 2 + 0.01, s * zc, 30));
             agcMove.add(Z.makePost(o.screw ? 0.16 : 0.26, o.gapMax + 0.14, mats.galvSteel, 0, seat + (o.gapMax + 0.14) / 2, s * zc, 28), Z.makePost(0.32, 0.05, mats.darkSteel, 0, seat + 0.025, s * zc, 28));
             if (o.screw) {
-                agcFix.add(box(0.95, 0.60, 0.70, mats.frameBlue, 0, yTop + 0.36, s * zc), Z.makePost(0.17, 0.5, mats.galvSteel, 0, yTop + 0.85, s * zc, 24));
+                // 圧下スクリューを回す大きな減速機。操作側から、電動機の丸いふたが縦に2つ見える
+                agcFix.add(box(1.16, 0.92, 0.94, mats.panelPaint, 0, yTop + 0.52, s * zc), box(1.28, 0.07, 1.06, mats.panelPaint, 0, yTop + 0.66, s * zc), box(1.24, 0.10, 1.02, mats.darkSteel, 0, yTop + 0.09, s * zc), Z.makePost(0.21, 0.42, mats.galvSteel, 0, yTop + 1.18, s * zc, 24));
+                [[-0.24, 0.72], [0.26, 0.34]].forEach(function (p) { const f = Z.makeBoltedFlange(0.20, 0.09, 10, mats.galvSteel, mats.darkSteel); f.position.set(p[0], yTop + p[1], s * (zc + 0.51)); agcFix.add(f, Z.makeZRoll(0.10, 0.06, mats.safetyOrange, p[0], yTop + p[1], s * (zc + 0.58), 18)); });
+                [-0.52, 0.52].forEach(function (dx) { agcFix.add(box(0.05, 0.84, 0.05, mats.panelPaint, dx, yTop + 0.52, s * (zc + 0.49))); });
                 const m = Z.makeCoolingMotor(0.24, 0.62, mats.motorBody, mats.darkSteel);
                 m.rotation.y = Math.PI / 2;
-                m.position.set(-0.86, yTop + 0.40, s * zc);
+                m.position.set(-0.98, yTop + 0.40, s * (zc - 0.15));
                 agcFix.add(m);
             } else {
                 agcFix.add(box(0.34, 0.26, 0.40, mats.panelPaint, 0.42, yTop + 0.18, s * zc), Z.makeHose([[0.42, yTop + 0.2, s * zc], [0.6, yTop - 0.1, s * (zc + 0.34)], [0.40, winTop - 0.1, s * (zc + 0.36)], [0.2, winTop - 0.2, s * (zc + 0.30)]], 0.026, mats.hoseRubber, 14));

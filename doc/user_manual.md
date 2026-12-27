@@ -1,6 +1,6 @@
-# 鉄鋼ライン 3Dシミュレーター 操作・メンテナンスマニュアル（V15）
+# 鉄鋼ライン 3Dシミュレーター 操作・メンテナンスマニュアル（V16）
 
-> `src/`（開発用）と `public/`（配布用）は、どちらも V15 です（2026-12-26 時点）。
+> `src/`（開発用）と `public/`（配布用）は、どちらも V16 です（2026-12-27 時点）。
 
 ## 1. 起動
 `index.html` をダブルクリックし、Chrome または Edge で開きます。ソフトのインストールもインターネット接続も要りません。別のPCへ移す時は、`public/` をフォルダーごとコピーします。
@@ -93,7 +93,7 @@
 
 ## 8. 変更と再テスト
 - 機器の座標は `src/js/lineLayout.js`、画面の項目と工程ごとの視点は `src/data/uiProfileData.js` で変えます。寸法の根拠は `doc/layout_basis.md` にあります。
-- 変更後は次を実行し、207件すべての合格を確かめてください。
+- 変更後は次を実行し、220件すべての合格を確かめてください。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File test\run_tests.ps1 -TargetDir src -Parts 6 -TimeoutSec 300

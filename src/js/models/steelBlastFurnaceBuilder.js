@@ -128,12 +128,9 @@
         // 羽口・環状管
         const ty = at(new THREE.Group());
         ty.add(ring(3.0, 0.26, mats.airPipe, 5.05, CUT + 0.16));
-        for (let i = 0; i < 12; i++) {
-            const phi = CUT + 0.24 + (Math.PI * 2 - (CUT + 0.24) * 2) * i / 11;
-            const a = polar(3.0, phi, 4.85);
-            const b = polar(2.72, phi, F.tuyereY + 0.05);
-            ty.add(Z.makeCylinderBetween(a, b, 0.085, mats.airPipe), Z.makeCylinderBetween(b, polar(R.hearth + s, phi, F.tuyereY - 0.06), 0.095, mats.castIron), Z.makeCylinderBetween(polar(R.hearth + s + 0.05, phi, F.tuyereY - 0.06), polar(R.hearth - 0.12, phi, F.tuyereY - 0.10), 0.065, mats.brass));
-        }
+        ty.add(Z.buildTuyereStocks(mats, { n: 18, gap: CUT + 0.22, rMain: 3.0, yMain: 5.05, rNeck: 2.70, yTuyere: F.tuyereY, rShell: R.hearth + s, rInner: R.hearth }));
+        // 炉体と羽口を冷やす水の環状管（送り・戻り）
+        [[2.44, 4.80, mats.coolGreen], [2.44, 4.68, mats.coolGreen], [2.42, 4.56, mats.waterPipe], [2.46, 4.92, mats.galvSteel]].forEach(function (p) { ty.add(ring(p[0], 0.040, p[2], p[1], CUT + 0.16)); });
         Z.finishDetail(root, ty, 'steel_bf_tuyere');
         const race = [CUT + 0.10, -CUT - 0.10, CUT + 0.6, -CUT - 0.6].map(function (phi, i) {
             const p = Z.createPlume({ n: 6, rise: 0.75, spread: 0.35, size0: 0.55, size1: 0.35, life: 0.55, color: 0xffd08a, glow: true, opacity: 0.9, dir: [-Math.sin(phi), 0.25, -Math.cos(phi)] });
@@ -289,7 +286,9 @@
             for (let j = 0; j < 5; j++) g.add(box(0.03, h - 2.7, 0.02, mats.darkSteel, -0.18 + j * 0.21, (h - 1.6) / 2 + 0.55, 0.312));
             // 弁と管
             g.add(Z.makeCylinderBetween([-0.5, 2.0, -r], [-0.5, 2.0, -r - 1.1], 0.22, mats.gasPipe), Z.makeZRoll(0.34, 0.16, mats.safetyOrange, -0.5, 2.0, -r - 0.55, 24), Z.makeCylinderBetween([0, 4.6, r * 0.82], [0, 4.6, r + 1.0], 0.20, mats.airPipe), Z.makeZRoll(0.33, 0.18, mats.frameBlue, 0, 4.6, r + 0.45, 24), box(0.22, 0.75, 0.22, mats.frameBlue, 0, 5.1, r + 0.45));
-            [5.0, 7.7].forEach(function (y) { g.add(Z.makeRevolved([[r, y], [r + 0.7, y], [r + 0.7, y + 0.06], [r, y + 0.06]], mats.galvSteel, 0.95, mats.galvSteel, 36), ring(r + 0.66, 0.02, mats.safetyYellow, y + 0.95, 0.97)); });
+            [5.0, 7.7].forEach(function (y) { g.add(Z.makeRevolved([[r, y], [r + 0.7, y], [r + 0.7, y + 0.06], [r, y + 0.06]], mats.galvSteel, 0.95, mats.galvSteel, 36), ring(r + 0.66, 0.02, mats.safetyYellow, y + 0.95, 0.97), ring(r + 0.66, 0.014, mats.safetyYellow, y + 0.50, 0.97));
+                // 手すりの支柱と、床を胴から支える持送り
+                for (let k = 0; k <= 9; k++) { const a = 0.99 + (Math.PI * 2 - 1.98) * k / 9; const p = polar(r + 0.66, a, y + 0.48); const u = polar(r + 0.60, a, y); const w = polar(r, a, y - 0.55); g.add(Z.makePost(0.018, 0.96, mats.safetyYellow, p[0], p[1], p[2], 8), Z.makeCylinderBetween(w, u, 0.028, mats.galvSteel, 8)); } });
             g.position.set(x, 0, L.STOVES.z);
             Z.finishDetail(root, g, 'steel_hot_stove');
         });
@@ -310,7 +309,7 @@
         // ============================================================
         const cy = F.castY;
         const ch = new THREE.Group();
-        const slabP = function (x0, x1, z0, z1) { ch.add(box(x1 - x0, 0.28, z1 - z0, mats.concreteMat, (x0 + x1) / 2, cy - 0.14, (z0 + z1) / 2), box(x1 - x0 - 0.06, 0.03, z1 - z0 - 0.06, mats.scaleFloor, (x0 + x1) / 2, cy + 0.005, (z0 + z1) / 2)); };
+        const slabP = function (x0, x1, z0, z1) { ch.add(box(x1 - x0, 0.28, z1 - z0, mats.concreteMat, (x0 + x1) / 2, cy - 0.14, (z0 + z1) / 2), box(x1 - x0 - 0.06, 0.03, z1 - z0 - 0.06, mats.castSand, (x0 + x1) / 2, cy + 0.005, (z0 + z1) / 2)); };
         slabP(F.x - 4.4, F.x - 2.3, -6.4, 2.2);
         slabP(F.x - 2.3, F.x + 2.3, -6.4, F.z - 2.3);
         slabP(F.x - 2.3, F.x + 2.3, F.z + 2.3, 2.2);
@@ -341,6 +340,11 @@
         trough(IX - 0.17, IX + 0.17, F.z - 0.34, 2.72, 0.34, mats.castIron);
         trough(SX - 0.14, SX + 0.14, F.z + 0.35, 2.78, 0.28, mats.castIron);
         rn.add(box(0.12, 0.5, 0.5, mats.liningCut, SX + 0.45, cy + 0.36, F.z));       // スキンマー（スラグをせき止める堰）
+        // 樋の両脇に盛った砂（こぼれた湯を止める土手）
+        const bank = function (x0, x1, z, side) { const p = Z.makePlate([[0, 0], [0.55, 0], [0.10, 0.26], [0, 0.26]], x1 - x0, mats.sand, 0, 0, 0); p.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; p.position.set((x0 + x1) / 2, cy + 0.02, z); rn.add(p); };
+        bank(TX + 0.4, SX - 0.35, F.z + 0.35, 1);
+        bank(SX + 0.7, IX - 0.45, F.z + 0.35, 1);
+        bank(TX + 0.4, IX + 0.10, F.z - 0.35, -1);
         Z.finishDetail(root, rn, 'steel_iron_runner');
         const flowMat = function (t) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), Z.makeHotMaterial(t)); m.userData.selfLit = m.userData.noShadow = m.userData.noCull = true; Z.tagEquipment(m, 'steel_iron_runner'); root.add(m); return m; };
         const f1 = flowMat(1330);
@@ -359,11 +363,14 @@
         // 出銑機（穴あけ）と閉塞機（マッドガン）。どちらも柱を中心に旋回する
         const machine = function (px, pz, len, id, head) {
             const post = new THREE.Group();
-            post.add(Z.makePost(0.30, 1.0, mats.frameBlue, px, cy + 0.50, pz, 26), Z.makePost(0.42, 0.12, mats.darkSteel, px, cy + 0.07, pz, 26));
+            post.add(Z.makePost(0.34, 0.86, mats.heavyGrey, px, cy + 0.43, pz, 26), Z.makePost(0.42, 0.12, mats.darkSteel, px, cy + 0.07, pz, 26));
             Z.finishDetail(root, post, id);
             const g = new THREE.Group();
             const b = new THREE.Group();
-            b.add(box(len, 0.28, 0.30, mats.frameBlue, len / 2, 0, 0));
+            // 厚い腕・根元の大きな軸受・腕の上の油圧シリンダーとホース
+            b.add(Z.makePlate([[-0.62, -0.20], [0.20, -0.24], [len, -0.13], [len, 0.13], [0.30, 0.30], [-0.62, 0.26]], 0.36, mats.heavyGrey, 0, 0, 0), Z.makePost(0.38, 0.62, mats.heavyGrey, 0, 0.02, 0, 28), Z.makePost(0.24, 0.72, mats.darkSteel, 0, 0.04, 0, 24));
+            b.add(Z.makeCylinderBetween([0.30, 0.40, 0], [len * 0.62, 0.30, 0], 0.085, mats.darkSteel, 16), Z.makeCylinderBetween([len * 0.62, 0.30, 0], [len * 0.88, 0.22, 0], 0.045, mats.galvSteel, 14), box(0.12, 0.22, 0.16, mats.darkSteel, len * 0.88, 0.18, 0));
+            [-0.07, 0.07].forEach(function (z) { b.add(Z.makeHose([[-0.40, 0.26, z], [0.10, 0.62, z * 1.6], [len * 0.45, 0.46, z * 1.4], [len * 0.70, 0.20, z * 2]], 0.022, mats.hoseRubber, 14)); });
             head(b, len);
             Z.compactGroup(b);
             g.add(b);
@@ -379,7 +386,7 @@
         const mpz = F.z + 2.4;
         const reach = Math.hypot(TX + 0.5 - tpx, F.z - tpz);
         const tapM = machine(tpx, tpz, reach, 'steel_tap_machine', function (b, n) { b.add(box(0.16, 0.6, 0.16, mats.darkSteel, n, -0.30, 0), box(0.24, 0.20, 0.5, mats.safetyOrange, n, -0.55, 0)); });
-        const mudM = machine(tpx, mpz, reach, 'steel_mud_gun', function (b, n) { b.add(box(0.18, 0.6, 0.18, mats.darkSteel, n, -0.30, 0), Z.makeXRoll(0.20, 0.9, mats.safetyYellow, n + 0.1, -0.55, 0, 24)); });
+        const mudM = machine(tpx, mpz, reach, 'steel_mud_gun', function (b, n) { b.add(box(0.18, 0.6, 0.18, mats.darkSteel, n, -0.30, 0), Z.makeXRoll(0.20, 0.9, mats.heavyGrey, n + 0.1, -0.55, 0, 24), Z.makeXRoll(0.215, 0.10, mats.safetyYellow, n + 0.42, -0.55, 0, 24), Z.makeXRoll(0.215, 0.08, mats.darkSteel, n - 0.28, -0.55, 0, 24)); });
         const REST = 2.2;               // 待機位置は炉から離れた側。炉の羽口に触れない向きへ回す
         const drill = new THREE.Group();
         drill.add(Z.makeXRoll(0.035, 1.9, mats.galvSteel, 0, 0, 0, 12), box(0.34, 0.24, 0.24, mats.safetyOrange, 0.8, 0, 0));
@@ -391,7 +398,7 @@
         root.add(gun);
 
         const hd = new THREE.Group();
-        hd.add(Z.makePlate([[-1.1, 0], [1.1, 0], [0.4, 0.8], [-0.4, 0.8]], 1.3, mats.galvSteel, TX + 1.6, cy + 2.6, F.z), Z.makePipeRun([[TX + 1.6, cy + 3.3, F.z], [TX + 1.6, cy + 4.2, F.z], [TX + 1.6, cy + 4.2, -7.4], [F.x + 6.6, cy + 4.2, -7.4], [F.x + 6.6, 1.4, -7.4]], 0.28, mats.galvSteel), box(1.6, 1.6, 1.0, mats.stackPaint, F.x + 6.6, 0.8, -7.6));
+        hd.add(Z.makePlate([[-1.1, 0], [1.1, 0], [0.4, 0.8], [-0.4, 0.8]], 1.3, mats.galvSteel, TX + 2.5, cy + 2.6, F.z), Z.makePipeRun([[TX + 2.5, cy + 3.3, F.z], [TX + 2.5, cy + 4.2, F.z], [TX + 2.5, cy + 4.2, -7.4], [F.x + 6.6, cy + 4.2, -7.4], [F.x + 6.6, 1.4, -7.4]], 0.28, mats.galvSteel), box(1.6, 1.6, 1.0, mats.stackPaint, F.x + 6.6, 0.8, -7.6));
         Z.finishDetail(root, hd, 'steel_casthouse_fume');
 
         // ============================================================
@@ -407,18 +414,22 @@
         const tc = new THREE.Group();
         const tf = new THREE.Group();
         [-2.1, 2.1].forEach(function (x) {
-            tf.add(box(1.5, 0.22, 1.0, mats.darkSteel, x, 0.52, 0), box(0.40, 0.95, 1.1, mats.frameBlue, x * 1.10, 1.05, 0));
-            [-0.45, 0.45].forEach(function (d) { [-0.5, 0.5].forEach(function (z) { tf.add(Z.makeZRoll(0.20, 0.12, mats.galvSteel, x + d, 0.37, z, 22)); }); });
+            tf.add(box(1.5, 0.22, 1.0, mats.darkSteel, x, 0.52, 0), box(0.40, 0.95, 1.1, mats.heavyGrey, x * 1.10, 1.05, 0));
+            // 重い湯を分けて支える多軸の台車（片側4軸）と軸箱
+            [-0.60, -0.20, 0.20, 0.60].forEach(function (d) { [-0.5, 0.5].forEach(function (z) { tf.add(Z.makeZRoll(0.18, 0.11, mats.galvSteel, x + d, 0.35, z, 20), box(0.15, 0.15, 0.08, mats.plantSteel, x + d, 0.37, z * 1.20)); }); });
+            [-0.62, 0.62].forEach(function (z) { tf.add(box(1.62, 0.11, 0.06, mats.plantSteel, x, 0.50, z)); });
         });
-        tf.add(box(0.6, 0.8, 0.9, mats.frameTeal, -2.75, 1.2, 0));
+        tf.add(box(0.6, 0.8, 0.9, mats.torpedoShell, -2.75, 1.2, 0));
         Z.compactGroup(tf);
         tc.add(tf);
         const barrel = new THREE.Group();
         const bb = new THREE.Group();
-        const body = Z.makeRevolved([[0, -2.05], [0.28, -2.05], [0.30, -1.85], [0.52, -1.35], [0.76, -0.85], [0.76, 0.85], [0.52, 1.35], [0.30, 1.85], [0.28, 2.05], [0, 2.05]], mats.vesselRed, 0, null, 40);
+        const body = Z.makeRevolved([[0, -2.05], [0.28, -2.05], [0.30, -1.85], [0.52, -1.35], [0.76, -0.85], [0.76, 0.85], [0.52, 1.35], [0.30, 1.85], [0.28, 2.05], [0, 2.05]], mats.torpedoShell, 0, null, 40);
         body.rotation.z = Math.PI / 2;
         bb.add(body, Z.makeRevolved([[0.26, 0.62], [0.40, 0.62], [0.40, 0.90], [0.26, 0.90]], mats.vesselShell, 0, null, 26));
-        [-0.6, 0.6].forEach(function (x) { bb.add(Z.makeXRoll(0.785, 0.10, mats.darkSteel, x, 0, 0, 40)); });
+        [-0.82, -0.42, 0.42, 0.82].forEach(function (x) { bb.add(Z.makeXRoll(0.785, 0.06, mats.vesselShell, x, 0, 0, 40)); });
+        [-1.36, 1.36].forEach(function (x) { bb.add(Z.makeXRoll(0.545, 0.05, mats.vesselShell, x, 0, 0, 36)); });
+        for (let i = 0; i < 9; i++) { const a = i * 0.7; const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07 + (i % 3) * 0.025, 0), mats.skull); k.position.set(Math.cos(a) * 0.40, 0.80 + (i % 2) * 0.05, Math.sin(a) * 0.40); bb.add(k); }
         Z.compactGroup(bb);
         barrel.add(bb);
         const glow = new THREE.Mesh(new THREE.CircleGeometry(0.255, 24), Z.makeHotMaterial(1420));

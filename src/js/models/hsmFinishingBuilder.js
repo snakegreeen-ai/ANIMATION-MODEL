@@ -137,7 +137,7 @@
             const j = new THREE.Group();
             [-1, 1].forEach(function (s) {
                 [T + 0.86, T - 0.72].forEach(function (y) { wc.add(zroll(0.045, 1.55, mats.waterPipe, x + s * 0.66, y, 0, 14)); });
-                wc.add(Z.makePipeRun([[x + s * 0.66, T + 0.86, 0.75], [x + s * 0.66, T + 0.86, 1.62], [x + s * 1.38, 3.0, 1.62], [x + s * 1.38, 3.9, -1.6]], 0.035, mats.waterPipe));
+                wc.add(Z.makePipeRun([[x + s * 0.66, T + 0.86, 0.75], [x + s * 0.66, T + 0.86, 1.70], [x + s * 1.38, T + 0.86, 1.70], [x + s * 1.38, 3.9, 1.70], [x + s * 1.38, 3.9, -1.6]], 0.035, mats.waterPipe));
                 const m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 1.35), mats.waterMist);
                 m.rotation.x = Math.PI / 2;
                 m.position.set(x + s * 0.50, T + 0.84, 0);
@@ -177,8 +177,8 @@
         const fix = new THREE.Group();
         const units = S.map(function (x, i) {
             fix.add(box(4.3, 0.05, 0.16, mats.galvSteel, x, 0.035, TZ - 1.25), box(4.3, 0.05, 0.16, mats.galvSteel, x, 0.035, TZ + 1.25));
-            fix.add(box(0.60, 0.55, 1.9, mats.safetyOrange, x + 0.95, 0.30, 8.4), box(0.90, 0.40, 2.4, mats.frameBlue, x, 0.24, 8.4), Z.makeControlBox(0.46, 1.25, 0.34, mats, x + 1.0, 1.15, 9.3));
-            [-0.26, 0.26].forEach(function (dx) { fix.add(box(0.10, 0.55, 2.4, mats.safetyOrange, x + dx, 0.62, 8.4)); });
+            fix.add(box(0.60, 0.55, 1.9, mats.frameBlue, x + 0.95, 0.30, 8.4), box(0.90, 0.40, 2.4, mats.frameBlue, x, 0.24, 8.4), Z.makeControlBox(0.46, 1.25, 0.34, mats, x + 1.0, 1.15, 9.3));
+            [-0.26, 0.26].forEach(function (dx) { fix.add(box(0.10, 0.55, 2.4, mats.darkSteel, x + dx, 0.62, 8.4)); });
             const m = Z.makeCoolingMotor(0.16, 0.42, mats.motorBody, mats.darkSteel);
             m.rotation.y = Math.PI / 2;
             m.position.set(x - 0.80, 0.62, 8.6);

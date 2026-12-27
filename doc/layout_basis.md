@@ -249,7 +249,29 @@
 - 溶接部の熱処理・検査の実写、熱延の切替ゲート、鉄鋼熱延のシャトル台車。
 - シャトル台車は、親台車と子台車に分かれる実例を1つ確認した。モデルは1台がレールを走る形にした。
 
-## 11. 出典
+## 11. 実物の写真との比較（V16 熱延・製銑製鋼）
+
+5ラインを写真と同じ角度から見比べ、差の大きかった熱延と製銑・製鋼を直しました。写真は見るだけで、保存や転載はしていません。**寸法・本数は目測によるモデル値です。**
+
+| 対象 | 写真で確かめたこと | モデルへの反映 |
+| :--- | :--- | :--- |
+| 仕上圧延機 | 前面を暗い縦配管が埋め、補強ロールに大きな丸ふた、ワークロールに淡い丸ふたと中央の黄色が見える | 1基あたり左右各5本の縦配管、端子箱、足元の弁、軸受ふたを追加。軸受箱は橙・青から黒ずんだ鋼色へ |
+| 仕上圧延機の歩廊 | 黄色い歩廊が全スタンドの操作側に張り出す | F1〜F7に連続する歩廊と、入側の階段。ロールを引き出す高さは空けた |
+| 圧延機前の床 | 茶〜灰の鋼板に、長い溝が並ぶ | 赤い塗り床をやめ、継ぎ目と溝のある鋼板へ |
+| 粗圧延機 | 頂部に大きな減速機と丸い電動機、黄色手すりの歩廊と階段、青い盤と網の柵 | 同じ構成を追加 |
+| 高炉の羽口まわり | 太い灰白の送風支管が密に並び、緑と灰の冷却水管が囲む | 細い管12本から、曲がりと継ぎ輪のある太い管18本へ。冷却水の環状管を追加 |
+| 出銑場 | 砂っぽい床に、灰黒の太い機械 | 床を砂色に、開孔機と閉塞機を油圧シリンダー付きの厚い腕へ |
+| 溶銑台車 | 錆びた暗い茶色で、車輪が多い | 色を暗くし、片側4軸の台車と胴の補強輪を追加 |
+| 転炉 | 耐熱壁に囲まれ、炉体は灰色に汚れ、炉口に地金が固まる | 奥の耐熱壁、灰色の炉体、炉口の地金を追加 |
+| 連続鋳造 | 機械は黒ずみ、コンクリート壁と台形のフードがある | セグメントを暗い鋼色へ。二次冷却室の壁と出口フードを追加 |
+
+### 実物と変えたところ
+
+- 転炉の手前と左右の壁、二次冷却室の手前の壁は、中が見えるように省いた。
+- 二次冷却室の壁は、水平部だけ約2.6 mに下げた。奥の運転室から鋳片が見えるようにするため。
+- 写真にある仕上圧延機の頂部の機械室は、以前の確認で選ばれなかったため作っていない。
+
+## 12. 出典
 
 - 6Hi可逆式冷間圧延機の仕様例: <https://pt.slideshare.net/steelcosmos/6-high-reversible-cold-rolling-mill>
 - タンデム冷間圧延機: <https://primetals.com/portfolio/cold-rolling/tandem-cold-mill>、<https://sms-group.com/plants/tandem-cold-mills-for-steel>
@@ -271,3 +293,6 @@
 - V15 動画（熱延）: <https://www.youtube.com/watch?v=uVn0yhqwwh0>、<https://www.youtube.com/watch?v=KaV1ml6d0oE>、<https://www.youtube.com/watch?v=8P-kFlQRUr0>、<https://www.youtube.com/watch?v=16ypEtvt0Lg>、<https://www.youtube.com/watch?v=AuuP8L-WppI>、<https://www.youtube.com/watch?v=oavjlfpSXMg>、<https://www.youtube.com/watch?v=SQ-gCmQ4R64>、<https://www.youtube.com/watch?v=NuLBNEU8ayw>、<https://www.youtube.com/watch?v=LkQ_NwzL5S0>、<https://www.youtube.com/watch?v=3gUxhvawKv8>、<https://www.youtube.com/watch?v=c6Imso2vCaI>
 - V15 動画（コイル搬送・結束）: <https://www.youtube.com/watch?v=MjmxH1jD0zw>、<https://www.youtube.com/watch?v=eY7hHNVhZIs>、<https://www.youtube.com/watch?v=btx8y9Hy7F8>、<https://www.youtube.com/watch?v=eA7idFb89fQ>、<https://www.youtube.com/watch?v=1Yb9fX7736c>、<https://www.youtube.com/watch?v=y2WdeIuJ-Uc>、<https://www.youtube.com/watch?v=SDb1c2xkCDE>、<https://www.youtube.com/watch?v=yw2Iyx0Y_Bg>
 - V15 動画（製銑・製鋼）: <https://www.youtube.com/watch?v=BwUHuiPJO6U>、<https://www.youtube.com/watch?v=lhuervu-PMA>、<https://www.youtube.com/watch?v=SKl87k-7PiI>、<https://www.youtube.com/watch?v=wjDnN9wo0us>、<https://www.youtube.com/watch?v=4BLX8jZpvtA>、<https://www.youtube.com/watch?v=FLKJvL8OCMM>、<https://www.youtube.com/watch?v=gaD7FWUnUWw>、<https://www.youtube.com/watch?v=HrCFTCIUBkc>
+- V16 写真（熱延）: <https://www.primetals.com/en/metals-magazine/superior-mill-performance-advanced-hot-strip-mill/>、<https://www.sms-group.com/plants/hot-strip-mills>、<https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=98-inch+continuous+hot+strip+mill>
+- V16 写真（製銑・製鋼）: <https://www.primetals.com/en/portfolio/solutions/blast-furnace-ironmaking/>、<https://www.primetals.com/en/portfolio/solutions/steelmaking/>、<https://www.primetals.com/en/portfolio/solutions/steelmaking/hot-metal-treatment/>、<https://www.primetals.com/en/portfolio/solutions/continuous-casting/>
+- V16 転炉の傾動装置（CG）: <https://www.sms-group.com/plants/converter-steelmaking-for-carbon-steel>

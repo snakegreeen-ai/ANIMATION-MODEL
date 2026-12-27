@@ -1103,6 +1103,7 @@
         global.runV13Tests(runCase, assert, getApp, meshesOf);
         global.runV14Tests(runCase, assert, getApp);
         global.runV15Tests(runCase, assert, getApp, meshesOf);
+        global.runV16Tests(runCase, assert, getApp, meshesOf);
     }
 
     function renderSummary() {

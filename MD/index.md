@@ -11,7 +11,7 @@
 | `doc/` | 20段リバースミル設備仕様・座標系基準資料 (`zrm_specification.md`)・配置と造形の根拠資料 (`layout_basis.md`)・操作マニュアル (`user_manual.md`) |
 | `rule/` | 本プロジェクト独自の開発・3D座標・ID規約 (`project_rules.md`) |
 | `src/` | V2 開発用ソースコード一式（ビルド不要・オフライン完結） |
-| `public/` | 実アプリ配布用フォルダー（V15 を反映済み。前提ソフト不要） |
+| `public/` | 実アプリ配布用フォルダー（V16 を反映済み。前提ソフト不要） |
 | `test/` | 想定テスト・想定外テストプログラムおよび結果レポート |
 | `MD/` | 本ファイル (`index.md`) 等の開発管理用ドキュメント |
 
@@ -118,21 +118,21 @@
 | `src/js/hotLineEngine.js` | 約171行 | V11 製銑・製鋼と熱延で共用する運転の状態管理（工程送り・組替・単独動作）。 |
 | `src/js/steelSequence.js` | 約441行 | V11 製銑・製鋼の工程ごとの姿勢計算と、単独動作の安全連動。 |
 | `src/js/hsmSequence.js` | 約539行 | V11 熱延の工程ごとの姿勢計算（体積一定の板厚・板長、通板、水冷、巻取り）。 |
-| `src/js/models/hotMetalKit.js` | 約673行 | V11 赤熱・溶融した材料の色、湯面、流れ、煙、ローラーテーブル、天井クレーン、機側の制御盤。 |
-| `src/js/models/hotMillKit.js` | 約286行 | V11 熱間圧延機のスタンド・ロール・駆動部。 |
+| `src/js/models/hotMetalKit.js` | 約681行 | V11 赤熱・溶融した材料の色、湯面、流れ、煙、ローラーテーブル、天井クレーン、機側の制御盤。 |
+| `src/js/models/hotMillKit.js` | 約308行 | V11 熱間圧延機のスタンド・ロール・駆動部。 |
 | `src/js/models/steelCokeBuilder.js` | 約329行 | V11 コークス炉・装炭車・押出機・ガイド車・消火電車・消火塔。 |
-| `src/js/models/steelBlastFurnaceBuilder.js` | 約500行 | V11 高炉・熱風炉・原料搬送・出銑場・溶銑台車。 |
-| `src/js/models/steelConverterBuilder.js` | 約422行 | V11 溶銑予備処理・転炉・取鍋・真空脱ガス。 |
-| `src/js/models/steelCasterBuilder.js` | 約361行 | V11 連続鋳造機・切断機・スラブ搬出。 |
+| `src/js/models/steelBlastFurnaceBuilder.js` | 約511行 | V11 高炉・熱風炉・原料搬送・出銑場・溶銑台車。 |
+| `src/js/models/steelConverterBuilder.js` | 約426行 | V11 溶銑予備処理・転炉・取鍋・真空脱ガス。 |
+| `src/js/models/steelCasterBuilder.js` | 約364行 | V11 連続鋳造機・切断機・スラブ搬出。 |
 | `src/js/models/steelFacilityBuilder.js` | 約162行 | V11 製銑・製鋼の床・建屋・運転室・共通設備。 |
 | `src/js/models/steelBuilder.js` | 約42行 | V11 製銑・製鋼全体の統合。 |
 | `src/js/models/hsmFurnaceBuilder.js` | 約321行 | V11 スラブヤード・加熱炉・抽出機。 |
 | `src/js/models/hsmRoughingBuilder.js` | 約153行 | V11 デスケーラー・粗圧延機・クロップシャー。 |
 | `src/js/models/hsmFinishingBuilder.js` | 約231行 | V11 仕上圧延機7基・ルーパー・ロール組替装置。 |
 | `src/js/models/hsmCoilerBuilder.js` | 約365行 | V11 水冷・地下巻取機2基・コイルカー・コンベヤ・結束機。 |
-| `src/js/models/hsmFloorBuilder.js` | 約88行 | V11 熱延の床・ピット。 |
+| `src/js/models/hsmFloorBuilder.js` | 約83行 | V11 熱延の床・ピット。 |
 | `src/js/models/hsmFacilityBuilder.js` | 約120行 | V11 熱延の建屋・運転室・共通設備。 |
-| `src/js/models/hsmBuilder.js` | 約122行 | V11 熱延全体の統合。 |
+| `src/js/models/hsmBuilder.js` | 約123行 | V11 熱延全体の統合。 |
 | `src/js/models/pltcmShearUnitsBuilder.js` | 約89行 | V11 PLTCM のシャー前ピンチロールと、ミル入側のピンチロール・ギロチンシャー。 |
 | `src/data/fluidEquipmentData.js` | 約120行 | V12 追加機器18点の解説（油圧・空圧、位置センサー、TCMの保護装置、WPD）。 |
 | `src/js/millMonitorKit.js` | 約381行 | V12 運転室の圧延モニター4画面。運転状態から板厚・速度・動力・ギャップを計算して描く。 |
@@ -145,7 +145,7 @@
 | `src/js/models/pltcmLooperBuilder.js` | 約196行 | V12 PLTCM の横長ルーパー3基とスイングアーム。 |
 | `src/js/models/stripGuideKit.js` | 約253行 | V12 CPC（板の蛇行修正）・WPD（溶接点検出器）・PLTCMのトリマー運転室。 |
 | `src/js/models/weldSparkKit.js` | 約182行 | V12 レーザー溶接の火花・光・蒸気。 |
-| `src/js/linePaint.js` | 約42行 | V15 ラインごとの塗装色。 |
+| `src/js/linePaint.js` | 約64行 | V15 ラインごとの塗装色。V16 で製銑・製鋼と、熱間ラインの煤と錆の汚れを追加。 |
 | `src/js/zrmInterleave.js` | 約106行 | V15 ZRM の合紙の計算（紙ロールの残量・交換・昇降台での補充）。 |
 | `src/js/models/zrmInterleaveBuilder.js` | 約279行 | V15 合紙装置の3Dモデル（紙ロール・案内ロール・旋回クレーン・昇降台）。 |
 | `src/js/models/zrmPendantBuilder.js` | 約80行 | V15 ミル正面の旋回アーム式操作盤と信号灯。 |
@@ -154,7 +154,9 @@
 | `src/js/models/cglPhotoUnitsBuilder.js` | 約131行 | V15 CGL の炉の鉄骨・歩廊と、入側の渡りデッキ。 |
 | `src/js/models/mistKit.js` | 約107行 | V15 水煙・湯気の共通部品（点の集まり1つで描く。画質に合わせて止める）。 |
 | `src/js/models/hsmPhotoUnitsBuilder.js` | 約64行 | V15 熱延の巻取機まわりの歩廊と駆動機。 |
-| `src/data/photoEquipmentData.js` | 約91行 | V15 追加機器11点の解説・視点・単独動作。 |
+| `src/js/models/hsmMillDressBuilder.js` | 約135行 | V16 熱延の圧延機まわり（仕上の歩廊と縦配管、粗の歩廊・階段・機側盤・柵、溝付き鋼板の床）。 |
+| `src/js/models/steelDressBuilder.js` | 約128行 | V16 製銑・製鋼の外まわり（高炉の送風支管、転炉の耐熱壁と炉口の地金、二次冷却室と出口フード）。 |
+| `src/data/photoEquipmentData.js` | 約111行 | V15・V16 追加機器15点の解説・視点・単独動作。 |
 
 ---
 
@@ -173,6 +175,7 @@
 | `test/test_suite_v13.js` | V13 追加分（続きからの再開、描画装置の復帰、極低画質、ZRMの口出し）14件。 |
 | `test/test_suite_v14.js` | V14 追加分（ZRMの下巻き・先端の曲げ直し・左右払出し、PLTCM/CGLの尾端切断・ループ・コイル径、溶接点の強調と追従）16件。 |
 | `test/test_suite_v15.js` | V15 追加分（合紙の選択と交換、操作盤、酸洗カバー、溶接部の処理、出側カバー、鉄骨と歩廊、水煙と画質、動画との照合）19件。 |
+| `test/test_suite_v16.js` | V16 追加分（圧延機の歩廊と組替の通り道、送風支管、耐熱壁、二次冷却室、塗装と描画負荷）13件。 |
 | `test/run_tests.ps1` | 静的チェックおよび自動テスト実行用のPowerShellスクリプト。`-TargetDir public` で配布版を試験する。 |
 | `test/test_results.md` | テスト実施結果および検出バグの原因・対策・再発防止記録。 |
 
@@ -215,3 +218,4 @@
 - 2026-12-25: V13 止まった時の備え（続きからの再開、描画装置の自動復帰）、極低画質、ZRMの口出しの見直し、配布用の出力スクリプトを追加し、`public/` へ反映。`src/`・`public/` とも172件すべて合格。
 - 2026-12-25: V14 ZRMの下巻き・先端の曲げ直し・左右払出し、PLTCM/CGLの入側（パスライン・尾端切断・溶接前後のループ・コイル径）、CGLの板と溶接点の強調、溶接点を追う視点を追加し、`public/` へ反映。`src/`・`public/` とも188件すべて合格。
 - 2026-12-26: V15 実物の写真・動画との比較。塗装色と質感の見直し、利用者が選んだ追加設備（合紙装置、旋回操作盤、酸洗カバー、溶接部の熱処理・検査、出側カバー、CGLの鉄骨と渡りデッキ、熱延の歩廊と駆動機、水煙、シャトル台車と2段積み）、熱延の湯気の残り方・粗バー先端・冷却水の形。ZRM 154・PLTCM 218・CGL 217・熱延 208機器。テスト207件。
+- 2026-12-27: V16 熱延と製銑・製鋼を実物の写真と見比べ、形と質感を見直し。仕上圧延機の歩廊・縦配管・軸受ふた、粗圧延機の減速機・歩廊・機側盤、溝付き鋼板の床、高炉の送風支管と冷却水の環状管、出銑場の機械と床、溶銑台車、転炉の耐熱壁と地金、連続鋳造の二次冷却室。製銑・製鋼 208・熱延 210機器。テスト220件。

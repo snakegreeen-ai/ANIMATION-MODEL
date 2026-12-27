@@ -44,7 +44,7 @@
         [24.5, 28.6, 33.3].forEach(function (x) { [-4.1, 2.9].forEach(function (z) { fl.add(box(0.40, FY - 0.24, 0.40, mats.plantSteel, x, (FY - 0.24) / 2, z)); }); fl.add(box(0.26, 0.34, 7.2, mats.plantSteel, x, FY - 0.40, -0.6)); });
         fl.add(Z.makeHandrail([24.3, FY, 3.1], [27.6, FY, 3.1], 1.0, mats.safetyYellow), Z.makeHandrail([33.5, FY, -4.3], [33.5, FY, 3.1], 1.0, mats.safetyYellow), Z.makeHandrail([24.3, FY, -4.3], [33.5, FY, -4.3], 1.0, mats.safetyYellow));
         const ld = Z.makeLadder(FY + 0.3, mats.safetyYellow, true);
-        ld.position.set(33.8, 0, -3.4);
+        ld.position.set(33.8, 0, -2.80);
         ld.rotation.y = Math.PI / 2;
         fl.add(ld);
         Z.finishDetail(root, fl, 'steel_cast_floor');
@@ -186,6 +186,8 @@
         const nR = Math.floor((PATH - 0.2) / pitch);
         const rolls = new THREE.Group();
         const frames = new THREE.Group();
+        mats.segmentSteel = mats.heavyGrey.clone();          // 水あかと油で黒ずんだセグメント枠
+        mats.segmentSteel.color.set('#575b59');
         const sprays = new THREE.Group();
         const spots = [];
         for (let i = 0; i < nR; i++) {
@@ -223,7 +225,7 @@
                 [-1, 1].forEach(function (z) {
                     const pts = [0, 0.5, 1].map(function (t) { const p = pathAt(a + (b - a) * t); const d = T / 2 + RR + 0.02; return [p[0] - Math.sin(p[2]) * d * k, p[1] + Math.cos(p[2]) * d * k]; });
                     for (let i = 0; i < 2; i++) {
-                        const m = box(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) + 0.04, 0.27, 0.10, j % 2 ? mats.frameBlue : mats.frameTeal, (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, z * (W / 2 + 0.23));
+                        const m = box(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) + 0.04, 0.27, 0.10, j % 2 ? mats.segmentSteel : mats.heavyGrey, (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, z * (W / 2 + 0.23));
                         m.rotation.z = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
                         frames.add(m);
                     }
@@ -231,11 +233,12 @@
                 // 駆動側の背骨と油圧
                 const c = pathAt((a + b) / 2);
                 const d = T / 2 + 0.46;
-                const bm = box((b - a) * 0.8, 0.26, W + 0.4, j % 2 ? mats.frameBlue : mats.frameTeal, c[0] - Math.sin(c[2]) * d * k, c[1] + Math.cos(c[2]) * d * k, 0);
+                const bm = box((b - a) * 0.8, 0.26, W + 0.4, j % 2 ? mats.segmentSteel : mats.heavyGrey, c[0] - Math.sin(c[2]) * d * k, c[1] + Math.cos(c[2]) * d * k, 0);
                 bm.rotation.z = c[2];
                 if (bm.position.y > 0.16) frames.add(bm);
             });
         }
+        Z.buildCastingChamber(root, mats, L);
         // 支持架台
         [[C.x + 0.35, 4.4], [C.x + 1.4, 2.6], [C.x + 3.0, 1.3]].forEach(function (p) { [-1, 1].forEach(function (z) { frames.add(Z.makeCylinderBetween([p[0] + 0.15, p[1], z * 1.02], [p[0] - 0.9, 0, z * 1.35], 0.13, mats.plantSteel)); }); });
         for (let x = C.straightX + 0.5; x < C.castEndX; x += 1.7) [-1, 1].forEach(function (z) { frames.add(box(0.24, 0.8, 0.22, mats.plantSteel, x, 0.40, z * (W / 2 + 0.23))); });
@@ -246,7 +249,7 @@
         const pp = new THREE.Group();
         const pr = [];
         for (let i = 0; i <= 14; i++) { const p = pathAt(0.4 + (PATH * 0.8) * i / 14); pr.push([p[0] + Math.sin(p[2]) * 0.72, Math.max(0.18, p[1] - Math.cos(p[2]) * 0.72), -1.15]); }
-        pp.add(Z.makePipeRun(pr, 0.085, mats.waterPipe), Z.makePipeRun([[C.x - 0.9, MB, -1.15], [C.x - 0.9, MB, -3.4], [C.x - 0.9, 0.7, -3.4], [C.x + 2.6, 0.7, -5.2]], 0.12, mats.waterPipe));
+        pp.add(Z.makePipeRun(pr, 0.085, mats.waterPipe), Z.makePipeRun([[C.x - 0.9, MB, -1.15], [C.x - 0.9, MB, -3.12], [C.x - 0.9, 0.7, -3.12], [C.x + 2.6, 0.7, -5.2]], 0.12, mats.waterPipe));
         [0, 1.7].forEach(function (d) { const m = Z.makePumpSet(1.2, mats, mats.waterPipe); m.position.set(C.x + 2.2 + d, 0, -5.8); pp.add(m); });
         Z.finishDetail(root, pp, 'steel_secondary_cooling');
         const steam = Z.createPlume({ n: 14, rise: 3.2, spread: 1.8, size0: 0.5, size1: 2.0, life: 3.0, opacity: 0.26 });
