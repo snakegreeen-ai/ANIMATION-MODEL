@@ -20,12 +20,11 @@
     const WIDE = Object.freeze({ w: 1.0, t: 1.0, mm: 1240, h: 0.80, c: Object.freeze([0.10, 0.50, 0.88]) });
     const NARROW = Object.freeze({ w: 0.84, t: 0.85, mm: 1040, h: 0.65, c: Object.freeze([0.98, 0.50, 0.05]) });
     const THREAD_GO = 3.6;         // 初回の口出しを始める時刻（秒）
-    const PREP_SEC = 18;           // 次のコイルを装入する段取りの長さ（秒）
+    const PREP_SEC = 18;           // コンベヤ送りとクレーン補給の長さ（秒）
     const RETURN_SEC = 14;         // 溶接の後に、次のコイルを待機位置へ運ぶ段取りの長さ（秒）
     const WELD_BACK = 1.6;         // 溶接ヘッドが待機側へ戻る時間（秒）
     const V_THREAD = 2.5;          // 出側で、切断した先端をリールまで送る速さ（m/s）
     const ENTRY_TENSION = 20;      // ペイオフリールが板に与える張力（kN、板幅1240mm）
-    const PREP_GO = 11.2;          // 連続運転中に、次のコイルの口出しを始める時刻（秒）
     const EMPTY = 0.0008;          // これ以下の残量は、使い切ったリールとして扱う
     const LOOP_SEC = 1.0;          // 溶接の前に、溶接機の入側と出側へループを作る時間（秒）
     // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
@@ -58,6 +57,7 @@
         const PAY = Z.entryPayoff.create({ marks: marks, gap: gapLen, endSpeed: Z.CGL_SPEED.PROC, settle: LOOP_SEC });
         const FLOW = Z.createCglFlow({ info: model && model.flowInfo, stations: S, pay: PAY, marks: marks, gap: gapLen, dur: L_DUR });
         const RUN0 = FLOW.RUN0;
+        const PREP = Z.entryPrep.create({ pay: PAY, flow: FLOW, wait: WAIT });     // 空いたリールへの前詰め
         const FULL_LANE = Object.freeze({ tail: null, head: 0 });
         /** 巻取り中のコイルの大きさ（0〜1）。next: 切断の後に巻き始めた方。始業時のリールには、前回の板が少し残っている */
         const woundPart = function (cyc, f, next) {
@@ -84,6 +84,20 @@
             };
         }
 
+        /** 横行台車のコイルを、コイルカー i が受け取って待機位置まで進む。q: 0〜1 */
+        function receive(p, i, q, width) {
+            const r = K.receiveCoil(q, TRN[i], TOUCH[i], WAIT);
+            p.transferCoil = !r.got; p.transferW = width;
+            p.transfer = r.transfer;
+            p.car[i] = r.car;
+        }
+        /** 空いたリールの段取りの説明 */
+        function nextText(pr, i) {
+            if (!pr) return '';
+            const name = i ? '下段#2' : '上段#1';
+            return pr.waiting ? '。' + name + 'は、DEFロール手前のPHOTO CELLが先端を見つけて停止・待機' : (pr.loading ? '。空いた' + name + 'へ、すぐに次のコイルを装入中' : '。' + name + 'は次のコイルを口出し中');
+        }
+
         /** 電極輪が a〜b で溶接しながら横行し、c までに待機側へ戻る */
         function weldPass(p, t, a, b, c) {
             p.weldHead = t < b ? seg(t, a, b) : 1 - ease(t, b, c);
@@ -98,6 +112,7 @@
             const A = p.A;
             const B = p.B;
             const sec = t * L_DUR[type];
+            p.reel = lead;      // 今、板を払い出しているリール
             const lane = function (i, on) { p.lanes[i + 1] = on; if (on) p.laneStrip[i] = FULL_LANE; };
             p.wbW = [A.w, B.w, A.w];
             p.carW = [];
@@ -106,26 +121,31 @@
             p.agvInW = A.w;
             if (type === 'load_first') {
                 p.gap = { tail: gapLen, head: 0 };       // ライン内の帯鋼は、溶接機の所で終わっている
-                p.car[1] = [WAIT, 1, true];
+                // 下段#2は装入済みで、先端が合流ロールの手前で待っている
+                PREP.ready(p, 1, 0);
                 const on = K.craneLoad(p, t, 0, 0.26);
                 p.craneInW = B.w;
-                if (t < 0.46) { p.wb = seg(t, 0.26, 0.46); p.wbCoils = [on, true, true]; p.wbW = [B.w, A.w, A.w]; } else { p.wbCoils = [false, true, true]; p.wbW = [A.w, B.w, A.w]; }
+                const fedOne = t >= 0.74;
+                p.wb = fedOne ? 0 : seg(t, 0.52, 0.74);
+                p.wbCoils = fedOne ? [false, true, true] : [on, true, true];
+                p.wbW = fedOne ? [A.w, B.w, A.w] : [B.w, A.w, A.w];
                 p.agvIn = t < 0.5 ? [ease(t, 0, 0.12), false] : [1 - ease(t, 0.5, 0.66), true];
-                p.cutter = pulse(t, 0.05, 0.12, 0.18, 0.25);
-                p.transferCoil = t >= 0.46 && t < 0.625;
-                p.transfer = TRN[0] * (ease(t, 0.47, 0.58) - ease(t, 0.80, 0.94));
+                p.cutter = pulse(t, 0.28, 0.35, 0.41, 0.48);
+                // 横行台車のコイルを台車が受け取り、上段#1へ。空いた横行台車へは、コンベヤがすぐ次のコイルを送る
+                p.transferCoil = t < 0.175 || fedOne;
                 p.transferW = A.w;
-                if (t < 0.625) p.car[0] = [0, TOUCH[0] * seg(t, 0.585, 0.625), false];
+                p.transfer = TRN[0] * (ease(t, 0.02, 0.13) - ease(t, 0.38, 0.51));
+                p.expands[0] = 0;
+                if (t < 0.175) p.car[0] = [0, TOUCH[0] * seg(t, 0.135, 0.175), false];
                 else {
                     // 受取位置で十分に上昇してから前進する
-                    const r = K.loadReel(t, 0.625, 1, 0);
-                    const k = seg(t, 0.625, 1);
+                    const r = K.loadReel(t, 0.175, 0.72, 0);
+                    const k = seg(t, 0.175, 0.72);
                     p.car[0] = [k < 0.62 ? ease(k, 0.16, 0.45) : r.car[0], k < 0.5 ? mix(TOUCH[0], 1, ease(k, 0, 0.16)) : r.car[1], r.car[2]];
                     p.por[0] = r.reel ? 1 : 0;
                     p.expands[0] = r.reel ? r.expand : 0;
                 }
-                if (t < 0.5) p.expands[0] = 0;
-                p.supports[0] = t < 0.50 ? 1 : 1 - ease(t, 0.50, 0.60) + ease(t, 0.94, 1);
+                p.supports[0] = 1 - ease(t, 0.04, 0.13) + ease(t, 0.65, 0.72);
             } else if (type === 'thread_first') {
                 // 口出し → 先端を切断 → 溶接機へ通板 → 入側と出側にループを作って溶接 → 立上げ
                 const h = PAY.thread(0, sec, THREAD_GO);
@@ -147,7 +167,9 @@
                 if (h.joined) { p.up = A; p.down = A; if (!running) p.weld = S.welder; p.mark = sec > w1; }
                 p.say = sec < THREAD_GO ? '#1リール 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (!h.joined ? '先端をシャーで切断 → 溶接機へ通板' :
                     (sec < w1 ? '溶接機の入側と出側にループを作り、ライン内に残る帯鋼と溶接中' : (running ? '板が張った → 立上げ。めっきの連続運転へ' : releaseText(rel, '上段#1')))));
-                p.car[1] = [WAIT, 1, true];
+                PREP.ready(p, 1, 0);
+                // 空いた台車0へ、すぐに次のコイルを渡しておく
+                receive(p, 0, seg(sec, 0.4, 0.4 + RETURN_SEC), A.w);
                 p.wbCoils = [K.craneLoad(p, t, 0.25, 0.86), true, true];
                 p.craneW0 = A.w;
                 K.craneGrab(p, t, 0, 0.25, A.w);
@@ -158,19 +180,9 @@
                 lane(lead, true);
                 p.pinch[lead] = 1;
                 p.por[lead] = FLOW.coilAfter(cyc, f);
-                // 次のコイル：口出し → 先端を切断 → 合流部の手前で、前のコイルが終わるのを待つ
-                const h = PAY.prepare(fol, sec, PREP_GO);
-                p.laneStrip[fol] = h.on ? { tail: null, head: h.e } : null;
-                p.lanes[fol + 1] = h.v;
-                p.crop[fol] = h.crop;
-                const r = K.loadReel(q, 0.04, 0.50, WAIT);
-                p.car[fol] = r.car;
-                p.por[fol] = r.reel ? FLOW.coilBefore(cyc, h.on ? h.fed : 0, true) : 0;
-                p.expands[fol] = r.expand;
-                p.supports[fol] = q < 0.04 ? 1 - ease(q, 0, 0.04) : r.support;
-                p.peel[fol] = pulse(sec, 9.4, 11.1, 14.6, 16.2);
-                p.pinch[fol] = ease(sec, 13.6, 14.4);
-                p.cut[fol] = h.cut;
+                // もう片方のリールは装入済み。先端を合流ロールの手前で待たせ、2台の台車も次のコイルを載せて待つ
+                PREP.ready(p, fol, cyc);
+                p.car[lead] = [WAIT, 1, true];
                 const moved = q >= 0.34;
                 p.wb = moved ? 0 : seg(q, 0.06, 0.34);
                 p.wbW = moved ? [B.w, A.w, B.w] : [A.w, B.w, A.w];
@@ -184,6 +196,8 @@
                 p.wbW = [B.w, A.w, B.w];
                 p.transferW = A.w;
                 p.pinch[fol] = 1;
+                p.car[fol] = [WAIT, 1, true];
+                p.reel = fol;
                 p.up = B;
                 if (type === 'weld') {
                     // 尾端がコイルを抜ける → シャーで停止・切断 → 溶接機まで通板。次のコイルの先端が後を追い、ループを作って溶接する
@@ -206,26 +220,27 @@
                     const d = ease(sec, ch.arrive, ch.weldFrom) * rel.loop;
                     p.loops = [0.95 * d, 0.90 * d];
                     weldPass(p, sec, ch.weldFrom, w1, w1 + WELD_BACK);
-                    p.snubIn[lead] = 0;
                     p.transferCoil = true;
+                    // 尾端の切断が終わったら、空いたリールへすぐに次のコイルを入れて口出しする
+                    const pr = PREP.run(p, lead, sec - ch.go, cyc + 1);
+                    p.reel = sec >= ch.headGo ? fol : lead;
                     p.feed = sec >= ch.headGo ? B : A;
                     p.up = ch.joined ? B : A;
                     if (ch.joined) p.mark = sec > w1;
-                    p.say = sec < ch.go ? '前のコイルの尾端をシャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リールの先端がすぐ後を追う' :
+                    p.say = sec < ch.go ? '前のコイルの尾端をPHOTO CELLが見つけて減速 → シャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リールの先端がすぐ後を追う' :
                         (sec < w1 ? '溶接機の入側と出側にループを作って溶接中。入側ルーパーが帯鋼を払い出し、炉とめっきは止めない' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
+                    if (pr) p.say += nextText(pr, lead);
                 } else if (type === 'refill') {
                     lane(fol, true);
                     p.por[fol] = FLOW.coilAfter(cyc, f, true);
-                    const q = Math.min(1, sec / RETURN_SEC);
-                    const got = q >= 0.38;
-                    p.transferCoil = !got;
-                    // 台車は、受け台の支柱がレール上から抜けた後に戻る
-                    p.transfer = TRN[lead] * (ease(q, 0.03, 0.28) - ease(q, 0.76, 0.97));
-                    p.car[lead] = got ? [WAIT * ease(q, 0.55, 0.74), mix(TOUCH[lead], 1, ease(q, 0.38, 0.54)), true] : [0, TOUCH[lead] * seg(q, 0.29, 0.38), false];
+                    // 口出しの残りを済ませながら、空いた台車へ、横行台車からその次のコイルを渡す
+                    const pr = PREP.run(p, lead, sec + L_DUR.weld - PAY.change(lead, 0).go, cyc + 1);
+                    receive(p, lead, Math.min(1, sec / RETURN_SEC), A.w);
+                    p.say = TEXT.refill[1] + nextText(pr, lead);
                 } else {
                     lane(fol, true);
                     p.por[fol] = FLOW.coilAfter(cyc, f, true);
-                    p.car[lead] = [WAIT, 1, true];
+                    PREP.ready(p, lead, cyc + 1);
                 }
             }
         }
@@ -317,9 +332,9 @@
         }
 
         const TEXT = {
-            load_first: ['ライン停止中', 'クレーン搬入 → コンベヤ送り・バンド切断 → 横行台車 → 上段#1リールへ装入'],
+            load_first: ['ライン停止中', 'コイルを横行台車で運び、上段#1リールへ装入。下段#2は装入済みで、先端が合流ロール（DEFロール）の手前で待機'],
             thread_first: ['口出し・先端溶接', '#1リール口出し → 先端をクロップ切断 → ライン内に残る帯鋼へシーム溶接 → 立上げ'],
-            steady: ['定常めっき', 'めっきを連続運転（並行して、空いているペイオフリールへ次のコイルを装入）'],
+            steady: ['定常めっき', 'めっきを連続運転。払い出していないリールは装入済みで、先端が合流ロール（DEFロール）の手前で待機'],
             weld: ['溶接（入側停止）', '入側を停止して先行材と後続材をシーム溶接。入側ルーパーが下がりながら帯鋼を払い出し、炉とめっきは止めない'],
             refill: ['入側ルーパー再充填', '入側を増速してルーパー台車を上昇。溶接点は 150 m/min で入側ルーパーから洗浄へ進む'],
             traverse: ['溶接点の通過', 'めっきを連続運転。溶接点は 150 m/min の実際の速さで、炉からめっき、調質圧延機へ進む'],
@@ -511,7 +526,7 @@
             tel.tensionInKn = p.active ? 14 : 4;
             tel.tensionOutKn = p.active ? 22 : 6;
             tel.flatnessLabel = p.active ? '形状矯正中' : '待機';
-            tel.porRadiusMm = Math.round(Math.max(r.por[0], r.por[1]) * 2000);
+            tel.porRadiusMm = Math.round(r.por[p.reel] * 2000);      // 払出し中のリール
             tel.ltrRadiusMm = Math.round(r.tr[0] * 2000);
             tel.rtrRadiusMm = Math.round(r.tr[1] * 2000);
             tel.weldStations = STATIONS;

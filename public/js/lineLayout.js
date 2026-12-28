@@ -74,7 +74,10 @@
     // 入側（PLTCM / CGL 共用）。下段#2リールのパスラインは溶接機と同じ高さ、上段#1は合流部へ下りる
     const ENTRY_LINE = Object.freeze({
         PASS1: 3.60, PASS2: 1.35, LEVELER1_X: -37.5, LEVELER2_X: -34.2, SHEAR1_X: -34.8, SHEAR2_X: -32.6,
-        TOP_ROLL_X: -32.0, MERGE_X: -30.35
+        TOP_ROLL_X: -32.0, MERGE_X: -30.35,
+        WAIT_GAP: 0.57,         // 次のコイルの先端が待つ位置（合流ロール=DEFロールの芯から上流へ m）
+        // PHOTO CELL。lanes: 各レーンの [プロセッサーの前, 後, シャーの出側] のX、stopE: DEFロールの手前（合流部の終わりから上流へ m。待つ先端が光を0.13 mさえぎる）
+        PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-38.80, -36.00, -33.90]), Object.freeze([-35.30, -33.10, -31.92])]), stopE: 1.05, deckY: 2.55 })
     });
 
     const PLTCM_LAYOUT = Object.freeze({
@@ -97,6 +100,7 @@
         CAR_WAIT_NORM: 0.40,    // コイルカー待機位置（0=受取 / 1=リール）
         TRENCH: Object.freeze({ x0: -45.68, x1: -35.85, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
         WELDER_X: -26.0,
+        WELD_CELL_X: -27.0,     // 溶接機の手前の PHOTO CELL（板押さえロールと溶接機の間）
         ENTRY_LINE: ENTRY_LINE,
         WELD_Y: ENTRY_LINE.PASS2,
         LOOP_IN: Object.freeze([-30.0, -27.3]),
@@ -156,10 +160,10 @@
         EXIT_Y: EXIT_Y,
         MANDREL_ORBIT: Math.hypot(MANDREL_OFFSET, (EXIT_Y - WIND_Y) / 2),       // マンドレルの公転半径
         CAROUSEL_TILT: Math.atan2((EXIT_Y - WIND_Y) / 2, MANDREL_OFFSET),       // 停止時の円板の傾き
-        // 旋回ピット（円板の下端と、下を通る空マンドレルの逃げ）と、ラッパー・満巻コイル下の浅いピット
+        // 旋回ピット（円板の下端と、下を通る空マンドレルの逃げ）と、巻取側の真下からベルトラッパーが上がる縦のピット
         TURRET_PIT: Object.freeze({ x0: 80.54, x1: 83.55, z0: -2.95, z1: -1.23, depth: 0.95 }),
         MANDREL_PIT: Object.freeze({ x0: 80.80, x1: CAROUSEL_X + 0.21, z0: -1.23, z1: 1.0, depth: 0.80 }),
-        WRAPPER_PIT: Object.freeze({ x0: 76.62, x1: 80.80, z: 0.985, depth: 0.25 }),
+        WRAPPER_PIT: Object.freeze({ x0: 79.90, x1: 82.05, z: 1.0, depth: 4.0, railTop: -0.80 }),
         // 安全ドア。wrapper=ベルトラッパーと巻取リールの間（帯鋼の下）、car=コイルカーの抜出し口（操作側）
         SAFETY_DOOR: Object.freeze({
             wrapper: Object.freeze({ x: 79.74, half: 1.02, y0: 0.05, y1: 1.12, notchY: 0.86, notchZ: 0.78, travel: 2.08 }),
@@ -229,6 +233,7 @@
         TRENCH: PLTCM_LAYOUT.TRENCH,
         ENTRY_LINE: ENTRY_LINE,
         WELDER_X: -27.0,
+        WELD_CELL_X: -27.62,    // 溶接機の手前の PHOTO CELL（板押さえロールと溶接機の間）
         WELD_Y: ENTRY_LINE.PASS2,
         LOOP_IN: Object.freeze([-30.0, -28.0]),     // 溶接機の入側・出側のループ
         LOOP_OUT: Object.freeze([-26.0, -23.92]),

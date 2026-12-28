@@ -7,10 +7,10 @@
 
     global.ZRM = global.ZRM || {};
 
-    /** more = { fx: [[式, 説明]], theory: 理論式のページ, control: [制御のページ] } */
+    /** more = { fx: [[式, 説明]], theory: 理論式のページ, control: [制御のページ], follow: 視点の追い方（tourData.js と同じ） } */
     const L = function (view, step, title, text, eq, care, more) {
         const m = more || {};
-        return Object.freeze({ view: view, step: step, title: title, text: text, eq: Object.freeze(eq), care: Object.freeze(care), fx: Object.freeze(m.fx || []), theory: m.theory || null, control: Object.freeze(m.control || []) });
+        return Object.freeze({ view: view, step: step, title: title, text: text, eq: Object.freeze(eq), care: Object.freeze(care), fx: Object.freeze(m.fx || []), theory: m.theory || null, control: Object.freeze(m.control || []), follow: m.follow || null });
     };
 
     const LESSONS = Object.freeze({
@@ -63,7 +63,7 @@
                 { fx: [['λ = \\frac{2}{π}·\\sqrt{\\frac{ΔL}{L}}', '伸びの差から、波の急峻度を求めます。']], control: ['c_shape', 'c_flow'] }),
             L('tcm_6hi', 'tcm_decel', '9. 走りながらの設定替え', '溶接点が各スタンドへ来た瞬間に、次の板の板厚・すき間・速さへ順に切り替えます。その間は速度を落とします。', ['pltcm_wpd', 'pltcm_tension_meters', 'pltcm_tcm_interstand', 'pltcm_pulpit'],
                 ['溶接点の位置がずれると、切替の時刻もずれ、板厚の外れや板切れが起きます。', '溶接点は弱く硬い所です。張力の急な変化を避けます。'],
-                { fx: [['σ ≈ E·\\frac{v_{2} − v_{1}}{v_{1}}', 'わずかな速さのずれが、大きな張力の変化になります。']], theory: 'tension', control: ['c_tension'] }),
+                { fx: [['σ ≈ E·\\frac{v_{2} − v_{1}}{v_{1}}', 'わずかな速さのずれが、大きな張力の変化になります。']], theory: 'tension', control: ['c_tension'], follow: 'step' }),
             L('delivery_car', 'rotary_shear_carousel', '10. 切断と巻替え', '走る板と同じ速さで刃を回して切り、カローゼルのもう一方の軸へ巻き替えます。', ['pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'],
                 ['刃の速さが板より遅いと、板が詰まります。', 'カローゼルの回る範囲は、安全ドアの中です。止まっていても入ってはいけません。'],
                 { fx: [['G_{r} = T·r', '巻き始めは径が小さく、太るにつれて大きなトルクが要ります。']], theory: 'motor', control: ['c_tension'] })
@@ -115,14 +115,14 @@
                 ['黒く見えるスラブも、数百℃あることがあります。', '燃料と酸素の配管では、漏れと逆火に注意します。'])
         ]),
         hsm: Object.freeze([
-            L('furnace', 'charge', '1. 加熱炉', '移動梁がスラブを少しずつ送りながら、約1,200 ℃まで中心まで温めます。後のスラブの圧延の速さに合わせて、炉の温度を決めます。', ['hsm_furnace', 'hsm_walking_beam', 'hsm_burner', 'hsm_recuperator', 'hsm_furnace_door'],
+            L('furnace', 'rough1', '1. 加熱炉', '移動梁がスラブを少しずつ送りながら、約1,200 ℃まで中心まで温めます。後のスラブの圧延の速さに合わせて、炉の温度を決めます。', ['hsm_furnace', 'hsm_walking_beam', 'hsm_burner', 'hsm_recuperator', 'hsm_furnace_door'],
                 ['温めすぎるとスケールが増え、燃料もむだになります。足りないと、荷重が上がって圧延できません。', '燃料と空気の割合が崩れると、一酸化炭素が出たり、炉の中で爆発したりします。'], { control: ['c_heat', 'c_flow'] }),
             L('r1', 'extract', '2. 抽出とデスケーリング', '炉から出たスラブに高圧の水を当て、スケールをはがします。', ['hsm_extractor', 'hsm_descaler1', 'hsm_descale_pump', 'hsm_furnace_table'],
                 ['水が足りないと、スケールがロールで押し込まれて傷になります。', '高圧の水は、人の体を傷付ける力があります。運転中に近づいてはいけません。'], { control: ['c_flow'] }),
             L('roughing', 'rough1', '3. 粗圧延', '往復させながら、250 mmほどのスラブを数十 mmの粗バーにします。縦のロール（エッジャー）で幅も整えます。', ['hsm_e1', 'hsm_r1', 'hsm_r1_drive', 'hsm_r_screwdown', 'hsm_side_guide'],
                 ['1回に薄くする量を増やしすぎると、かみ込めずにすべります。', '時間をかけすぎると温度が下がり、仕上圧延の荷重が上がります。'],
                 { fx: [['tan α ≤ μ　　α ≈ \\sqrt{\\frac{Δh}{R}}', '太いロールほど、大きな圧下でもかみ込めます。']], theory: 'rolling' }),
-            L('crop', 'rough2', '4. 先端の切断と保温', '先端と尾端の形の悪い部分を切り、仕上圧延の前にもう一度スケールを落とします。保熱カバーで、尾端が冷えるのを防ぎます。', ['hsm_heat_cover', 'hsm_crop_shear', 'hsm_descaler2', 'hsm_finish_entry'],
+            L('crop', 'thread', '4. 先端の切断と保温', '先端と尾端の形の悪い部分を切り、仕上圧延の前にもう一度スケールを落とします。保熱カバーで、尾端が冷えるのを防ぎます。', ['hsm_heat_cover', 'hsm_crop_shear', 'hsm_descaler2', 'hsm_finish_entry'],
                 ['切る量が少ないと、仕上圧延機で引っ掛かります。多いと、製品になる量が減ります。', '板が待つ間に温度が下がります。先端と尾端の温度の差に注意します。'], { control: ['c_heat'] }),
             L('finishing', 'coil', '5. 仕上圧延と板厚制御', '7台で同時に圧延します。熱い板は軟らかく、温度で硬さが変わります。温度の低い所は硬く、厚くなりやすいので、油圧圧下が直します。', ['hsm_f1', 'hsm_f4', 'hsm_f7', 'hsm_finish_agc', 'hsm_gauge', 'hsm_finish_drive'],
                 ['先端が通る間は、板厚計の値がまだ使えません。計算で決めたすき間で通します。', '速さを上げると温度は下がりにくくなります。板厚と温度を一緒に考えます。'],

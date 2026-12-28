@@ -324,6 +324,8 @@
             getHousingTransparent: function () { return isHousingTransparent; },
             getFloor1Transparent: function () { return isFloor1Transparent; },
             getElecWallTransparent: function () { return isElecWallTransparent; },
+            /** 機器の3D部品。動いている部品を追う視点が使う */
+            getMeshes: function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(meshIndex, id) ? meshIndex[id] : []; },
             getIndexedEquipmentIds: function () {
                 return Object.keys(meshIndex).filter(function (id) { return Boolean(EQUIPMENT_MAP[id]); });
             }

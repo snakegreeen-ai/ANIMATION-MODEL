@@ -51,6 +51,18 @@
         return { car: [pos, lift, k < 0.5], reel: k >= 0.5, expand: ease(k, 0.50, 0.58), support: ease(k, 0.80, 1) };
     }
 
+    /**
+     * 横行台車からコイルカーへの受渡し。q(0〜1) で「横行 → 受け取り → 待機位置へ前進 → 横行台車が戻る」
+     * （横行台車は、受け台の支柱がレール上から抜けた後に戻る）
+     */
+    function receiveCoil(q, reelNorm, touch, wait) {
+        const got = q >= 0.38;
+        return {
+            got: got, transfer: reelNorm * (ease(q, 0.03, 0.28) - ease(q, 0.76, 0.97)),
+            car: got ? [wait * ease(q, 0.55, 0.74), mix(touch, 1, ease(q, 0.38, 0.54)), true] : [0, touch * seg(q, 0.29, 0.38), false]
+        };
+    }
+
     const AT_SHEAR = 0.62;      // 口出しした先端が、切断のために待つ位置（全長に対する割合）
     const AT_JOIN = 0.90;       // 次コイルの先端が、溶接の順番を待つ位置
     /**
@@ -67,6 +79,6 @@
 
     global.ZRM.sequenceKit = Object.freeze({
         clamp01: clamp01, seg: seg, ease: ease, mix: mix, pulse: pulse, cutProgress: cutProgress,
-        payoffStrip: payoffStrip, craneLoad: craneLoad, craneGrab: craneGrab, loadReel: loadReel
+        payoffStrip: payoffStrip, craneLoad: craneLoad, craneGrab: craneGrab, loadReel: loadReel, receiveCoil: receiveCoil
     });
 })(window);

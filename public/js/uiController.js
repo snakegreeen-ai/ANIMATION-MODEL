@@ -8,6 +8,8 @@
 
     global.ZRM = global.ZRM || {};
 
+    const TOUR_STEP_SEC = 40;        // 見学の自動送りで、工程を見せ終わるのを待つ上限（秒）
+
     function createUIController(sceneMgr, initialEngine, interactionMgr) {
         const Z = global.ZRM;
         const make = Z.uiKit.make;
@@ -179,13 +181,14 @@
             getSee: function () { const s = {}; Object.keys(SEE_THROUGH).forEach(function (k) { s[k] = { on: SEE_THROUGH[k].get(), auto: autoClear[k] }; }); return s; },
             setSee: function (s) { Object.keys(SEE_THROUGH).forEach(function (k) { if (s[k]) setSeeThrough(k, s[k].on, s[k].auto); else if (autoClear[k]) setSeeThrough(k, false, false); }); },
             onLeave: function () {
+                focus.hold();
                 if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
                 stopWeldFollow();
                 markView(null);
                 elecBar.clearMark();
             }
         });
-        interactionMgr.onBeforeFocus(function () { tools.remember(); tools.leaveWalk(); });
+        interactionMgr.onBeforeFocus(function () { tools.remember(); tools.leaveWalk(); focus.hold(); });
 
         function setSeeThrough(key, flag, isAuto) {
             const s = SEE_THROUGH[key];
@@ -240,14 +243,76 @@
         const toggleWeldFollow = $('toggle-weld-follow');
         const follower = Z.createWeldFollower(sceneMgr);
         let followNeed = '';
+        /** 視点キー、または { pos, target, xray?, floor?, elec? }（学習のデータにある、ボタンの無い視点）。使えなければ null */
+        function viewOf(key) {
+            if (typeof key === 'string') return Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, key) ? CAMERA_PRESETS[key] : null;
+            const ok = function (p) { return Array.isArray(p) && p.length === 3 && p.every(function (n) { return typeof n === 'number' && isFinite(n); }); };
+            return key && ok(key.pos) && ok(key.target) ? key : null;
+        }
+        // 動作箇所を追う視点。見学・学習と「工程を追う」で共用する
+        const captionFocus = $('caption-focus');
+        const showFocus = function (id, held) {
+            if (learn.tour.isOn()) learn.tour.mark(id, held);
+            if (!captionFocus) return;
+            const following = !learn.tour.isOn() && Boolean(toggleFollow && toggleFollow.checked);
+            captionFocus.hidden = !following || !(id || held);
+            const eq = id && id !== 'weld' ? EQUIPMENT_MAP[id] : null;
+            setText(captionFocus, held ? '視点は手動です（次の工程から、また追います）' : '視点：' + (id === 'weld' ? '溶接点' : eq ? eq.shortName || eq.name : '全体'));
+        };
+        const focus = Z.createFocusFollower(sceneMgr, {
+            meshesOf: interactionMgr.getMeshes,
+            equipmentOf: function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(EQUIPMENT_MAP, id) ? EQUIPMENT_MAP[id] : null; },
+            viewOf: viewOf,
+            weldPoint: function () { const m = weldModel(); return m ? m.getWeldPoint() : null; },
+            setSee: applySeeThrough,
+            onShot: function (id) { showFocus(id, false); },
+            onHold: function () { showFocus(focus.getState().id, true); },
+            getSide: function () {
+                const card = $('tour-card');
+                return card && !card.hidden && window.innerWidth > 900 ? card.offsetWidth / Math.max(1, sceneMgr.renderer.domElement.clientWidth) : 0;
+            }
+        });
+        /** 今の工程の進み具合 0〜1 */
+        const stepProgress = function (st) {
+            if (st.mode === 'roll_change' && st.rollChangeDuration > 0) return st.rollChangeElapsed / st.rollChangeDuration;
+            const step = st.steps[st.stepIndex];
+            return step && step.durationSec > 0 ? Math.min(1, st.stepElapsed / step.durationSec) : 0;
+        };
+        /** 「工程を追う」：今の工程のカット割りで追いかける。無い工程では、その場所へ移すだけにする */
+        function followStep() {
+            const st = simEngine.state;
+            const step = st.steps[st.stepIndex];
+            const type = st.mode === 'roll_change' && st.rollChangeDuration > 0 ? 'roll_change' : step ? step.type : null;
+            const list = Z.focusShots.step(currentLineId, type, st.cycleCount);
+            if (!focus.isOn() || focus.isHeld()) tools.remember();
+            tools.leaveWalk();
+            if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
+            follower.setOn(false);
+            if (toggleWeldFollow) toggleWeldFollow.checked = false;
+            markView(null);
+            elecBar.clearMark();
+            if (!focus.play(list, true)) goView(taskOf(step).view);
+        }
+        /** 見学・学習の1か所を追いかける。その工程の場所なら工程のカット割り、そうでなければ見どころの機器を順に回る。戻り値は1巡の秒数 */
+        function followPlace(s) {
+            const st = simEngine.state;
+            const step = s.step ? st.steps.find(function (q) { return q.type === s.step; }) : null;
+            const byStep = Boolean(step) && (s.follow ? s.follow === 'step' : taskOf(step).view === s.view);
+            const list = byStep ? Z.focusShots.step(currentLineId, s.step, st.cycleCount) : Z.focusShots.place(s);
+            if (!focus.play(list, byStep)) return 0;
+            return byStep ? Math.min(TOUR_STEP_SEC, step.durationSec) : list.reduce(function (a, c) { return a + c.sec; }, 0);
+        }
         const weldModel = function () { return Z.app ? { pltcm: Z.app.pltcmModel, cgl: Z.app.cglModel }[currentLineId] || null : null; };
         function stopWeldFollow() {
+            focus.hold();
             follower.setOn(false);
             if (toggleWeldFollow) toggleWeldFollow.checked = false;
         }
         function setWeldFollow(flag) {
             if (!flag || !weldModel()) { stopWeldFollow(); applySeeThrough({}); return; }
             if (toggleFollow) toggleFollow.checked = false;      // 「工程を追う」とは同時に使えない
+            focus.hold();
+            if (!learn.tour.isOn()) { focus.stop(); showFocus(null, false); }
             if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
             applySeeThrough({});
             markView(null);
@@ -263,7 +328,7 @@
         }
         /** 毎コマ呼ぶ。地下では床を、圧延機の中ではハウジングを自動で透かす */
         function updateFollow(dt) {
-            if (!follower.isOn()) return;
+            if (!follower.isOn()) { focus.update(dt, stepProgress(simEngine.state), simEngine.state.isPlaying); return; }
             const m = weldModel();
             const p = m ? m.getWeldPoint() : null;
             if (!p) return;
@@ -281,7 +346,7 @@
             sceneMgr.flyTo(pos, target, ms);
         }
         function goView(key) {
-            const v = typeof key === 'string' && Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, key) ? CAMERA_PRESETS[key] : null;
+            const v = viewOf(key);
             if (!v) return false;
             tools.remember();
             tools.leaveWalk();
@@ -290,7 +355,7 @@
             stopWeldFollow();
             applySeeThrough(v);
             sceneMgr.flyTo(v.pos, v.target, 750);
-            markView(key);
+            markView(typeof key === 'string' ? key : null);
             elecBar.mark(v.building, v.building ? 'all' : null);
             return true;
         }
@@ -449,7 +514,8 @@
             simEngine.jumpToStep(index);
             simEngine.setPlaying(true);
             followedStep = simEngine.state.steps[index];
-            if (showPlace) goView(taskOf(followedStep).view);
+            if (toggleFollow && toggleFollow.checked) followStep();
+            else if (showPlace) goView(taskOf(followedStep).view);
             updateUI();
             return true;
         }
@@ -473,7 +539,8 @@
             if (typeof simEngine.startRollChange !== 'function') return;
             simEngine.startRollChange();
             followedStep = simEngine.state.steps[simEngine.state.stepIndex];
-            goView(Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, 'roll_change') ? 'roll_change' : taskOf(followedStep).view);
+            if (toggleFollow && toggleFollow.checked) followStep();
+            else goView(Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, 'roll_change') ? 'roll_change' : taskOf(followedStep).view);
             switchRightTab('monitor');
             updateUI();
         });
@@ -516,7 +583,8 @@
         if (toggleFollow) {
             toggleFollow.checked = false;
             on(toggleFollow, 'change', function () {
-                if (toggleFollow.checked) goView(taskOf(simEngine.state.steps[simEngine.state.stepIndex]).view);
+                if (toggleFollow.checked) followStep();
+                else { focus.stop(); showFocus(null, false); }
             });
         }
 
@@ -533,7 +601,13 @@
                 if (toggleFollow) toggleFollow.checked = false;             // ツアーの視点を、工程に合わせて動かさない
                 return goView(key);
             },
-            onTourStart: function () { setPanelVisible('left', false); },
+            follow: { start: followPlace, stop: focus.stop, go: function () { if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false); return focus.go(); } },
+            onTourStart: function () {
+                setPanelVisible('left', false);
+                if (toggleFollow) toggleFollow.checked = false;
+                focus.stop();
+                showFocus(null, false);
+            },
             select: function (id) { interactionMgr.selectEquipment(id, true); },
             onLevel: function () { if (detail.getCurrent()) detail.render(detail.getCurrent()); updateUI(); }
         });
@@ -561,8 +635,7 @@
             if (cur !== followedStep) {
                 followedStep = cur;
                 if (toggleFollow && toggleFollow.checked && st.isPlaying && !interactionMgr.getSelectedId()) {
-                    const view = taskOf(cur).view;
-                    if (view !== currentView) goView(view);
+                    followStep();
                 }
             }
         }
@@ -655,8 +728,11 @@
             learn.setLine({ id: currentLineId, list: EQUIPMENT_LIST });
             detail.render(null);
             switchRightTab('monitor');
+            focus.stop();
+            showFocus(null, false);
             updateUI();
             goView('overview');
+            if (toggleFollow && toggleFollow.checked) followStep();
             tools.clear();              // 別のラインの視点へは戻さない
         }
 
@@ -739,6 +815,7 @@
             updateFollow: updateFollow,
             setWeldFollow: function (flag) { setWeldFollow(Boolean(flag)); if (toggleWeldFollow) toggleWeldFollow.checked = follower.isOn(); },
             isWeldFollow: follower.isOn,
+            focus: focus,
             getViewState: getViewState,
             restoreViewState: restoreViewState,
             showNotice: showNotice,

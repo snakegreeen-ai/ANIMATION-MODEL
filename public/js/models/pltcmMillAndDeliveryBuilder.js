@@ -105,7 +105,7 @@
             const s = Math.sign(z);
             cf.add(Z.makePlate([[-0.30, 0.04], [0.30, 0.04], [0.20, 2.10], [-0.20, 2.10]], 0.09, mats.industrialGreenSteel, hx, 0, s * 0.96), box(0.80, 0.05, 0.32, mats.darkSteel, hx, 0.025, s * 0.96));
             cf.add(post(0.05, 0.26, mats.safetyOrange, hx, 2.22, s * 0.87, 18));
-            // デフロール支柱（ベルトラッパーの走行範囲を外側でまたぐ）
+            // デフロール支柱（板の両側に立てる）
             cf.add(box(0.24, 2.86, 0.18, mats.industrialGreenSteel, D.x, 1.43, s * 1.13), box(0.52, 0.05, 0.40, mats.darkSteel, D.x, 0.025, s * 1.20));
             cf.add(box(0.34, 0.10, 0.34, mats.industrialGreenSteel, D.x, D.y - 0.17, s * 1.05));
             cf.add(Z.makeCylinderBetween([D.x - 0.02, 1.95, s * 1.13], [hx + 0.14, 1.85, s * 1.00], 0.045, mats.industrialGreenSteel, 12));
@@ -184,7 +184,7 @@
                 cf.add(box(0.62, 0.10, 0.36, mats.darkSteel, x, PF + 0.05, z));
             });
         });
-        // 旋回ピット・ラッパーの浅いピット
+        // 旋回ピット・ラッパーの縦ピット
         const pit = new THREE.Group();
         const TP = L.TURRET_PIT;
         const MP = L.MANDREL_PIT;
@@ -193,17 +193,22 @@
         pit.add(box(TP.x1 - TP.x0 + 0.24, 0.12, TP.z1 - TP.z0 + 0.12, conc, (TP.x0 + TP.x1) / 2, PF - 0.06, (TP.z0 + TP.z1) / 2 - 0.06));
         pit.add(box(TP.x1 - TP.x0 + 0.24, TP.depth - 0.02, 0.12, conc, (TP.x0 + TP.x1) / 2, PF / 2 - 0.01, TP.z0 - 0.06));
         [[TP.x0 - 0.06, TP.z1], [TP.x1 + 0.06, TP.z1 + 0.18]].forEach(function (w) { pit.add(box(0.12, TP.depth - 0.02, w[1] - TP.z0, conc, w[0], PF / 2 - 0.01, (TP.z0 + w[1]) / 2)); });
-        pit.add(box(MP.x1 - MP.x0 + 0.12, 0.12, MP.z1 - MP.z0 + 0.12, conc, (MP.x0 + MP.x1) / 2 - 0.06, -MP.depth - 0.06, (MP.z0 + MP.z1) / 2 + 0.06));
+        // 空マンドレルの逃げの底。ラッパーが上がる所は開けておく
+        pit.add(box(MP.x1 - WP.x1 + 0.12, 0.12, MP.z1 - MP.z0 + 0.12, conc, (WP.x1 + MP.x1 + 0.12) / 2, -MP.depth - 0.06, (MP.z0 + MP.z1) / 2 + 0.06));
+        pit.add(box(WP.x1 - MP.x0, 0.12, -WP.z - MP.z0, conc, (MP.x0 + WP.x1) / 2, -MP.depth - 0.06, (MP.z0 - WP.z) / 2));
         pit.add(box(MP.x1 - MP.x0 + 0.12, MP.depth - 0.02, 0.12, conc, (MP.x0 + MP.x1) / 2 - 0.06, -MP.depth / 2 - 0.01, MP.z1 + 0.06));
-        // 浅いピットとの段差（満巻コイルの下端は床より少し低い）
-        pit.add(box(0.12, MP.depth - WP.depth, WP.z * 2, conc, MP.x0 - 0.06, -(MP.depth + WP.depth) / 2, 0), box(0.12, MP.depth - 0.02, MP.z0 * -1 - WP.z, conc, MP.x0 - 0.06, -MP.depth / 2 - 0.01, (MP.z0 - WP.z) / 2));
+        pit.add(box(0.12, MP.depth - 0.02, MP.z0 * -1 - WP.z, conc, MP.x0 - 0.06, -MP.depth / 2 - 0.01, (MP.z0 - WP.z) / 2));
         pit.add(box(MP.x0 - TP.x0, TP.depth - 0.02, 0.10, conc, (MP.x0 + TP.x0) / 2, PF / 2 - 0.01, TP.z1 + 0.05));
-        pit.add(box(WP.x1 - WP.x0 + 0.12, 0.12, WP.z * 2 + 0.24, conc, (WP.x0 + WP.x1) / 2 - 0.06, -WP.depth - 0.06, 0));
-        pit.add(box(0.12, WP.depth - 0.02, WP.z * 2 + 0.24, conc, WP.x0 - 0.06, -WP.depth / 2 - 0.01, 0));
-        [-1, 1].forEach(function (s) {
-            pit.add(box(WP.x1 - WP.x0, WP.depth - 0.02, 0.12, conc, (WP.x0 + WP.x1) / 2, -WP.depth / 2 - 0.01, s * (WP.z + 0.06)));
-            pit.add(box(WP.x1 - WP.x0, 0.02, 0.06, mats.hazardStripe, (WP.x0 + WP.x1) / 2, 0.006, s * (WP.z + 0.03)));
-        });
+        // ラッパーの縦ピット。操作側は柱だけにして、地下から昇降台が見えるようにする
+        const wmx = (WP.x0 + WP.x1) / 2;
+        const ww = WP.x1 - WP.x0;
+        pit.add(box(ww + 0.32, 0.12, WP.z * 2 + 0.32, conc, wmx, -WP.depth - 0.06, 0));
+        pit.add(box(0.16, WP.depth, WP.z * 2 + 0.32, conc, WP.x0 - 0.08, -WP.depth / 2 - 0.01, 0));
+        pit.add(box(0.16, WP.depth - MP.depth - 0.12, WP.z * 2 + 0.32, conc, WP.x1 + 0.08, -(WP.depth + MP.depth + 0.12) / 2, 0));
+        pit.add(box(ww, WP.depth - TP.depth - 0.12, 0.16, conc, wmx, -(WP.depth + TP.depth + 0.12) / 2, -WP.z - 0.08));
+        pit.add(box(MP.x0 - WP.x0, 0.70, 0.12, conc, (MP.x0 + WP.x0) / 2, -0.36, WP.z + 0.06), box(MP.x0 - WP.x0, TP.depth, 0.12, conc, (MP.x0 + WP.x0) / 2, PF / 2 - 0.01, -WP.z - 0.06));
+        [-1, 1].forEach(function (s) { pit.add(box(MP.x0 - WP.x0, 0.02, 0.06, mats.hazardStripe, (MP.x0 + WP.x0) / 2, 0.006, s * (WP.z + 0.03))); });
+        pit.add(box(0.06, 0.02, WP.z * 2 + 0.12, mats.hazardStripe, WP.x0 - 0.03, 0.006, 0));
         pit.add(box(MP.x1 - MP.x0, 0.02, 0.06, mats.hazardStripe, (MP.x0 + MP.x1) / 2, 0.006, MP.z1 + 0.03), box(TP.x1 - TP.x0, 0.02, 0.06, mats.hazardStripe, (TP.x0 + TP.x1) / 2, 0.006, TP.z0 - 0.03));
         Z.compactGroup(pit);
         cr.add(pit);
@@ -237,10 +242,11 @@
         cr.add(support.group);
 
         // ベルトラッパー
-        // 帯鋼の下をくぐって前進し、下からマンドレルを抱き込む（架台は浅いピットの中）
-        const wrapper = Z.createBeltWrapper(mats, { type: 'under', side: -1, reelY: WY + L.WRAPPER_PIT.depth, mandrelR: L.MANDREL_R });
-        wrapper.group.position.set(L.WIND_X, -L.WRAPPER_PIT.depth, 0);
-        cr.add(wrapper.group);
+        // 巻取側の真下のピットから上がり、左右のアームでマンドレルを抱き込む
+        const wrapper = Z.createLiftBeltWrapper(mats, { reelY: WY, mandrelR: L.MANDREL_R, floorY: -L.WRAPPER_PIT.depth, railTop: L.WRAPPER_PIT.railTop });
+        wrapper.group.position.set(L.WIND_X, 0, 0);
+        tag(wrapper.group, 'pltcm_belt_wrapper');
+        root.add(wrapper.group);
 
         // 尾端押えロール（払出し位置。満巻コイルの旋回範囲の外側から降りる）
         const EX = L.EXIT_X;
@@ -254,21 +260,21 @@
         root.add(cr);
 
         /**
-         * カローゼル姿勢。angle 0〜1 で時計回り180°、belt 0〜0.5:前進 0.5〜1:抱込、tip 1:先端支持閉。
-         * 旋回中はラッパーを退避・先端支持を開へ、太いコイルが巻取位置にあるときはラッパー前進を禁止（インターロック）
+         * カローゼル姿勢。angle 0〜1 で時計回り180°、belt 0〜0.5:上昇 0.5〜1:抱込、tip 1:先端支持閉。
+         * 旋回中はラッパーを退避・先端支持を開へ、太いコイルが巻取位置にあるときはラッパー上昇を禁止（インターロック）
          * コイルカーが払出し範囲から離れるまでは旋回しない（carBlocks）
          */
         let carBlocks = false;
         const cpose = { angle: 0, belt: 0, tip: 1, wrapperAllowed: true };
-        // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー前進中・コイル通過中）から開度を決める
+        // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー上昇中・コイル通過中）から開度を決める
         const doors = Z.buildPltcmCarouselDoors(root, mats);
         const doorCmd = [0, 0];
         let coilInDoor = false;
         function updateDoors() {
             const moving = cpose.angle > 0.002 && cpose.angle < 0.998;
-            doors.setDoors(cpose.belt > 0 ? 1 : (moving ? 0 : doorCmd[0]), coilInDoor ? 1 : (moving ? 0 : doorCmd[1]));
+            doors.setDoors(cpose.belt > 0 || moving ? 0 : doorCmd[0], coilInDoor ? 1 : (moving ? 0 : doorCmd[1]));
         }
-        /** 安全ドアの開閉指令（0=閉 / 1=全開）。旋回中は開かず、ラッパー前進中・コイル通過中は閉まらない */
+        /** 安全ドアの開閉指令（0=閉 / 1=全開）。旋回中とラッパーが動いている間は開かず、コイル通過中は閉まらない */
         function setCarouselDoors(wrapperOpen, carOpen) {
             if (isFinite(wrapperOpen)) doorCmd[0] = clamp01(wrapperOpen);
             if (isFinite(carOpen)) doorCmd[1] = clamp01(carOpen);

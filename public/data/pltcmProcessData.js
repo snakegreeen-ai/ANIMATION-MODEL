@@ -31,11 +31,11 @@
                 id: 'pltcm_step_1',
                 type: 'entry_wb_transfer_load1',
                 shortLabel: '1.WB矩形・バンド切・上POR装入',
-                label: 'クレーン搬入 → WB矩形ステップ＆バンド切断 → トランスファー → 上段#1POR挿入(下段#2待機)',
+                label: '横行台車のコイルを上段#1PORへ装入（下段#2は装入済みで、先端がDEFロールの手前で待機）。同時にクレーン搬入・バンド切断・WBの1区画送りで、次のコイルを前へ詰める',
                 durationSec: 18.0,
                 activeEquipment: [
                     'pltcm_entry_crane', 'pltcm_entry_wb', 'pltcm_band_cutter',
-                    'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_por1', 'pltcm_pulpit_entry'
+                    'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_por1', 'pltcm_por2', 'pltcm_entry_pc', 'pltcm_pulpit_entry'
                 ]
             },
             {
@@ -45,7 +45,7 @@
                 label: '先端の位置決め → 口出し → 先端をシャーで切断 → 溶接機へ通板・溶接 → ループを吸収し、PORで張力を入れてから立上げ → 地下4層ルーパーへ貯蔵',
                 durationSec: 31.0,
                 activeEquipment: [
-                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_bridle1',
+                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_entry_pc', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_welder', 'pltcm_bridle1',
                     'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
                     'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',
@@ -56,8 +56,8 @@
             {
                 id: 'pltcm_step_3',
                 type: 'steady_and_prep2',
-                shortLabel: '3.連続圧延＆後続コイル装入',
-                label: '2F酸洗/トリマー＋6Hi TCM連続圧延中。酸洗は 300 m/min（並行してWBの1区画送りと、空いているPORへの後続コイル装入・口出し）',
+                shortLabel: '3.連続圧延（次コイルは先端待機）',
+                label: '2F酸洗/トリマー＋6Hi TCM連続圧延中。酸洗は 300 m/min。もう片方のPORは装入済みで、先端がDEFロールの手前で待機（並行してWBの1区画送りとクレーン補給）',
                 durationSec: 28.0,
                 isCycleStart: true,
                 activeEquipment: [
@@ -75,11 +75,11 @@
             {
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
-                shortLabel: '4.溶接＆POR切替（ルーパー吐出）',
-                label: '前のコイルの尾端をシャーで切断して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進（停止中も地下ルーパーの吐出で圧延は継続）',
+                shortLabel: '4.尾端切断・溶接＆次コイル装入',
+                label: '前のコイルの尾端をシャーで切断して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
                 durationSec: 22.0,
                 activeEquipment: [
-                    'pltcm_por2', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_welder',
+                    'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_welder',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
                     'pltcm_looper_mid', 'pltcm_notcher', 'pltcm_trimmer',
@@ -92,7 +92,7 @@
                 id: 'pltcm_step_5',
                 type: 'looper_refill',
                 shortLabel: '5.ルーパー追込み',
-                label: '張力を入れ終えた入側を 600 m/min まで上げ、地下ルーパーを追い込み（空になったルーパーへ板をためる）。溶接点もルーパーへ入る',
+                label: '張力を入れ終えた入側を 600 m/min まで上げ、地下ルーパーを追い込み（空になったルーパーへ板をためる）。溶接点もルーパーへ入る。空いたPORでは口出しを終え、台車が次のコイルを受け取る',
                 durationSec: 12.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_proc2', 'pltcm_welder', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_bridle1', 'pltcm_looper_entry',
@@ -132,22 +132,22 @@
                 id: 'pltcm_step_9',
                 type: 'rotary_shear_carousel',
                 shortLabel: '9.切断→巻付→満巻コイル払出し',
-                label: '溶接点を低速のまま走間切断 → 待機中のベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉',
+                label: '溶接点を低速のまま走間切断 → 下から上がって待つベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉',
                 durationSec: 14,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors',
                     'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
-                    'pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'
+                    'pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_belt_wrapper', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'
                 ]
             },
             {
                 id: 'pltcm_step_10',
                 type: 'inspect_wb_exit_crane',
                 shortLabel: '10.カローゼル自動公転＆製品搬出(抜取検査分岐)',
-                label: 'コイルカーが干渉しない位置へ離れるとカローゼルが自動で180°公転し、ラッパーが次の先端を待つ／製品は、通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
+                label: 'コイルカーが干渉しない位置へ離れるとカローゼルが自動で180°公転し、ラッパーが下のピットから上がって次の先端を待つ／製品は、通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
                 durationSec: 16.0,
                 activeEquipment: [
-                    'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_tcm_coolant_sys', 'pltcm_carousel_tr', 'pltcm_carousel_doors',
+                    'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_tcm_coolant_sys', 'pltcm_belt_wrapper', 'pltcm_carousel_tr', 'pltcm_carousel_doors',
                     'pltcm_exit_coil_car', 'pltcm_inspection_por', 'pltcm_inspection_table',
                     'pltcm_exit_wb', 'pltcm_exit_crane'
                 ]

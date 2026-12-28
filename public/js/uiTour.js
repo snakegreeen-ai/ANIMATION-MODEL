@@ -12,7 +12,7 @@
 
     /**
      * @param {HTMLElement} root 案内の札を出す場所
-     * @param {Object} opt { getLine(), goLine(id, then), goView(key), goStep(type), getEquipment(id), onPick(id), onTerm(g), onMap(), onStart(), onTheory(id), onControl(id), isBusy(), isMoving(), getFloor()（札の下端の限り。画面上のpx）, onMove(place)（場所が変わった。最後まで見終えたら null） }
+     * @param {Object} opt { getLine(), goLine(id, then), goView(key), goStep(type), follow: { start(s)→1巡の秒数, stop(), go() }（動作箇所を追う視点）, getEquipment(id), onPick(id), onTerm(g), onMap(), onStart(), onTheory(id), onControl(id), isBusy(), isMoving(), getFloor()（札の下端の限り。画面上のpx）, onMove(place)（場所が変わった。最後まで見終えたら null） }
      */
     function createTour(root, opt) {
         const Z = global.ZRM;
@@ -26,6 +26,12 @@
         let index = -1;
         let hold = null;             // 説明している間、くり返し見せる工程の種類
         let auto = false;            // 自動で進む
+        let chase = true;            // 動作箇所を追う視点を使う
+        let around = 0;              // 今の場所の見どころを、ひととおり見せるのにかかる秒数
+        let now = { id: null, held: false };     // 今見せている機器と、利用者が視点を動かして止めたか
+        let marks = {};              // 機器ID → 札の中の、その機器の表示
+        let chaseBox = null;
+        let chaseText = null;
         let shownAt = 0;
         let last = 0;
         let spent = 0;               // 今の場所を見せている秒数（画面を開いている間は数えない）
@@ -40,6 +46,7 @@
             mode = line = hold = kind = null;
             route = [];
             whole = false;
+            opt.follow.stop();
             if (!root) return;
             root.hidden = true;
             root.textContent = '';
@@ -61,9 +68,32 @@
                 opt.goView(stop1.s.view);
                 spent = 0;
                 render(stop1);                                    // 機器の一覧がそろってから出す
+                follow();
             };
             if (opt.getLine() === line) arrive(); else { render(stop1); opt.goLine(line, arrive); }
             return true;
+        }
+        /** 動作箇所を追う視点を、今の場所のカット割りで始める */
+        function follow() {
+            around = 0;
+            if (chase && isOn()) around = opt.follow.start(route[index].s) || 0;
+            mark(now.id, now.held);
+        }
+        /** 今どこを見せているかを、札に表す */
+        function mark(id, held) {
+            now = { id: id || null, held: Boolean(held) };
+            Object.keys(marks).forEach(function (k) { marks[k].classList.toggle('is-now', chase && !now.held && k === now.id); });
+            if (chaseBox) chaseBox.checked = chase && !now.held;
+            if (!chaseText) return;
+            const eq = now.id && now.id !== 'weld' ? opt.getEquipment(now.id) : null;
+            chaseText.textContent = !chase ? '視点は止めたままです' : now.held ? '視点を手で動かしました' : now.id === 'weld' ? '今：溶接点' : eq ? '今：' + (eq.shortName || eq.name) : '今：場所の全体';
+        }
+        function setChase(flag) {
+            chase = Boolean(flag);
+            if (chase && now.held && opt.follow.go()) mark(now.id, false);
+            else if (chase) follow();
+            else { opt.follow.stop(); mark(null, false); }
+            opt.onMove(getPlace());
         }
         /** 回る場所の一覧。知らない種類やラインは null */
         function routeOf(k, id) {
@@ -89,7 +119,7 @@
         }
         const begin = function (k, id) { return prepare(k, id) && show(0); };
         /** 今の場所。ここから続きを始められる */
-        const getPlace = function () { return isOn() ? { kind: kind, line: whole ? null : route[index].line, index: index, auto: auto, hold: Boolean(hold) } : null; };
+        const getPlace = function () { return isOn() ? { kind: kind, line: whole ? null : route[index].line, index: index, auto: auto, hold: Boolean(hold), chase: chase } : null; };
         /** 保存した場所が実在するか確かめ、画面に出す名前を返す。無ければ null */
         function describe(p) {
             const list = p && typeof p === 'object' ? routeOf(p.kind, p.line) : null;
@@ -103,6 +133,7 @@
         function resume(p, inPlace) {
             if (!describe(p) || !prepare(p.kind, p.line)) return false;
             auto = p.auto === true;
+            chase = p.chase !== false;
             if (!inPlace || opt.getLine() !== route[p.index].line) return show(p.index);
             index = p.index;
             line = route[index].line;
@@ -110,6 +141,7 @@
             spent = 0;
             last = 0;
             render(route[index]);
+            follow();
             return true;
         }
 
@@ -120,13 +152,18 @@
             if (!list.length) return null;
             const box = make('div', 'tour-chips');
             if (title) box.appendChild(make('span', '', title));
-            list.forEach(function (c) { box.appendChild(button('chip', c[0], c[1])); });
+            list.forEach(function (c) {
+                const b = button('chip', c[0], c[1]);
+                if (c[2]) marks[c[2]] = b;
+                box.appendChild(b);
+            });
             return box;
         }
         function render(at) {
             if (!root) return;
             const s = at.s;
             const total = route.length;
+            marks = {};
             root.textContent = '';
             root.scrollTop = 0;
             root.classList.toggle('is-study', mode === 'study');
@@ -139,14 +176,31 @@
             if (at.say) add(make('p', 'tour-say', at.say));
             add(make('h2', '', s.title));
             add(make('p', '', s.text));
+            add(followRow());
             const map = opt.getLine() === at.line ? opt.getEquipment : function () { return null; };
             const items = s.eq.map(map).filter(Boolean);
             if (mode === 'study') renderStudy(s, items, add);
-            else add(chips('見どころ', items.map(function (eq) { return [eq.shortName || eq.name, function () { opt.onPick(eq.id); }]; })));
+            else add(chips('見どころ', items.map(function (eq) { return [eq.shortName || eq.name, function () { opt.onPick(eq.id); }, eq.id]; })));
             add(chips('用語', Z.findTerms(s.title + '。' + s.text, 5).map(function (g) { return [g.term, function () { opt.onTerm(g); }]; })));
             add(navigation(total));
             root.hidden = false;
             fit();
+        }
+        /** 動きを追うかの切替と、今見せている所 */
+        function followRow() {
+            const row = make('div', 'tour-follow');
+            const w = make('label', 'tour-chase');
+            w.title = '動いている機器や溶接点へ、視点が自動で寄って付いていきます。自分で視点を動かすと止まります';
+            chaseBox = make('input');
+            chaseBox.type = 'checkbox';
+            chaseBox.checked = chase && !now.held;
+            chaseBox.addEventListener('change', function () { setChase(chaseBox.checked); });
+            w.appendChild(chaseBox);
+            w.appendChild(make('span', '', '動きを追う'));
+            row.appendChild(w);
+            chaseText = make('span', '');
+            row.appendChild(chaseText);
+            return row;
         }
         /** 下の説明や溶接点の表示に重ならない高さへ収める（それらの高さは、文の長さで変わる） */
         function fit() {
@@ -162,6 +216,7 @@
                 add(make('h3', '', '機器の用途'));
                 items.forEach(function (eq, i) {
                     const d = make('details', 'study-eq');
+                    marks[eq.id] = d;
                     d.open = i === 0;
                     d.appendChild(make('summary', '', eq.name));
                     d.appendChild(make('p', '', eq.description));
@@ -217,8 +272,8 @@
             return nav;
         }
 
-        /** 毎秒10回ほど呼ばれる。now は秒 */
-        function tick(st, now) {
+        /** 毎秒10回ほど呼ばれる。clock は秒 */
+        function tick(st, clock) {
             if (!isOn() || opt.getLine() !== line) return;
             fit();
             // 説明している工程が終わったら、もう一度その工程の頭から見せる
@@ -226,12 +281,14 @@
                 const cur = st.steps[st.stepIndex];
                 if (cur && cur.type !== hold) { const s = hold; hold = opt.goStep(s) ? s : null; }
             }
-            const t = typeof now === 'number' && isFinite(now) ? now : performance.now() / 1000;
+            const t = typeof clock === 'number' && isFinite(clock) ? clock : performance.now() / 1000;
             const dt = last ? Math.max(0, Math.min(1, t - last)) : 0;      // 画面が隠れていた間の分は、まとめて数えない
             last = t;
             if (!auto || mode !== 'visit' || opt.isBusy()) return;
             spent += dt;
             const s = route[index].s;
+            // 見どころをひととおり見せ終えてから進む（読む時間の方が長ければ、そちらに合わせる）
+            if (spent < (chase && !now.held ? around : 0)) return;
             if (index < route.length - 1 && spent > READ_BASE + (s.text.length + route[index].say.length) / READ_RATE) show(index + 1);
         }
         return {
@@ -243,6 +300,8 @@
             startCourse: function () { return begin('course', null); },
             resume: resume, describe: describe, getPlace: getPlace, stop: stop, isOn: isOn, tick: tick,
             release: function () { hold = null; },
+            /** 視点がカットを替えた・利用者の操作で止まった */
+            mark: mark, setChase: setChase,
             setAuto: function (v) { auto = v === true; spent = 0; if (isOn()) render(route[index]); },
             next: function () { return isOn() && show(index + 1); },
             back: function () { return isOn() && show(index - 1); },
