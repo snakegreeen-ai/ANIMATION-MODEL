@@ -44,7 +44,7 @@
             const total = len(path);
             const pass = i ? E.PASS2 : E.PASS1;
             PC.lanes[i].forEach(function (x, k) {
-                cells.push({ lane: i, place: PLACE[k], x: x, y: pass, floor: i ? 0 : PC.deckY, e: total - Z.stripDistanceAtX(path, x, pass, 0.12) });
+                cells.push({ lane: i, place: PLACE[k], x: x, y: pass, floor: !i && x < E.DECK.x1 ? E.DECK.y : 0, e: total - Z.stripDistanceAtX(path, x, pass, 0.12) });
             });
             const p = pointFromEnd(path, PC.stopE);
             cells.push({ lane: i, place: PLACE[3], x: p[0], y: p[1], floor: 0, e: PC.stopE });

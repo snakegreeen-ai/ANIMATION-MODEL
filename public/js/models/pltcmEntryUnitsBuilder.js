@@ -30,17 +30,18 @@
         // 3. ペイオフリール
         // ============================================================
         const E = L.ENTRY_LINE;
-        const por1Ctrl = U.buildPor({ x: L.POR1.x, y: L.POR1.y, passY: E.PASS1, floorY: 2.55, tower: true, lane: 1, id: 'pltcm_por1' });
+        const por1Ctrl = U.buildPor({ x: L.POR1.x, y: L.POR1.y, passY: E.PASS1, floorY: E.DECK.y, tower: true, lane: 1, id: 'pltcm_por1' });
         const por2Ctrl = U.buildPor({ x: L.POR2.x, y: L.POR2.y, passY: E.PASS2, floorY: 0, tower: false, lane: 2, id: 'pltcm_por2' });
 
         // ============================================================
         // 4. レベラー（プロセッサー）・クロップシャー
         // ============================================================
-        U.buildLeveler(E.LEVELER1_X, E.PASS1, 2.55, 'pltcm_proc1', 1);
+        U.buildLeveler(E.LEVELER1_X, E.PASS1, E.DECK.y, 'pltcm_proc1', 1);
         U.buildLeveler(E.LEVELER2_X, E.PASS2, 0, 'pltcm_proc2', 2);
 
-        const shear1 = U.buildShear(E.SHEAR1_X, E.PASS1, 2.55, 'pltcm_shear1');
-        const shear2 = U.buildShear(E.SHEAR2_X, E.PASS2, 0, 'pltcm_shear2');
+        const shears = Z.buildEntryShears(root, mats, { x: E.SHEAR_X, pass: [E.PASS1, E.PASS2], ids: ['pltcm_shear1', 'pltcm_shear2'], scrapId: 'pltcm_entry_scrap' }).shears;
+        const shear1 = shears[0];
+        const shear2 = shears[1];
 
         // ============================================================
         // 5. 合流ロール・上向きループ案内・溶接機

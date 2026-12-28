@@ -8,7 +8,7 @@
 
     const PLTCM_CAMERA_PRESETS = {
         overview: { short: '全体', name: 'PLTCM全体', pos: [-60, 25, 40], target: [-4, 0, -2] },
-        entry: { short: '入側', name: '入側WB・POR2段', pos: [-52.5, 7.6, 14.5], target: [-42, 1.8, 1.4] },
+        entry: { short: '入側', name: '入側WB・POR2段', pos: [-53.8, 7.8, 15.0], target: [-43, 1.8, 1.4] },
         welder_loops: { short: '溶接', name: '溶接上向きループ・ブライドル', pos: [-20, 5.4, 11.5], target: [-26.6, 1.7, 0] },
         weld_looper: { short: '溶接+ルーパー', name: '溶接機と、払い出し中の地下ルーパー', pos: [-26.6, 4.3, 12.6], target: [-20.2, 0.1, 0], floor: true },
         entry_looper: { short: 'ルーパー', name: '入側ルーパー（地下4層・スイングアーム）', pos: [-15.4, -0.5, 9.6], target: [-13.2, -2.1, 0], floor: true },
@@ -42,10 +42,10 @@
                 id: 'pltcm_step_2',
                 type: 'por_peeler_thread',
                 shortLabel: '2.先端位置決め→ピラー口出・通板',
-                label: '先端の位置決め → 口出し → 先端をシャーで切断 → 溶接機へ通板・溶接 → ループを吸収し、PORで張力を入れてから立上げ → 地下4層ルーパーへ貯蔵',
-                durationSec: 31.0,
+                label: '先端の位置決め → 口出し → 先端をシャーで2回に分けて切断 → 溶接機へ通板・溶接 → ループを吸収し、PORで張力を入れてから立上げ → 地下4層ルーパーへ貯蔵',
+                durationSec: 33.0,
                 activeEquipment: [
-                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_entry_pc', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_welder', 'pltcm_bridle1',
+                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_welder', 'pltcm_bridle1',
                     'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
                     'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',
@@ -76,10 +76,10 @@
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
                 shortLabel: '4.尾端切断・溶接＆次コイル装入',
-                label: '前のコイルの尾端をシャーで切断して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
-                durationSec: 22.0,
+                label: '前のコイルの尾端をシャーで切断（2カット）して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
+                durationSec: 23.0,
                 activeEquipment: [
-                    'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_welder',
+                    'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_welder',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
                     'pltcm_looper_mid', 'pltcm_notcher', 'pltcm_trimmer',

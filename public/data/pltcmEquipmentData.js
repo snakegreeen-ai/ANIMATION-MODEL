@@ -33,9 +33,9 @@
                 { key: 'entryCraneX', label: 'クレーン走行位置', min: 0, max: 1, step: 0.02 },
                 { key: 'entryCraneHoist', label: 'ホイスト巻上高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-46.5, 8.5, 13.5],
-            cameraTarget: [-52, 5.4, 4.8],
-            labelPos: [-52.5, 8.4, 4.8]
+            cameraPos: [-48.5, 8.5, 13.5],
+            cameraTarget: [-54, 5.4, 4.8],
+            labelPos: [-54.5, 8.4, 4.8]
         },
         {
             id: 'pltcm_entry_wb',
@@ -49,9 +49,9 @@
                 { key: 'entryWbLift', label: '縦移動（持上げ高さ）', min: 0, max: 1, step: 0.05 },
                 { key: 'entryWbAdv', label: '横移動（送りストローク）', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-50.6, 4.6, 11.6],
-            cameraTarget: [-48.2, 0.9, 4.8],
-            labelPos: [-49.2, 2.6, 4.8]
+            cameraPos: [-52.6, 4.6, 11.6],
+            cameraTarget: [-50.2, 0.9, 4.8],
+            labelPos: [-51.2, 2.6, 4.8]
         },
         {
             id: 'pltcm_band_cutter',
@@ -64,9 +64,9 @@
             actions: [
                 { key: 'bandCutterAct', label: 'カッターヘッド下降・切断', min: 0, max: 1, step: 0.05, presets: [{ name: '待機', value: 0 }, { name: '切断実行', value: 1 }] }
             ],
-            cameraPos: [-50.2, 4.2, 9.6],
-            cameraTarget: [-46.8, 2.2, 4.8],
-            labelPos: [-46.83, 4.2, 4.8]
+            cameraPos: [-52.2, 4.2, 9.6],
+            cameraTarget: [-48.8, 2.2, 4.8],
+            labelPos: [-48.83, 4.2, 4.8]
         },
         {
             id: 'pltcm_skid_transfer',
@@ -75,13 +75,13 @@
             enName: 'Entry Coil Skid & Transfer Car',
             shortName: 'スキッド/トランスファーカー',
             description: 'ウォーキングビームの終端でコイルを受け取り、浅いピット内のレールを走って#1・#2リールの前まで横行します。コイルカーの支柱が通るときは、交差部のレール橋を跳ね上げて道を空けます。',
-            specs: [{ label: '搬送経路', value: 'WB終端(X=-44.5m) → #1前(X=-41.5m) / #2前(X=-37.2m)、Z=+4.8m' }],
+            specs: [{ label: '搬送経路', value: 'WB終端(X=-46.5m) → #1前(X=-43.5m) / #2前(X=-37.5m)、Z=+4.8m' }],
             actions: [
                 { key: 'transferCarPos', label: 'トランスファーカー横行位置', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-47.4, 4.4, 10.2],
-            cameraTarget: [-42.4, 0.4, 4.6],
-            labelPos: [-43.4, 1.4, 4.8]
+            cameraPos: [-48.4, 4.6, 10.8],
+            cameraTarget: [-43.4, 0.4, 4.6],
+            labelPos: [-45.4, 1.4, 4.8]
         },
         {
             id: 'pltcm_entry_cars',
@@ -97,9 +97,9 @@
                 { key: 'car2Pos', label: '#2カー挿入進退', min: 0, max: 1, step: 0.02 },
                 { key: 'car2Lift', label: '#2カー油圧昇降高さ', min: 0, max: 1, step: 0.02 }
             ],
-            cameraPos: [-46.6, 4.6, 9.4],
-            cameraTarget: [-40.6, 1.2, 2.2],
-            labelPos: [-41.5, 2.4, 3.2]
+            cameraPos: [-48.2, 4.8, 10.2],
+            cameraTarget: [-41.8, 1.2, 2.2],
+            labelPos: [-43.5, 2.4, 3.2]
         },
         {
             id: 'pltcm_por1',
@@ -107,18 +107,18 @@
             name: '上段 #1 ペイオフリール（手前オフセット・口出しピラー/ピンチ付）',
             enName: 'Upper #1 Pay-Off Reel (Offset Upstream)',
             shortName: '上段 #1 POR',
-            description: '下段#2 PORより上流側（手前）にオフセットして2F相当へ配置。挿入後、微速回転で先端位置決め→口出しピラー進入→ピンチロール送板を行います。',
+            description: '下段#2 PORよりずっと上流側（手前）の2F相当へ配置します。上段と下段のシャーは縦に並ぶため、上段はプロセッサーを出てからシャーまでの距離が長くなります。挿入後、微速回転で先端位置決め→口出しピラー進入→ピンチロール送板を行います。',
             specs: [
-                { label: '配置', value: '上段架台上 (X=-41.5m, 芯高3.55m) 上流側オフセット' },
+                { label: '配置', value: '上段架台上 (X=-43.5m, 芯高3.55m) 上流側オフセット' },
                 { label: '機構', value: '4分割拡縮マンドレル・旋回式先端支持・押えロール・口出し装置・ピンチロール' }
             ],
             actions: [
                 { key: 'por1Peeler', label: '#1 口出しピラー進入', min: 0, max: 1, step: 0.05 },
                 { key: 'por1Pinch', label: '#1 ピンチロール圧着', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-45.4, 5.4, 6.4],
-            cameraTarget: [-41.2, 3.4, -0.2],
-            labelPos: [-41.5, 5, 0]
+            cameraPos: [-47.4, 5.4, 6.4],
+            cameraTarget: [-43.2, 3.4, -0.2],
+            labelPos: [-43.5, 5, 0]
         },
         {
             id: 'pltcm_proc1',
@@ -126,11 +126,11 @@
             name: '上段 #1 プロセッサー（ベンディング＆5本レベラー露出型）',
             enName: 'Upper #1 Entry Processor',
             shortName: '上段 #1 プロセッサー',
-            description: 'オープンフレーム内にピローブロック支持の大径デフ・ベンディング・5本千鳥レベラーロールを備え、先端反りを矯正します。',
+            description: 'オープンフレーム内にピローブロック支持の大径デフ・ベンディング・5本千鳥レベラーロールを備え、先端反りを矯正します。この先はテーブルロールで板を支え、下段の真上にあるシャーまで長く送ります。',
             specs: [{ label: '構成', value: 'ベンディング＋5本レベラー＋入出側ピンチロール' }],
-            cameraPos: [-40.2, 5.9, 6.6],
-            cameraTarget: [-38, 3.7, 0],
-            labelPos: [-38, 5.4, 0]
+            cameraPos: [-41.7, 5.9, 6.6],
+            cameraTarget: [-39.5, 3.7, 0],
+            labelPos: [-39.5, 5.4, 0]
         },
         {
             id: 'pltcm_shear1',
@@ -138,14 +138,14 @@
             name: '上段 #1 ギロチンシャー（クロップせん断）',
             enName: 'Upper #1 Guillotine Crop Shear',
             shortName: '上段 #1 ギロチンシャー',
-            description: '斜めレーキ角付き上刃・油圧シリンダー・板押さえビームを備えた門形ギロチンシャーです。',
-            specs: [{ label: '形式', value: '油圧直動式ギロチンシャー' }],
+            description: '傾いた上刃を油圧シリンダーで下ろして、板の先端と尾端を切り落とします。下段のシャーと同じ位置に縦に並び、1つのフレームに収まっています。切る時は落とし板が開き、切れ端はガイドを滑って、下のベルトコンベヤへ落ちます。',
+            specs: [{ label: '形式', value: '油圧直動式ギロチンシャー（上下2段の一体フレーム）' }, { label: '切断', value: '先端・尾端とも2カット（モデル値）' }],
             actions: [
                 { key: 'shear1Cut', label: '#1ギロチン上刃下降', min: 0, max: 1, step: 0.05, presets: [{ name: '上死点', value: 0 }, { name: 'せん断', value: 1 }] }
             ],
-            cameraPos: [-32.6, 5.4, 5.4],
-            cameraTarget: [-34.8, 3.6, 0],
-            labelPos: [-34.8, 5.5, 0]
+            cameraPos: [-30.5, 5.4, 5.6],
+            cameraTarget: [-32.9, 3.3, 0],
+            labelPos: [-32.9, 5.3, 0]
         },
         {
             id: 'pltcm_por2',
@@ -154,14 +154,14 @@
             enName: 'Lower #2 Pay-Off Reel',
             shortName: '下段 #2 POR',
             description: '下段1Fラインに配置された第2ペイオフリール。先端回転位置決め→口出しピラー進入→ピンチロール送板を行います。',
-            specs: [{ label: '配置', value: '下段1F側 (X=-37.2m, Y=1.25m)' }],
+            specs: [{ label: '配置', value: '下段1F側 (X=-37.5m, Y=1.25m)' }],
             actions: [
                 { key: 'por2Peeler', label: '#2 口出しピラー進入', min: 0, max: 1, step: 0.05 },
                 { key: 'por2Pinch', label: '#2 ピンチロール圧着', min: 0, max: 1, step: 0.05 }
             ],
-            cameraPos: [-40.8, 2.5, 5.6],
-            cameraTarget: [-37.2, 1.1, 0],
-            labelPos: [-37.2, 2.4, 0.4]
+            cameraPos: [-41.1, 2.5, 5.6],
+            cameraTarget: [-37.5, 1.1, 0],
+            labelPos: [-37.5, 2.4, 0.4]
         },
         {
             id: 'pltcm_proc2',
@@ -172,8 +172,8 @@
             description: '下段ラインのコイル先端反り矯正および連続ガイドを担当する露出多ロール式プロセッサーです。',
             specs: [{ label: '構成', value: 'オープンサイド5本レベラー＋ピンチロール' }],
             cameraPos: [-32, 2.5, 6.4],
-            cameraTarget: [-34.6, 1.4, 0],
-            labelPos: [-34.6, 2.4, 0.4]
+            cameraTarget: [-34.5, 1.4, 0],
+            labelPos: [-34.5, 2.4, 0.4]
         },
         {
             id: 'pltcm_shear2',
@@ -181,14 +181,30 @@
             name: '下段 #2 ギロチンシャー（クロップせん断）',
             enName: 'Lower #2 Guillotine Crop Shear',
             shortName: '下段 #2 ギロチンシャー',
-            description: '下段#2ライン用の油圧直動式ギロチンシャーです。',
-            specs: [{ label: '形式', value: '傾斜上刃ギロチンシャー' }],
+            description: '下段#2ライン用のギロチンシャーです。上段のシャーの真下にあります。切れ端は、すぐ下を通るベルトコンベヤへ落ちます。',
+            specs: [{ label: '形式', value: '傾斜上刃ギロチンシャー（左右のシリンダーで下ろす）' }, { label: '切断', value: '先端・尾端とも2カット（モデル値）' }],
             actions: [
                 { key: 'shear2Cut', label: '#2ギロチン上刃下降', min: 0, max: 1, step: 0.05, presets: [{ name: '上死点', value: 0 }, { name: 'せん断', value: 1 }] }
             ],
-            cameraPos: [-29.4, 3, 5],
-            cameraTarget: [-32, 1.5, 0],
-            labelPos: [-32, 3.1, 0]
+            cameraPos: [-30.4, 3, 5],
+            cameraTarget: [-32.9, 1.4, 0],
+            labelPos: [-32.9, 2.1, 1.1]
+        },
+        {
+            id: 'pltcm_entry_scrap',
+            areaId: 'pltcm_entry_area',
+            name: '入側スクラップコンベヤ＆バケット（切れ端の搬出）',
+            enName: 'Entry Crop Scrap Conveyor & Bucket',
+            shortName: '入側スクラップコンベヤ',
+            description: 'シャーで切り落とした板の切れ端を、ラインの外へ運び出します。上段の切れ端は、シャーの下のガイドを滑って駆動側へ流れ、下段の板をよけて落ちます。下段の切れ端は、真下へ落ちます。どちらも同じベルトコンベヤに載り、駆動側のスクラップバケットへ入ります。',
+            specs: [
+                { label: '流れ', value: 'シャー → ガイド → ベルトコンベヤ → バケット' },
+                { label: '速さ', value: '約60 m/min（モデル値）' },
+                { label: '行き先', value: '鉄スクラップとして再利用' }
+            ],
+            cameraPos: [-27.6, 4.0, -7.6],
+            cameraTarget: [-32.6, 1.2, -2.8],
+            labelPos: [-32.7, 1.9, -5.6]
         },
         {
             id: 'pltcm_entry_pc',
@@ -203,7 +219,7 @@
                 { label: '使い道', value: '先端の停止位置・尾端の減速と切断の合図・板の有無の確認' }
             ],
             cameraPos: [-31.5, 5.0, 6.0],
-            cameraTarget: [-34.6, 2.5, 0.5],
+            cameraTarget: [-35.0, 2.5, 0.5],
             labelPos: [-31.0, 2.6, 1.0]
         },
         {

@@ -264,7 +264,9 @@
             equipmentOf: function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(EQUIPMENT_MAP, id) ? EQUIPMENT_MAP[id] : null; },
             viewOf: viewOf,
             weldPoint: function () { const m = weldModel(); return m ? m.getWeldPoint() : null; },
+            coilsOf: function (id) { return Z.app ? Z.focusCoils(currentLineId, id, currentLineId === 'zrm' ? Z.app.models : Z.app[currentLineId + 'Model']) : []; },
             setSee: applySeeThrough,
+            setGhost: interactionMgr.setGhost,
             onShot: function (id) { showFocus(id, false); },
             onHold: function () { showFocus(focus.getState().id, true); },
             getSide: function () {
@@ -283,7 +285,7 @@
             const st = simEngine.state;
             const step = st.steps[st.stepIndex];
             const type = st.mode === 'roll_change' && st.rollChangeDuration > 0 ? 'roll_change' : step ? step.type : null;
-            const list = Z.focusShots.step(currentLineId, type, st.cycleCount);
+            const list = Z.focusShots.step(currentLineId, type, st.cycleCount, Boolean(st.winding && st.winding.ltr === 'gripper'));
             if (!focus.isOn() || focus.isHeld()) tools.remember();
             tools.leaveWalk();
             if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false);
@@ -298,7 +300,7 @@
             const st = simEngine.state;
             const step = s.step ? st.steps.find(function (q) { return q.type === s.step; }) : null;
             const byStep = Boolean(step) && (s.follow ? s.follow === 'step' : taskOf(step).view === s.view);
-            const list = byStep ? Z.focusShots.step(currentLineId, s.step, st.cycleCount) : Z.focusShots.place(s);
+            const list = byStep ? Z.focusShots.step(currentLineId, s.step, st.cycleCount, Boolean(st.winding && st.winding.ltr === 'gripper')) : Z.focusShots.place(s);
             if (!focus.play(list, byStep)) return 0;
             return byStep ? Math.min(TOUR_STEP_SEC, step.durationSec) : list.reduce(function (a, c) { return a + c.sec; }, 0);
         }
@@ -663,8 +665,9 @@
             setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
             const step = st.steps[st.stepIndex];
             const easy = step ? learn.stepText(currentLineId, step.type, st.mode) : null;
+            const note = st.mode === 'rolling' && tel.note;         // 今の動きの説明（グリッパーの確認など）
             setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。'
-                : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+                : note ? note : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
             learn.tour.tick(st);
             weldTracker.update(tel, Boolean(weldModel()) && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
             productButtons.forEach(function (b) {
@@ -778,7 +781,8 @@
         function getViewState() {
             const see = {};
             Object.keys(SEE_THROUGH).forEach(function (k) { see[k] = Boolean(SEE_THROUGH[k].get()); });
-            return { view: currentView, see: see, pos: sceneMgr.camera.position.toArray(), target: sceneMgr.controls.target.toArray() };
+            const follow = follower.isOn() ? 'weld' : (toggleFollow && toggleFollow.checked ? 'step' : null);
+            return { view: currentView, see: see, follow: follow, pos: sceneMgr.camera.position.toArray(), target: sceneMgr.controls.target.toArray() };
         }
         function restoreViewState(v) {
             const known = goView(v.view);
@@ -792,6 +796,19 @@
             if (passCountSelect && currentLineId === 'zrm') passCountSelect.value = String(simEngine.state.passCount);
             if (qualitySelect) qualitySelect.value = sceneMgr.pipeline.getQuality();
             updateUI();
+        }
+        /** 止まる前の「工程を追う」「溶接点を追う」を戻す。見学・学習の途中では、そちらの視点を使う */
+        function restoreFollow(kind) {
+            if (learn.tour.isOn()) return false;
+            if (kind === 'weld') {
+                setWeldFollow(true);
+                if (toggleWeldFollow) toggleWeldFollow.checked = follower.isOn();
+                return follower.isOn();
+            }
+            if (kind !== 'step' || !toggleFollow) return false;
+            toggleFollow.checked = true;
+            followStep();
+            return true;
         }
         /** 画面上端の短い知らせ。文字として表示し、少したつと消える */
         const noticeEl = $('app-notice');
@@ -818,6 +835,7 @@
             focus: focus,
             getViewState: getViewState,
             restoreViewState: restoreViewState,
+            restoreFollow: restoreFollow,
             showNotice: showNotice,
             hideNotice: hideNotice,
             renderEquipmentTree: renderEquipmentTree,

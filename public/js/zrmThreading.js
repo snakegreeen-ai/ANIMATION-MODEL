@@ -44,8 +44,12 @@
      * step: 通板工程（durationSec, reachSec）、sec: 工程の経過時間
      * x: { start: コイルから離れる点, reel: 右リールへ届く点 }
      */
-    function zrmThreadingPose(step, sec, x) {
+    function zrmThreadingPose(step, elapsed, x) {
         const L = global.ZRM.ZRM_LAYOUT;
+        // グリッパーの作業中は、先端がリールへ届いた所で時間割を止める（zrmGripper.js）
+        const time = global.ZRM.zrmGripTime(step, elapsed);
+        const sec = isFinite(elapsed) && elapsed < 0 ? elapsed : time.sec;
+        const hold = time.grip === null ? null : global.ZRM.zrmGripPose(time.grip);
         const sB = L.BEND_X + L.BEND_PITCH + PAST_BENDER;
         const sG = L.PINCH_X + GRIP;
         const tA = (sB - x.start) / SLOW + 0.7;                 // はがしてベンディングロールまで（加速0.8秒・減速0.6秒）
@@ -55,7 +59,7 @@
         const grip = t2 + tC;
         const T = step.reachSec - grip;                         // つかんでから右リールまで（加速1.2秒・減速1.5秒）
         const fast = (x.reel - sG - BEND_V * 0.6) / (T - 1.35);
-        const rate = (1 - Q1) / (step.durationSec - step.reachSec);
+        const rate = (1 - Q1) / (time.dur - step.reachSec);
         const q = clamp(Q1 + (sec - step.reachSec) * rate, 0, 1);
 
         let m;
@@ -65,7 +69,9 @@
         else if (sec < grip) { from = sB; m = travel(sec - t2, 0, BEND_V, BEND_V, tC, 0.5, 0); }
         else { from = sG; m = travel(sec - grip, BEND_V, fast, 0, T, 1.2, 1.5); }
         const headX = from + m[0];
-        const speed = sec < step.reachSec ? m[1] : SLOW * span(q, Q1, Q1 + 0.03);
+        const speed = time.busy ? hold.feed : (sec < step.reachSec ? m[1] : SLOW * span(q, Q1, Q1 + 0.03));
+        const spin = Math.max(0, sec - step.reachSec);          // 巻取りを始めてからの秒
+        const up = 0.03 / rate;                                 // 巻取りの加速にかける秒
 
         const down = ease(sec, grip + 0.2, grip + 2.2);
         const swing = ease(sec, 1.4, 3.0) * (1 - ease(sec, grip + 1.0, grip + 2.8));
@@ -82,6 +88,9 @@
             q: q,
             headX: headX,
             speed: speed,
+            grip: hold,             // グリッパーの姿勢（zrmGripPose）。まだ届いていなければ null
+            gripping: time.busy,
+            turned: (hold ? hold.wound : 0) + (spin < up ? SLOW * spin * spin / (2 * up) : SLOW * (spin - up / 2)),     // 把持してから、リールが巻き取った長さ（m）
             gripped: sec >= grip,
             bending: sec >= t1 && sec < grip,
             fed: sec < step.reachSec ? Q1 * (headX - x.start) / (x.reel - x.start) : q,     // 払い出した量の目安（0〜1）

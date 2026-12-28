@@ -2,6 +2,7 @@
  * V22 動作箇所を追う視点（見学・学習・「工程を追う」で共用）
  * カット割り（focusData.js）に沿って、今動いている機器や溶接点へ視点を寄せ、動きに合わせて付いていく。
  * カメラの位置は、機器ごとに決めた見やすい向き（機器データの視点、またはカット割りの指定）を保つ。
+ * V23 リールのように回る機器を映す間は、カメラを完全に止める。台車を映す間は、車体ではなく載せたコイルを追う。
  */
 (function (global) {
     'use strict';
@@ -19,8 +20,6 @@
     const JUMP = 7;              // これより大きく飛んだら、別の物に入れ替わったとみなす（m）
     const PART_MAX = 2.6;        // 追う部品の大きさの上限（m）。ガーダーや長い帯の中心は、見せたい所と離れるため
     const CARRY_SEC = 0.4;       // カットが替わる瞬間の速さを、この時間で抜いていく（急に止まって見えないように）
-    const SWAY = 0.10;           // 止まっている機器を見せる時に、回り込む角度（ラジアン。左右それぞれ）
-    const SWAY_SEC = 14;
     const DIP = 2.0;             // 地下の溶接点を見る時に、天井スラブを避けて下げる量（m）
     const TALL = 1.4;            // 画面の縦横比がこれより小さい（縦長の）時は、左右がはみ出さないように離れて見る
     const WELD_OFF = Object.freeze([-3.6, 2.7, 7.4]);
@@ -36,19 +35,17 @@
     const near = function (a) { return Math.atan2(Math.sin(a), Math.cos(a)); };       // 近い回り方へ直す
 
     /**
-     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
+     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), coilsOf(id)（台車に載るコイル）, setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
      */
     function createFocusFollower(sceneMgr, o) {
         const cam = sceneMgr.camera;
         const eye = cam.position;
         const target = sceneMgr.controls.target;
-        const still = Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
         let list = [];
         let byStep = true;           // true: 工程の進み具合で切り替える / false: 秒数で順に回る
         let on = false;
         let held = false;            // 利用者が視点を動かしたので、止めている
         let index = -1;
-        let shotSec = 0;
         let clock = 0;
         let blend = 1;               // 前のカットからの移り変わり 0→1
         let blendSec = 1;
@@ -56,6 +53,8 @@
         let seeKey = '';
         let part = null;             // 追っている部品
         let idle = 0;
+        let coil = null;             // 追っているコイル（入れ物）
+        let parked = false;          // コイルを渡し終えた。渡した所を見続ける
         let seen = new Map();        // 部品 → 前に調べた時の中心
         let frame = null;            // 今のカットの { target, off, see, weld, id }
         const spot = new THREE.Vector3();        // 注目点（なめらかにした後）
@@ -73,6 +72,9 @@
         const wantTarget = new THREE.Vector3();
         const side = new THREE.Vector3();
         const v = new THREE.Vector3();
+
+        const isSpin = function (id) { return (global.ZRM.FOCUS_SPIN || []).indexOf(id) !== -1; };
+        const isLoaded = function (m) { return o.coilsOf(frame.id).some(function (c) { return c.mesh === m && c.loaded; }); };
 
         /** カットの指定を、注目点・カメラの向き・透かす物へ直す。使えない指定は null */
         function resolve(shot) {
@@ -93,7 +95,8 @@
                 off: isPoint(shot.off) ? shot.off : eq.cameraPos.map(function (p, i) { return p - eq.cameraTarget[i]; }),
                 up: shot.up > 0 ? shot.up : 0,
                 see: { xray: Boolean(shot.xray || eq.insideMill), floor: Boolean(shot.floor || eq.floorContext === 'basement'), elec: eq.floorContext === 'electrical' },
-                fixed: Boolean(shot.fixed)
+                // 回る機器は、部品を追うと視点も一緒に回って酔うため、動かさない
+                fixed: Boolean(shot.fixed), spin: isSpin(eq.id)
             };
         }
         function centerOf(mesh, out) {
@@ -104,10 +107,35 @@
         }
         function shown(m) { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; }
 
+        /** 台車に載るコイルを追う。戻り値: コイルを追っている（または、渡した所を見ている）か */
+        function lookCoil(sec, now) {
+            let best = null;
+            let kept = null;
+            o.coilsOf(frame.id).forEach(function (c) {
+                if (!c.loaded && !c.seat) return;
+                const p = c.mesh.getWorldPosition(new THREE.Vector3());
+                const was = seen.get(c.mesh);
+                now.set(c.mesh, p);
+                if (c.mesh === coil) kept = c;
+                const d = was ? p.distanceTo(was) : 0;
+                if (d < MOVE_MIN || d > JUMP) return;
+                if (!best || (c.loaded && !best.loaded)) best = c;      // 空の受け台より、載っている方を優先する
+            });
+            if (coil && frame.loaded && !(kept && kept.loaded)) parked = true;
+            if (kept && best && best.mesh === coil) idle = 0; else idle += sec;
+            // 渡し終えた後は、空の台車が戻る動きに釣られない。次のコイルが動き出したら移る
+            if (best && (parked ? best.loaded : !coil || idle > STILL_SEC || (best.loaded && !frame.loaded))) {
+                coil = best.mesh; parked = false; idle = 0; kept = best;
+            }
+            if (!coil) return false;
+            if (!parked) frame.loaded = Boolean(kept && kept.loaded);
+            return true;
+        }
         /** 動いている部品を探す。追っている部品が動いているうちは替えない */
         function look(sec) {
-            if (!frame || frame.weld || frame.fixed || !frame.id) return;
+            if (!frame || frame.weld || frame.fixed || frame.spin || !frame.id) return;
             const now = new Map();
+            if (lookCoil(sec, now)) { seen = now; part = null; return; }
             let best = null;
             let size = 0;
             let kept = false;
@@ -136,6 +164,9 @@
                 if (w && isFinite(w.x) && isFinite(w.y)) goal.set(w.x, w.y, 0);
                 frame.dip = w && w.y < -0.3 ? DIP : 0;
                 frame.see = { floor: Boolean(w && w.y < -0.3), xray: Boolean(w && w.xray), elec: false };
+            } else if (coil) {
+                // 渡し終える瞬間の位置は、入れ物が動き出す前の値を残す
+                if (!parked && (!frame.loaded || isLoaded(coil))) coil.getWorldPosition(goal);
             } else if (part) { goal.copy(centerOf(part, v)); goal.y += frame.up; }
             if (!(sec > 0)) { spot.copy(goal); speed.set(0, 0, 0); return; }
             // ばねとダンパーのように近づける（動き出しと止まり際で、急に速さが変わらない）
@@ -150,15 +181,11 @@
             spot.set(gx + v.x, gy + v.y, gz + v.z);
         }
         function aim() {
-            const sway = still || part || frame.weld || frame.fixed ? 0 : SWAY * (smooth(Math.min(1, shotSec / SWAY_SEC)) * 2 - 1);
-            frame.turn += (sway - frame.turn) * 0.05;
-            const c = Math.cos(frame.turn);
-            const s = Math.sin(frame.turn);
             const f = frame.off;
             frame.low += ((frame.dip || 0) - frame.low) * 0.06;
             wantTarget.copy(spot);
             const back = frame.fixed || !(cam.aspect > 0) ? 1 : Math.min(TALL, Math.max(1, TALL / cam.aspect));
-            wantEye.set(spot.x + (f[0] * c + f[2] * s) * back, spot.y + f[1] * back - frame.low, spot.z + (f[2] * c - f[0] * s) * back);
+            wantEye.set(spot.x + f[0] * back, spot.y + f[1] * back - frame.low, spot.z + f[2] * back);
             // 札が左をふさぐ分だけ、見せたい物を右へ寄せる（向きは変えずに平行に動かす）
             const share = o.getSide();
             if (share > 0) {
@@ -176,17 +203,18 @@
             const key = [n.xray, n.floor, n.elec].map(Boolean).join();
             if (key !== seeKey) { seeKey = key; o.setSee(n); }
         }
+        /** 手前をふさぐ機器を薄くする。追うのをやめたら元へ戻す */
+        function ghost(ids) { if (o.setGhost) o.setGhost(ids || []); }
         function cut(i) {
             const f = resolve(list[i]);
             index = i;
-            shotSec = 0;
             if (!f) return false;
             // 同じ物を続けて見せるカットでは、動かさない
             if (frame && !held && f.id !== null && f.id === frame.id && f.off.join() === frame.off.join()) return true;
-            f.turn = still || f.weld || f.fixed ? 0 : -SWAY;
             f.low = 0;
             frame = f;
-            part = null;
+            part = coil = null;
+            parked = false;
             seen = new Map();
             idle = 0;
             lookSec = 0;
@@ -206,6 +234,7 @@
             const turn = Math.max(Math.abs(fromDir.turn), Math.abs(to.el - fromDir.el));
             blendSec = Math.max(CUT_SEC[0], Math.min(CUT_SEC[1], Math.max(0.9 + fromTarget.distanceTo(wantTarget) / 30, turn / TURN_RATE)));
             see();
+            ghost(list[i].ghost);
             o.onShot(f.id);
             return true;
         }
@@ -224,9 +253,11 @@
         }
         function clear() {
             on = held = false;
+            ghost(null);
             list = [];
             index = -1;
-            frame = part = null;
+            frame = part = coil = null;
+            parked = false;
             seen = new Map();
             seeKey = '';
         }
@@ -264,7 +295,7 @@
             update: function (dt, progress, playing) {
                 if (!on || held || !(dt > 0)) return false;
                 const sec = Math.min(0.1, dt);
-                if (playing) { clock += sec; shotSec += sec; }
+                if (playing) clock += sec;
                 const i = pick(isFinite(progress) ? progress : 0);
                 // 移り変わりの途中では、次のカットへ飛ばない（工程が替わって一覧ごと替わった時は別）
                 if (i !== index && (blend >= 1 || index < 0) && !cut(i)) return false;
@@ -294,7 +325,7 @@
             },
             /** 試験と画面の表示用 */
             getState: function () {
-                return { on: on, held: held, index: index, id: frame ? frame.id : null, moving: Boolean(part), spot: spot.toArray(), settled: blend >= 1, count: list.length, see: frame ? frame.see : null };
+                return { on: on, held: held, index: index, id: frame ? frame.id : null, moving: Boolean(part || coil), coil: Boolean(coil), spot: spot.toArray(), settled: blend >= 1, count: list.length, see: frame ? frame.see : null };
             }
         };
         return api;

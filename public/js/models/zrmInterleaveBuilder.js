@@ -1,6 +1,7 @@
 /**
  * V15 ZRM 合紙装置（左右テンションリールの外側）
- * ・紙ロールを片持ちの軸で支え、案内ロールを通してコイルの上側へ紙を送る（ほどく時は巻き取る）
+ * ・紙ロールを片持ちの軸で支え、案内ロールを通して、コイルの入側（板が巻き付く側）へ紙を渡す（ほどく時は巻き取る）
+ * ・旋回腕の先のロールと案内板が、コイルの太さに合わせて動き、板とコイルのすき間へ紙を導く（V23）
  * ・旋回クレーンで、使い終わった紙ロールを受台へ下ろし、新しい紙ロールを軸へ差し込む
  * 右側の座標で計算し、左側は X を反転する。寸法は公開資料の立体図と人の背丈から推定したモデル値。
  */
@@ -17,6 +18,13 @@
         LIFT: Object.freeze({ x0: 11.01, x1: 12.73, z0: 1.26, z1: 2.74, stroke: 3.20 }),   // 紙ロールの昇降台（床の開口）
         CARRY_Y: 2.75, SWING_Y: 3.35, PARK: [-0.95, 1.50], EMPTY_Y: 2.95
     });
+    // 紙を板とコイルのすき間へ導く可動ガイド（右側の座標）。腕の角度は、+X から反時計回り（度）
+    const NOSE = Object.freeze({
+        PIVOT: Object.freeze([5.82, 2.20]), PIVOT_R: 0.06, ARM: 0.56, ROLL_R: 0.045, PLATE: 0.60,
+        PARK: 150, THICK: 260, THIN: 290, R_THICK: 0.93, R_THIN: 0.26,      // 待機、太いコイル、細いコイルの時の角度
+        PARK_PLATE: 300,        // 待機中の案内板の向き。旋回中もこの向きを保ち、デフロールの押さえとコイルの間を通す
+        POST: Object.freeze([5.40, -1.50]), CYL: Object.freeze([5.20, 2.92])
+    });
     const TURN_TH = 0.004;      // 紙1巻き分の見た目の厚さ。回る速さを板の速さに近づける値
 
     /** 紙ロールの残量から半径を求める（巻かれた面積に比例） */
@@ -25,14 +33,45 @@
         return Math.sqrt(G.MIN_R * G.MIN_R + k * (G.MAX_R * G.MAX_R - G.MIN_R * G.MIN_R));
     }
 
-    /** 右側の座標での紙の経路（コイルの上側 → 案内ロールの下 → 紙ロールの下側） */
+    /** 可動ガイドの腕の角度（ラジアン）。k: 0=待機、1=コイルの太さに合わせた位置 */
+    function noseAngle(coilR, k) {
+        const r = typeof coilR === 'number' && isFinite(coilR) ? coilR : 0;
+        const q = Z.clamp01((r - NOSE.R_THIN) / (NOSE.R_THICK - NOSE.R_THIN));
+        return (NOSE.PARK + (NOSE.THIN + (NOSE.THICK - NOSE.THIN) * q - NOSE.PARK) * Z.clamp01(k)) * Math.PI / 180;
+    }
+    /** 腕の先のロールの中心 */
+    function noseRoll(a) { return [NOSE.PIVOT[0] + Math.cos(a) * NOSE.ARM, NOSE.PIVOT[1] + Math.sin(a) * NOSE.ARM]; }
+
+    /** デフロールから下巻きのリールへ入る板が、コイルに触れる角度（右側の座標） */
+    function nipAngle(coilR) {
+        const L = Z.ZRM_LAYOUT;
+        const c = L.DEFLECTOR_R + L.STRIP_HT;
+        const q = Z.circleTangent(Z.stripRoll(L.DEFLECTOR_X, L.PASS_Y - c, c, -1), Z.stripRoll(L.RTR_X, L.TR_Y, coilR, 1)).q;
+        return Math.atan2(q[1] - L.TR_Y, q[0] - L.RTR_X);
+    }
+
+    /**
+     * 右側の座標での紙の経路（板とコイルのすき間 → コイルの入側の面 → 案内板 → 可動ガイドのロール → 渡しロール → 案内ロールの下 → 紙ロールの下側）
+     * 紙はコイルの面に沿って下り、板が触れる所の直前で板の下へ隠れる
+     */
     function paperPath(coilR, rollR) {
         const L = Z.ZRM_LAYOUT;
-        return Z.solveStripPath([
-            Z.stripRoll(L.RTR_X, L.TR_Y, coilR + 0.004, -1),
+        const R = coilR + 0.004;
+        const n = noseRoll(noseAngle(coilR, 1));
+        const list = Z.solveStripPath([
+            Z.stripRoll(L.RTR_X, L.TR_Y, R, -1),
+            Z.stripRoll(n[0], n[1], NOSE.ROLL_R, -1),
+            Z.stripRoll(NOSE.PIVOT[0], NOSE.PIVOT[1], NOSE.PIVOT_R, -1),
             Z.stripRoll(G.GUIDE[0], G.GUIDE[1], G.GUIDE_R, 1),
             Z.stripRoll(G.REEL[0], G.REEL[1], rollR, 1)
         ]);
+        const turn = Math.PI * 2;
+        const lay = Math.atan2(list[0][1] - L.TR_Y, list[0][0] - L.RTR_X);
+        const sweep = ((nipAngle(coilR) - Math.sqrt(0.010 / coilR) - lay) % turn + turn) % turn;
+        const wrap = [];
+        const m = sweep < Math.PI ? Math.ceil(sweep / 0.10) : 0;
+        for (let i = m; i > 0; i--) { const a = lay + sweep * i / m; wrap.push([L.RTR_X + Math.cos(a) * R, L.TR_Y + Math.sin(a) * R]); }
+        return wrap.concat(list);
     }
 
     /** 旋回クレーンの吊り具の動き。0〜1 を渡すと { x, z, y, old:今吊っている物, ... } を返す */
@@ -194,8 +233,56 @@
         Z.tagEquipment(guide, 'zrm_interleave');
         scene.add(guide);
 
+        // ---- 可動ガイド：渡しロール、旋回腕、先のロール、案内板、旋回シリンダー ----
+        const bx = X(NOSE.PIVOT[0]);
+        const by = NOSE.PIVOT[1];
+        const nf = new THREE.Group();
+        const pz = NOSE.POST[1];
+        nf.add(box(0.24, 2.98, 0.26, mats.frameTeal, X(NOSE.POST[0]), 1.49, pz), box(0.52, 0.04, 0.52, mats.darkSteel, X(NOSE.POST[0]), 0.02, pz));
+        nf.add(box(0.44, 0.22, 0.52, mats.frameTeal, X((NOSE.POST[0] + NOSE.PIVOT[0]) / 2), by, pz + 0.24), zroll(0.095, 0.14, mats.darkSteel, bx, by, -0.98, 24));
+        nf.add(box(0.52, 0.12, 0.16, mats.frameTeal, X((NOSE.POST[0] + NOSE.CYL[0]) / 2), NOSE.CYL[1] + 0.06, pz + 0.10), box(0.12, 0.12, 0.62, mats.frameTeal, X(NOSE.CYL[0]), NOSE.CYL[1] + 0.06, pz + 0.38));
+        finish(nf);
+        const carry = zroll(NOSE.PIVOT_R - 0.004, 1.90, mats.workRoll, bx, by, -0.08, 24);        // 渡しロール（腕の旋回の中心）
+        Z.tagEquipment(carry, 'zrm_interleave');
+        scene.add(carry);
+        const swing = new THREE.Group();
+        swing.position.set(bx, by, 0);
+        [-0.80, 0.80].forEach(function (z) { swing.add(box(0.085, NOSE.ARM + 0.10, 0.040, mats.safetyYellow, 0, -NOSE.ARM / 2, z), zroll(0.085, 0.045, mats.safetyYellow, 0, 0, z, 24), zroll(0.065, 0.045, mats.safetyYellow, 0, -NOSE.ARM, z, 20)); });
+        swing.add(box(0.06, 0.06, 1.60, mats.safetyYellow, sx * 0.085, -NOSE.ARM * 0.45, 0), box(0.10, 0.05, 0.05, mats.safetyYellow, sx * 0.05, -NOSE.ARM * 0.45, -0.78), box(0.10, 0.05, 0.05, mats.safetyYellow, sx * 0.05, -NOSE.ARM * 0.45, 0.78));
+        finish(swing);
+        const tip = zroll(NOSE.ROLL_R - 0.003, 1.56, mats.workRoll, 0, 0, 0, 22);
+        Z.tagEquipment(tip, 'zrm_interleave');
+        scene.add(tip);
+        // 案内板：紙の板側に沿い、先の小さなロールで、すき間の手前まで紙を支える
+        const nose = new THREE.Group();
+        const off = -sx * 0.024 - sx * NOSE.ROLL_R;
+        nose.add(box(0.012, NOSE.PLATE - 0.03, 1.30, mats.safetyOrange, off, -NOSE.PLATE / 2, 0), zroll(0.014, 1.30, mats.galvSteel, off + sx * 0.006, -NOSE.PLATE, 0, 14));
+        [-0.76, 0.76].forEach(function (z) { nose.add(box(0.10, 0.10, 0.030, mats.safetyYellow, off / 2, -0.02, z), box(0.030, NOSE.PLATE * 0.8, 0.030, mats.safetyYellow, off - sx * 0.018, -NOSE.PLATE * 0.42, z * 0.82)); });
+        [-0.45, 0, 0.45].forEach(function (z) { nose.add(box(0.030, NOSE.PLATE * 0.8, 0.030, mats.safetyYellow, off - sx * 0.018, -NOSE.PLATE * 0.42, z)); });
+        nose.add(box(0.030, 0.045, 1.56, mats.safetyYellow, off - sx * 0.022, -0.06, 0));
+        finish(nose);
+        const ram2 = Z.createActuator(mats, 0.042, 0.62, mats.safetyOrange);
+        Z.tagEquipment(ram2.group, 'zrm_interleave');
+        scene.add(ram2.group);
+        let noseK = 0;
+        /** 可動ガイドの姿勢。coilR: コイルの半径、k: 0=待機、1=紙を渡す位置 */
+        function setNose(coilR, k) {
+            const L = Z.ZRM_LAYOUT;
+            const a = noseAngle(coilR, k);
+            const c = noseRoll(a);
+            noseK = Z.clamp01(k);
+            swing.rotation.z = sx * (a + Math.PI / 2);          // 腕は、下向きを0として作ってある
+            tip.position.set(X(c[0]), c[1], 0);
+            nose.position.copy(tip.position);
+            // 案内板は、紙がコイルへ向かう向きにそろえる
+            const t = Z.circleTangent(Z.stripRoll(L.RTR_X, L.TR_Y, Math.max(0.2, coilR || 0), -1), Z.stripRoll(c[0], c[1], NOSE.ROLL_R, -1));
+            const go = Math.atan2(t.p[1] - t.q[1], t.p[0] - t.q[0]) + Math.PI / 2;
+            nose.rotation.z = sx * ((NOSE.PARK_PLATE - 270) * Math.PI / 180 * (1 - noseK) + go * noseK);
+            ram2.set([X(NOSE.CYL[0]), NOSE.CYL[1], -0.88], [X(NOSE.PIVOT[0] + Math.cos(a) * 0.26), by + Math.sin(a) * 0.26, -0.88]);
+        }
+
         // ---- 紙 ----
-        const web = Z.createStrip({ stripSteel: pm.web }, 40, 0.005, 1.22);
+        const web = Z.createStrip({ stripSteel: pm.web }, 90, 0.005, 1.22);
         web.mesh.name = 'zrm_paper_web_' + (sx < 0 ? 'l' : 'r');
         Z.tagEquipment(web.mesh, 'zrm_interleave');
         web.mesh.castShadow = false;
@@ -241,7 +328,12 @@
             guide.rotation.z = -spin * 3;
             const k = Z.clamp01(q.web);
             const rc = typeof coilR === 'number' && isFinite(coilR) ? coilR : 0;
-            shown = k > 0.02 && rc > 0.2 && c.oldOnReel ? k : 0;
+            // 先に可動ガイドを下ろし、それから紙の先端を送る
+            const on = rc > 0.2 && c.oldOnReel;
+            setNose(rc, on ? Z.clamp01(k / 0.4) : 0);
+            carry.rotation.z = -spin * 3;
+            tip.rotation.z = -spin * 4;
+            shown = on && k > 0.42 ? (k - 0.4) / 0.6 : 0;
             web.mesh.visible = shown > 0;
             if (!shown) return;
             // 紙の先端は、紙ロールの側からコイルへ向かって伸びる
@@ -250,7 +342,7 @@
             web.setPoints(sx < 0 ? pts.reverse() : pts);
         }
         setPose({ remain: 1, web: 0, swap: null }, 0);
-        return { setPose: setPose, getPaperRadius: function () { return main.getRadius(); }, isWebVisible: function () { return web.mesh.visible; }, getWebPoints: web.getPoints };
+        return { setPose: setPose, getPaperRadius: function () { return main.getRadius(); }, isWebVisible: function () { return web.mesh.visible; }, getWebPoints: web.getPoints, getNose: function () { return { k: noseK, tip: [tip.position.x, tip.position.y], turn: nose.rotation.z }; } };
     }
 
     /**
@@ -290,6 +382,9 @@
     }
 
     Z.ZRM_INTERLEAVE = G;
+    Z.ZRM_PAPER_NOSE = NOSE;
+    Z.zrmPaperPath = paperPath;
+    Z.zrmPaperNip = nipAngle;
     Z.zrmPaperRadius = paperRadius;
     Z.zrmPaperCranePose = cranePose;
     Z.buildZrmInterleave = buildZrmInterleave;

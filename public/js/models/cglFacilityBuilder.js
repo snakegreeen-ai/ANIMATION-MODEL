@@ -102,13 +102,13 @@
         Z.finishDetail(root, acc, 'cgl_access_stairs');
 
         K.addWorkers(root, mats, [
-            [L.WELDER_X + 1.55, 0, 2.85, Math.PI, 'panel'], [-48.6, 0, 8.0, -2.6, 'point'], [6.0, L.DECK_Y + 0.01, 2.15, Math.PI, 'panel'],
+            [L.WELDER_X + 1.55, 0, 2.85, Math.PI, 'panel'], [-50.6, 0, 8.0, -2.6, 'point'], [6.0, L.DECK_Y + 0.01, 2.15, Math.PI, 'panel'],
             [L.POT_X + 3.0, 0, 5.4, -2.5, 'point'], [L.TL_X + 1.4, 0, 2.65, Math.PI, 'panel'], [L.INSPECT_BRIDGE.x0 + 0.50, L.INSPECT_BRIDGE.y + 0.005, 0.10, Math.PI / 2, 'point'], [L.INSPECT_X + 0.25, L.EXIT_DECK_Y + 0.005, 0.20, -Math.PI / 2, 'stand'],
             [L.SPM_X - 4.4, 0, 8.6, 2.4, 'stand'], [24.0, 0, 12.4, Math.PI / 2, 'stand'], [L.DIP_X + 3.5, -4.12, -2.2, Math.PI, 'panel']
         ], 'cgl_workers');
 
         const yard = [];
-        [-5.0, -7.7, -10.4].forEach(function (z, k) { for (let i = 0; i < 4 - (k > 1 ? 1 : 0); i++) yard.push([-54.6 + i * 2.1, z, [0.84, 0.84, 0.80, 0.84][(i + k) % 4], 1.24]); });
+        [-5.0, -7.7, -10.4].forEach(function (z, k) { for (let i = 0; i < 4 - (k > 1 ? 1 : 0); i++) yard.push([L.CARRIER_IN_X - 0.6 + i * 2.1, z, [0.84, 0.84, 0.80, 0.84][(i + k) % 4], 1.24]); });
         [-3.6, -6.3, -9.0].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([106.2 + i * 2.2, z, [0.84, 0.80, 0.84, 0.76][(i + k) % 4], 1.22]); });
         K.addCoilYard(root, mats, yard, 'cgl_coil_yard');
 

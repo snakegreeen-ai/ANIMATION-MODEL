@@ -43,12 +43,20 @@
         p.agvIn = [ease(t, b, b + 0.14), !held];
     }
 
-    /** 待機位置から後続リールへの装入。戻り値は {car:[pos,lift,coil], reel:bool, support} */
+    // リールへコイルを渡した後の順番。先端支持を閉じる → ドラムを拡げる → 受け台を下げる → 台車が戻る
+    // （片持ちのまま拡げて受け台を下げると、コイルの重さでドラムがたわむ）
+    const SEAT = Object.freeze({ on: 0.50, support: 0.61, expand: 0.68, down: 0.83 });
+    /** 装入の今の動きの説明。k: loadReel の区間の進み。装入の前後は空文字 */
+    function loadNote(k) {
+        if (k < SEAT.on || k >= SEAT.down) return '';
+        return k < SEAT.support ? '先端支持を閉じ中（片持ちのドラムの先を支える）' : (k < SEAT.expand ? '先端支持が閉じた → ドラムを拡げ、コイルの内側をつかむ' : 'コイルの重さを先端支持とドラムで受けた → 台車の受け台を下げる');
+    }
+    /** 待機位置から後続リールへの装入。戻り値は {car:[pos,lift,coil], reel:bool, expand, support, note} */
     function loadReel(t, a, b, from) {
         const k = seg(t, a, b);
-        const pos = k < 0.62 ? mix(from, 1, ease(k, 0.10, 0.45)) : 1 - ease(k, 0.78, 1);
-        const lift = k < 0.5 ? mix(from > 0 ? 1 : 0, 1, ease(k, 0, 0.10)) : 1 - ease(k, 0.58, 0.78);
-        return { car: [pos, lift, k < 0.5], reel: k >= 0.5, expand: ease(k, 0.50, 0.58), support: ease(k, 0.80, 1) };
+        const pos = k < 0.62 ? mix(from, 1, ease(k, 0.10, 0.45)) : 1 - ease(k, SEAT.down, 1);
+        const lift = k < SEAT.on ? mix(from > 0 ? 1 : 0, 1, ease(k, 0, 0.10)) : 1 - ease(k, SEAT.expand, SEAT.down);
+        return { car: [pos, lift, k < SEAT.on], reel: k >= SEAT.on, expand: ease(k, SEAT.support, SEAT.expand), support: ease(k, SEAT.on, SEAT.support), note: loadNote(k) };
     }
 
     /**

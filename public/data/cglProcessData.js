@@ -8,7 +8,7 @@
 
     const CGL_CAMERA_PRESETS = {
         overview: { short: '全体', name: 'CGL全体', pos: [-20, 30, 64], target: [31, 1, -2] },
-        entry: { short: '入側', name: '入側・リール2段', pos: [-52.5, 7.6, 14.5], target: [-42, 1.8, 1.4] },
+        entry: { short: '入側', name: '入側・リール2段', pos: [-53.8, 7.8, 15.0], target: [-43, 1.8, 1.4] },
         welder: { short: '溶接', name: '入側シャー・溶接機と前後のループ', pos: [-23.6, 5.2, 10.8], target: [-28.6, 1.7, 0] },
         entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-20.5, 6.0, 17.0], target: [-20.0, 5.2, 0] },
         cleaning: { short: '洗浄', name: 'クリーニング・電解', pos: [-12.5, 9.4, 13.5], target: [-1.5, 3.4, 0] },
@@ -43,9 +43,9 @@
     function buildCglFlowSteps() {
         const s = [
             step('cgl_step_1', 'load_first', '1.コイル搬入・装入', '横行台車のコイルを上段#1リールへ装入（下段#2は装入済みで、先端がDEFロールの手前で待機）。同時にクレーン搬入・バンド切断・コンベヤ送りで、次のコイルを前へ詰める', 18, [LOAD]),
-            step('cgl_step_2', 'thread_first', '2.口出し・溶接・立上げ', '口出し → 先端をシャーで切断 → 溶接機の入側と出側にループを作り、ライン内に残る帯鋼と溶接 → ループを吸収し、リールで張力を入れてから立ち上げる', 30, [['cgl_por1', 'cgl_entry_shear', 'cgl_entry_pc', 'cgl_welder', 'cgl_entry_crane', 'cgl_entry_cars', 'cgl_entry_transfer'], ENTRY, PROCESS]),
+            step('cgl_step_2', 'thread_first', '2.口出し・溶接・立上げ', '口出し → 先端をシャーで2回に分けて切断 → 溶接機の入側と出側にループを作り、ライン内に残る帯鋼と溶接 → ループを吸収し、リールで張力を入れてから立ち上げる', 32, [['cgl_por1', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_welder', 'cgl_entry_crane', 'cgl_entry_cars', 'cgl_entry_transfer'], ENTRY, PROCESS]),
             step('cgl_step_3', 'steady', '3.連続めっき（次コイルは先端待機）', '洗浄 → 焼鈍 → めっき → 冷却 → 調質圧延を連続運転。払い出していないリールは装入済みで、先端がDEFロールの手前で待機', 26, [PROCESS, ENTRY, LOAD, EXIT, REELS]),
-            step('cgl_step_4', 'weld', '4.尾端切断・溶接＋次コイル装入', '先行材の尾端をシャーで切断して溶接機へ通板 → 後続材の先端が後を追う → 入側と出側にループを作って溶接 → ループを吸収し、リールで張力を入れてから入側を動かす。空いたリールへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする。その間は入側ルーパーが帯鋼を払い出し、炉とめっきは止めない', 21, [['cgl_welder', 'cgl_entry_shear', 'cgl_entry_pc', 'cgl_entry_cars', 'cgl_entry_leveler', 'cgl_por1', 'cgl_por2', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),
+            step('cgl_step_4', 'weld', '4.尾端切断・溶接＋次コイル装入', '先行材の尾端をシャーで切断（2カット）して溶接機へ通板 → 後続材の先端が後を追う → 入側と出側にループを作って溶接 → ループを吸収し、リールで張力を入れてから入側を動かす。空いたリールへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする。その間は入側ルーパーが帯鋼を払い出し、炉とめっきは止めない', 22, [['cgl_welder', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_entry_cars', 'cgl_entry_leveler', 'cgl_por1', 'cgl_por2', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),
             step('cgl_step_5', 'refill', '5.入側ルーパー再充填', '入側を増速してルーパー台車を上げ、次の溶接に備える。溶接点はルーパーを抜けて洗浄へ進む。空いたリールでは口出しを終え、台車が次のコイルを受け取る', 26, [ENTRY, ['cgl_por1', 'cgl_por2', 'cgl_entry_transfer', 'cgl_entry_cars'], PROCESS, EXIT, REELS]),
             step('cgl_step_6', 'traverse', '6.溶接点の炉・めっき通過', '溶接点が洗浄 → 焼鈍炉 → めっき → 冷却塔 → 調質圧延機 → 出側ルーパーを、150 m/min の実際の速さで通り抜ける', 154.5, [PROCESS, ENTRY, EXIT, REELS]),
             step('cgl_step_7', 'exit_change', '7.切断・リール切替（出側ルーパー貯蔵）', '出側を止めて溶接点で切断 → 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 21, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
