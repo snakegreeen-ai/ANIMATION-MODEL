@@ -42,18 +42,23 @@
         const BX = LAYOUT.BEND_X;
         const coil = Z.stripRoll(POR_X, REEL_Y, r, -1);
         const end = Z.stripPoint(PINCH_X, PASSLINE_Y);
-        const heightAt = function (a, b, x) {
+        // a から b へ張った板が、点 (x, y) の何 m 上を通るか（板に直角に測る）。板は傾いているので、高さだけでは決まらない
+        const over = function (a, b, x, y) {
             const t = Z.circleTangent(a, b);
-            return t.p[1] + (t.q[1] - t.p[1]) * (x - t.p[0]) / (t.q[0] - t.p[0]);
+            const dx = t.q[0] - t.p[0];
+            const dy = t.q[1] - t.p[1];
+            return ((y - t.p[1]) * -dx + (x - t.p[0]) * dy) / Math.hypot(dx, dy);
         };
         const low = function (s) { return Z.stripRoll(BX + s * LAYOUT.BEND_PITCH, PASSLINE_Y - c, c, -1); };
-        const pressed = heightAt(coil, end, BX) > PASSLINE_Y - depth;
-        const mid = pressed ? Z.stripRoll(BX, PASSLINE_Y - depth + c, c, 1) : null;
+        const lifts = function (a, b, s) { return over(a, b, BX + s * LAYOUT.BEND_PITCH, PASSLINE_Y - c) < c - 1e-5; };      // 下ロールに乗るか
+        // コイルから上がってくる板は、先に下ロールで持ち上がる。上ロールに触れるかは、持ち上がった後の板で調べる
+        const top = PASSLINE_Y - depth + c;
+        const mid = over(lifts(coil, end, -1) ? low(-1) : coil, end, BX, top) > -c ? Z.stripRoll(BX, top, c, 1) : null;
         const items = [coil];
-        if (heightAt(coil, mid || end, BX - LAYOUT.BEND_PITCH) < PASSLINE_Y - 1e-4) items.push(low(-1));
+        if (lifts(coil, mid || end, -1)) items.push(low(-1));
         if (mid) {
             items.push(mid);
-            if (heightAt(mid, end, BX + LAYOUT.BEND_PITCH) < PASSLINE_Y - 1e-4) items.push(low(1));
+            if (lifts(mid, end, 1)) items.push(low(1));
         }
         items.push(end);
         return Z.solveStripPath(items);
@@ -479,12 +484,22 @@
             const sg = reelX < 0 ? -1 : 1;
             // スリーブ方式ではスリーブ外径、グリッパー方式ではマンドレル外径より内側には巻かれない
             const sleeve = state.winding[sg < 0 ? 'ltr' : 'rtr'] === 'sleeve';
-            const base = Math.max(r, (sleeve ? LAYOUT.SLEEVE_R : INNER_R) + 0.006);
+            const base = Math.max(r - (sleeve ? 0 : stepDropOf(sg, r)), (sleeve ? LAYOUT.SLEEVE_R : INNER_R) + 0.006);
             const c = LAYOUT.DEFLECTOR_R + LAYOUT.STRIP_HT;
             const pts = Z.solveStripPath([Z.stripPoint(DEF_X, PASSLINE_Y), Z.stripRoll(DEF_X, PASSLINE_Y - c, c, -1), Z.stripRoll(Math.abs(reelX), LAYOUT.TR_Y, base, 1)])
                 .map(function (p) { return [sg * p[0], p[1]]; });
             const len = Z.stripPathLength(pts);
             return { sg: sg, pts: pts, len: len, s: sg * (DEF_X + len), end: pts[pts.length - 1] };
+        }
+
+        /** グリッパーで巻いたコイルの段差で、板の触れる所がどれだけ低いか。速く回る間は、板を揺らさず外周に合わせる */
+        function stepDropOf(sg, r) {
+            const er = models && models.entryAndReels;
+            const fast = span(state.telemetry.lineSpeedMpm || 0, 60, 200);
+            if (!er || !(r > INNER_R) || fast >= 1) return 0;
+            const Z = global.ZRM;
+            const low = Z.ZRM_GRIP.lowAngle();
+            return Z.coilStepDrop(r, er[sg < 0 ? 'ltrReel' : 'rtrReel'].drumGroup.rotation.z, sg < 0 ? Math.PI - low : low, sg) * (1 - fast);
         }
 
         /** デフロール〜リールの帯鋼のうち、位置 a〜b（trRun の s と同じ数え方）だけを表示する */
@@ -493,12 +508,9 @@
             else seg.setRun(run, -b - DEF_X, -a - DEF_X, thick);
         }
 
-        /** 帯鋼の先端が届く位置へ、マンドレルのグリッパー溝を回して合わせる */
+        /** グリッパーの溝を、板を差し込む位置（ドラムの上側）から、リールの表面が wound だけ巻き取った角度へ回す */
         function seatGripper(reel, reelX, simDt, wound) {
-            const run = trRun(reelX, 0);
-            const point = run.end;
-            const R = Math.hypot(point[0] - reelX, point[1] - LAYOUT.TR_Y);
-            const target = Math.atan2(point[1] - LAYOUT.TR_Y, point[0] - reelX) - Math.PI / 2 + run.sg * (wound || 0) / R;
+            const target = global.ZRM.zrmGripAngle(wound || 0, reelX);
             const z = reel.drumGroup.rotation;
             const turn = Math.PI * 2;
             const d = ((target - z.z) % turn + turn * 1.5) % turn - Math.PI;
@@ -508,15 +520,31 @@
 
         /** グリッパーへ差し込んだ帯鋼を描く。g: zrmGripPose の姿勢、turned: 把持してからリールが巻き取った長さ */
         function showGrip(seg, reelX, r, g, turned, thick) {
-            const run = global.ZRM.zrmGripRun(trRun(reelX, r), [reelX, LAYOUT.TR_Y], INNER_R, { insert: g.insert, slack: g.slack, turned: turned });
+            const run = global.ZRM.zrmGripRun(trRun(reelX, r), { insert: g.insert, slack: g.slack, turned: turned });
             seg.setRun(run, -Infinity, Infinity, thick);
         }
 
+        /** 先端がリールへ届くまでの経路。グリッパー方式ではドラムの上側の溝へ、スリーブ方式ではリールの下側へ向かう */
+        function leadRun(reelX, r) {
+            return state.winding[reelX < 0 ? 'ltr' : 'rtr'] === 'gripper' ? global.ZRM.zrmGripLead(reelX) : trRun(reelX, r || 0);
+        }
         /** 帯鋼の先端が、リールへ届く位置。グリッパー方式では、溝の入口まで */
-        function reachAt(reelX) {
-            const grip = state.winding[reelX < 0 ? 'ltr' : 'rtr'] === 'gripper' ? global.ZRM.ZRM_GRIP.SLOT.IN : 0;
-            const run = trRun(reelX, 0);
-            return run.s - run.sg * grip;
+        function reachAt(reelX) { return leadRun(reelX, 0).s; }
+
+        /** 巻き始めが次の層に隠れるまでは、溝の角度を、巻き取った長さにぴったり合わせる。合わせた時は true */
+        function followGrip(reel, reelX, turned) {
+            if (!reel || !(turned < global.ZRM.ZRM_GRIP.coverLength())) return false;
+            seatGripper(reel, reelX, 0, turned);
+            return true;
+        }
+
+        /** グリッパーで巻いたコイルの段差を、溝の向きに合わせる */
+        function applyCoilStep(cs, er) {
+            [['ltr', cs.ltrCoil, -1], ['rtr', cs.rtrCoil, 1]].forEach(function (k) {
+                const grip = state.winding[k[0]] === 'gripper';
+                const r = reelFrac[k[0]] > 0 ? calcCoilRadius(reelFrac[k[0]]) : 0;
+                k[1].setStep(grip ? r : 0, k[2], grip && er ? er[k[0] + 'Reel'].drumGroup.rotation.z : undefined);
+            });
         }
 
         /** シャーの刃：区間 [a, b] の中央で下りきり、元へ戻る */
@@ -612,7 +640,9 @@
                     er.porReel.setOutboardOpen(lerp(0, 1, span(t, 0, 0.14)) * (1 - lerp(0, 1, span(t, 0.62, 0.72))));
                     er.porReel.setExpand(span(t, 0.72, 0.79));
                     er.setPorSnubber(lerp(0, 1, span(t, 0.70, 0.80)), MAX_OUTER_R);
-                    const pose = er.entryCoilCar.setPose(travel, lift);
+                    // スキッドを越える高さで運び出し、リールの手前で芯の高さまで下ろす
+                    const raise = lerp(0, 1, span(t, 0.04, 0.20)) * (1 - lerp(0, 1, span(t, 0.33, 0.46)));
+                    const pose = er.entryCoilCar.setPose(travel, lift, undefined, undefined, raise);
                     porFrac = seated ? 1.0 : 0;
                     if (cs) {
                         if (seated) {
@@ -674,7 +704,7 @@
                         er.rightBeltWrapper.setPose(0, 0, 0);
                         er.rtrReel.setGripper(pose.grip ? pose.grip.clamp : 0);
                         if (!pose.grip) seatGripper(er.rtrReel, RTR_X, simDt);
-                        else if (pose.gripping) seatGripper(er.rtrReel, RTR_X, 0, pose.turned);     // 正寸・逆寸の角度に合わせる
+                        else followGrip(er.rtrReel, RTR_X, pose.turned);
                     }
                     er.rtrReel.setExpand(1);
                     er.rotateLineRolls(simDt, feed, 1);     // 板の進む速さと同じ周速
@@ -707,7 +737,7 @@
                         const flatEnd = Math.min(pose.headX, DEF_X);
                         let pts = flatEnd <= PINCH_X ? Z.clipPathX(list, -Infinity, flatEnd) : list.concat([[flatEnd, PASSLINE_Y]]);
                         const past = pose.headX - DEF_X;
-                        const tail = past > 0.02 ? Z.cutStripPath(run.pts, 0, past) : null;
+                        const tail = past > 0.02 ? Z.cutStripPath(leadRun(RTR_X, rRtr).pts, 0, past) : null;
                         if (tail) pts = pts.concat(tail.slice(1));
                         pts = Z.shapeStripHead(pts, Object.assign({
                             nips: [PINCH_X, 0.18 - DEF_X, 0, DEF_X - 0.18].concat([-1, 0, 1].map(function (s) { return [LAYOUT.BEND_X + s * LAYOUT.BEND_PITCH, span(bend, 0.05, 0.40)]; }))     // 曲げロールが下りてくると、板の持ち上がりを押さえる
@@ -715,7 +745,7 @@
                         cs.segPorToPinch.setPoints(pts, vThick);
                     }
                     turnReel(cs.porCoil, er && er.porReel, rPor, feed, 1, simDt);
-                    if (landed && !pose.gripping) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, feed, 1, simDt);
+                    if (landed && !(pose.grip && pose.turned < Z.ZRM_GRIP.coverLength())) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, feed, 1, simDt);
 
                     cs.updateFlowArrows(simDt, feed > 0 ? 1 : 0, 0.25, PINCH_X + 0.2, Math.max(PINCH_X + 1.5, Math.min(pose.headX, 4.0)));
                 }
@@ -729,6 +759,7 @@
                 const u = Math.max(0, (time.sec - step.tailOutSec) / (time.dur - step.tailOutSec));
                 const out = k < 1;
                 const move = out ? 2.4 * span(k, 0, 0.15) * (1 - span(k, 0.85, 1)) : (time.busy ? grip.feed : (u > 0.36 ? 0.6 : 0));
+                const turned = grip ? grip.wound + (time.busy ? 0 : move * Math.max(0, time.sec - step.gripAt)) : 0;      // 差し込んでから、左リールが巻き取った長さ
                 const dir = out ? 1 : -1;
                 tel.currentPass = 1;
                 tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : (slvL ? 'LTRスリーブ＆尻端巻付中' : (time.busy ? grip.text : 'LTRグリッパーで尻端を把持・巻付中')));
@@ -768,7 +799,7 @@
                     er.ltrReel.setGripper(grip ? grip.clamp : 0);
                     er.ltrReel.setExpand(span(u, 0.27, 0.34));
                     if (!slvL && !out && !grip) seatGripper(er.ltrReel, LTR_X, simDt);
-                    else if (time.busy) seatGripper(er.ltrReel, LTR_X, 0, grip.wound);
+                    else if (grip) followGrip(er.ltrReel, LTR_X, turned);
                     er.rtrReel.setSleeve(slvR);
                     er.rtrReel.setExpand(1);
                     er.rtrReel.setGripper(slvR ? 0 : 1);
@@ -786,10 +817,10 @@
                     const rLtr = calcCoilRadius(ltrFrac);
                     const rRtr = calcCoilRadius(rtrFrac);
                     const pOut = global.ZRM.upperTangent(POR_X, REEL_Y, rPor, PINCH_X, PASSLINE_Y);
-                    const runL = trRun(LTR_X, rLtr);
+                    const runL = grip ? trRun(LTR_X, rLtr) : leadRun(LTR_X, rLtr);
                     // 尾端：シャーで停止 → 切断後は切り口から左リールへ逆送り
                     const reach = span(u, 0.36, 0.62);
-                    const tailX = u <= 0.07 ? lerp(pOut[0], -SHEAR_X - CROP, span(k, 0.45, 1)) : -SHEAR_X + ((grip ? runL.s : reachAt(LTR_X)) + SHEAR_X) * reach;
+                    const tailX = u <= 0.07 ? lerp(pOut[0], -SHEAR_X - CROP, span(k, 0.45, 1)) : -SHEAR_X + (runL.s + SHEAR_X) * reach;
                     if (out) cs.segPorToPinch.setPath(porPath(rPor, bendOf(0)), tailX, Infinity, vThick);
                     else cs.segPorToPinch.hide();
                     if (out) {
@@ -798,14 +829,14 @@
                     } else {
                         cs.segPinchToDefL.hide();
                         showRun(cs.segLtrToDefL, runL, tailX, Infinity, vThick);
-                        if (grip) showGrip(cs.segLtrToDefL, LTR_X, rLtr, grip, grip.wound + move * Math.max(0, time.sec - step.gripAt), vThick);
+                        if (grip) showGrip(cs.segLtrToDefL, LTR_X, rLtr, grip, turned, vThick);
                     }
                     drawFrom(cs.segDefLToMill, tailX, -DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick);
                     cs.segMillToDefR.setBetween(0, PASSLINE_Y, DEF_X, PASSLINE_Y, vThick, 0, 0);
                     showRun(cs.segDefRToRtr, trRun(RTR_X, rRtr), -Infinity, Infinity, vThick);
                     if (porFrac > 0) turnReel(cs.porCoil, er && er.porReel, rPor, move, dir, simDt);
                     turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, move, dir, simDt);
-                    if (ltrFrac > 0 && !time.busy) turnReel(cs.ltrCoil, er && er.ltrReel, rLtr, move, dir, simDt);
+                    if (ltrFrac > 0 && !(grip && turned < global.ZRM.ZRM_GRIP.coverLength())) turnReel(cs.ltrCoil, er && er.ltrReel, rLtr, move, dir, simDt);
                     cs.updateFlowArrows(simDt, move > 0 ? dir : 0, 0.2, -4.0, 4.0);
                 }
             } else if (step.type === 'rolling') {
@@ -930,13 +961,14 @@
             tel.ltrRadiusMm = Math.round(rLtrFinal * 2000);
             tel.rtrRadiusMm = Math.round(rRtrFinal * 2000);
 
+            reelFrac.ltr = ltrFrac;
+            reelFrac.rtr = rtrFrac;
             if (cs) {
+                applyCoilStep(cs, er);
                 cs.porCoil.setRadius(rPorFinal);
                 cs.ltrCoil.setRadius(rLtrFinal);
                 cs.rtrCoil.setRadius(rRtrFinal);
             }
-            reelFrac.ltr = ltrFrac;
-            reelFrac.rtr = rtrFrac;
             applyInterleave();
             if (models && models.pendants) {
                 models.pendants.setSwing(0);
@@ -1060,7 +1092,7 @@
 
         const finish = global.ZRM.createZrmFinishSequence({
             state: state, models: models, lerp: lerp, span: span, calcR: calcCoilRadius, trRun: trRun, showRun: showRun, thick: thicknessToVisual,
-            drawFrom: drawFrom, drawUpTo: drawUpTo, showGrip: showGrip, reachAt: reachAt, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
+            drawFrom: drawFrom, drawUpTo: drawUpTo, showGrip: showGrip, reachAt: reachAt, leadRun: leadRun, followGrip: followGrip, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
         });
         applyVisualState(0);
 

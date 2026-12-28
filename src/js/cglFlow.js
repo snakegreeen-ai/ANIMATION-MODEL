@@ -12,13 +12,13 @@
     const V_MAX = 240 * MPM;                 // 入側・出側がルーパーを戻す時の最大速度
     const FULL = Object.freeze([0.95, 0.20]);    // 通常運転でのルーパーの位置 [入側, 出側]
     const RUN0 = 26.6;                       // 初回の口出しから、ライン全体を立ち上げる時刻（秒）
-    const AFTER_CUT = 5.9;                   // 切断してから、新しい先端が巻き付いて出側を動かすまで（秒）
+    const AFTER_CUT = global.ZRM.cglExitCut.RUN;     // 溶接点がシャーで止まってから、3種類のカットを終え、新しい先端が巻き付いて出側を動かすまで（秒）
     const DEC = 0.8;                         // 出側を止める時の減速度（m/s²）
 
     // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
     const line = function (a, b) { const r = []; for (let k = 0; k <= 10; k++) r.push(a + (b - a) * k / 10); return r; };
     const INFO = Object.freeze({ len: [2, 2, 5.5, 0, 57.5, 206, 47, 46, 0, 25.3, 7.1], loop: { 3: line(31.7, 74.9), 8: line(26.1, 72.5) } });
-    const STATIONS = Object.freeze({ welder: 0.5, looper: 3.5, cleaning: 4.5, furnace: 5.5, pot: 6.1, tower: 6.5, spm: 7.2, exitLooper: 8.5, inspect: 9.55, shear: 9.9995 });
+    const STATIONS = Object.freeze({ welder: 0.5, looper: 3.5, cleaning: 4.5, furnace: 5.5, pot: 6.1, tower: 6.5, spm: 7.2, leveler: 7.45, exitLooper: 8.5, trimmer: 9.25, inspect: 9.55, shear: 9.9995 });
 
     /** o: { info, stations, pay, marks, gap, dur } */
     function createCglFlow(o) {

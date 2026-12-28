@@ -2,6 +2,7 @@
  * V22 動作箇所を追う視点（見学・学習・「工程を追う」で共用）
  * カット割り（focusData.js）に沿って、今動いている機器や溶接点へ視点を寄せ、動きに合わせて付いていく。
  * カメラの位置は、機器ごとに決めた見やすい向き（機器データの視点、またはカット割りの指定）を保つ。
+ * V24 場面の切替えは、工程の進み具合のほかに、溶接点の位置（x・y）と、出側で切ってからの秒数（cut）でも決められる。
  * V23 リールのように回る機器を映す間は、カメラを完全に止める。台車を映す間は、車体ではなく載せたコイルを追う。
  */
 (function (global) {
@@ -11,6 +12,7 @@
     const THREE = global.THREE;
 
     const LAG_SEC = 0.36;        // 動く部品に追いつくまでの遅れ（秒）。大きいほど、ゆっくり動き出す
+    const LEVEL_LAG = 1.5;       // 高さを決めて横へだけ追う時の遅れ（秒）。炉の中で、板の列を移るたびに画面が動くのを防ぐ
     const V_MAX = 30;            // 注目点が動く速さの上限（m/s）
     const TURN_RATE = 0.82;      // カットの移り変わりで、向きを変える速さの目安（ラジアン/秒）。速いと酔う
     const CUT_SEC = Object.freeze([1.0, 3.6]);   // 移り変わりにかける時間の範囲（秒）
@@ -35,7 +37,7 @@
     const near = function (a) { return Math.atan2(Math.sin(a), Math.cos(a)); };       // 近い回り方へ直す
 
     /**
-     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), coilsOf(id)（台車に載るコイル）, setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
+     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), weldPos()（溶接点がラインに無ければ null）, cutAgo()（出側で切ってからの秒数。無ければ null）, coilsOf(id)（台車に載るコイル）, setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
      */
     function createFocusFollower(sceneMgr, o) {
         const cam = sceneMgr.camera;
@@ -80,7 +82,11 @@
         function resolve(shot) {
             if (!shot) return null;
             if (shot.id === 'weld') {
-                return o.weldPoint() ? { id: 'weld', weld: true, target: null, off: isPoint(shot.off) ? shot.off : WELD_OFF, see: {} } : null;
+                return o.weldPoint() ? {
+                    id: 'weld', weld: true, target: null, off: isPoint(shot.off) ? shot.off : WELD_OFF, see: {},
+                    // level: 上下に何度も往復する所（炉・ルーパー）では、高さを決めて横へだけ追う。上下に追うと酔う
+                    level: typeof shot.level === 'number' && isFinite(shot.level) ? shot.level : null, xray: Boolean(shot.xray), floor: Boolean(shot.floor)
+                } : null;
             }
             if (shot.view) {
                 const w = o.viewOf(shot.view);
@@ -161,19 +167,24 @@
         function place(sec) {
             if (frame.weld) {
                 const w = o.weldPoint();
-                if (w && isFinite(w.x) && isFinite(w.y)) goal.set(w.x, w.y, 0);
-                frame.dip = w && w.y < -0.3 ? DIP : 0;
-                frame.see = { floor: Boolean(w && w.y < -0.3), xray: Boolean(w && w.xray), elec: false };
+                const lost = Boolean(o.weldPos) && o.weldPos() === null;
+                // 切り落とされて溶接点が無くなった時は、最後に見た所にとどまる（溶接機まで戻らない）
+                if (w && isFinite(w.x) && isFinite(w.y) && !(lost && frame.met)) goal.set(w.x, frame.level === null ? w.y : frame.level, 0);
+                if (!lost) frame.met = true;
+                const low = frame.level === null && Boolean(w && w.y < -0.3);
+                frame.dip = low ? DIP : 0;
+                frame.see = { floor: frame.floor || low, xray: frame.xray || Boolean(w && w.xray), elec: false };
             } else if (coil) {
                 // 渡し終える瞬間の位置は、入れ物が動き出す前の値を残す
                 if (!parked && (!frame.loaded || isLoaded(coil))) coil.getWorldPosition(goal);
             } else if (part) { goal.copy(centerOf(part, v)); goal.y += frame.up; }
             if (!(sec > 0)) { spot.copy(goal); speed.set(0, 0, 0); return; }
             // ばねとダンパーのように近づける（動き出しと止まり際で、急に速さが変わらない）
-            const w = 2 / LAG_SEC;
+            const lag = frame.weld && frame.level !== null ? LEVEL_LAG : LAG_SEC;
+            const w = 2 / lag;
             const x = w * sec;
             const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-            v.copy(spot).sub(goal).clampLength(0, V_MAX * LAG_SEC);
+            v.copy(spot).sub(goal).clampLength(0, V_MAX * lag);
             const gx = spot.x - v.x, gy = spot.y - v.y, gz = spot.z - v.z;
             side.copy(speed).addScaledVector(v, w).multiplyScalar(sec);
             speed.addScaledVector(side, -w).multiplyScalar(e);
@@ -210,7 +221,7 @@
             index = i;
             if (!f) return false;
             // 同じ物を続けて見せるカットでは、動かさない
-            if (frame && !held && f.id !== null && f.id === frame.id && f.off.join() === frame.off.join()) return true;
+            if (frame && !held && f.id !== null && f.id === frame.id && f.off.join() === frame.off.join() && f.level === frame.level) return true;
             f.low = 0;
             frame = f;
             part = coil = null;
@@ -238,12 +249,24 @@
             o.onShot(f.id);
             return true;
         }
+        /** 溶接点の位置や、切ってからの秒数で決まるカットの、条件がそろったか */
+        function ready(s) {
+            if (s.x !== undefined) {
+                const w = o.weldPos && o.weldPos() !== null ? o.weldPoint() : null;
+                if (!w || !(w.x >= s.x) || (s.y !== undefined && !(w.y >= s.y))) return false;
+            }
+            if (s.cut !== undefined) {
+                const c = o.cutAgo ? o.cutAgo() : null;
+                if (typeof c !== 'number' || !(c >= s.cut)) return false;
+            }
+            return true;
+        }
         /** 今出すカットの番号。step: 工程の進み具合 0〜1 */
         function pick(progress) {
             if (byStep) {
                 // 後戻りはしない。次の工程へ移った直後、新しいカット割りが届くまでの間に、前の工程の最初へ戻ろうとするのを防ぐ
                 let n = Math.max(0, index);
-                list.forEach(function (s, i) { if (i > n && s.at <= progress + 1e-6) n = i; });
+                list.forEach(function (s, i) { if (i > n && s.at <= progress + 1e-6 && ready(s)) n = i; });
                 return n;
             }
             const total = list.reduce(function (a, s) { return a + s.sec; }, 0);
@@ -291,6 +314,8 @@
             go: function () { if (on && held) { rest(); index = -1; frame = null; seeKey = ''; held = false; } return on; },
             isOn: function () { return on; },
             isHeld: function () { return held; },
+            /** 今のカットの説明 { name, say }。say が null なら、今の動きの文章（計器の directionText）を出す。無い時・手動の間は null */
+            getGuide: function () { const s = on && !held ? list[index] : null; return s && (s.say || s.live) ? { name: s.name, say: s.live ? null : s.say } : null; },
             /** 毎コマ呼ぶ。progress: 工程の進み具合 0〜1、playing: 運転中か */
             update: function (dt, progress, playing) {
                 if (!on || held || !(dt > 0)) return false;

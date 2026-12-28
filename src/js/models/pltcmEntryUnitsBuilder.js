@@ -30,8 +30,8 @@
         // 3. ペイオフリール
         // ============================================================
         const E = L.ENTRY_LINE;
-        const por1Ctrl = U.buildPor({ x: L.POR1.x, y: L.POR1.y, passY: E.PASS1, floorY: E.DECK.y, tower: true, lane: 1, id: 'pltcm_por1' });
-        const por2Ctrl = U.buildPor({ x: L.POR2.x, y: L.POR2.y, passY: E.PASS2, floorY: 0, tower: false, lane: 2, id: 'pltcm_por2' });
+        const por1Ctrl = U.buildPor({ spot: L.POR1, coilR: L.COIL_R, passY: E.PASS1, floorY: E.DECK.y, tower: true, lane: 1, id: 'pltcm_por1' });
+        const por2Ctrl = U.buildPor({ spot: L.POR2, coilR: L.COIL_R, passY: E.PASS2, floorY: 0, tower: false, lane: 2, id: 'pltcm_por2' });
 
         // ============================================================
         // 4. レベラー（プロセッサー）・クロップシャー

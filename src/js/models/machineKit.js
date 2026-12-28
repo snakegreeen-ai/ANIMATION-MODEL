@@ -110,6 +110,7 @@
 
     /**
      * 中空コイル。半径を変えても内径（マンドレル穴）は一定に保つ。
+     * setStep(高さ, 向き): グリッパーの溝（回していない時の真上）で外周が1段高くなる形にする。向きは巻き取る時に回る向き（1=反時計回り）
      */
     function createHollowCoil(mats, width, innerR) {
         const N = 72;
@@ -165,22 +166,40 @@
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         let cur = -1;
+        let step = 0;               // 段差の高さ（m）
+        let dir = 1;
+        let shown = -1;             // 今の形に使っている段差
+        const TOP = N / 4;          // 溝（真上）の頂点番号
+        const EDGE = 0.016;         // 段差の立ち上がりの幅（rad）
+        /** 頂点 i の [cos, sin, 溝から巻いた順にたどった割合]。段差のすぐ手前の頂点は、溝へ寄せて角を立てる */
+        function around(i) {
+            const k = (((TOP - i) * dir) % N + N) % N / N;
+            if (!step || k < 1 - 1.5 / N) return [cs[i][0], cs[i][1], k];
+            const a = Math.PI / 2 + dir * EDGE;
+            return [Math.cos(a), Math.sin(a), 1];
+        }
         function setRadius(rv) {
             const r = Number(rv);
             if (!isFinite(r) || r <= ri + 0.012) { mesh.visible = false; return false; }
             mesh.visible = true;
-            if (Math.abs(r - cur) < 0.0004) return true;
+            const mark = step * dir;
+            if (Math.abs(r - cur) < 0.0004 && Math.abs(mark - shown) < 0.0002) return true;
             cur = r;
-            for (let k = 0; k < 8; k++) {
-                const outer = k < 2 || k === 5 || k === 7;
-                const rr = outer ? r : ri;
-                for (let i = 0; i <= N; i++) {
+            shown = mark;
+            for (let i = 0; i <= N; i++) {
+                const c = around(i);
+                const low = step * c[2];
+                for (let k = 0; k < 8; k++) {
+                    const outer = k < 2 || k === 5 || k === 7;
+                    const rr = outer ? r - low : ri;
                     const j = k * row + i;
-                    pos[j * 3] = cs[i][0] * rr;
-                    pos[j * 3 + 1] = cs[i][1] * rr;
+                    pos[j * 3] = c[0] * rr;
+                    pos[j * 3 + 1] = c[1] * rr;
                     if (k > 3) {
-                        uv[j * 2] = 0.5 + cs[i][0] * rr / r * 0.5;
-                        uv[j * 2 + 1] = 0.5 + cs[i][1] * rr / r * 0.5;
+                        // 端面の層の模様も、段差に沿ってずらす
+                        const q = (outer ? r : ri + low) / r * 0.5;
+                        uv[j * 2] = 0.5 + c[0] * q;
+                        uv[j * 2 + 1] = 0.5 + c[1] * q;
                     }
                 }
             }
@@ -188,8 +207,13 @@
             geo.attributes.uv.needsUpdate = true;
             return true;
         }
+        /** 段差の高さ（m）と向き。次の setRadius で形に反映する */
+        function setStep(h, d) {
+            step = typeof h === 'number' && isFinite(h) ? Math.max(0, Math.min(0.03, h)) : 0;
+            dir = d < 0 ? -1 : 1;
+        }
         setRadius(0.6);
-        return { mesh: mesh, setRadius: setRadius, getRadius: function () { return mesh.visible ? cur : 0; } };
+        return { mesh: mesh, setRadius: setRadius, setStep: setStep, getStep: function () { return step; }, getRadius: function () { return mesh.visible ? cur : 0; } };
     }
 
     function arcSegment(r0, r1, a0, a1, len, mat) {
@@ -233,11 +257,11 @@
 
         const segs = [];
         const gap = 0.055;
-        const slot = o.gripDir ? (o.gripDir > 0 ? [0.12, 0.29] : [0.29, 0.12]) : null;
+        const slot = o.gripDir ? (o.gripDir > 0 ? [0.17, 0.30] : [0.30, 0.17]) : null;      // [左側のセグメント, 右側のセグメント] の逃げ
         for (let i = 0; i < 4; i++) {
             const mid = Math.PI / 4 + i * Math.PI / 2;
             const s = new THREE.Group();
-            // 溝のあるドラムは、上側の継ぎ目を広げて板の先端の入口にする（gripDir: 巻き取る時に回る向き。1=反時計回り）
+            // 溝のあるドラムは、上側の継ぎ目を広げて板の先端の入口にする（gripDir: 巻き取る時に回る向き。1=反時計回り、板は左上から入る）
             const g0 = slot && i === 1 ? slot[0] : gap;
             const g1 = slot && i === 0 ? slot[1] : gap;
             s.add(arcSegment(r * 0.70, r, mid - Math.PI / 4 + g0, mid + Math.PI / 4 - g1, len, mats.mandrelSteel || mats.chromeRoll));
@@ -252,9 +276,15 @@
         let grip = null;
         let openGrip = function (v) { if (grip) grip.position.y = (1 - v) * -0.02; };
         if (o.gripper && slot) {
-            // 斜めの溝：下の固定あごと、上の動くあごの間へ板の先端を差し込み、上のあごを寄せて挟む
+            // 斜めの溝：奥側の固定あごと、入口側の動くあごの間へ板の先端を差し込み、動くあごを寄せて挟む
+            // 巻き取ると、板は固定あごの角で折れ曲がり、回る向きと反対側のドラム表面へ重なる
             const s = o.gripDir;
             const G = Z.ZRM_GRIP.SLOT;
+            const dx = Math.sin(G.TILT);
+            const dy = -Math.cos(G.TILT);
+            /** 溝の中心線から横へ n、口から奥へ t の点 */
+            const at = function (n, t) { return [-dy * n + dx * t, dx * n + dy * t]; };
+            const end = G.LEN + 0.004;
             const plate = function (list, m) {
                 const sh = new THREE.Shape(list.map(function (p) { return new THREE.Vector2(s * p[0], r + p[1]); }));
                 const geo = new THREE.ExtrudeGeometry(sh, { depth: len * 0.96, bevelEnabled: false });
@@ -262,13 +292,13 @@
                 return new THREE.Mesh(geo, m);
             };
             const fix = new THREE.Group();
-            fix.add(plate([[0.068, -0.006], [0.004, -G.DEPTH - 0.012], [-0.012, -G.DEPTH - 0.012], [-0.012, -0.076], [0.068, -0.076]], mats.brass));
+            fix.add(plate([[0.036, -0.003], at(0.013, 0.030), at(0.013, end), at(-0.010, end), at(-0.010, end + 0.010), [0.074, -0.070], [0.074, -0.014]], mats.brass));
             grip = new THREE.Group();
-            grip.add(plate([[0.029, -0.001], [-0.008, -G.DEPTH + 0.010], [-0.010, -0.001]], mats.safetyOrange));
+            grip.add(plate([[-0.016, -0.001], at(-0.012, 0.016), at(-0.012, end - 0.008), at(-0.030, end - 0.022), [-0.031, -0.003]], mats.safetyOrange));
             Z.compactGroup(fix);
             Z.compactGroup(grip);
             g.add(fix, grip);
-            openGrip = function (v) { grip.position.x = -s * (1 - v) * 0.016; };
+            openGrip = function (v) { const q = at(-0.012 * (1 - v), 0); grip.position.set(s * q[0], q[1], 0); };
         } else if (o.gripper) {
             grip = new THREE.Group();
             grip.add(Z.makeBox(0.030, 0.045, len * 0.94, mats.brass, 0, r - 0.022, 0));
@@ -337,22 +367,24 @@
     }
 
     /** 先端支持（アウトボードベアリング）。床の軸受台を中心にX方向へ倒れるスイングアーム式。z=0 が軸受中心 */
-    function createOutboardSupport(mats, reelY, dir, reachZ, openAngle) {
+    /** pivotX: 支点をリール芯から離す量（省略時 0.76）。低いリールでは、出し入れするコイルに当たらないよう外へ離す */
+    function createOutboardSupport(mats, reelY, dir, reachZ, openAngle, pivotX) {
         const dz = isFinite(reachZ) ? reachZ : 0;   // 架台を操作側へ離す量（軸受箱はその分長くなる）
         const maxA = openAngle > 0.3 && openAngle < 1.6 ? openAngle : 1.36;   // 全開時の倒れ角（隣の機器に当たる場合は小さくする）
         const g = new THREE.Group();
         const s = dir < 0 ? -1 : 1;
-        const px = s * 0.76;
+        const out = pivotX > 0.76 ? pivotX - 0.76 : 0;
+        const px = s * (0.76 + out);
         const py = 0.26;
         const base = new THREE.Group();
-        base.add(Z.makeBox(1.36, 0.08, 0.66, mats.darkSteel, s * 1.12, 0.04, 0.06));
+        base.add(Z.makeBox(1.36, 0.08, 0.66, mats.darkSteel, s * (1.12 + out), 0.04, 0.06));
         [-0.20, 0.32].forEach(function (z) {
             base.add(makePlate([[-0.17, 0], [0.17, 0], [0.09, 0.31], [-0.09, 0.31]], 0.07, mats.frameTeal, px, 0.06, z));
         });
         base.add(Z.makeZRoll(0.055, 0.66, mats.galvSteel, px, py, 0.06, 20));
-        base.add(makePlate([[-0.10, 0], [0.10, 0], [0.05, 0.22], [-0.05, 0.22]], 0.16, mats.frameTeal, s * 1.64, 0.06, 0.06));
+        base.add(makePlate([[-0.10, 0], [0.10, 0], [0.05, 0.22], [-0.05, 0.22]], 0.16, mats.frameTeal, s * (1.64 + out), 0.06, 0.06));
         [[0.50, -0.2], [0.50, 0.32], [1.74, -0.2], [1.74, 0.32]].forEach(function (p) {
-            base.add(Z.makePost(0.022, 0.06, mats.galvSteel, s * p[0], 0.10, p[1], 8));
+            base.add(Z.makePost(0.022, 0.06, mats.galvSteel, s * (p[0] + out), 0.10, p[1], 8));
         });
         Z.compactGroup(base);
         base.position.z = dz;
@@ -380,7 +412,7 @@
             arm.rotation.z = a;
             const c = Math.cos(a);
             const n = Math.sin(a);
-            cyl.set([s * 1.64, 0.24, 0.24 + dz], [px + ax * c - ay * n, py + ax * n + ay * c, 0.24 + dz]);
+            cyl.set([s * (1.64 + out), 0.24, 0.24 + dz], [px + ax * c - ay * n, py + ax * n + ay * c, 0.24 + dz]);
         }
         setOpen(0);
         return { group: g, arm: arm, setOpen: setOpen };

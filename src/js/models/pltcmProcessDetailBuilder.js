@@ -25,8 +25,8 @@
         // ------------------------------------------------------------
         const por = new THREE.Group();
         [L.POR1, L.POR2].forEach(function (c) {
-            const x = c.x;
-            const base = c.y - 1.10;
+            const x = c.x + c.driveDx;
+            const base = c.base;
             const y = base + 0.52;
             const zb = -3.10;
             por.add(zroll(0.36, 0.035, mats.galvSteel, x, y, zb, 44), zroll(0.12, 0.10, mats.darkSteel, x, y, zb, 24));

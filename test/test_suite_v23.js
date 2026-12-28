@@ -270,11 +270,15 @@
                 if (p.slack > 1e-6 || Math.abs(p.reel) > 1e-9) assert(p.clamp > 0.999, 'つかむ前に、たわませたり回したりしています');
                 if (p.reel < -1e-9) { rev++; assert(fwd > 0, '正寸より先に逆寸をしています'); } else if (p.reel > 1e-9 && !rev) fwd++;
                 assert(Math.abs(p.wound - reel) < 5e-4, 'リールの回転と巻き取った長さが違います');
-                if (p.clamp > 0.999) assert(Math.abs(fed - (G.SLOT.IN + G.SLOT.DEPTH) - reel - p.slack) < 5e-4, '送った長さ＝巻いた長さ＋たわみ になっていません：' + s.toFixed(2));
+                // V24 溝は上側から下側へ回るので、「デフロールから溝の口まで張った長さ＋たわみ」が、送った長さだけ増える
+                if (p.clamp > 0.999 && p.slack > 1e-6) {
+                    const run = Z.zrmGripRun(Z.zrmGripLead(1), { insert: 0, slack: 0, turned: p.wound });
+                    assert(Math.abs(fed - G.SLOT.LEN - (run.len - Z.zrmGripLead(1).len) - p.slack) < 2e-3, '送った長さ＝溝までの長さの増えた分＋たわみ になっていません：' + s.toFixed(2));
+                }
                 if (words[words.length - 1] !== p.text) words.push(p.text);
             }
             assert(fwd > 100 && rev > 100 && words.length === 7, '正寸・逆寸がありません：' + words.length);
-            assert(Math.abs(reel - G.SLACK) < 1e-3 && Z.zrmGripPose(G.SEC).slack < 1e-6, '巻き始める時に、たわみが残っています');
+            assert(Math.abs(reel - (G.lowAngle() - G.START) * (c.Z.ZRM_LAYOUT.MANDREL_R + G.SEAT)) < 1e-3 && Z.zrmGripPose(G.SEC).slack < 1e-6, '巻き始める時に、たわみが残っています');
         });
 
         runCaseOn('N-202', '正常系(V23 グリッパー)', '左右の方式のどの組合せでも、グリッパー方式の側だけに確認の動きがあり、説明文に正寸・逆寸が出ること', 'zrm', function (c) {
@@ -457,7 +461,7 @@
             const Z = c.Z;
             BAD.concat(['3', true]).forEach(function (v) {
                 const p = Z.zrmGripPose(v);
-                assert([p.insert, p.clamp, p.slack, p.wound, p.feed, p.reel].every(isFinite) && p.insert >= 0 && p.insert <= 1 && p.slack >= 0 && p.slack <= Z.ZRM_GRIP.SLACK + 1e-9, '姿勢が壊れました：' + String(v));
+                assert([p.insert, p.clamp, p.slack, p.wound, p.feed, p.reel].every(isFinite) && p.insert >= 0 && p.insert <= 1 && p.slack >= 0 && p.slack <= 0.13, '姿勢が壊れました：' + String(v));
                 [{ durationSec: 20 }, { durationSec: 20, gripAt: 5, gripSec: 6.3 }, { durationSec: 20, gripAt: 5, gripSec: v }].forEach(function (s) {
                     const t = Z.zrmGripTime(s, v);
                     assert(isFinite(t.sec) && t.sec >= 0 && (t.grip === null || isFinite(t.grip)), '時間割が壊れました：' + String(v));
@@ -465,7 +469,7 @@
             });
             [BAD[0], -1, 0, 0.05, 1e6].forEach(function (v) {
                 const run = { pts: [[4, 2], [5, 2], [6.4, 0.5]], len: 1 + Math.hypot(1.4, 1.5), sg: 1, s: 8, end: [6.4, 0.5] };
-                const r = Z.zrmGripRun(run, [6.6, 0.75], 0.254, { insert: 1, slack: 0.02, turned: v });
+                const r = Z.zrmGripRun(run, { insert: 1, slack: 0.02, turned: v });
                 assert(r.pts.length > 2 && r.pts.length < 90 && r.pts.every(function (p) { return isFinite(p[0]) && isFinite(p[1]); }) && isFinite(r.len), '板の形が壊れました：' + v);
             });
         });

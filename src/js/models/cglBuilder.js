@@ -118,7 +118,8 @@
         const weldStations = Object.freeze({
             welder: tracker.stationAt(0, L.WELDER_X, L.WELD_Y), looper: indexOf('cgl_strip_entry_looper') + 0.5, cleaning: indexOf('cgl_strip_cleaning') + 0.5,
             furnace: (indexOf('cgl_strip_furnace_1') + indexOf('cgl_strip_wet')) / 2, pot: indexOf('cgl_strip_wet') + 0.2, tower: indexOf('cgl_strip_tower') + 0.5,
-            spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5, inspect: iD + 0.55, shear: iD + 0.9995
+            spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), leveler: tracker.stationAt(iF, L.TL_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5,
+            trimmer: tracker.stationAt(iD, L.TRIMMER_X, L.EXIT_PASS_Y), inspect: iD + 0.55, shear: iD + 0.9995
         });
         const flowInfo = Z.measureStripFlow(tracker, (function (m) { m[indexOf('cgl_strip_entry_looper')] = ep.entryLooper; m[indexOf('cgl_strip_exit_looper')] = fi.exitLooper; return m; })({}));
         /** u: 溶接点の位置（null=ライン内に無い）。up / down = { w, t, c } */
@@ -133,6 +134,7 @@
         root.traverse(function (o) { if (o.isMesh && o.geometry.attributes.color && /^cgl_strip_/.test(o.name) && o.material !== stripLine.material && tintMats.indexOf(o.material) < 0) tintMats.push(o.material); });
         function setStripEmphasis(on) {
             stripLine.setEmphasis(on);
+            de.sampleTable.setColored(on);
             tracker.setEmphasis(on);
             tintMats.forEach(function (m) { m.vertexColors = Boolean(on); m.needsUpdate = true; });
             const p = product;
@@ -269,6 +271,7 @@
             laneMarks: ep.laneMarks, weldGap: ep.weldGap, photoCells: ep.photoCells, setEntryGap: ep.setEntryGap, setWeldLoops: ep.setWeldLoops,
             guides: guides,
             exitShear: de.exitShear,
+            sampleTable: de.sampleTable,
             setGate: de.setGate,
             setExitPinch: de.setExitPinch,
             reels: de.reels,

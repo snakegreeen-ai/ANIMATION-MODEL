@@ -9,13 +9,17 @@
     global.ZRM = global.ZRM || {};
 
     const PASS_Y = 1.65;
+    // ペイオフリール（上巻き）の満巻コイルの上端を、パスラインより下げる量。板がピラーに乗って、右斜め上へ進む（3ライン共通）
+    const POR_DROP = 0.15;
 
     // ------------------------------------------------------------
     // ZRM（20段リバースミル）
     // ------------------------------------------------------------
     const ZRM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
-        REEL_Y: 1.10,           // ペイオフリールの芯（上巻き）
+        REEL_Y: PASS_Y - POR_DROP - 0.88,       // ペイオフリールの芯（上巻き）。満巻コイルの上端が、パスラインの少し下になる高さ
+        LIFT_Y: 1.10,           // コイルカーが、スキッドを越える時のコイル芯の高さ
+        POR_DRIVE_DX: 0.45,     // ペイオフリールの電動機を、リール芯から上流へずらす量（軸後端の油圧シリンダーを避ける）
         TR_Y: 0.75,             // 左右テンションリールの芯（下巻き。デフロールの芯より約0.6 m低い）
         TR_DRIVE_DX: 0.45,      // テンションリールの電動機を、リール芯からミルと反対側へずらす量（軸後端の油圧シリンダーを避ける）
         MANDREL_R: 0.254,       // φ508mm
@@ -71,7 +75,7 @@
     const ENTRY_S0 = -53.5;
     const ENTRY_PITCH = 7 / 3;
 
-    // 入側（PLTCM / CGL 共用）。下段#2リールのパスラインは溶接機と同じ高さ、上段#1は合流部へ下りる
+    // 入側（PLTCM / CGL 共用）。両リールとも上巻きで、満巻コイルの上端をパスラインより POR_DROP だけ下げ、板をピラーに乗せて右斜め上へ送る。下段#2リールのパスラインは溶接機と同じ高さ、上段#1は合流部へ下りる
     // 上段と下段のシャーは、流れ方向の同じ位置に縦に並ぶ。上段はリールもプロセッサーも上流にあり、プロセッサーからシャーまでが長い
     const ENTRY_LINE = Object.freeze({
         PASS1: 3.60, PASS2: 1.35, LEVELER1_X: -39.5, LEVELER2_X: -34.5, SHEAR_X: -32.9,
@@ -83,10 +87,13 @@
         PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-40.80, -38.00, -32.06]), Object.freeze([-35.60, -33.42, -32.08])]), stopE: 1.05 })
     });
 
+    const ENTRY_COIL_R = 0.84;
+    const porY = function (pass) { return Math.round((pass - POR_DROP - ENTRY_COIL_R) * 1000) / 1000; };
+
     const PLTCM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         BUILDING: Object.freeze({ xMin: -59, xMax: 100, zMin: -16, zMax: 16 }),
-        COIL_R: 0.84,
+        COIL_R: ENTRY_COIL_R,
         MANDREL_R: 0.254,
         PIT_DEPTH: 1.65,
         PIT_HALF_W: 0.86,
@@ -98,8 +105,9 @@
         ENTRY_PIT_DEPTH: 1.90,  // 横行台車の下をくぐるため、出側より深くする
         ENTRY_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return ENTRY_S0 + ENTRY_PITCH * i; })),
         ENTRY_PITCH: ENTRY_PITCH,
-        POR1: Object.freeze({ x: -43.5, y: 3.55 }),
-        POR2: Object.freeze({ x: -37.5, y: 1.25 }),
+        // base: 据付面の高さ、driveDx: 電動機を芯からずらす量（低い#2は、軸後端の油圧シリンダーを避けて上流へ寄せる）
+        POR1: Object.freeze({ x: -43.5, y: porY(ENTRY_LINE.PASS1), base: porY(ENTRY_LINE.PASS1) - 1.10, driveDx: 0 }),
+        POR2: Object.freeze({ x: -37.5, y: porY(ENTRY_LINE.PASS2), base: 0, driveDx: -0.45 }),
         CAR_WAIT_NORM: 0.40,    // コイルカー待機位置（0=受取 / 1=リール）
         TRENCH: Object.freeze({ x0: -47.68, x1: -36.15, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
         WELDER_X: -26.0,
