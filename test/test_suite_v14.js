@@ -171,8 +171,9 @@
                     try {
                         for (let s = 0; s < durOf(c, c.d.weld); s += 0.1) {
                             pose(c, c.d.weld, s, cyc);
-                            if (cut > 0.5) { if (cutAt < 0) cutAt = s; assert(entryMpm(c) === 0, tag + '板を止めずに切っています'); }
-                            if (crop > 0 && crop < 1) cropped += 1;
+                            if (cut > 0.5 && joinedAt < 0) {      // 突き合わせた後の切断は、次のコイルの先端切断（V22 前詰め）
+                                if (cutAt < 0) cutAt = s; assert(entryMpm(c) === 0, tag + '板を止めずに切っています'); }
+                            if (crop > 0 && crop < 1 && joinedAt < 0) cropped += 1;
                             const w = box(c, c.d.pre + 'weld');
                             if (w && w.min.x > c.L.LOOP_IN[0] + 0.3 && w.min.x < c.L.LOOP_IN[1] - 0.05) gapSeen += 1;
                             const t = c.e.state.telemetry;

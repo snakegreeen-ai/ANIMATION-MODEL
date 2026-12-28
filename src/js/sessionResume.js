@@ -46,7 +46,7 @@
         const t = raw.tour;
         const p = raw.page;
         const out = { tour: null, page: null };
-        if (t && typeof t === 'object' && word(t.kind) && isInt(t.index, 0, 199)) out.tour = { kind: t.kind, line: word(t.line) ? t.line : null, index: t.index, auto: t.auto === true, hold: t.hold === true };
+        if (t && typeof t === 'object' && word(t.kind) && isInt(t.index, 0, 199)) out.tour = { kind: t.kind, line: word(t.line) ? t.line : null, index: t.index, auto: t.auto === true, hold: t.hold === true, chase: t.chase !== false };
         if (p && typeof p === 'object' && (p.dialog === 'theory' || p.dialog === 'control') && word(p.id)) {
             const input = {};
             if (p.input && typeof p.input === 'object') Object.keys(p.input).slice(0, 30).forEach(function (k) { const v = p.input[k]; if (word(k) && k !== '__proto__' && (isNum(v, -1e9, 1e9) || word(v))) input[k] = v; });

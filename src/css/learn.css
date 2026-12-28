@@ -45,7 +45,11 @@
 .chip { min-height: 26px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 13px; background: var(--bg-raised); font-size: 12px; }
 .chip:hover { background: var(--bg-hover); }
 .tour-nav { position: sticky; bottom: -12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px -14px -12px; padding: 8px 14px 12px; border-top: 1px solid var(--border); background: var(--bg-panel); }
-.tour-auto { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: 13px; cursor: pointer; }
+.tour-follow { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-top: 6px; font-size: 13px; }
+.tour-follow span:last-child { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.chip.is-now { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.study-eq.is-now summary { color: var(--accent); }
+.tour-auto, .tour-chase { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: 13px; cursor: pointer; }
 .tour-line { flex: 1; margin-left: 10px; font-size: 12px; color: var(--text-muted); }
 .tour-say { margin-top: 6px; padding: 5px 10px; border-left: 4px solid var(--accent); background: var(--accent-soft); font-size: 13px; }
 .learn-modes { display: flex; margin: 8px 0 4px; }

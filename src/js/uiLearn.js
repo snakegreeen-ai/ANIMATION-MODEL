@@ -101,7 +101,7 @@
         }
         const tour = Z.createTour($('tour-card'), {
             getLine: function () { return opt.getLine().id; },
-            goLine: goLine, goView: opt.goView, goStep: opt.goStepType,
+            goLine: goLine, goView: opt.goView, goStep: opt.goStepType, follow: opt.follow,
             getEquipment: function (id) { const m = opt.getLine().map; return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null; },
             onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
             onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); },

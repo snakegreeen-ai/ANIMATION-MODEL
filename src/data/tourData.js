@@ -1,6 +1,7 @@
 /**
  * V20 全体の地図と、見学モードの説明（ラインごと）
  * TOUR の1か所：view = 視点キー / step = その場面の工程の種類（省くと工程は変えない） / eq = 見どころの機器ID
+ * follow = 視点の追い方。'step'：工程のカット割り（focusData.js）/ 'eq'：見どころの機器を順に回る / 省くと、その工程の担当場所なら 'step'
  */
 (function (global) {
     'use strict';
@@ -20,7 +21,7 @@
         uses: '製品の行き先：自動車の車体、家電、建物の屋根や壁、台所用品など'
     });
 
-    const T = function (view, step, title, text, eq) { return Object.freeze({ view: view, step: step, title: title, text: text, eq: Object.freeze(eq || []) }); };
+    const T = function (view, step, title, text, eq, follow) { return Object.freeze({ view: view, step: step, title: title, text: text, eq: Object.freeze(eq || []), follow: follow || null }); };
 
     const TOURS = Object.freeze({
         steel: Object.freeze([
@@ -37,12 +38,12 @@
         ]),
         hsm: Object.freeze([
             T('overview', null, '熱いうちに延ばすライン', '厚さ約25 cmのスラブを加熱し、数 mmの帯まで一気に延ばします。左の加熱炉から、右奥の巻取機へ進みます。', []),
-            T('furnace', 'charge', '加熱炉：約1,200 ℃まで温める', '鋼は熱いと軟らかくなり、小さな力で延ばせます。炉の中では、スラブを少しずつ持ち上げて前へ送ります。', ['hsm_furnace', 'hsm_walking_beam']),
+            T('furnace', 'rough1', '加熱炉：約1,200 ℃まで温める', '鋼は熱いと軟らかくなり、小さな力で延ばせます。炉の中では、スラブを少しずつ持ち上げて前へ送ります。', ['hsm_furnace', 'hsm_walking_beam']),
             T('r1', 'rough1', '粗圧延機：大まかに薄くする', 'まず高圧の水で表面の酸化物（スケール）を吹き飛ばし、行ったり来たりさせながら厚みを落とします。', ['hsm_r1', 'hsm_descaler1', 'hsm_e1']),
-            T('crop', 'rough2', 'クロップシャー：先端を切りそろえる', '延ばした板の先端は舌のような形になります。次の圧延機で引っ掛からないように切り落とします。', ['hsm_crop_shear', 'hsm_descaler2']),
+            T('crop', 'thread', 'クロップシャー：先端を切りそろえる', '延ばした板の先端は舌のような形になります。次の圧延機で引っ掛からないように切り落とします。', ['hsm_crop_shear', 'hsm_descaler2']),
             T('finishing', 'coil', '仕上圧延機：7台で同時に薄くする', '7台が並び、1枚の板を同時に圧延します。薄くなるほど板は長くなるため、後ろの圧延機ほど速く回ります。「学ぶ」の理論式で、この関係（体積一定）を確かめられます。', ['hsm_f1', 'hsm_f7', 'hsm_finish_agc']),
             T('looper', 'coil', 'ルーパー：板のたるみと張りを整える', '圧延機と圧延機の間で、板を下から軽く押し上げます。速さのわずかなずれを吸収し、板が切れたりたるんだりするのを防ぎます。', ['hsm_looper']),
-            T('cooling', 'coil', '水冷：強さを作り込む', '上下から水を掛けて狙いの温度まで冷やします。冷やし方で、鋼の強さやしなやかさが変わります。', ['hsm_laminar', 'hsm_runout_table']),
+            T('cooling', 'coil', '水冷：強さを作り込む', '上下から水を掛けて狙いの温度まで冷やします。冷やし方で、鋼の強さやしなやかさが変わります。', ['hsm_laminar', 'hsm_runout_table'], 'eq'),
             T('coiler', 'coil', '巻取機：コイルに巻く', '床の下の巻取機で、熱い帯をコイルに巻きます。', ['hsm_mandrel', 'hsm_wrapper']),
             T('exit', 'deliver', '搬出：冷まして次の工場へ', '帯で縛って番号を付け、冷まします。次はPLTCMやZRMで、さらに薄くします。', ['hsm_binder', 'hsm_hot_coil'])
         ]),
@@ -54,7 +55,7 @@
             T('leveler', 'leveler_change', 'テンションレベラー：平らにして、さびを割る', '引っ張りながら細いロールで交互に曲げ、板を平らにします。表面のさびにもひびが入り、酸が効きやすくなります。', ['pltcm_tension_leveler']),
             T('pickling_trim', null, '酸洗：黒いさびを落とす', '温めた塩酸の槽をくぐらせ、熱延で付いた酸化物（スケール）を溶かします。残っていると、圧延で板に傷が付きます。', ['pltcm_pickling', 'pltcm_rinse_dryer']),
             T('trimmer', 'trimmer_width', 'トリマー：幅をそろえる', '丸い刃で板の両端を切り落とし、注文の幅にします。幅を変える時は、溶接点をここで止めて刃を動かします。', ['pltcm_trimmer', 'pltcm_notcher']),
-            T('tcm_6hi', 'steady_and_prep2', '圧延機：5台で続けて薄くする', '常温のまま、大きな力と張力で薄くします。1台は6本のロールの組で、中央の細い2本が板に触れ、残りはたわみを防ぐために支えます。', ['pltcm_tcm', 'pltcm_tcm_hagc', 'pltcm_tcm_bending']),
+            T('tcm_6hi', 'steady_and_prep2', '圧延機：5台で続けて薄くする', '常温のまま、大きな力と張力で薄くします。1台は6本のロールの組で、中央の細い2本が板に触れ、残りはたわみを防ぐために支えます。', ['pltcm_tcm', 'pltcm_tcm_hagc', 'pltcm_tcm_bending'], 'eq'),
             T('delivery_car', 'rotary_shear_carousel', 'シャーとカローゼル：走りながら切って巻き替える', '板を止めずに切り、180°回る巻取機で次のコイルへ切り替えます。', ['pltcm_flying_shear', 'pltcm_carousel_tr']),
             T('delivery_car', 'inspect_wb_exit_crane', '検査と搬出', '一部のコイルは広げて表面を調べます。圧延で硬くなった板は、次に焼鈍やめっき（CGL）へ進みます。', ['pltcm_inspection_table', 'pltcm_exit_coil_car'])
         ]),

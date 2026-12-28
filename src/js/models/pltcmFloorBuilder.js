@@ -25,13 +25,13 @@
         const RP = L.RC_PIT;
         L.STAND_X.forEach(function (x) { holes.push({ x0: x - RP.half, x1: x + RP.half, z0: RP.z0, z1: RP.z1, change: true }); });
         holes.push({ x0: L.EXIT_X - h, x1: L.EXIT_X + h, z0: -1.05, z1: L.EXIT_PIT_Z1 });
-        // カローゼルの旋回ピット（コイルカーピットとつながる）とベルトラッパーの浅いピット
+        // カローゼルの旋回ピット（コイルカーピットとつながる）とベルトラッパーの縦ピット（空マンドレルの逃げより下流は、その底が開いている）
         const TP = L.TURRET_PIT;
         const MP = L.MANDREL_PIT;
         const WP = L.WRAPPER_PIT;
         holes.push({ x0: TP.x0, x1: TP.x1, z0: TP.z0, z1: -1.05 });
         holes.push({ x0: MP.x0, x1: L.EXIT_X - h, z0: -1.05, z1: MP.z1 });
-        holes.push({ x0: WP.x0, x1: WP.x1, z0: -WP.z, z1: WP.z });
+        holes.push({ x0: WP.x0, x1: MP.x0, z0: -WP.z, z1: WP.z });
         holes.push({ x0: L.EXIT_X + h, x1: L.EXIT_WB_X1, z0: L.EXIT_WB_Z - 0.65, z1: L.EXIT_WB_Z + 0.65 });
         return holes;
     }

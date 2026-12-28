@@ -145,6 +145,7 @@
                 <div class="caption">
                     <span id="caption-step" class="caption-step">工程 1</span>
                     <span id="stage-label">待機中</span>
+                    <span id="caption-focus" class="caption-focus" hidden></span>
                 </div>
             </div>
 
@@ -216,7 +217,7 @@
                     <option value="10">10倍</option>
                 </select>
             </label>
-            <label class="check-wrap" title="工程が進むと、その場所へ視点を自動で移します（F）"><input type="checkbox" id="toggle-follow"><span>工程を追う</span></label>
+            <label class="check-wrap" title="今動いている機器や溶接点へ、視点が自動で寄って付いていきます。自分で視点を動かすと止まり、次の工程からまた追います（F）"><input type="checkbox" id="toggle-follow"><span>工程を追う</span></label>
             <label class="check-wrap" data-for-line="pltcm cgl" title="溶接点の動きに合わせて、入側から出側まで視点が付いていきます。追っている間も、ドラッグで向き、ホイールで距離を変えられます（W）" hidden><input type="checkbox" id="toggle-weld-follow"><span>溶接点を追う</span></label>
 
             <div class="param-group">
@@ -353,6 +354,8 @@
     <script src="data/safetyData.js"></script>
     <script src="data/unitData.js"></script>
     <script src="data/lessonData.js"></script>
+    <script src="data/lessonUtilityData.js"></script>
+    <script src="data/focusData.js"></script>
     <script src="data/easyTextData.js"></script>
     <script src="js/lineLayout.js"></script>
     <script src="data/electricalPartsData.js"></script>
@@ -373,11 +376,13 @@
     <script src="js/models/machineKit.js"></script>
     <script src="js/models/coilHandlingKit.js"></script>
     <script src="js/models/beltWrapperKit.js"></script>
+    <script src="js/models/beltWrapperLiftKit.js"></script>
     <script src="js/millMonitorKit.js"></script>
     <script src="js/models/hydraulicKit.js"></script>
     <script src="js/models/weldSparkKit.js"></script>
     <script src="js/models/stripPathKit.js"></script>
     <script src="js/models/weldMarkKit.js"></script>
+    <script src="js/models/photoCellKit.js"></script>
     <script src="js/models/entryMergeKit.js"></script>
     <script src="js/models/mistKit.js"></script>
     <script src="js/models/lineUnitsKit.js"></script>
@@ -461,6 +466,7 @@
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
     <script src="js/entryPayoff.js"></script>
+    <script src="js/entryPrep.js"></script>
     <script src="js/stripFlow.js"></script>
     <script src="js/pltcmFlow.js"></script>
     <script src="js/pltcmSequence.js"></script>
@@ -479,6 +485,7 @@
     <script src="js/uiPreferences.js"></script>
     <script src="js/uiWeldTracker.js"></script>
     <script src="js/weldFollow.js"></script>
+    <script src="js/focusFollow.js"></script>
     <script src="js/viewTools.js"></script>
     <script src="js/theoryModels.js"></script>
     <script src="js/controlModels.js"></script>

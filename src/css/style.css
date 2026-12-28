@@ -372,6 +372,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .flow-legend .flow-low::before { background: #ffb21e; }
 .flow-legend .flow-return::before { background: #4b8dff; }
 .flow-legend .flow-air::before { background: #7fe9ff; }
+.caption-focus { padding-left: 10px; border-left: 1px solid var(--border-strong); font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .caption-step { font-weight: 700; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .stage-overlay {

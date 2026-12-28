@@ -11,7 +11,7 @@
     global.ZRM = global.ZRM || {};
 
     /**
-     * o: { prefix: 帯鋼の名前の頭, por: [上段, 下段], rolls: 回転させるロールの一覧, group, fixed, clampMat: 上側クランプロールの材質 }
+     * o: { prefix: 帯鋼の名前の頭, por: [上段, 下段], rolls: 回転させるロールの一覧, cellId: PHOTO CELLの機器ID, group, fixed, clampMat: 上側クランプロールの材質 }
      * レーンの終わり（合流部）は、入側ループの始まり L.LOOP_IN[0]
      */
     function buildEntryMerge(root, mats, U, L, o) {
@@ -77,7 +77,7 @@
         strips.lane1.setPoints(paths[0]);
         strips.lane2.setPoints(paths[1]);
 
-        // 上段の帯鋼が下りる区間の案内板（通板中の先端を下から受ける）
+        // 上段の帯鋼が下りる区間の案内板（通板中の先端を下から受ける。下端は PHOTO CELL の光を通すため空ける）
         let a = null;
         for (let i = 1; i < paths[0].length; i++) {
             const p = paths[0][i - 1];
@@ -88,11 +88,11 @@
             const n = Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]);
             const t = [(a[1][0] - a[0][0]) / n, (a[1][1] - a[0][1]) / n];
             const apron = new THREE.Group();
-            apron.position.set(a[0][0] + t[0] * n * 0.52 + t[1] * 0.050, a[0][1] + t[1] * n * 0.52 - t[0] * 0.050, 0);
+            apron.position.set(a[0][0] + t[0] * n * 0.46 + t[1] * 0.050, a[0][1] + t[1] * n * 0.46 - t[0] * 0.050, 0);
             apron.rotation.z = Math.atan2(t[1], t[0]);
-            apron.add(box(n * 0.72, 0.020, 1.34, mats.galvSteel, 0, 0, 0));
-            [-0.69, 0.69].forEach(function (z) { apron.add(box(n * 0.76, 0.10, 0.05, mats.frameBlue, 0, 0.01, z)); });
-            [-0.25, 0.25].forEach(function (k) { apron.add(box(0.06, 0.08, 1.72, mats.frameBlue, n * k, -0.055, 0)); });
+            apron.add(box(n * 0.60, 0.020, 1.34, mats.galvSteel, 0, 0, 0));
+            [-0.69, 0.69].forEach(function (z) { apron.add(box(n * 0.62, 0.10, 0.05, mats.frameBlue, 0, 0.01, z)); });
+            [-0.21, 0.21].forEach(function (k) { apron.add(box(0.06, 0.08, 1.72, mats.frameBlue, n * k, -0.055, 0)); });
             f.add(apron);
         }
 
@@ -115,12 +115,18 @@
             return Object.freeze({
                 full: n + len(reelPath(i, L.COIL_R)), empty: n + len(reelPath(i, 0)),
                 shear: n - Z.stripDistanceAtX(paths[i], i ? E.SHEAR2_X : E.SHEAR1_X, i ? E.PASS2 : E.PASS1, 0.12),
-                wait: join - MX + 1.15
+                wait: join - MX + E.WAIT_GAP
             });
         });
         setReelStrip(0, L.COIL_R);
         setReelStrip(1, L.COIL_R);
-        lanes.forEach(function (l) { l.setRange(null); });
+        // 先端と尾端を見つける PHOTO CELL。帯鋼を動かすたびに、同じ範囲を渡して検出を更新する
+        const cells = Z.createEntryPhotoCells(root, mats, { L: L, paths: paths, join: join, id: o.cellId });
+        lanes.forEach(function (l, i) {
+            const set = l.setRange;
+            l.setRange = function (r) { set(r); cells.setLane(i, r); };
+            l.setRange(null);
+        });
 
         /** 上向きフリーループ（端部は水平につながる余弦形） */
         function loopPoints(span, depth) {
@@ -154,9 +160,10 @@
             const val = function (v) { return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
             gap = g ? { tail: val(g.tail), head: val(g.head) } : null;
             strips.loopIn.mesh.visible = !gap || gap.head > 0.02;
+            cells.setGap(gap);
         }
         setWeldLoops(0, 0);
-        return { strips: strips, lanes: lanes, marks: marks, gap: L.WELDER_X - join, setReelStrip: setReelStrip, setEntryGap: setEntryGap, setWeldLoops: setWeldLoops };
+        return { strips: strips, lanes: lanes, marks: marks, gap: L.WELDER_X - join, photoCells: cells, setReelStrip: setReelStrip, setEntryGap: setEntryGap, setWeldLoops: setWeldLoops };
     }
 
     global.ZRM.buildEntryMerge = buildEntryMerge;

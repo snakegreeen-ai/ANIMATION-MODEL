@@ -4,7 +4,8 @@
  * ・走行台車／上下ラップアーム（油圧）／テンションロール（ベルト長を一定に保つ位置へ自動移動）
  * ・type 'over' : 帯鋼が反対側の上方から来て、上巻きにする配置
  *   type 'lower': 'over' を上下反転した配置。帯鋼が反対側からリールの下へ入り、下巻きにする（ZRMのLTR/RTR）
- *   type 'under': 帯鋼がラッパー側の上方から来る配置（カローゼルTR。下アームが抱き込む）
+ *   type 'under': 帯鋼がラッパー側の上方から来る配置（CGLの固定リール。下アームが抱き込む）
+ * PLTCMのカローゼルTRは、下から上がる beltWrapperLiftKit.js を使う
  */
 (function (global) {
     'use strict';
@@ -389,4 +390,5 @@
     Z.createBeltWrapper = createBeltWrapper;
     Z.solveBeltPath = solveBelt;
     Z.circleTangent = tangent;
+    Z.beltWrapperParts = Object.freeze({ createRibbon: createRibbon, rot: rot, polar: polar, BELT_T: BELT_T, SAMPLES: SAMPLES });
 })(window);

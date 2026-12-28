@@ -449,6 +449,8 @@
             weldMark: tracker.mark.group,
             laneMarks: ep.laneMarks,
             weldGap: ep.weldGap,
+            photoCells: ep.photoCells,
+            wrapper: md.wrapper,
             setEntryGap: ep.setEntryGap,
             setStripEmphasis: setStripEmphasis,
             getStripEmphasis: tracker.getEmphasis,

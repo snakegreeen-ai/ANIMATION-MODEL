@@ -80,7 +80,7 @@
             close(c);
         });
 
-        runCase('N-64', '正常系(V10安全ドア)', '旋回中は両方のドアが閉じ、止まってから使う側だけ開き、旋回の直後にラッパーが空マンドレルを抱き込むこと', function () {
+        runCase('N-64', '正常系(V10安全ドア)', '旋回中は両方のドアが閉じ、ラッパーが上がっている間はラッパー側を閉じたまま、抜出しの間だけコイルカー側が開くこと', function () {
             const c = open('pltcm');
             const i = stepOf(c, 'rotary_shear_carousel');
             const j = stepOf(c, 'inspect_wb_exit_crane');
@@ -96,8 +96,8 @@
             for (let s = 0; s < D && cut < 0; s += 0.05) { pose(c, i, s / D); if (c.engine.state.telemetry.weldPos >= 9) cut = s; }
             assert(cut > 1 && cut < 6, '切断の時刻が不正です: ' + cut);
             const after = function (sec) { pose(c, i, (cut + sec) / D); };
-            // ラッパーが前にいる間はラッパー側、抜出し中はコイルカー側が開いている
-            [-1, 0, 2, 4.4].forEach(function (t) { after(t); assert(d.wrapper === 1, 'ラッパー側ドアが開いていません 切断から ' + t + '秒'); });
+            // V22：ラッパーは下から昇るため、ラッパー側のドアは自動運転では開けない。抜出し中はコイルカー側だけ開く
+            [-1, 0, 2, 4.4].forEach(function (t) { after(t); assert(d.wrapper < 0.002, 'ラッパーが上がっているのに、ラッパー側ドアが開いています 切断から ' + t + '秒'); });
             [3.8, 5.6, 7.4].forEach(function (t) { after(t); assert(d.car === 1, 'コイルカー側ドアが開いていません 切断から ' + t + '秒'); });
             after(6.8);
             assert(d.wrapper === 0, 'ラッパー側ドアが閉まりません');

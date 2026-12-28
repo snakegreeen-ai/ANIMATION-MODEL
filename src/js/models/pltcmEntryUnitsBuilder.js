@@ -48,7 +48,7 @@
         const WY = L.WELD_Y;
         const mg = new THREE.Group();
         const mgF = new THREE.Group();
-        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'pltcm_strip_', por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, group: mg, fixed: mgF });
+        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'pltcm_strip_', cellId: 'pltcm_entry_pc', por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, group: mg, fixed: mgF });
 
         Z.compactGroup(mgF);
         mg.add(mgF);
@@ -88,6 +88,7 @@
             setReelStrip: merge.setReelStrip,
             laneMarks: merge.marks,
             weldGap: merge.gap,
+            photoCells: merge.photoCells,
             setEntryGap: merge.setEntryGap,
             setWeldLoops: merge.setWeldLoops
         });
