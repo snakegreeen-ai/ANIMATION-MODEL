@@ -48,8 +48,8 @@
             step('cgl_step_4', 'weld', '4.尾端切断・溶接＋次コイル装入', '先行材の尾端をシャーで切断（2カット）して溶接機へ通板 → 後続材の先端が後を追う → 入側と出側にループを作って溶接 → ループを吸収し、リールで張力を入れてから入側を動かす。空いたリールへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする。その間は入側ルーパーが帯鋼を払い出し、炉とめっきは止めない', 22, [['cgl_welder', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_entry_cars', 'cgl_entry_leveler', 'cgl_por1', 'cgl_por2', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),
             step('cgl_step_5', 'refill', '5.入側ルーパー再充填', '入側を増速してルーパー台車を上げ、次の溶接に備える。溶接点はルーパーを抜けて洗浄へ進む。空いたリールでは口出しを終え、台車が次のコイルを受け取る', 26, [ENTRY, ['cgl_por1', 'cgl_por2', 'cgl_entry_transfer', 'cgl_entry_cars'], PROCESS, EXIT, REELS]),
             step('cgl_step_6', 'traverse', '6.溶接点の炉・めっき通過', '溶接点が洗浄 → 焼鈍炉 → めっき → 冷却塔 → 調質圧延機 → 出側ルーパーを、150 m/min の実際の速さで通り抜ける', 154.5, [PROCESS, ENTRY, EXIT, REELS]),
-            step('cgl_step_7', 'exit_change', '7.切断・リール切替（出側ルーパー貯蔵）', '出側を止めて溶接点で切断 → 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 21, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
-            step('cgl_step_8', 'deliver', '8.製品コイル搬出', '満巻コイルを横行台車 → コンベヤ → 結束・ラベル → クレーンで搬出。出側を増速してルーパーを空に戻す', 16, [PROCESS, ENTRY, EXIT, REELS, ['cgl_exit_transfer', 'cgl_exit_wb', 'cgl_strapper', 'cgl_labeling_robot', 'cgl_exit_crane']])
+            step('cgl_step_7', 'exit_change', '7.3種類のカット・リール切替（出側ルーパー貯蔵）', '出側を止め、溶接点の所で3種類のカットをする。分割カット（製品コイルを切り離す）→ オフゲージカット（寸法や付着量が外れた部分を捨てる）→ サンプルカット（検査用の板を取り、検査員が調べる）→ 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 26, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_sample_table', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
+            step('cgl_step_8', 'deliver', '8.製品コイル搬出', '満巻コイルを横行台車 → コンベヤ → 結束・ラベル → クレーンで搬出。出側を増速してルーパーを空に戻す', 16, [PROCESS, ENTRY, EXIT, REELS, ['cgl_sample_table', 'cgl_exit_transfer', 'cgl_exit_wb', 'cgl_strapper', 'cgl_labeling_robot', 'cgl_exit_crane']])
         ];
         s[2].isCycleStart = true;
         return s;

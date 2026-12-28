@@ -238,10 +238,11 @@
         };
     }
 
-    /** 作業員（身長約1.72m・寸法比較用） */
+    /** 作業員（身長約1.72m・寸法比較用）。pose: stand / point / panel（盤や記録板に向かう）/ inspect（手元の板をのぞき込む） */
     function makeWorker(mats, pose) {
         const g = new THREE.Group();
-        const armLift = pose === 'point' ? -1.25 : (pose === 'panel' ? -0.85 : -0.08);
+        const armLift = pose === 'point' ? -1.25 : (pose === 'panel' || pose === 'inspect' ? -0.85 : -0.08);
+        const lean = pose === 'inspect' ? 0.42 : 0;       // 頭を下げる角度
         [-0.095, 0.095].forEach(function (x) {
             g.add(Z.makeBox(0.10, 0.09, 0.26, mats.hoseRubber, x, 0.045, 0.035));
             g.add(Z.makeCylinderBetween([x, 0.08, 0], [x, 0.86, 0], 0.072, mats.workwear, 14));
@@ -262,7 +263,7 @@
         [-1, 1].forEach(function (s) {
             const arm = new THREE.Group();
             arm.position.set(s * 0.215, 1.38, 0);
-            arm.rotation.x = s > 0 ? armLift : -0.10;
+            arm.rotation.x = s > 0 ? armLift : (lean ? -0.70 : -0.10);
             arm.rotation.z = s * 0.10;
             arm.add(Z.makeCylinderBetween([0, 0, 0], [0, -0.52, 0], 0.048, mats.workwear, 12));
             const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), mats.lineWhite);
@@ -271,13 +272,17 @@
             g.add(arm);
         });
         g.add(Z.makePost(0.05, 0.12, mats.skin, 0, 1.47, 0, 12));
+        const top = new THREE.Group();
+        top.position.y = 1.50;
+        top.rotation.x = lean;
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 14), mats.skin);
         head.scale.y = 1.18;
-        head.position.y = 1.59;
+        head.position.y = 0.09;
         const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mats.helmetWhite);
-        helmet.position.y = 1.62;
-        const brim = Z.makePost(0.142, 0.014, mats.helmetWhite, 0, 1.622, 0.022, 20);
-        g.add(head, helmet, brim);
+        helmet.position.y = 0.12;
+        const brim = Z.makePost(0.142, 0.014, mats.helmetWhite, 0, 0.122, 0.022, 20);
+        top.add(head, helmet, brim);
+        g.add(top);
         return g;
     }
 
@@ -721,7 +726,7 @@
 
     /** 他ラインの建屋ビルダーから使う共通部品 */
     global.ZRM.facilityKit = Object.freeze({
-        coilUpperTier: upperTier, addBoundCoil: addBoundCoil, buildShell: buildShell, createSteelFrame: createSteelFrame, makeApron: makeApron, markBackground: markBackground, addPipeRack: addPipeRack, addWorkers: addWorkers, addCoilYard: addCoilYard,
+        coilUpperTier: upperTier, addBoundCoil: addBoundCoil, buildShell: buildShell, createSteelFrame: createSteelFrame, makeApron: makeApron, markBackground: markBackground, addPipeRack: addPipeRack, addWorkers: addWorkers, makeWorker: makeWorker, addCoilYard: addCoilYard,
         addWalkway: addWalkway, makeFence: makeFence, makeCo2Rack: makeCo2Rack, makeHydrantBox: makeHydrantBox, makeExtinguisher: makeExtinguisher, buildSigns: buildSigns
     });
     global.ZRM.buildZrmFacility = buildZrmFacility;

@@ -9,11 +9,11 @@
 
     function buildCoilAndStrip(scene, mats) {
         const PASSLINE_Y = 1.65;
-        const REEL_Y = 1.10;
         const COIL_WIDTH = 1.24; // 実設備 1250mm 相当
         const INNER_R = 0.254;   // φ508mm 相当
 
         const L = global.ZRM.ZRM_LAYOUT;
+        const REEL_Y = L.REEL_Y;
 
         function createDynamicCoil(initX, initY, initZ) {
             const group = new THREE.Group();
@@ -31,6 +31,15 @@
                 mesh: mesh,
                 getRadius: coil.getRadius,
                 setRadius: function (r) { group.visible = coil.setRadius(r); },
+                /**
+                 * グリッパーで巻いたコイルの段差。r: コイルの半径（0なら段差なし）、dir: 巻き取る時に回る向き、
+                 * angle: ドラムの回転角（省略すると、今の向きのまま）。setRadius より前に呼ぶ
+                 */
+                setStep: function (r, dir, angle) {
+                    coil.setStep(r > 0 ? global.ZRM.coilStepHeight(r) : 0, dir);
+                    if (typeof angle === 'number' && isFinite(angle)) mesh.rotation.z = angle;
+                },
+                getStep: coil.getStep,
                 /** スリーブごと払い出したコイルか */
                 setSleeve: setSleeve,
                 rotate: function (dAngle) {
@@ -45,7 +54,7 @@
         const rtrCoil = createDynamicCoil(L.RTR_X, L.TR_Y, 0);
         const exitTransferCoil = createDynamicCoil(L.RTR_X, L.SKID_CY, L.SKID_Z);
         const leftTransferCoil = createDynamicCoil(L.LTR_X, L.SKID_CY, L.SKID_Z);     // 左から払い出す製品
-        const smallTransferCoil = createDynamicCoil(L.LTR_X, REEL_Y, L.SKID_Z);       // 分割で残る小コイル
+        const smallTransferCoil = createDynamicCoil(L.LTR_X, L.LIFT_Y, L.SKID_Z);       // 分割で残る小コイル
 
         porCoil.setRadius(0);
         ltrCoil.setRadius(0);

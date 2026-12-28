@@ -20,7 +20,7 @@
 
     /**
      * @param {object} h エンジン側の関数と状態
-     *   { state, models, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, showGrip, reachAt, turnReel, seatGripper, bladeStroke, thick }
+     *   { state, models, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, showGrip, reachAt, leadRun, followGrip, turnReel, seatGripper, bladeStroke, thick }
      */
     function createZrmFinishSequence(h) {
         const Z = global.ZRM;
@@ -144,6 +144,10 @@
         // ------------------------------------------------------------
         const FACE = 0.645;                                 // コイル半幅＋当て板厚
         const END_Z = -0.96 + 1.45 + 0.05 + FACE;           // 押出し完了時のコイル中心Z
+        /** グリッパーで巻いたコイルは、抜き出した後も段差が残る。reel を渡すと、リール上の向きに合わせる */
+        function stepOn(coil, side, r, reel) {
+            coil.setStep(isSleeve(side) ? 0 : r, side === 'ltr' ? -1 : 1, reel && !isSleeve(side) ? reel.drumGroup.rotation.z : undefined);
+        }
         /** o:{ side, r, holder, rest } rest=falseは、置き台へ下ろさず台車の上で待つ。戻り値：リール上にあるか */
         function takeOff(u, o) {
             const m = h.models;
@@ -166,6 +170,7 @@
             const pose = car.setPose(1 - z / L.SKID_Z, lift, o.r, o.rest, raise);
             const c = o.holder;
             c.group.position.set(pose.x, pose.coilY, pose.z);
+            stepOn(c, o.side, o.r, onReel ? reel : null);
             c.setRadius(onReel ? 0 : o.r);
             c.setSleeve(isSleeve(o.side));
             return onReel;
@@ -204,6 +209,7 @@
             const dur = RW.SEC;
             const time = Z.zrmGripTime(step, t * step.durationSec);     // グリッパーの作業中は、時間割を止める
             const grip = time.grip === null ? null : Z.zrmGripPose(time.grip);
+            const turned = grip ? grip.wound + (time.busy ? 0 : 0.6 * Math.max(0, time.sec - step.gripAt)) : 0;      // 差し込んでから、左リールが巻き取った長さ
             const w = time.sec / dur;
             const lead = h.reachAt(L.LTR_X);
             const head = motion(w, RW.HEAD0, RW.HEAD1, PARK_X - lead, dur);
@@ -240,20 +246,20 @@
                     er.ltrReel.setExpand(seg(w, 0.10, 0.14));
                     er.ltrReel.setGripper(grip ? grip.clamp : 0);
                     if (!grip) h.seatGripper(er.ltrReel, L.LTR_X, simDt);
-                    else if (time.busy) h.seatGripper(er.ltrReel, L.LTR_X, 0, grip.wound);
+                    else h.followGrip(er.ltrReel, L.LTR_X, turned);
                 }
                 er.rotateLineRolls(simDt, w < RW.MAIN ? v : tail.v, -1);
             }
             if (cs) {
                 const rl = h.calcR(f.ltr);
                 const rr = h.calcR(f.rtr);
-                const runL = h.trRun(L.LTR_X, rl);
+                const runL = sleeve || grip ? h.trRun(L.LTR_X, rl) : h.leadRun(L.LTR_X, rl);
                 const runR = h.trRun(L.RTR_X, rr);
                 const th = h.thick(0.40);
                 if (!cut) {
                     const x = PARK_X + ((w < RW.HEAD1 ? lead : runL.s) - PARK_X) * head.k;
                     h.showRun(cs.segLtrToDefL, runL, x, INF, th);
-                    if (grip) h.showGrip(cs.segLtrToDefL, L.LTR_X, rl, grip, grip.wound + 0.6 * Math.max(0, time.sec - step.gripAt), th);
+                    if (grip) h.showGrip(cs.segLtrToDefL, L.LTR_X, rl, grip, turned, th);
                     h.drawFrom(cs.segDefLToMill, x, -DEF, PASS, 0, PASS, th);
                     h.drawFrom(cs.segMillToDefR, x, 0, PASS, DEF, PASS, th);
                     h.showRun(cs.segDefRToRtr, runR, x, INF, th);
@@ -266,7 +272,7 @@
                     h.drawFrom(cs.segShearToDefR, xr, 0, PASS, DEF, PASS, th);
                     h.showRun(cs.segDefRToRtr, runR, xr, INF, th);
                 }
-                if (w >= RW.HEAD1 && !time.busy) h.turnReel(cs.ltrCoil, er && er.ltrReel, rl, w < RW.MAIN ? v : tail.v, -1, simDt);
+                if (w >= RW.HEAD1 && !(grip && turned < Z.ZRM_GRIP.coverLength())) h.turnReel(cs.ltrCoil, er && er.ltrReel, rl, w < RW.MAIN ? v : tail.v, -1, simDt);
                 if (w < RW.MAIN) h.turnReel(cs.rtrCoil, er && er.rtrReel, rr, v, -1, simDt);
                 else h.turnReel(cs.rtrCoil, er && er.rtrReel, rr, stub.v, 1, simDt);
                 const flow = w < RW.MAIN ? v : tail.v;
@@ -332,6 +338,7 @@
             const pose = m.entryAndReels[left ? 'leftCoilCar' : 'rightCoilCar'].setPose(0, s.carLift, r, false, s.carLift);
             const c = m.coilAndStrip[left ? 'smallTransferCoil' : 'exitTransferCoil'];
             c.group.position.set(pose.x, pose.coilY, pose.z);
+            stepOn(c, side, r, null);
             c.setRadius(s.onCar ? r : 0);
             c.setSleeve(isSleeve(side));
         }
@@ -360,9 +367,9 @@
             const product = state.cycleCount > 0;       // 前サイクルの製品コイルがあるか
             const type = step.type;
             const pass1 = type === 'rolling' && step.passInfo.pass === 1;
-            const small = { r: R_SMALL, sleeve: isSleeve('ltr'), skidX: L.LTR_X, skidY: L.REEL_Y };
+            const small = { r: R_SMALL, sleeve: isSleeve('ltr'), skidX: L.LTR_X, skidY: L.LIFT_Y };
             const prodL = { r: R_REWOUND, sleeve: isSleeve('ltr'), skidX: L.LTR_X, skidY: lg.skidRestY(R_REWOUND) };
-            const scrapR = { r: R_SCRAP, sleeve: false, skidX: L.RTR_X, skidY: L.REEL_Y };
+            const scrapR = { r: R_SCRAP, sleeve: false, skidX: L.RTR_X, skidY: L.LIFT_Y };
             const prodR = { r: R_PRODUCT, sleeve: isSleeve('rtr'), skidX: L.RTR_X, skidY: lg.skidRestY(R_PRODUCT) };
             const p = { crane: [0, 1, false, 0], agvIn: [0, false] };
             let load = null;                            // 入側クレーン・台車が扱うコイル（無指定は母材コイル）

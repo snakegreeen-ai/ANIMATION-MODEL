@@ -236,35 +236,38 @@
 
         /**
          * ペイオフリール（拡縮マンドレル・先端支持・押えロール・口出し・ピンチロール）
-         * o: { x, y, passY, floorY, tower:鋼製架台の有無, lane, id }
+         * o: { spot:{ x, y, base, driveDx }（lineLayout.js の POR1・POR2）, coilR:満巻の半径, passY, floorY, tower:鋼製架台の有無, lane, id }
          */
         function buildPor(o) {
-            const P = { x: o.x, y: o.y };
+            const P = o.spot;
             const id = o.id;
             const x = P.x;
-            const baseY = P.y - 1.10;
+            const baseY = P.base;
+            const SH = P.y - baseY;             // 据付面から軸芯まで
+            const DX = P.driveDx;
             const passY = o.passY;
             const g = new THREE.Group();
             const fixed = new THREE.Group();
             fixed.position.set(x, baseY, 0);
-            const gc = Z.buildGearcase(mats, { w: 1.24, h: 1.74, d: 1.0, shaftY: 1.10, bearingR: 0.33, mat: mats.frameBlue });
+            const gc = Z.buildGearcase(mats, { w: 1.24, h: SH + 0.64, d: 1.0, shaftY: SH, bearingR: 0.33, mat: mats.frameBlue });
             gc.position.z = -1.65;
-            fixed.add(gc, zroll(0.30, 0.10, mats.frameBlue, 0, 1.10, -1.12, 40));
+            fixed.add(gc, zroll(0.30, 0.10, mats.frameBlue, 0, SH, -1.12, 40));
             // 拡縮用ロータリーシリンダー・回転継手
-            fixed.add(zroll(0.20, 0.34, mats.safetyOrange, 0, 1.10, -2.40, 32), zroll(0.225, 0.04, mats.darkSteel, 0, 1.10, -2.24, 32), zroll(0.075, 0.18, mats.brass, 0, 1.10, -2.62, 20));
+            fixed.add(zroll(0.20, 0.34, mats.safetyOrange, 0, SH, -2.40, 32), zroll(0.225, 0.04, mats.darkSteel, 0, SH, -2.24, 32), zroll(0.075, 0.18, mats.brass, 0, SH, -2.62, 20));
             [-1, 1].forEach(function (s) {
-                fixed.add(Z.makeHose([[s * 0.07, 1.10, -2.66], [s * 0.34, 1.20, -2.70], [s * 0.60, 0.70, -2.50], [s * 0.66, 0.12, -2.36]], 0.017, mats.hoseRubber, 20));
+                fixed.add(Z.makeHose([[s * 0.07, SH, -2.66], [s * 0.34, SH + 0.10, -2.70], [s * 0.60, SH * 0.64, -2.50], [s * 0.66, 0.12, -2.36]], 0.017, mats.hoseRubber, 20));
             });
             // 主電動機（減速機下段の入力軸へ直結）
             const mot = Z.makeCoolingMotor(0.36, 0.95, mats.motorBody, mats.darkSteel);
-            mot.position.set(0.0, 0.52, -3.72);
-            fixed.add(mot, box(0.80, 0.16, 1.05, mats.darkSteel, 0, 0.09, -3.72), zroll(0.07, 1.10, mats.galvSteel, 0, 0.52, -2.68, 20));
-            fixed.add(zroll(0.15, 0.22, mats.safetyYellow, 0, 0.52, -2.92, 26));
+            mot.position.set(DX, 0.52, -3.72);
+            fixed.add(mot, box(0.80, 0.16, 1.05, mats.darkSteel, DX, 0.09, -3.72), zroll(0.07, 1.10, mats.galvSteel, DX, 0.52, -2.68, 20));
+            fixed.add(zroll(0.15, 0.22, mats.safetyYellow, DX, 0.52, -2.92, 26));
             // 押えロール（スナバー）支柱
             const SP = [-1.35, 0.35];
+            const snY = Math.max(0.12, SH - 0.48);      // 押えシリンダーの根元の高さ
             fixed.add(box(0.50, 0.07, 0.50, mats.darkSteel, SP[0], 0.035, -1.26));
-            fixed.add(Z.makePlate([[-0.21, 0], [0.21, 0], [0.13, SP[1] + 1.22], [-0.13, SP[1] + 1.22]], 0.24, mats.frameTeal, SP[0], 0.06, -1.26));
-            fixed.add(zroll(0.12, 0.20, mats.frameTeal, SP[0], 1.10 + SP[1], -1.06, 28), box(0.36, 0.10, 0.10, mats.frameTeal, SP[0] - 0.22, 0.62, -1.26));
+            fixed.add(Z.makePlate([[-0.21, 0], [0.21, 0], [0.13, SH + SP[1] + 0.12], [-0.13, SH + SP[1] + 0.12]], 0.24, mats.frameTeal, SP[0], 0.06, -1.26));
+            fixed.add(zroll(0.12, 0.20, mats.frameTeal, SP[0], SH + SP[1], -1.06, 28), box(0.36, 0.10, 0.10, mats.frameTeal, SP[0] - 0.22, snY, -1.26));
             g.add(fixed);
 
             // 上段リールは鋼製タワー架台で支える
@@ -297,7 +300,7 @@
                 });
                 twr.add(box(1.45, 0.12, 0.96, mats.structureSteel, -1.16, baseY - 0.06, 0.98));
                 twr.add(Z.makeCylinderBetween([-1.72, 0.2, 1.30], [-1.72, baseY - 0.2, 0.66], 0.035, mats.structureSteel, 8));
-            } else {
+            } else if (baseY > 0.05) {
                 twr.add(box(3.0, baseY, 3.4, mats.concreteMat, -0.40, baseY / 2, -2.80));
                 twr.add(box(1.46, baseY, 0.86, mats.concreteMat, -1.18, baseY / 2, 0.98));
             }
@@ -307,7 +310,7 @@
             const mandrel = Z.createMandrel(mats, { radius: RB, length: 1.36, backLen: 0.62, gripper: false });
             mandrel.group.position.set(x, P.y, 0);
             g.add(mandrel.group);
-            const support = Z.createOutboardSupport(mats, 1.10, -1);
+            const support = SH < 0.9 ? Z.createOutboardSupport(mats, SH, -1, 0, 1.55, 1.10) : Z.createOutboardSupport(mats, SH, -1);
             support.group.position.set(x, baseY, 0.90);
             g.add(support.group);
 
@@ -324,7 +327,7 @@
             sn.add(snF);
             const snRoll = zroll(SR, 1.24, mats.rubberBelt, SL, 0, 0, 28);
             sn.add(snRoll);
-            const snCyl = Z.createActuator(mats, 0.05, 0.60, mats.safetyOrange);
+            const snCyl = Z.createActuator(mats, 0.05, SH < 0.9 ? 0.38 : 0.60, mats.safetyOrange);
             g.add(sn, snCyl.group);
             function setSnubber(engage, coilR) {
                 const e = clamp01(engage);
@@ -336,39 +339,61 @@
                 sn.rotation.z = a;
                 const c = Math.cos(a);
                 const s = Math.sin(a);
-                snCyl.set([x + SP[0] - 0.36, baseY + 0.62, -0.90], [x + SP[0] - 0.30 * c + 0.08 * s, P.y + SP[1] - 0.30 * s - 0.08 * c, -0.90]);
+                snCyl.set([x + SP[0] - 0.36, baseY + snY, -0.90], [x + SP[0] - 0.30 * c + 0.08 * s, P.y + SP[1] - 0.30 * s - 0.08 * c, -0.90]);
                 return Math.hypot(SP[0] + SL * c, SP[1] + SL * s) - SR;
             }
 
-            // 口出しテーブル（伸縮ブレード＋俯仰）
-            const PV = [1.45, -0.02 + (o.tower ? 0 : 0.05)];
-            const peel = new THREE.Group();
-            peel.position.set(x + PV[0], P.y + PV[1], 0);
-            const DIR = Math.atan2(0.47 - PV[1], 0.80 - PV[0]);
+            // 口出しテーブル：左右のピラーで昇降し、板の下へ伸びて先端を乗せる。板はこの上を右斜め上へ滑り、ピンチロールへ入る
+            const nipX = x + 1.72;
+            const from = Z.upperTangent(x, P.y, o.coilR + 0.004, nipX, passY);      // 満巻コイルから板が離れる点
+            const WORK_A = Math.atan2(passY - from[1], nipX - from[0]);
+            const PVX = x + 1.46;
+            const PVY = from[1] + Math.tan(WORK_A) * (PVX - from[0]) - 0.049 / Math.cos(WORK_A);     // 上面のころが、板の下面に触れる高さ
+            const DOWN = 0.36;                  // 待避の時に下げる量。コイルが細くなると板の傾きが増すので、その下へ逃がす
+            const EXT = 0.36;
+            const pillar = new THREE.Group();   // 固定のガイド
+            [-0.75, 0.75].forEach(function (z) {
+                const h = PVY - DOWN - 0.10 - o.floorY;
+                [-0.055, 0.055].forEach(function (dx) { pillar.add(box(0.035, h, 0.11, mats.frameBlue, PVX + dx, o.floorY + h / 2, z)); });
+                pillar.add(box(0.26, 0.03, 0.20, mats.darkSteel, PVX, o.floorY + 0.015, z));
+            });
+            Z.compactGroup(pillar);
+            g.add(pillar);
+            const lift = new THREE.Group();     // 昇降するピラー
+            lift.position.set(PVX, PVY, 0);
+            const rodF = new THREE.Group();
+            [-0.75, 0.75].forEach(function (z) { rodF.add(box(0.066, 0.50, 0.08, mats.safetyYellow, 0, -0.27, z), box(0.11, 0.10, 0.10, mats.safetyYellow, 0, 0, z)); });
+            rodF.add(zroll(0.040, 1.56, mats.galvSteel, 0, 0, 0, 18));
+            Z.compactGroup(rodF);
+            lift.add(rodF);
+            const peel = new THREE.Group();     // 旋回するテーブル（コイル側へ伸びる）
             const tableF = new THREE.Group();
-            [-0.62, 0.62].forEach(function (z) { tableF.add(box(0.42, 0.10, 0.045, mats.safetyYellow, 0.18, -0.03, z)); });
-            tableF.add(box(0.36, 0.035, 1.20, mats.safetyYellow, 0.18, -0.02, 0), zroll(0.045, 1.44, mats.galvSteel, 0, 0, 0, 18));
+            [-0.60, 0.60].forEach(function (z) { tableF.add(Z.makePlate([[0.05, 0.004], [0.05, -0.05], [-0.10, -0.09], [-0.46, -0.030], [-0.46, 0.004]], 0.04, mats.safetyYellow, 0, 0, z)); });
+            tableF.add(box(0.44, 0.020, 1.20, mats.safetyYellow, -0.20, -0.012, 0));
             Z.compactGroup(tableF);
             const blade = new THREE.Group();
-            blade.add(box(0.44, 0.022, 1.12, mats.galvSteel, 0.19, 0.012, 0));
-            blade.add(Z.makePlate([[0.40, 0.0], [0.52, 0.006], [0.40, 0.024]], 1.10, mats.chromeRoll, 0, 0, 0));
-            for (let i = -2; i <= 2; i++) blade.add(zroll(0.018, 0.12, mats.brass, 0.32, 0.018, i * 0.22, 12));
+            blade.add(box(0.62, 0.020, 1.12, mats.galvSteel, -0.31, 0.012, 0));
+            blade.add(Z.makePlate([[-0.61, 0.002], [-0.72, 0.012], [-0.61, 0.022]], 1.10, mats.chromeRoll, 0, 0, 0));
+            [-0.06, -0.31, -0.55].forEach(function (dx) { blade.add(zroll(0.016, 1.06, mats.brass, dx, 0.020, 0, 12)); });
             Z.compactGroup(blade);
             peel.add(tableF, blade);
-            const peelCyl = Z.createActuator(mats, 0.036, 0.34, mats.safetyOrange);
-            g.add(peel, peelCyl.group);
+            lift.add(peel);
+            const peelCyl = Z.createActuator(mats, 0.030, 0.24, mats.safetyOrange);
+            lift.add(peelCyl.group);
+            g.add(lift);
+            /** 0=下げて畳む / 0.5=上げて板の線に沿わせる / 1=コイル側へ伸ばす */
             function setPeeler(p) {
                 const v = clamp01(p);
                 const rot = Math.min(1, v * 2);
-                const ext = Math.max(0, v * 2 - 1);
-                const a = DIR + (1 - rot) * 1.12;
+                const a = WORK_A + (1 - rot) * 1.12;
+                lift.position.y = PVY - DOWN * (1 - rot);
                 peel.rotation.z = a;
-                blade.position.x = ext * 0.29;
-                peelCyl.set([x + PV[0] + 0.12, P.y + PV[1] - 0.62, 0.70], [x + PV[0] + 0.24 * Math.cos(a), P.y + PV[1] + 0.24 * Math.sin(a), 0.70]);
+                blade.position.x = -Math.max(0, v * 2 - 1) * EXT;
+                peelCyl.set([0.02, -0.46, 0.66], [-0.24 * Math.cos(a), -0.24 * Math.sin(a), 0.66]);
             }
 
             // ピンチロールスタンド
-            const px = x + 1.72;
+            const px = nipX;
             const nip = passY;
             const pr = 0.12;
             const floorY = o.floorY;

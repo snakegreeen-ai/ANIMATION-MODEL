@@ -264,6 +264,8 @@
             equipmentOf: function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(EQUIPMENT_MAP, id) ? EQUIPMENT_MAP[id] : null; },
             viewOf: viewOf,
             weldPoint: function () { const m = weldModel(); return m ? m.getWeldPoint() : null; },
+            weldPos: function () { const p = simEngine.state.telemetry.weldPos; return typeof p === 'number' ? p : null; },
+            cutAgo: function () { const c = simEngine.state.telemetry.exitCutAgo; return typeof c === 'number' ? c : null; },
             coilsOf: function (id) { return Z.app ? Z.focusCoils(currentLineId, id, currentLineId === 'zrm' ? Z.app.models : Z.app[currentLineId + 'Model']) : []; },
             setSee: applySeeThrough,
             setGhost: interactionMgr.setGhost,
@@ -665,9 +667,10 @@
             setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
             const step = st.steps[st.stepIndex];
             const easy = step ? learn.stepText(currentLineId, step.type, st.mode) : null;
+            const guide = !manual && st.mode === 'rolling' && !learn.tour.isOn() && toggleFollow && toggleFollow.checked ? focus.getGuide() : null;     // 「工程を追う」の、映している設備の説明
             const note = st.mode === 'rolling' && tel.note;         // 今の動きの説明（グリッパーの確認など）
             setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。'
-                : note ? note : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
+                : guide ? guide.name + '：' + (guide.say || String(tel.directionText || '')) : note ? note : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
             learn.tour.tick(st);
             weldTracker.update(tel, Boolean(weldModel()) && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
             productButtons.forEach(function (b) {

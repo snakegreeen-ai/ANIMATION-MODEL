@@ -76,7 +76,7 @@
             T('entry_looper', 'refill', '入側ルーパー：板をためる', '縦に並んだロールの間隔を広げたり縮めたりして、板をためたり送り出したりします。', ['cgl_entry_looper']),
             T('cleaning', 'steady', '洗浄：油を落とす', '圧延の油が残っていると、めっきがはがれます。アルカリの液とブラシで洗います。', ['cgl_alkali_dip', 'cgl_electrolytic']),
             T('furnace', 'steady', '焼鈍炉：板を軟らかくする', '約800 ℃まで加熱して、硬くなった板を曲げやすい板に戻します。さびないように、水素と窒素の中で加熱します。', ['cgl_radiant', 'cgl_soaking', 'cgl_atmosphere_gas']),
-            T('pot', 'steady', '亜鉛ポットとエアナイフ', '約460 ℃で溶けた亜鉛に板をくぐらせ、引き上げた所で気体を吹き付けて余分を落とします。めっきの厚さはここで決まります。', ['cgl_zinc_pot', 'cgl_air_knife', 'cgl_snout']),
+            T('pot', 'steady', '亜鉛ポットとエアナイフ', '約460 ℃で溶けた亜鉛に板をくぐらせ、引き上げた所で気体を吹き付けて余分を落とします。めっきの厚さはここで決まります。', ['cgl_zinc_pot', 'cgl_air_knife', 'cgl_snout'], 'eq'),
             T('tower', 'steady', '合金化炉と冷却塔', 'GAという製品では、もう一度加熱して亜鉛と鉄を混ざり合わせます。塗装しやすく、溶接しやすい板になります。', ['cgl_ga_furnace', 'cgl_cooling_tower']),
             T('finishing', 'steady', '調質圧延：表面と形を整える', 'ごく軽く（1 %ほど）圧延し、表面のざらつきと平らさを整えます。', ['cgl_spm', 'cgl_tension_leveler']),
             T('coater', 'steady', 'コーター：薄い保護膜を塗る', '白さびを防ぐ処理液を薄く塗り、乾かします。', ['cgl_roll_coater', 'cgl_coater_oven']),

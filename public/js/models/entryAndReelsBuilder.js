@@ -44,7 +44,7 @@
             Z.addCarPit(pit, mats, x, L.PIT_Z0, L.PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W);
             Z.compactGroup(pit);
             root.add(pit);
-            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(REEL_Y, minR || L.COIL_R) });     // 低いリールの台車も、スキッドへ移る時はPORと同じ高さまで上げる
+            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(L.LIFT_Y, minR || L.COIL_R) });     // 低いリールの台車も、スキッドを越える高さまで上げる
             car.group.position.x = x;
             root.add(car.group);
             tag(root, id);
@@ -64,7 +64,7 @@
                     const ln = clamp01(liftNorm);
                     const z = L.SKID_Z * (1 - zn);
                     car.setZ(z);
-                    const table = car.setTable(car.low + (Z.saddleApexFor(reelY, r) - car.low) * ln + (REEL_Y - reelY) * clamp01(raise || 0));
+                    const table = car.setTable(car.low + (Z.saddleApexFor(reelY, r) - car.low) * ln + (L.LIFT_Y - reelY) * clamp01(raise || 0));
                     const carried = table + r / Math.cos(Z.SADDLE_ANGLE);
                     // スキッド上では、サドルが接触するまでコイルはスキッドに載ったまま
                     const coilY = zn < 0.02 && onSkid !== false ? Math.max(rest, carried) : carried;
@@ -111,7 +111,7 @@
             tag(g, id);
             scene.add(g);
 
-            const support = Z.createOutboardSupport(mats, reelY, opts.supportDir, opts.supportReach, opts.supportOpen);
+            const support = Z.createOutboardSupport(mats, reelY, opts.supportDir, opts.supportReach, opts.supportOpen, opts.supportPivot);
             support.group.position.set(x, 0, 0.90);
             tag(support.group, opts.outboardId);
             scene.add(support.group);
@@ -265,14 +265,14 @@
         // ------------------------------------------------------------
         const snG = new THREE.Group();
         snG.position.x = L.POR_X;
-        const snP = [-1.18, 2.02];
+        const snP = [-1.18, REEL_Y + 0.92];
         const snArmL = 1.12;
         const snR = 0.11;
         const snCol = new THREE.Group();
         snCol.add(box(0.56, 0.07, 0.56, mats.darkSteel, snP[0], 0.035, -1.26));
-        snCol.add(Z.makePlate([[-0.22, 0], [0.22, 0], [0.14, 2.20], [-0.14, 2.20]], 0.24, mats.frameTeal, snP[0], 0.06, -1.26));
+        snCol.add(Z.makePlate([[-0.22, 0], [0.22, 0], [0.14, snP[1] + 0.18], [-0.14, snP[1] + 0.18]], 0.24, mats.frameTeal, snP[0], 0.06, -1.26));
         snCol.add(zroll(0.13, 0.20, mats.frameTeal, snP[0], snP[1], -1.06, 28));
-        snCol.add(box(0.36, 0.10, 0.10, mats.frameTeal, snP[0] - 0.24, 1.10, -1.26));
+        snCol.add(box(0.36, 0.10, 0.10, mats.frameTeal, snP[0] - 0.24, snP[1] - 0.92, -1.26));
         Z.compactGroup(snCol);
         const snArm = new THREE.Group();
         snArm.position.set(snP[0], snP[1], 0);
@@ -302,7 +302,7 @@
             snArm.rotation.z = a;
             const c = Math.cos(a);
             const n = Math.sin(a);
-            snCyl.set([snP[0] - 0.40, 1.10, -0.90], [snP[0] - 0.32 * c + 0.10 * n, snP[1] - 0.32 * n - 0.10 * c, -0.90]);
+            snCyl.set([snP[0] - 0.40, snP[1] - 0.92, -0.90], [snP[0] - 0.32 * c + 0.10 * n, snP[1] - 0.32 * n - 0.10 * c, -0.90]);
             return { angle: a, gap: Math.hypot(snP[0] + snArmL * c, snP[1] + snArmL * n - REEL_Y) - r - snR };
         }
 
@@ -343,7 +343,7 @@
         plG.add(plFix, plMove);
         tag(plG, 'por_peeler');
         scene.add(plG);
-        // 作業位置：満巻コイルからピンチロールへ向かう板の線に合わせて傾け、板の下面すれすれまで上げる
+        // 作業位置：満巻コイルの上から、右斜め上のピンチロールへ向かう板の線に合わせて傾け、板の下面すれすれまで上げる
         const lineFrom = Z.upperTangent(L.POR_X, REEL_Y, L.COIL_R, L.PINCH_X, L.PASS_Y);
         const lineTan = (L.PASS_Y - lineFrom[1]) / (L.PINCH_X - lineFrom[0]);
         const WORK_A = Math.atan(lineTan);
@@ -378,7 +378,7 @@
         tag(leftSkid, 'left_coil_car');
         leftCoilCar.root.add(leftSkid);
 
-        const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, gripper: false });
+        const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, supportOpen: 1.50, supportPivot: 1.10, gripper: false });
         const ltrReel = createReel(L.LTR_X, 'ltr', { gripDir: -1, reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
         const rtrReel = createReel(L.RTR_X, 'rtr', { gripDir: 1, reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
 

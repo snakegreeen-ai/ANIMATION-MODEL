@@ -144,6 +144,7 @@
         const dirS = Z.makePlate([[-0.05, 0], [0, 0], [0.24, -1.35], [0.19, -1.35]], 1.34, mats.galvSteel, bcx + 0.02, DF - 0.12, 0);
         bx.add(dirS);
         Z.finishDetail(root, bx, 'cgl_exit_shear');
+        const sampleTable = Z.createSampleTable(root, mats, { cutX: L.SHEAR_X + 0.05, passY: DY, deckY: DF, id: 'cgl_sample_table', sheetMat: mats.stripZinc });
 
         // ============================================================
         // 3. 振分けゲート・デフレクターロール・搬送テーブル
@@ -334,7 +335,8 @@
             return s;
         });
         /**
-         * シャー〜リール i の帯鋼。o: { radius, head, tail, on }
+         * シャー〜リール i の帯鋼。o: { radius, head, tail, on, feed }
+         * feed(m)=切り取るために、刃から先へ少しだけ送った長さ（head の代わりに使う）
          * head(0〜1)=先端の通板割合（1=巻付き済み）、tail(0〜1)=切断した尾端が抜けた割合
          */
         function setReelLine(i, o) {
@@ -351,7 +353,7 @@
             const a0 = list.findIndex(function (p) { return Math.abs(Math.hypot(p[0] - R.x, p[1] - R.y) - r) < 1e-4; });
             const full = a0 >= 0 ? list.slice(0, Math.min(list.length - 1, a0 + 4)) : list;
             const t = Number(q.tail);
-            const h = Number(q.head);
+            const h = q.feed > 0 && isFinite(q.feed) ? q.feed / Z.stripPathLength(full) : Number(q.head);
             if (t > 0) s.setPoints(Z.trimStripPath(full.slice().reverse(), 1 - clamp01(t)).reverse());
             else s.setPoints(Z.trimStripPath(full, isFinite(h) ? h : 1));
             if (t >= 0.999 || h <= 0.001) s.mesh.visible = false;
@@ -364,6 +366,7 @@
 
         return {
             exitShear: shear,
+            sampleTable: sampleTable,
             setGate: setGate,
             reels: reels,
             exitTransfer: ts,

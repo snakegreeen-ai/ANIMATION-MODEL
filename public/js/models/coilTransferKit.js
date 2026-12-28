@@ -80,9 +80,15 @@
         const carsRoot = new THREE.Group();
         const carPits = new THREE.Group();
         const reach = o.reels.map(function (r) { return Z.saddleApexFor(r.y, R); });
+        const clear = reach.map(function (v) { return Math.max(v, Z.saddleApexFor(CY, R) + 0.08); });       // 横行台車の受け台を越える高さ
+        /** 上げきった時の受け台の高さ。リールが受渡しの位置より低い時は、横行台車から離れた後に、前進しながら下ろす */
+        const topAt = function (i, zn) {
+            const k = clamp01((zn - 0.26) / 0.13);
+            return clear[i] + (reach[i] - clear[i]) * k * k * (3 - 2 * k);
+        };
         const cars = porX.map(function (x, i) {
             Z.addCarPit(carPits, mats, x, -1.05, T.z1, o.pitDepth, half, { z0: T.z0, z1: T.z1, y: -T.depth });
-            const car = Z.createCoilCar(mats, { pit: o.pitDepth, saddleLen: 1.0, reach: reach[i], low: -0.68 });
+            const car = Z.createCoilCar(mats, { pit: o.pitDepth, saddleLen: 1.0, reach: clear[i], low: -0.68 });
             car.group.position.x = x;
             carsRoot.add(car.group);
             return car;
@@ -94,7 +100,7 @@
         const carCoils = porX.map(function (x) { return coilAt(x, CY, WZ); });
 
         /** 横行台車上のコイルに受け台が触れる昇降量（0〜1） */
-        const carTouch = cars.map(function (c, i) { return (Z.saddleApexFor(CY, R) - c.low) / (reach[i] - c.low); });
+        const carTouch = cars.map(function (c, i) { return (Z.saddleApexFor(CY, R) - c.low) / (clear[i] - c.low); });
         /** 0=受取位置(コンベヤ列) / 1=リール芯。lift 0=最下降 / 1=リール芯高さ */
         function setCarPose(i, zNorm, liftNorm) {
             const zn = clamp01(zNorm);
@@ -102,7 +108,7 @@
             const car = cars[i];
             const z = WZ * (1 - zn);
             car.setZ(z);
-            const table = car.setTable(car.low + (reach[i] - car.low) * ln);
+            const table = car.setTable(car.low + (topAt(i, zn) - car.low) * ln);
             const carried = table + R / Math.cos(Z.SADDLE_ANGLE);
             const y = zn < 0.01 ? Math.max(CY, carried) : carried;
             carCoils[i].group.position.set(porX[i], y, z);
@@ -122,7 +128,7 @@
             carTouch: carTouch,
             setCarPose: setCarPose,
             /** コイル芯高さcyに対応する昇降量 */
-            liftFor: function (i, cy) { return clamp01((Z.saddleApexFor(cy, R) - cars[i].low) / (reach[i] - cars[i].low)); },
+            liftFor: function (i, cy) { return clamp01((Z.saddleApexFor(cy, R) - cars[i].low) / (clear[i] - cars[i].low)); },
             /** 横行位置 0=コンベヤ端 / 1=遠い方のリール前。reelNorm はリール1・2の正面に当たる値 */
             reelNorm: porX.map(function (x) { return (x - o.stationX) / span; }),
             setTransfer: function (norm) {
