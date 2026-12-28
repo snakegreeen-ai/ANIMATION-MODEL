@@ -243,12 +243,12 @@
         function rebuildLabels() {
             labelElements.length = 0;
             if (!labelLayerEl) return;
-            labelLayerEl.innerHTML = '';
+            labelLayerEl.textContent = '';
             EQUIPMENT_LIST.forEach(function (eq) {
                 const el = document.createElement('button');
                 el.type = 'button';
                 el.className = 'label-3d-pin';
-                el.textContent = eq.shortName;
+                el.textContent = global.ZRM.nameLang.shortOf(eq);
                 el.dataset.eqId = eq.id;
                 el.addEventListener('click', function (ev) {
                     ev.stopPropagation();
@@ -335,6 +335,8 @@
             getFloor1Transparent: function () { return isFloor1Transparent; },
             getElecWallTransparent: function () { return isElecWallTransparent; },
             /** 機器の3D部品。動いている部品を追う視点が使う */
+            /** 名前の言語が替わった時に、3D画面の札だけを書き直す */
+            refreshNames: function () { labelElements.forEach(function (l) { l.el.textContent = global.ZRM.nameLang.shortOf(l.eq); }); },
             getMeshes: function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(meshIndex, id) ? meshIndex[id] : []; },
             getIndexedEquipmentIds: function () {
                 return Object.keys(meshIndex).filter(function (id) { return Boolean(EQUIPMENT_MAP[id]); });

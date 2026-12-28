@@ -84,7 +84,7 @@
                 { fx: [['W ≈ K·D·\\sqrt{\\frac{v}{P}}', '付着量の目安の式です。係数は設備ごとの実績から決めます。']], follow: 'eq', control: ['c_coating'] }),
             L('tower', 'steady', '6. 合金化と冷却', 'GAでは、めっきの直後に約500 ℃へ加熱し、鉄を亜鉛の膜へ広げます。その後、固まるまで塔の上へ送りながら冷やします。', ['cgl_ga_furnace', 'cgl_mobile_cooler', 'cgl_after_cooler', 'cgl_top_roll', 'cgl_quench'],
                 ['合金化が足りないと表面にむらが出て、進みすぎると加工の時に粉のようにはがれます。', '固まる前にロールへ触れると、跡が付きます。'], { control: ['c_heat', 'c_flow'] }),
-            L('finishing', 'steady', '7. 調質圧延とレベラー', '1 %ほどの伸びを与えて、曲げた時のしわを防ぎ、表面のざらつきを写します。伸び率は、前後のロールの速さの差から求めます。', ['cgl_spm', 'cgl_elongation_meter', 'cgl_spm_balance', 'cgl_tension_leveler', 'cgl_bridle5'],
+            L('finishing', 'steady', '7. 調質圧延とレベラー', '1 %ほどの伸びを与えて、曲げた時のしわを防ぎ、表面のざらつきを写します。伸び率は、前後のロールの速さの差から求めます。溶接点が来るとSPMだけを自動で減速し、中間ルーパーで差を吸収します。製品によっては、SPMやレベラーを使いません。', ['cgl_mid_looper', 'cgl_spm', 'cgl_elongation_meter', 'cgl_spm_balance', 'cgl_tension_leveler', 'cgl_bridle5'],
                 ['ロールに付いた亜鉛の粉は、同じ間隔のくぼみ傷になります。ロールの表面をこまめに調べます。', '溶接点ではロールを開くか荷重を下げます。'],
                 { fx: [['e = \\frac{v_{2} − v_{1}}{v_{1}}×100', '前後の板の速さから求める、伸び率（%）です。']], theory: 'tension', control: ['c_tension', 'c_shape'] }),
             L('coater', 'steady', '8. 後処理の塗布', 'ロールで薄い膜を塗り、乾燥炉で固めます。膜の厚さは、ロールの押付けと回る速さで決まります。', ['cgl_roll_coater', 'cgl_coater_oven', 'cgl_exit_looper'],

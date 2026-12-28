@@ -89,6 +89,9 @@
                             <button type="button" data-theme-choice="light">白基調</button>
                         </div>
                     </div>
+                    <div class="setting-row" title="説明の文は、日本語のままです"><span>機器名・用語</span>
+                        <div class="segmented" role="group" aria-label="機器名と用語の言語"><button type="button" data-name-lang="ja">日本語</button><button type="button" data-name-lang="en">English</button></div>
+                    </div>
                     <label class="setting-row"><span>画質</span>
                         <select id="quality-select">
                             <option value="minimal">極低画質（安定を最優先）</option>
@@ -117,7 +120,8 @@
                 <button type="button" id="btn-close-left" class="btn-icon" aria-label="機器一覧を閉じる"><svg><use href="#i-close"/></svg></button>
             </div>
             <div class="search-box">
-                <input type="search" id="equipment-search" placeholder="機器名で検索" aria-label="機器名で検索" autocomplete="off" maxlength="80">
+                <input type="search" id="equipment-search" placeholder="機器名で検索（英語も可）" aria-label="機器名で検索。英語でも探せます" autocomplete="off" maxlength="60">
+                <div class="search-lang"><span>名前の表示</span><div class="segmented is-small" role="group" aria-label="機器名と用語の言語"><button type="button" data-name-lang="ja">日本語</button><button type="button" data-name-lang="en">English</button></div></div>
             </div>
             <div id="equipment-tree" class="equipment-tree"></div>
         </aside>
@@ -227,6 +231,8 @@
                         <button type="button" data-product="GA" title="合金化溶融亜鉛めっき">GA</button>
                     </div>
                 </div>
+                <label class="check-wrap" data-for-line="cgl" title="調質圧延機（SPM）を使うか選びます。使わない製品では、ロールを開いたまま板を通し、溶接点が来ても減速しません" hidden><input type="checkbox" id="toggle-spm" data-use="spm" checked><span>SPM使用</span></label>
+                <label class="check-wrap" data-for-line="cgl" title="テンションレベラー（TLV）を使うか選びます。使わない製品では、ロールを離して、板をまっすぐ通します" hidden><input type="checkbox" id="toggle-tlv" data-use="tl" checked><span>TLV使用</span></label>
                 <label class="select-wrap" data-for-line="zrm"><span>パス数</span>
                     <select id="pass-count-select">
                         <option value="3">3パス</option>
@@ -306,7 +312,8 @@
     <dialog id="glossary-dialog" class="help-dialog learn-dialog is-narrow" aria-labelledby="glossary-title">
         <form method="dialog"><button class="btn-icon" aria-label="用語集を閉じる"><svg><use href="#i-close"/></svg></button></form>
         <h2 id="glossary-title">用語集</h2>
-        <div class="search-box"><input type="search" id="glossary-search" placeholder="用語・読み・意味で検索" aria-label="用語を検索" autocomplete="off" maxlength="60"></div>
+        <div class="search-box"><input type="search" id="glossary-search" placeholder="用語・読み・英語・略称で検索" aria-label="用語を検索。英語や略称でも探せます" autocomplete="off" maxlength="60">
+            <div class="search-lang"><span>用語の表示</span><div class="segmented is-small" role="group" aria-label="機器名と用語の言語"><button type="button" data-name-lang="ja">日本語</button><button type="button" data-name-lang="en">English</button></div></div></div>
         <div id="glossary-list" class="learn-scroll"></div>
     </dialog>
 
@@ -350,6 +357,8 @@
     <script src="data/hsmProcessData.js"></script>
     <script src="data/uiProfileData.js"></script>
     <script src="data/tourData.js"></script>
+    <script src="js/fuzzySearch.js"></script>
+    <script src="data/areaEnglishData.js"></script>
     <script src="data/glossaryData.js"></script>
     <script src="data/safetyData.js"></script>
     <script src="data/unitData.js"></script>
@@ -486,6 +495,7 @@
     <script src="js/uiMonitor.js"></script>
     <script src="js/uiElecPanel.js"></script>
     <script src="js/uiDetailPanel.js"></script>
+    <script src="js/nameLang.js"></script>
     <script src="js/uiPreferences.js"></script>
     <script src="js/uiWeldTracker.js"></script>
     <script src="js/weldFollow.js"></script>

@@ -160,10 +160,11 @@
 
         // --- 高架デッキ ---
         const addDeck = ctx.units.addDeck;
+        const hole = ctx.units.bridleHole;
         const S = L.PROCESS_SHIFT;
         addDeck(L.ENTRY_LINE.DECK);
-        addDeck({ x0: L.LOOPERS.entry.x1 + 0.1, x1: 6.65 + S, y: 3.85, half: 2.65, cols: [-10.3, -4.6, 0.0, 4.6, 9.2, 13.8, 18.4, 21.0] });
-        addDeck({ x0: 11.9 + S, x1: L.LOOPERS.pre.x0 - 0.1, y: 3.85, half: 2.35, cols: [12.6 + S, 15.1 + S, 17.6 + S] });
+        addDeck({ x0: L.LOOPERS.entry.x1 + 0.1, x1: 6.65 + S, y: 3.85, half: 2.65, cols: [-10.3, -4.6, 0.0, 4.6, 9.2, 13.8, 18.4, 21.0], holes: [hole(L.BRIDLES[1], 4), hole(L.BRIDLES[2], 4), hole(L.BRIDLES[3], 2)] });
+        addDeck({ x0: 11.9 + S, x1: L.LOOPERS.pre.x0 - 0.1, y: 3.85, half: 2.35, cols: [12.6 + S, 15.1 + S, 17.6 + S], holes: [hole(L.BRIDLES[4], 2)] });
     }
 
     global.ZRM.pltcmFloorHoles = pltcmFloorHoles;

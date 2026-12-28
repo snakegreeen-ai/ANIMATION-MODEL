@@ -54,7 +54,7 @@
             shown = list;
             names.textContent = '';
             items = list.map(function (s) {
-                const el = make('span', '', String(s[0]));
+                const el = make('span', '', String(s[0]).replace(/ルーパー$/, '\u200bルーパー'));       // 長い名前は「入側／ルーパー」の所で折り返す
                 names.appendChild(el);
                 return el;
             });

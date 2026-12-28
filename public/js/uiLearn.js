@@ -215,31 +215,30 @@
         // 用語集
         // ------------------------------------------------------------
         const search = $('glossary-search');
-        // 全角と半角、大文字と小文字、カタカナとひらがなの違いを区別しない
-        const plain = function (s) { return String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); };
         function renderGlossary(query) {
             const list = $('glossary-list');
             if (!list) return;
-            const q = plain(query || '').trim();
+            const found = Z.searchGlossary(query);         // 空なら null。言葉があれば、よく合う順に並ぶ
+            const en = Z.nameLang.get() === 'en';
             list.textContent = '';
             let group = null;
-            let count = 0;
-            Z.GLOSSARY.forEach(function (g) {
-                if (q && ![g.term, g.read, g.text].concat(g.alias).some(function (s) { return plain(s).indexOf(q) !== -1; })) return;
-                if (g.group !== group) { group = g.group; list.appendChild(make('h3', '', group)); }
+            if (found && found.near) list.appendChild(make('p', 'search-note', 'そのままの言葉が見つからないため、近い言葉を出しています。'));
+            (found ? found.hits.map(function (h) { return h.item; }) : Z.GLOSSARY).forEach(function (g) {
+                if (!found && g.group !== group) { group = g.group; list.appendChild(make('h3', '', group)); }
                 const item = make('div', 'glossary-item');
-                const dt = make('div', 'glossary-term', g.term);
-                dt.appendChild(make('span', '', g.read));
+                const dt = make('div', 'glossary-term', Z.nameLang.termOf(g));
+                dt.appendChild(make('span', '', en ? g.term + '（' + g.read + '）' : g.read + '　' + g.en));
                 item.appendChild(dt);
                 item.appendChild(make('p', '', g.text));
-                if (g.alias.length) item.appendChild(make('p', 'glossary-alias', '別の書き方：' + g.alias.join('、')));
+                const other = g.alias.concat(g.enAlias);
+                if (other.length) item.appendChild(make('p', 'glossary-alias', '別の書き方：' + other.join('、')));
                 item.dataset.term = g.term;
                 list.appendChild(item);
-                count += 1;
             });
-            if (!count) list.appendChild(make('p', 'tree-empty', '該当する用語が見つかりませんでした。'));
+            if (found && !found.hits.length) list.appendChild(make('p', 'tree-empty', '該当する用語が見つかりませんでした。'));
         }
         on(search, 'input', function () { renderGlossary(search.value); });
+        Z.nameLang.onChange(function () { if (dialogs.glossary && dialogs.glossary.open) renderGlossary(search ? search.value : ''); tour.refresh(); });
         /** term を渡すと、その用語の所を開く */
         function openGlossary(term) {
             if (!openDialog(dialogs.glossary)) return false;
@@ -303,7 +302,7 @@
             if (terms.length) {
                 const t = make('div', 'tour-chips');
                 t.appendChild(make('span', '', '用語'));
-                terms.forEach(function (g) { t.appendChild(button('chip', g.term, function () { openGlossary(g.term); })); });
+                terms.forEach(function (g) { t.appendChild(button('chip', Z.nameLang.termOf(g), function () { openGlossary(g.term); })); });
                 box.appendChild(t);
             }
             const hz = Z.safety.hazardsFor(eq);

@@ -1,6 +1,6 @@
 /**
  * V7 CGL 後処理ビルダー
- * #4ブライドル → 4Hi調質圧延機（スキンパス） → #5ブライドル → テンションレベラー → #6ブライドル
+ * #4ブライドル → 中間ルーパー（縦型） → SPM入側ブライドル → 4Hi調質圧延機（スキンパス） → #5ブライドル → テンションレベラー → #6ブライドル
  * → 縦型ロールコーター（化成処理） → 乾燥炉 → 冷却 → 出側縦型ルーパー
  */
 (function (global) {
@@ -22,8 +22,8 @@
         const RL = Z.stripRoll;
         const PASS = L.PASS_Y;
         const HT = L.HT;
-        const U = ctx.units;
-        const reg = ctx.processRolls;
+        const U = ctx.unitsMid;             // 中間ルーパーから先は、めっきとは別の速さで回る
+        const reg = ctx.midRolls;
         const plate = mats.checkerPlate || mats.galvSteel;
 
         function done(g, f, id) {
@@ -33,7 +33,8 @@
             root.add(g);
         }
 
-        const br4 = U.buildBridleUnit(L.BRIDLES.b4, PASS, 0, 'cgl_bridle4');
+        const br4 = ctx.units.buildBridleUnit(L.BRIDLES.b4, PASS, 0, 'cgl_bridle4');
+        const br4b = U.buildBridleUnit(L.BRIDLES.b4b, PASS, 0, 'cgl_bridle4b');
         const br5 = U.buildBridleUnit(L.BRIDLES.b5, PASS, 0, 'cgl_bridle5');
         const br6 = U.buildBridleUnit(L.BRIDLES.b6, PASS, 0, 'cgl_bridle6');
 
@@ -86,7 +87,7 @@
             const m = Z.makeMillRoll(mats, r, body, { neck: neck, drive: drive });
             u.add(m, Z.compactGroup(Z.makeChockPair(mats, chock)));
             sg.add(u);
-            reg.push({ mesh: m, radius: r, inverted: sign > 0 });
+            ctx.spmRolls.push({ mesh: m, radius: r, inverted: sign > 0 });
             return u;
         }
         const wrU = rollUnit(WR, PASS + oW, mats.workRoll, 0.115, true, wrChock, 1);
@@ -206,49 +207,55 @@
         const tg = new THREE.Group();
         const tf = new THREE.Group();
         const tlRolls = [];
+        // 板より上の部品と下の部品を別の組にし、使わない時は上下へ離して、板に触れないようにする
+        const jaw = { up: new THREE.Group(), low: new THREE.Group() };
+        const side = function (y) { return y > PASS ? jaw.up : jaw.low; };
         [-0.92, 0.92].forEach(function (z) {
             tf.add(box(2.90, 0.26, 0.18, mats.frameTeal, tx, 0.95, z), box(2.90, 0.26, 0.18, mats.frameTeal, tx, 2.72, z));
             [-1.36, -0.46, 0.46, 1.36].forEach(function (dx) { tf.add(box(0.18, 2.85, 0.18, mats.frameTeal, tx + dx, 1.425, z), box(0.42, 0.05, 0.40, mats.darkSteel, tx + dx, 0.025, z)); });
         });
         [-1.36, 1.36].forEach(function (dx) { tf.add(box(0.16, 0.20, 1.84, mats.frameTeal, tx + dx, 2.72, 0), box(0.16, 0.20, 1.84, mats.frameTeal, tx + dx, 0.95, 0)); });
+        const jf = { up: new THREE.Group(), low: new THREE.Group() };       // 上下の組の、回らない部品
+        const fixed = function (y) { return y > PASS ? jf.up : jf.low; };
         [[-0.90, 1], [0.0, -1], [0.90, 1]].forEach(function (u, k) {
             const x = tx + u[0];
             const s = u[1];                               // 1=下側ロールが押し上げる
             const r = k === 2 ? 0.060 : 0.036;
             const push = k === 2 ? 0.018 : 0.030;
             const y = PASS - s * (r + HT) + s * push;
-            tlRolls.push(RL(x, y, r + HT, s > 0 ? -1 : 1));
+            tlRolls.push({ x: x, y: y, r: r + HT, s: s, push: push });
             const w = zroll(r, 1.44, mats.workRoll, x, y, 0, 22);
-            tg.add(w);
-            reg.push({ mesh: w, radius: r, inverted: s < 0 });
+            side(y).add(w);
+            ctx.tlRolls.push({ mesh: w, radius: r, inverted: s < 0 });
             // 中間ロール2本・分割バックアップローラー・カセット
             [-1, 1].forEach(function (e) {
                 const ix = x + e * 0.058;
                 const iy = y - s * Math.sqrt(Math.max(0.0001, Math.pow(r + 0.048, 2) - 0.058 * 0.058));
                 const im = zroll(0.048, 1.42, mats.chromeRoll, ix, iy, 0, 22);
-                tg.add(im);
-                reg.push({ mesh: im, radius: 0.048, inverted: s > 0 });
-                for (let i = -2; i <= 2; i++) tf.add(zroll(0.062, 0.13, mats.galvSteel, x + e * 0.080, iy - s * 0.108, i * 0.28, 20));
+                side(iy).add(im);
+                ctx.tlRolls.push({ mesh: im, radius: 0.048, inverted: s > 0 });
+                for (let i = -2; i <= 2; i++) fixed(iy).add(zroll(0.062, 0.13, mats.galvSteel, x + e * 0.080, iy - s * 0.108, i * 0.28, 20));
             });
             const by = y - s * (0.40);
-            tf.add(box(0.46, 0.22, 1.62, mats.frameBlue, x, by, 0), box(0.38, 0.06, 1.70, mats.safetyYellow, x, by - s * 0.14, 0));
+            fixed(by).add(box(0.46, 0.22, 1.62, mats.frameBlue, x, by, 0), box(0.38, 0.06, 1.70, mats.safetyYellow, x, by - s * 0.14, 0));
             // 反対側の押えロール（帯鋼の巻付け角を決める）
             [-1, 1].forEach(function (e) {
                 const px = x + e * 0.25;
                 const hr = 0.055;
                 const py = PASS + s * (hr + HT) ;
                 const h = zroll(hr, 1.44, mats.chromeRoll, px, py, 0, 22);
-                tg.add(h);
-                reg.push({ mesh: h, radius: hr, inverted: s > 0 });
-                [-0.80, 0.80].forEach(function (z) { tf.add(box(0.12, 0.26, 0.10, mats.frameBlue, px, py + s * 0.14, z)); });
+                side(py).add(h);
+                ctx.tlRolls.push({ mesh: h, radius: hr, inverted: s > 0 });
+                [-0.80, 0.80].forEach(function (z) { fixed(py).add(box(0.12, 0.26, 0.10, mats.frameBlue, px, py + s * 0.14, z)); });
             });
-            tf.add(box(0.72, 0.18, 1.70, mats.frameBlue, x, PASS + s * 0.36, 0));
+            fixed(PASS + s * 0.36).add(box(0.72, 0.18, 1.70, mats.frameBlue, x, PASS + s * 0.36, 0));
             // 昇降ジャッキ
             [-0.60, 0.60].forEach(function (z) { tf.add(post(0.055, 0.44, mats.safetyOrange, x, s > 0 ? 1.02 : 2.44, z, 18), post(0.032, 0.36, mats.workRoll, x, s > 0 ? 2.28 : 1.12, z, 14)); });
         });
         const tcm = Z.makeCoolingMotor(0.13, 0.30, mats.motorBody, mats.darkSteel);
         tcm.position.set(tx, 2.92, -0.60);
         tf.add(tcm, xroll(0.04, 2.6, mats.galvSteel, tx, 2.92, -0.15, 14), box(1.4, 0.30, 0.02, Z.makeSignMaterial(['テンションレベラー'], '#1f3a5a', '#ffffff', 1.4, 0.30), tx, 2.72, 1.02));
+        [jaw.up, jaw.low].forEach(function (j, i) { const q = i ? jf.low : jf.up; Z.compactGroup(q); j.add(q); tg.add(j); });
         done(tg, tf, 'cgl_tension_leveler');
         U.addLocalHmiStand(tx + 1.4, 0, 2.0);
 
@@ -350,25 +357,53 @@
         done(og, of, 'cgl_coater_oven');
 
         // ============================================================
-        // 4. 出側縦型ルーパー
+        // 4. 中間ルーパー（SPMの手前）と出側ルーパー。どちらも縦型
         // ============================================================
-        const E = L.LOOPERS.exit;
-        const looper = Z.createVerticalLooper(root, mats, {
-            x0: E.x0, n: E.n, pitch: L.LOOP_PITCH, r: L.LOOP_R, y: E.y, yLow: E.yLow, yHigh: E.yHigh, top: E.top, id: 'cgl_exit_looper', name: '出側ルーパー',
-            onRoll: function (r) { ctx.loopRolls.push(Object.assign(r, { from: 'proc', to: 'exit' })); }
+        const loopers = [['mid', '中間ルーパー', 'proc', 'mid'], ['exit', '出側ルーパー', 'mid', 'exit']].map(function (q) {
+            const E = L.LOOPERS[q[0]];
+            const u = Z.createVerticalLooper(root, mats, {
+                x0: E.x0, n: E.n, pitch: E.pitch, r: E.r, y: E.y, yLow: E.yLow, yHigh: E.yHigh, top: E.top, id: 'cgl_' + q[0] + '_looper', name: q[1],
+                onRoll: function (r) { ctx.loopRolls.push(Object.assign(r, { from: q[2], to: q[3] })); }
+            });
+            u.strip.mesh.material = ctx.coatMats.strip;
+            u.strip.mesh.name = 'cgl_strip_' + q[0] + '_looper';
+            return u;
         });
-        looper.strip.mesh.material = ctx.coatMats.strip;
-        looper.strip.mesh.name = 'cgl_strip_exit_looper';
+        const midLooper = loopers[0];
+        const looper = loopers[1];
+
+        const lead = Z.createStrip(mats, 90);
+        lead.mesh.name = 'cgl_strip_mid';
+        lead.mesh.material = ctx.coatMats.strip;
+        lead.setPoints(Z.solveStripPath([P(L.BRIDLES.b4 - 0.95, PASS)].concat(br4, [P(midLooper.xa - 0.35, PASS)])));
+        root.add(lead.mesh);
 
         const strip = Z.createStrip(mats, 460);
         strip.mesh.name = 'cgl_strip_finish';
         strip.mesh.material = ctx.coatMats.strip;
-        strip.setPoints(Z.solveStripPath([P(L.BRIDLES.b4 - 0.95, PASS)].concat(br4, br5, tlRolls, br6, [cUp, RL(topX[0], TY, tc, -1), RL(topX[1], TY, tc, -1), cDn, P(looper.xa - 0.35, PASS)])));
+        const TL_OPEN = 0.07;                // 使わない時に、上下のロールを板から離す量（m）
+        let tlUse = null;
+        /** テンションレベラー。1=使う（ロールを板に押し込む） / 0=使わない（上下へ離し、板はまっすぐ通る） */
+        function setLeveler(v) {
+            const k = typeof v === 'number' && isFinite(v) ? clamp01(v) : 1;
+            if (tlUse !== null && Math.abs(k - tlUse) < 1e-4) return tlUse;
+            tlUse = k;
+            const d = TL_OPEN * (1 - k);
+            jaw.up.position.y = d;
+            jaw.low.position.y = -d;
+            // 押込みより大きく離れたロールは、もう板に触れていない
+            const touch = tlRolls.filter(function (r) { return d < r.push; }).map(function (r) { return RL(r.x, r.y - r.s * d, r.r, r.s > 0 ? -1 : 1); });
+            strip.setPoints(Z.solveStripPath([P(midLooper.xb + 0.35, PASS)].concat(br4b, br5, touch, br6, [cUp, RL(topX[0], TY, tc, -1), RL(topX[1], TY, tc, -1), cDn, P(looper.xa - 0.35, PASS)])));
+            return tlUse;
+        }
+        setLeveler(1);
         root.add(strip.mesh);
-        ctx.mainStrips.push(strip, looper.strip);
+        ctx.mainStrips.push(lead, midLooper.strip, strip, looper.strip);
 
         return {
+            midLooper: midLooper,
             exitLooper: looper,
+            setLeveler: setLeveler, getLeveler: function () { return tlUse; },
             setSpmGap: function (v) { gapOpen = clamp01(v); setSpmGap(gapOpen); },
             setRollChangerMirrored: changer.setMirrored, setRollChanger: setRollChanger,
             rollChanger: changer,

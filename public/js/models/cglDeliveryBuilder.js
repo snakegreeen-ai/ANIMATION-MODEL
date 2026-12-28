@@ -134,17 +134,15 @@
         of.add(box(0.9, 0.22, 0.02, Z.makeSignMaterial(['静電オイラー'], '#1f3a5a', '#ffffff', 0.9, 0.22), ox, DY + 0.42, 1.03), box(0.95, 0.06, 0.06, mats.frameTeal, ox, DY + 0.42, 0.98));
         done(og, of, 'cgl_oiler');
 
-        const shear = U.buildShear(L.SHEAR_X, DY, DF, 'cgl_exit_shear');
+        const shear = U.buildShear(L.SHEAR_X, DY, DF, 'cgl_exit_shear', { fly: 0.12 });      // 走間カット：板と同じ速さで前後する
         // クロップ（切り端）回収箱：デッキ開口の下
         const bx = new THREE.Group();
         const bcx = L.SHEAR_X + 0.42;
         bx.add(box(1.30, 0.06, 1.70, mats.darkSteel, bcx, 0.18, 0), box(1.30, 0.80, 0.05, mats.safetyYellow, bcx, 0.58, 0.83), box(1.30, 0.80, 0.05, mats.safetyYellow, bcx, 0.58, -0.83));
         [-0.63, 0.63].forEach(function (d) { bx.add(box(0.05, 0.80, 1.70, mats.safetyYellow, bcx + d, 0.58, 0)); });
         [[-0.2, 0.30, 0.2], [0.1, 0.34, -0.3], [0.05, 0.42, 0.1]].forEach(function (c, i) { const q = box(0.62, 0.012, 1.18, mats.stripZinc, bcx + c[0], c[1], c[2] * 0.3); q.rotation.set(0.05 * i, 0.12 * i - 0.1, 0.10 - 0.08 * i); bx.add(q); });
-        const dirS = Z.makePlate([[-0.05, 0], [0, 0], [0.24, -1.35], [0.19, -1.35]], 1.34, mats.galvSteel, bcx + 0.02, DF - 0.12, 0);
-        bx.add(dirS);
         Z.finishDetail(root, bx, 'cgl_exit_shear');
-        const sampleTable = Z.createSampleTable(root, mats, { cutX: L.SHEAR_X + 0.05, passY: DY, deckY: DF, id: 'cgl_sample_table', sheetMat: mats.stripZinc });
+        const sampleTable = Z.createSampleTable(root, mats, { cutX: L.SHEAR_X + 0.05, passY: DY, deckY: DF, id: 'cgl_sample_table', shearId: 'cgl_exit_shear', sheetMat: mats.stripZinc });
 
         // ============================================================
         // 3. 振分けゲート・デフレクターロール・搬送テーブル
@@ -375,6 +373,10 @@
             exitCrane: crane,
             exitCarrier: carrier,
             setReelLine: setReelLine,
+            /** 切り離した尾端は、後ろの板へ替わった後も、前の板の幅・厚さ・色のままにする。q: { w, t, c } */
+            setTailLook: function (i, q) { if (q) lines[i ? 1 : 0].setScale(q.w, q.t, q.c); },
+            /** 刃からリールまでの板の長さ（m） [#1, #2] */
+            reelLengths: [0, 1].map(function (i) { const v = lines[i].mesh.visible; const len = Z.stripPathLength(setReelLine(i, { radius: RB })); lines[i].mesh.visible = v; return len; }),
             setExitPinch: function (v) { pinch[1].position.y = DY + PR + HT + (1 - clamp01(v)) * 0.10; }
         };
     }

@@ -104,7 +104,7 @@
         const br1 = U.buildBridleUnit(L.BRIDLES.b1, WY, 0, 'cgl_bridle1');
         const T = L.LOOPERS.entry;
         const looper = Z.createVerticalLooper(root, mats, {
-            x0: T.x0, n: T.n, pitch: L.LOOP_PITCH, r: L.LOOP_R, y: T.y, yLow: T.yLow, yHigh: T.yHigh, top: T.top, id: 'cgl_entry_looper', name: '入側ルーパー',
+            x0: T.x0, n: T.n, pitch: T.pitch, r: T.r, y: T.y, yLow: T.yLow, yHigh: T.yHigh, top: T.top, id: 'cgl_entry_looper', name: '入側ルーパー',
             onRoll: function (r) { ctx.loopRolls.push(Object.assign(r, { from: 'entry', to: 'proc' })); }
         });
 

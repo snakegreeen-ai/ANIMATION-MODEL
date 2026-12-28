@@ -11,7 +11,7 @@
 | CGL | 連続溶融亜鉛めっきライン | 222 |
 
 ## 起動方法
-- [src/index.html](src/index.html)（開発用）または [public/index.html](public/index.html)（配布用）を Chrome か Edge で開きます。`src/` は V25、`public/` は V24 です。ソフトのインストール・サーバー・外部通信は不要です。
+- [src/index.html](src/index.html)（開発用）または [public/index.html](public/index.html)（配布用）を Chrome か Edge で開きます。`src/` と `public/` はどちらも V25 です。ソフトのインストール・サーバー・外部通信は不要です。
 - 操作方法は [doc/user_manual.md](doc/user_manual.md) にあります。
 
 ## フォルダー構成

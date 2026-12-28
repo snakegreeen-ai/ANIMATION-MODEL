@@ -85,7 +85,15 @@
         return { lead: null, fol: null };
     }
 
+    const SNUB_ON = 0.02;       // 板の速さがこれ以下なら、スナバーロールで押さえる（m/s）
+    const SNUB_OFF = 0.25;      // これ以上なら、完全に離す（m/s）
+    /** ブライドルのスナバーロールの押付け 1〜0。止まっている間だけ板をロールへ押し付け、動き出したら離す */
+    function snubPress(v) { const s = Math.abs(Number(v)); return isFinite(s) ? 1 - ease(s, SNUB_ON, SNUB_OFF) : 1; }
+    /** bridles: 各ブライドルの { zone, setSnub }、v: { 区間の名前: 板の速さ（m/s） } */
+    function setBridleSnubs(bridles, v) { bridles.forEach(function (b) { b.setSnub(snubPress(v && v[b.zone])); }); }
+
     global.ZRM.sequenceKit = Object.freeze({
+        snubPress: snubPress, setBridleSnubs: setBridleSnubs,
         clamp01: clamp01, seg: seg, ease: ease, mix: mix, pulse: pulse, cutProgress: cutProgress,
         payoffStrip: payoffStrip, craneLoad: craneLoad, craneGrab: craneGrab, loadReel: loadReel, receiveCoil: receiveCoil
     });

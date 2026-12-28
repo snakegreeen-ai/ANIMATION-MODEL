@@ -28,7 +28,7 @@
         K.markBackground(ap, true);
         Z.finishDetail(root, ap, id);
 
-        K.addPipeRack(root, mats, { x0: -30, x1: 78, y: 5.3, z: -12.6, id: 'cgl_pipe_rack' });
+        K.addPipeRack(root, mats, { x0: -30, x1: 78 + L.SPM_SHIFT, y: 5.3, z: -12.6, id: 'cgl_pipe_rack' });
 
         // --- 高層棟のプロセスクレーン（ポットロール・浴中機器の交換用） ---
         const cr = new THREE.Group();
@@ -50,7 +50,7 @@
         const co2 = K.makeCo2Rack(mats, 10);
         co2.position.set(L.COATER_X + 1.2, 0, -6.2);
         fire.add(co2, Z.makePipeRun([[L.COATER_X, 1.9, -6.38], [L.COATER_X, 7.4, -6.38], [L.COATER_X, 7.4, -1.0]], 0.05, mats.firePipe));
-        [-50, -24, 0, 24, 44, 62, 80, 98, 112].forEach(function (x, i) {
+        [-50, -24, 0, 24, 44, 62, 80, 98, B.xMax - 5].forEach(function (x, i) {
             const e = i % 2 ? K.makeHydrantBox(mats, signs.hydrant) : K.makeExtinguisher(mats, signs.fire);
             e.position.set(x, 0, B.zMax - 0.4);
             e.rotation.y = Math.PI;
@@ -66,7 +66,7 @@
             fence.position.set(f[0], 0, f[1]);
             safe.add(fence, box(1.1, 0.4, 0.02, signs.pinch, f[0], 1.16, f[1] + 0.05));
         });
-        [[-20, 0], [24, 1], [66, 0], [98, 1]].forEach(function (p) { safe.add(box(4.6, 1.2, 0.05, p[1] ? signs.safety : signs.crane, p[0], 8.4, 13.9)); });
+        [[-20, 0], [24, 1], [66, 0], [98 + L.SPM_SHIFT, 1]].forEach(function (p) { safe.add(box(4.6, 1.2, 0.05, p[1] ? signs.safety : signs.crane, p[0], 8.4, 13.9)); });
         const hot = Z.makeSignMaterial(['高温注意', '溶融亜鉛 460℃'], '#c9302c', '#ffffff', 1.5, 0.75);
         const alk = Z.makeSignMaterial(['アルカリ使用', '保護具着用'], '#e07b1f', '#1a1a1a', 1.4, 0.7);
         safe.add(box(1.5, 0.75, 0.03, hot, L.POT_X - 3.4, 1.45, 6.80), box(1.4, 0.7, 0.03, alk, L.CELL_X + 1.2, L.DECK_Y - 0.55, 2.72));
@@ -94,7 +94,7 @@
             [0.12, 0.98].forEach(function (d) { acc.add(box(0.12, dy - 0.06, 0.12, mats.structureSteel, xt + dir * d, (dy - 0.06) / 2, z + 0.44)); });
         }
         stair(3.2, 1, L.DECK_Y, 2.65);
-        stair(75.6, 1, L.EXIT_DECK_Y, 2.55);
+        stair(L.RISER2_X - 1.4, 1, L.EXIT_DECK_Y, 2.55);
         const lad = Z.makeLadder(L.DECK_Y, mats.safetyYellow, true);
         lad.rotation.y = -Math.PI / 2;
         lad.position.set(L.RISER1_X - 1.0, 0, -2.0);
@@ -109,7 +109,7 @@
 
         const yard = [];
         [-5.0, -7.7, -10.4].forEach(function (z, k) { for (let i = 0; i < 4 - (k > 1 ? 1 : 0); i++) yard.push([L.CARRIER_IN_X - 0.6 + i * 2.1, z, [0.84, 0.84, 0.80, 0.84][(i + k) % 4], 1.24]); });
-        [-3.6, -6.3, -9.0].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([106.2 + i * 2.2, z, [0.84, 0.80, 0.84, 0.76][(i + k) % 4], 1.22]); });
+        [-3.6, -6.3, -9.0].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([L.CARRIER_OUT_X - 7.0 + i * 2.2, z, [0.84, 0.80, 0.84, 0.76][(i + k) % 4], 1.22]); });
         K.addCoilYard(root, mats, yard, 'cgl_coil_yard');
 
         // シャトル台車の出入口（のれん状シート）

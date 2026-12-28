@@ -26,13 +26,14 @@
         const exitMats = Object.assign({}, mats, { coilSteel: coat.coil });
         const ctx = {
             floor1Meshes: [], housingMeshes: [],
-            entryRolls: [], processRolls: [], exitRolls: [], loopRolls: [],
+            entryRolls: [], processRolls: [], midRolls: [], spmRolls: [], tlRolls: [], exitRolls: [], loopRolls: [], bridles: [],
             mainStrips: [], upstreamStrips: [], coatMats: coat
         };
-        const units = function (m, rolls) { return Z.createLineUnits(root, m, { entryRolls: rolls, processRolls: rolls }); };
-        ctx.unitsEntry = units(mats, ctx.entryRolls);
-        ctx.units = units(mats, ctx.processRolls);
-        ctx.unitsExit = units(exitMats, ctx.exitRolls);
+        const units = function (m, rolls, zone) { return Z.createLineUnits(root, m, { entryRolls: rolls, processRolls: rolls, bridles: ctx.bridles, zone: zone }); };
+        ctx.unitsEntry = units(mats, ctx.entryRolls, 'entry');
+        ctx.units = units(mats, ctx.processRolls, 'proc');
+        ctx.unitsMid = units(mats, ctx.midRolls, 'mid');
+        ctx.unitsExit = units(exitMats, ctx.exitRolls, 'exit');
 
         Z.buildCglFloor(root, mats, ctx);
         const ep = Z.buildCglEntry(root, mats, ctx);
@@ -44,7 +45,7 @@
         const fi = Z.buildCglFinishing(root, mats, ctx);
         const de = Z.buildCglDelivery(root, exitMats, ctx);
         Z.buildCglUtilities(root, mats, ctx);
-        const guides = Z.buildCglStripGuides(root, mats, ctx.processRolls);
+        const guides = Z.buildCglStripGuides(root, mats, { proc: ctx.processRolls, mid: ctx.midRolls, exit: ctx.exitRolls });
         const fluid = Z.buildCglFluidPower(root, mats, fi.spmRolls.buU);
         const facility = Z.buildCglFacility(root, mats);
         const elec = Z.buildElecRooms(root, mats, 'cgl', L);
@@ -118,17 +119,18 @@
         const weldStations = Object.freeze({
             welder: tracker.stationAt(0, L.WELDER_X, L.WELD_Y), looper: indexOf('cgl_strip_entry_looper') + 0.5, cleaning: indexOf('cgl_strip_cleaning') + 0.5,
             furnace: (indexOf('cgl_strip_furnace_1') + indexOf('cgl_strip_wet')) / 2, pot: indexOf('cgl_strip_wet') + 0.2, tower: indexOf('cgl_strip_tower') + 0.5,
-            spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), leveler: tracker.stationAt(iF, L.TL_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5,
+            midLooper: indexOf('cgl_strip_mid_looper') + 0.5, spm: tracker.stationAt(iF, L.SPM_X, L.PASS_Y), leveler: tracker.stationAt(iF, L.TL_X, L.PASS_Y), exitLooper: indexOf('cgl_strip_exit_looper') + 0.5,
             trimmer: tracker.stationAt(iD, L.TRIMMER_X, L.EXIT_PASS_Y), inspect: iD + 0.55, shear: iD + 0.9995
         });
-        const flowInfo = Z.measureStripFlow(tracker, (function (m) { m[indexOf('cgl_strip_entry_looper')] = ep.entryLooper; m[indexOf('cgl_strip_exit_looper')] = fi.exitLooper; return m; })({}));
+        const flowInfo = Object.assign({ reel: de.reelLengths }, Z.measureStripFlow(tracker, (function (m) { m[indexOf('cgl_strip_entry_looper')] = ep.entryLooper; m[indexOf('cgl_strip_mid_looper')] = fi.midLooper; m[indexOf('cgl_strip_exit_looper')] = fi.exitLooper; return m; })({})));
         /** u: 溶接点の位置（null=ライン内に無い）。up / down = { w, t, c } */
         function setWeldPosition(u, up, down, showMark, feed) {
             const p = tracker.setWeldPosition(u, up, down, showMark, false, feed);
             // 溶接点がその検出器の区間を通る間、表示灯が赤に変わる
-            guides.wpd.forEach(function (d, i) { d.setDetect(Boolean(p) && Math.abs(u - guideAt[i]) < 0.35); });
+            guides.wpd.forEach(function (d, i) { d.setDetect(Boolean(p) && Math.abs(u - guideAt[i][0]) < guideAt[i][1]); });
         }
-        const guideAt = guides.wpd.map(function (d) { return indexOf(d.stripName) + 0.5; });
+        const WPD_NEAR = 1.6;                // 検出器の前後、この長さ(m)を溶接点が通る間、表示灯を赤にする
+        const guideAt = guides.wpd.map(function (d) { const i = indexOf(d.stripName); return [tracker.stationAt(i, d.x, d.y), WPD_NEAR / tracker.lengthOf(i)]; });
         /** 帯鋼の色分けと溶接点の目印。めっき後の材質も、同じ頂点色で見分ける */
         const tintMats = [];
         root.traverse(function (o) { if (o.isMesh && o.geometry.attributes.color && /^cgl_strip_/.test(o.name) && o.material !== stripLine.material && tintMats.indexOf(o.material) < 0) tintMats.push(o.material); });
@@ -178,13 +180,13 @@
         let clock = 0;
         const dir = function (r) { return r.inverted ? 1 : -1; };
         /**
-         * v: { entry, proc, exit, post, belt2, snub1, snub2, lanes } いずれも周速(m/s)。
+         * v: { entry, proc, mid, spm, tl, exit, post, belt2, snub1, snub2, lanes } いずれも周速(m/s)。
          * ルーパーのロールは、入側と出側の速度を位置に応じて按分した速度で回す。
          */
         function rotateRolls(dt, v) {
             const d = num(dt, 0);
             if (!(d > 0)) return;
-            const s = { entry: num(v.entry, 0), proc: num(v.proc, 0), exit: num(v.exit, 0) };
+            const s = { entry: num(v.entry, 0), proc: num(v.proc, 0), mid: num(v.mid, num(v.proc, 0)), exit: num(v.exit, 0) };
             const live = function (n) { return v.lanes && (v.lanes[n] === true || num(v.lanes[n], 0) !== 0); };
             if (s.entry || live(1) || live(2)) {
                 ctx.entryRolls.forEach(function (r) {
@@ -195,6 +197,8 @@
                 });
             }
             if (s.proc) ctx.processRolls.forEach(function (r) { r.mesh.rotation.z += dir(r) * s.proc / r.radius * d; });
+            // SPMとレベラーのロールは、使わない時は板に触れないので回らない
+            [[ctx.midRolls, s.mid], [ctx.spmRolls, num(v.spm, s.mid)], [ctx.tlRolls, num(v.tl, s.mid)]].forEach(function (q) { if (q[1]) q[0].forEach(function (r) { r.mesh.rotation.z += dir(r) * q[1] / r.radius * d; }); });
             ctx.exitRolls.forEach(function (r) {
                 const q = r.zone ? num(v[r.zone], 0) : s.exit;
                 if (q) r.mesh.rotation.z += dir(r) * q / r.radius * d;
@@ -214,14 +218,15 @@
             u.coil.mesh.rotation.z -= s / r;
             if (u.belt > 0.5) u.wrapper.advance(s);
         }
-        function updateProcess(dt, active) {
+        /** active: 板が流れているか、spm: 調質圧延機が板を圧下しているか（省略時は、流れていれば圧下中） */
+        function updateProcess(dt, active, spm) {
             const on = Boolean(active);
             clock += num(dt, 0);
             if (on) guides.cpc.forEach(function (c, i) { c.setSteer(0.6 * Math.sin(clock * 0.8 + i * 2.1) + 0.3 * Math.sin(clock * 2.1 + i)); });
             cl.updateBubbles(dt, on);
             cl.cleanFume.rotate(num(dt, 0), on);
             ct.knifeJets.forEach(function (j) { j.visible = on; });
-            fi.spmSpray.forEach(function (j) { j.visible = on; });
+            fi.spmSpray.forEach(function (j) { j.visible = on && spm !== false; });
             if (on) ct.gaugeHead.position.z = Math.sin(clock * 0.55) * 0.52;
         }
 
@@ -257,7 +262,9 @@
             setLaneScale: ep.setLaneScale,
             setWelder: ep.setWelder,
             entryLooper: ep.entryLooper,
+            midLooper: fi.midLooper,
             exitLooper: fi.exitLooper,
+            setLeveler: fi.setLeveler, getLeveler: fi.getLeveler,
             setProduct: setProduct,
             getProductPose: ct.getProductPose,
             setSpmGap: fi.setSpmGap,
@@ -276,6 +283,7 @@
             setExitPinch: de.setExitPinch,
             reels: de.reels,
             setReelLine: de.setReelLine,
+            setTailLook: de.setTailLook,
             exitTransfer: de.exitTransfer,
             exitWbCoils: de.exitWbCoils,
             setExitConveyor: setExitConveyor,
@@ -284,6 +292,8 @@
             carriers: [ep.carrier, de.exitCarrier],
             cranes: [ep.crane, de.exitCrane],
             rotateRolls: rotateRolls,
+            bridles: ctx.bridles,
+            setBridleSnubs: function (v) { Z.sequenceKit.setBridleSnubs(ctx.bridles, v); },
             rotateReel: rotateReel,
             updateProcess: updateProcess,
             furnaceTempAt: fu.furnaceTempAt,

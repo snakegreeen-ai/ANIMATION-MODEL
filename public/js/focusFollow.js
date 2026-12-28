@@ -48,6 +48,7 @@
         let on = false;
         let held = false;            // 利用者が視点を動かしたので、止めている
         let index = -1;
+        let said = null;             // 今映しているカット。工程が替わって一覧ごと替わった直後も、次のカットが決まるまで説明を残す
         let clock = 0;
         let blend = 1;               // 前のカットからの移り変わり 0→1
         let blendSec = 1;
@@ -220,6 +221,7 @@
             const f = resolve(list[i]);
             index = i;
             if (!f) return false;
+            said = list[i];
             // 同じ物を続けて見せるカットでは、動かさない
             if (frame && !held && f.id !== null && f.id === frame.id && f.off.join() === frame.off.join() && f.level === frame.level) return true;
             f.low = 0;
@@ -279,6 +281,7 @@
             ghost(null);
             list = [];
             index = -1;
+            said = null;
             frame = part = coil = null;
             parked = false;
             seen = new Map();
@@ -298,8 +301,10 @@
                 const ok = (Array.isArray(shots) ? shots : []).filter(function (s) { return s && resolve(s) && (stepMode ? isFinite(s.at) : s.sec > 0); });
                 if (!ok.length) return false;
                 const keep = on && !held ? frame : null;
+                const last = keep ? said : null;
                 if (!keep) rest();
                 clear();
+                said = last;
                 frame = keep;                // 直前まで同じ物を見せていたなら、視点を動かさずに続ける
                 list = ok;
                 byStep = Boolean(stepMode);
@@ -311,11 +316,11 @@
             /** 利用者が視点を動かした。次に play か go が呼ばれるまで、カメラに触らない */
             hold: function () { if (on && !held) { held = true; o.onHold(); } },
             /** 止めた所から、また追いかける */
-            go: function () { if (on && held) { rest(); index = -1; frame = null; seeKey = ''; held = false; } return on; },
+            go: function () { if (on && held) { rest(); index = -1; said = frame = null; seeKey = ''; held = false; } return on; },
             isOn: function () { return on; },
             isHeld: function () { return held; },
             /** 今のカットの説明 { name, say }。say が null なら、今の動きの文章（計器の directionText）を出す。無い時・手動の間は null */
-            getGuide: function () { const s = on && !held ? list[index] : null; return s && (s.say || s.live) ? { name: s.name, say: s.live ? null : s.say } : null; },
+            getGuide: function () { const s = on && !held ? said : null; return s && (s.say || s.live) ? { name: s.name, say: s.live ? null : s.say } : null; },
             /** 毎コマ呼ぶ。progress: 工程の進み具合 0〜1、playing: 運転中か */
             update: function (dt, progress, playing) {
                 if (!on || held || !(dt > 0)) return false;

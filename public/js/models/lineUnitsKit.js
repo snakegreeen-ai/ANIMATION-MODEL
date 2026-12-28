@@ -9,7 +9,7 @@
 
     global.ZRM = global.ZRM || {};
 
-    /** ctx: { entryRolls, processRolls } 回転の対象を登録する配列 */
+    /** ctx: { entryRolls, processRolls } 回転の対象を登録する配列。bridles（と zone）があれば、ブライドルのスナバーロールも登録する */
     function createLineUnits(root, mats, ctx) {
         const Z = global.ZRM;
         const makeBox = Z.makeBox;
@@ -179,59 +179,108 @@
         }
 
         // ------------------------------------------------------------
-        // 共通CADヘルパー：4本ブライドルロール
-        // ・板は1本目の下から入り、2本目（上段）、3本目（下段）へ交互に巻き付いて、4本目の上から出る
-        // ・入口と出口の板の高さは、どちらもパスライン y に一致する（前後の設備で板が浮かない）
+        // 共通CADヘルパー：ブライドルロール（V25 で、一般的な構成へ見直し）
+        // ・4本：板は内側の上段へ上から入り、外側の下段 → 下を水平に通って反対側の下段 → 内側の上段と巻き付いて、上から出る。
+        //   入口と出口の板の高さは、どちらもパスライン y に一致する
+        // ・2本：板は上段へ上から入り、下段を回って、次の方向転換ロールへ斜めに上がる（すぐ先がルーパーの下り口になる所で使う）
+        // ・スナバーロール：下段のロールの外側にあり、止まっている間だけ板をロールへ押し付ける
         // ------------------------------------------------------------
         const BR_R = 0.26;
         const BR_C = BR_R + HT;
+        const BR_LOW = -BR_C - 0.60;            // 下段のロールの中心
+        const SNUB_R = 0.085;
+        const SNUB_GAP = BR_R + HT * 2 + SNUB_R;
+        const SNUB_OPEN = 0.070;                // 開放する時に下がる量（m）
+        const BR_HANG = -1.33;                  // デッキの開口に吊る時の、枠の下端
         // [中心X, 中心Y, 巻付き方向（+1:板が下を通る / -1:上を通る）]
-        const BR_POS = [[-0.62, BR_C, 1], [-0.48, 0.85, -1], [0.06, -0.36, 1], [0.635, -BR_C, -1]];
-        function buildBridleUnit(x, y, floorY, id) {
+        const BR4 = [[-0.34, -BR_C, -1], [-0.66, BR_LOW, 1], [0.66, BR_LOW, 1], [0.34, -BR_C, -1]];
+        const BR2 = [[0.10, -BR_C, -1], [-0.22, BR_LOW, 1]];
+        /** x: 中心, y: 板の高さ, floorY: 据え付ける床の高さ（低い床が近い時は、床の開口に吊る）, count: ロールの本数 4 | 2 */
+        function buildBridleUnit(x, y, floorY, id, count) {
+            const two = count === 2;
+            const POS = two ? BR2 : BR4;
             const g = new THREE.Group();
             const f = new THREE.Group();
             const base = floorY - y;
+            const hang = base > -1.2;
+            const bot = hang ? BR_HANG : base;
             const green = mats.industrialGreenSteel;
-            const tall = base < -1.2;            // 1F据付けは架台が高いので、点検口を開けて軽くする
-            const side = [[-0.95, base + 0.06], [0.95, base + 0.06], [0.95, 0.16], [0.82, 0.32], [0.20, 0.32], [-0.10, 0.62], [-0.14, 1.02], [-0.28, 1.19], [-0.68, 1.19], [-0.84, 1.02], [-0.95, 0.55]];
-            const holes = tall ? [[[-0.78, base + 0.22], [-0.10, base + 0.22], [-0.10, -0.78], [-0.78, -0.16]], [[0.10, base + 0.22], [0.78, base + 0.22], [0.78, -0.72], [0.10, -0.78]]] : [];
+            const x0 = two ? -0.56 : -0.98;
+            const x1 = two ? 0.44 : 0.98;
+            // 側面の枠は、ロールの軸受を結ぶ細い柱にして、板の巻き付き方とスナバーロールが見えるようにする
+            const leg = function (s, c) {               // s: 柱が傾く向き（下段が外側）、c: 下段の軸受の位置
+                return [[-0.15, bot + 0.06], [0.17, bot + 0.06], [0.15, BR_LOW + 0.06], [-0.15, -0.12], [-0.24, -0.02], [-0.42, -0.02], [-0.47, -0.12], [-0.46, -0.38], [-0.15, BR_LOW - 0.02]]
+                    .map(function (q) { return [c + s * q[0], q[1]]; });
+            };
+            const legs = two ? [leg(-1, -0.22)] : [leg(-1, -0.66).reverse(), leg(1, 0.66)];
             [-0.90, 0.90].forEach(function (z) {
-                f.add(Z.makeFramePlate(side, holes, 0.10, green, x, y, z));
-                f.add(box(1.88, 0.08, 0.34, mats.darkSteel, x, y + base + 0.04, z));
-                BR_POS.forEach(function (c) {
+                legs.forEach(function (q) { f.add(Z.makeFramePlate(q, [], 0.10, green, x, y, z)); });
+                if (!two) f.add(box(0.50, 0.10, 0.08, green, x, y - BR_C, z));
+                f.add(box(x1 - x0, 0.08, hang ? 0.16 : 0.34, mats.darkSteel, x + (x0 + x1) / 2, y + bot + 0.04, z));
+                POS.forEach(function (c) {
                     const fl = Z.makeBoltedFlange(0.17, 0.08, 8, mats.galvSteel, mats.darkSteel);
                     fl.position.set(x + c[0], y + c[1], z + Math.sign(z) * 0.075);
                     f.add(fl);
                 });
             });
-            f.add(box(0.12, 0.12, 1.74, green, x - 0.86, y + 0.88, 0), box(0.12, 0.12, 1.74, green, x + 0.84, y + 0.22, 0));
-            if (tall) [-0.86, 0.86].forEach(function (dx) { f.add(box(0.12, 0.14, 1.74, green, x + dx, y + base + 0.18, 0)); });
-            BR_POS.forEach(function (c, i) {
+            (two ? [[-0.44, bot + 0.09], [0.36, bot + 0.09]] : [[-0.45, bot + 0.09], [0.45, bot + 0.09]]).forEach(function (q) { f.add(box(0.10, 0.10, 1.74, green, x + q[0], y + q[1], 0)); });
+            if (hang) {
+                // デッキの開口をまたぐ梁から、枠と下段の駆動部を吊る
+                const wx = x1 - x0 + 0.36;
+                [1.07, -2.24].forEach(function (z) { f.add(box(wx, 0.12, 0.10, green, x + (x0 + x1) / 2, y + base + 0.06, z)); });
+                [x0 + 0.08, x1 - 0.08].forEach(function (dx) {
+                    f.add(box(0.08, 0.12, 3.40, green, x + dx, y + base + 0.06, -0.585));
+                    [-1.10, -2.16].forEach(function (z) { f.add(box(0.07, base - bot, 0.07, green, x + dx, y + (base + bot) / 2, z)); });
+                });
+                f.add(box(x1 - x0, 0.05, 1.12, mats.darkSteel, x + (x0 + x1) / 2, y + bot, -1.64));
+            }
+            // 上段の駆動部を載せる門形架台（下段の駆動部をまたぐ）
+            const up = two ? [0.04, 0.30] : [-0.42, 0.42];
+            f.add(box(two ? 0.46 : 1.30, 0.05, 0.94, green, x + (two ? 0.13 : 0), y - 0.535, -1.66));
+            up.forEach(function (dx) { [-1.26, -2.06].forEach(function (z) { f.add(box(0.06, -0.56 - bot, 0.06, green, x + dx, y + (bot - 0.56) / 2, z)); }); });
+            POS.forEach(function (c, i) {
                 const px = x + c[0];
                 const py = y + c[1];
                 const r = Z.addLineRoll(g, null, mats, px, py, BR_R, { len: 1.48, mat: i % 2 ? mats.chromeRoll : mats.rubberBelt });
                 r.userData.bridleRoll = id;
                 processRolls.push({ mesh: r, radius: BR_R, inverted: c[2] > 0 });
-                // 4本とも個別に駆動する（減速機一体の電動機）
+                // すべてのロールを個別に駆動する（減速機一体の電動機）
                 f.add(zroll(0.085, 0.34, mats.galvSteel, px, py, -1.10, 20));
                 f.add(box(0.38, 0.48, 0.34, mats.frameBlue, px, py, -1.38), zroll(0.16, 0.06, mats.frameBlue, px, py, -1.57, 26));
                 const m = Z.makeCoolingMotor(0.165, 0.44, mats.motorBody, mats.darkSteel);
                 m.position.set(px, py, -1.86);
                 f.add(m);
-                if (i === 1) {
-                    // 上段の駆動部を載せる門形架台（1本目の駆動部をまたぐ）
-                    f.add(box(0.76, 0.05, 0.94, green, px, py - 0.265, -1.66));
-                    [px - 0.36, px + 0.30].forEach(function (cx) { [-1.26, -2.06].forEach(function (cz) { f.add(box(0.07, c[1] - 0.29 - base, 0.07, green, cx, y + (base + c[1] - 0.29) / 2, cz)); }); });
-                } else {
-                    const hh = c[1] - 0.18 - base;
-                    f.add(box(0.32, Math.max(0.06, hh - 0.06), 0.62, mats.darkSteel, px, y + base + Math.max(0.06, hh - 0.06) / 2, -1.68));
-                }
+                const h = c[1] - 0.24 - bot;
+                if (c[2] > 0 && h > 0.03) f.add(box(0.32, h, 0.62, mats.darkSteel, px, y + bot + h / 2, -1.68));
             });
+            // スナバーロール：下段のロールの、斜め下の外側
+            const sn = new THREE.Group();
+            const low = POS.filter(function (c) { return c[2] > 0; });
+            const rods = [];
+            low.forEach(function (c) {
+                const s = Math.sign(c[0]) * Math.SQRT1_2;
+                const sx = x + c[0] + s * SNUB_GAP;
+                const sy = y + c[1] - Math.SQRT1_2 * SNUB_GAP;
+                sn.add(zroll(SNUB_R, 1.36, mats.urethane || mats.rubberBelt, sx, sy, 0, 24));
+                rods.push(zroll(0.030, 2.14, mats.galvSteel, sx, sy, 0, 12));
+                [-1.03, 1.03].forEach(function (z) {
+                    rods.push(box(0.10, 0.10, 0.07, mats.galvSteel, sx, sy, z), post(0.018, 0.34, mats.galvSteel, sx + s * 0.02, sy + 0.17, z, 10));
+                    // 昇降シリンダー。ロールの上に付け、縮めて押し付け、伸ばして開放する
+                    f.add(post(0.045, 0.30, mats.safetyOrange, sx, sy + 0.45, z, 16), box(0.14, 0.05, 0.16, green, sx, sy + 0.61, z - Math.sign(z) * 0.03));
+                });
+            });
+            rods.forEach(function (o) { sn.add(o); });
+            Z.compactGroup(sn);
+            sn.name = id + '_snubber';
             Z.compactGroup(f);
-            g.add(f);
+            g.add(f, sn);
             tag(g, id);
             root.add(g);
-            return BR_POS.map(function (c) { return RL(x + c[0], y + c[1], BR_C, c[2]); });
+            /** k: 1=板をロールへ押し付ける / 0=離れて開放 */
+            function setSnub(k) { sn.position.y = -(1 - clamp01(k)) * SNUB_OPEN; }
+            setSnub(1);
+            if (Array.isArray(ctx.bridles)) ctx.bridles.push({ id: id, x: x, zone: ctx.zone || null, rolls: POS.length, snubs: low.length, group: sn, setSnub: setSnub });
+            return POS.map(function (c) { return RL(x + c[0], y + c[1], BR_C, c[2]); });
         }
 
         /**
@@ -516,7 +565,9 @@
             };
         }
 
-        function buildShear(x, y, floorY, id) {
+        /** opt.fly: 走間カット用。台の全体を板の流れ方向へ動かせるようにする（動ける量 ±opt.fly m） */
+        function buildShear(x, y, floorY, id, opt) {
+            const fly = opt && opt.fly > 0 ? opt.fly : 0;
             const g = new THREE.Group();
             const f = new THREE.Group();
             [-0.98, 0.98].forEach(function (z) {
@@ -547,7 +598,23 @@
             g.add(f, blade);
             tag(g, id);
             root.add(g);
-            function setCut(v) {
+            if (fly) {
+                // 台が走る2本のレールと、クランクで前後に動かす駆動装置
+                const r = new THREE.Group();
+                [-0.98, 0.98].forEach(function (z) {
+                    r.add(box(1.16 + fly * 2, 0.05, 0.10, mats.galvSteel, x, floorY + 0.025, z), box(1.16 + fly * 2, 0.02, 0.44, mats.darkSteel, x, floorY + 0.010, z));
+                    [-1, 1].forEach(function (s) { r.add(box(0.05, 0.14, 0.16, mats.safetyYellow, x + s * (0.56 + fly), floorY + 0.07, z)); });
+                });
+                const m = Z.makeCoolingMotor(0.13, 0.30, mats.motorBody, mats.darkSteel);
+                m.position.set(x - 0.70, floorY + 0.22, -1.42);
+                r.add(m, box(0.40, 0.08, 0.62, mats.darkSteel, x - 0.70, floorY + 0.04, -1.42), zroll(0.10, 0.05, mats.safetyOrange, x - 0.70, floorY + 0.22, -1.10, 20), Z.makeCylinderBetween([x - 0.70, floorY + 0.28, -1.06], [x - 0.36, floorY + 0.20, -1.06], 0.025, mats.workRoll, 10));
+                Z.compactGroup(r);
+                tag(r, id);
+                root.add(r);
+            }
+            /** v: 刃の下り 0〜1、dx: 台の前後（m。走間カット用の時だけ動く） */
+            function setCut(v, dx) {
+                g.position.x = fly && typeof dx === 'number' && isFinite(dx) ? Math.max(-fly, Math.min(fly, dx)) : 0;
                 const by = y + 0.19 - clamp01(v) * 0.27;
                 blade.position.set(x, by, 0);
                 cyls.forEach(function (c) { c.a.set([x, y + 1.62, c.z], [x, by + 0.62, c.z]); });
@@ -697,18 +764,40 @@
             return { set: setSnubber, roll: snRoll };
         }
 
+        /** デッキの床板と梁。holes: [{x0,x1,z0,z1}] の開口では、床板と梁を切る。beams: 流れ方向の梁の Z */
+        function deckFrame(d, o, holes, beams) {
+            const w = o.x1 - o.x0;
+            Z.tileFloor(o.x0, o.x1, -o.half, o.half, holes, function (a, b, x, z) { d.add(box(a, 0.05, b, mats.checkerPlate || mats.galvSteel, x, o.y - 0.025, z)); });
+            const spans = function (a, b, cuts) {               // a〜b から cuts を除いた残り
+                return cuts.sort(function (p, q) { return p[0] - q[0]; }).reduce(function (r, c) {
+                    const l = r.pop();
+                    if (!l || c[1] <= l[0] || c[0] >= l[1]) return l ? r.concat([l]) : r;
+                    return r.concat(c[0] > l[0] ? [[l[0], c[0]]] : [], [[c[1], l[1]]].filter(function (q) { return q[1] > q[0] + 0.02; }));
+                }, [[a, b]]);
+            };
+            beams.forEach(function (z) {
+                spans(o.x0, o.x1, holes.filter(function (h) { return z > h.z0 - 0.08 && z < h.z1 + 0.08; }).map(function (h) { return [h.x0, h.x1]; })).forEach(function (q) {
+                    const b = Z.makeIBeam(q[1] - q[0], 0.24, 0.16, 0.022, 0.016, mats.industrialGreenSteel, 'x');
+                    b.position.set((q[0] + q[1]) / 2, o.y - 0.17, z);
+                    d.add(b);
+                });
+            });
+            const n = Math.max(1, Math.round(w / 1.2));
+            for (let i = 0; i <= n; i++) {
+                const x = o.x0 + 0.05 + (w - 0.1) / n * i;
+                spans(-o.half + 0.1, o.half - 0.1, holes.filter(function (h) { return x > h.x0 - 0.05 && x < h.x1 + 0.05; }).map(function (h) { return [h.z0 - 0.02, h.z1 + 0.02]; })).forEach(function (q) {
+                    d.add(box(0.09, 0.14, q[1] - q[0], mats.industrialGreenSteel, x, o.y - 0.13, (q[0] + q[1]) / 2));
+                });
+            }
+        }
+        /** デッキに据え付けるブライドル（中心 x）のための開口 [x0, x1, z0, z1] */
+        function bridleHole(x, count) { return count === 2 ? [x - 0.60, x + 0.48, -2.19, 1.02] : [x - 1.02, x + 1.02, -2.19, 1.02]; }
+
         function addDeck(o) {
             const d = new THREE.Group();
             const w = o.x1 - o.x0;
             const mx = (o.x0 + o.x1) / 2;
-            d.add(box(w, 0.05, o.half * 2, mats.checkerPlate || mats.galvSteel, mx, o.y - 0.025, 0));
-            [-o.half + 0.09, 0, o.half - 0.09].forEach(function (z) {
-                const b = Z.makeIBeam(w, 0.24, 0.16, 0.022, 0.016, mats.industrialGreenSteel, 'x');
-                b.position.set(mx, o.y - 0.17, z);
-                d.add(b);
-            });
-            const n = Math.max(1, Math.round(w / 1.2));
-            for (let i = 0; i <= n; i++) d.add(box(0.09, 0.14, o.half * 2 - 0.2, mats.industrialGreenSteel, o.x0 + 0.05 + (w - 0.1) / n * i, o.y - 0.13, 0));
+            deckFrame(d, o, (o.holes || []).map(function (h) { return { x0: h[0], x1: h[1], z0: h[2], z1: h[3] }; }), [-o.half + 0.09, 0, o.half - 0.09]);
             (o.railSides || [-1, 1]).forEach(function (s) {
                 d.add(Z.makeHandrail([o.x0 + 0.05, o.y, s * (o.half - 0.06)], [o.x1 - 0.05, o.y, s * (o.half - 0.06)], 1.05, mats.safetyYellow));
                 d.add(box(w, 0.12, 0.02, mats.safetyYellow, mx, o.y + 0.06, s * (o.half - 0.05)));
@@ -743,7 +832,9 @@
             buildTrimmer: buildTrimmer,
             TRIM_HALF: TRIM_HALF,
             buildTailSnubber: buildTailSnubber,
-            addDeck: addDeck
+            addDeck: addDeck,
+            deckFrame: deckFrame,
+            bridleHole: bridleHole
         };
     }
 

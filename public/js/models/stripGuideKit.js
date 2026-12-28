@@ -146,8 +146,8 @@
         const DF = 3.85;
         const DY = L.DECK_PASS_Y;
         const wpd = [
-            [L.BRIDLES[0] - 1.14, L.WELD_Y, 0], [E.entry.x1 + 0.42, DY, DF], [E.mid.x0 - 0.36, DY, DF], [E.mid.x1 + 0.42, DY, DF],
-            [E.pre.x0 - 0.36, DY, DF], [L.ENCLOSURE.x0 - 0.42, L.PASS_Y, 0], [L.SHEAR_PINCH_X - 0.62, L.PASS_Y, 0]
+            [L.BRIDLES[0] - 1.14, L.WELD_Y, 0], [E.entry.x1 + 0.42, DY, DF], [L.BRIDLES[3] - 0.86, DY, DF], [E.mid.x1 + 0.62, DY, DF],
+            [L.BRIDLES[4] - 0.86, DY, DF], [L.ENCLOSURE.x0 - 0.42, L.PASS_Y, 0], [L.SHEAR_PINCH_X - 0.62, L.PASS_Y, 0]
         ].map(function (p, i) {
             const u = createWpd(mats, { x: p[0], y: p[1], floorY: p[2], no: i + 1 });
             Z.tagEquipment(u.group, 'pltcm_wpd');
@@ -158,21 +158,21 @@
         return { cpc: cpc, wpd: wpd };
     }
 
-    /** CGL の CPC と WPD。at は、溶接点が帯鋼のどの区間にある時に検出するか */
+    /** CGL の CPC と WPD。rolls: { proc, mid, exit } 板の速さが違う所ごとの、回すロールの一覧 */
     function buildCglStripGuides(root, mats, rolls) {
         const Z = global.ZRM;
         const L = Z.CGL_LAYOUT;
         const E = L.LOOPERS;
-        const cpc = [[E.entry.x1 + 1.55, L.WELD_Y], [E.exit.x1 + 1.38, L.PASS_Y]].map(function (c) {
+        const cpc = [[E.entry.x1 + 1.40, L.WELD_Y, rolls.proc], [E.mid.x1 + 1.38, L.PASS_Y, rolls.mid], [E.exit.x1 + 1.38, L.PASS_Y, rolls.exit]].map(function (c) {
             const u = createCpc(mats, { x: c[0], y: c[1], floorY: 0, vertical: false, r: 0.09 });
             Z.tagEquipment(u.group, 'cgl_cpc');
             root.add(u.group);
-            u.rolls.forEach(function (r) { rolls.push(r); });
+            u.rolls.forEach(function (r) { c[2].push(r); });
             return u;
         });
         const wpd = [
             [L.BRIDLES.b1 + 1.16, L.WELD_Y, 0, 'cgl_strip_bridle1'], [L.BRIDLES.b2 - 1.16, L.WELD_Y, 0, 'cgl_strip_cleaning'],
-            [L.BRIDLES.b4 + 1.16, L.PASS_Y, 0, 'cgl_strip_finish'], [L.SHEAR_X - 1.02, L.EXIT_PASS_Y, L.EXIT_DECK_Y, 'cgl_strip_delivery']
+            [L.BRIDLES.b4 + 1.16, L.PASS_Y, 0, 'cgl_strip_mid'], [L.BRIDLES.b4b + 1.16, L.PASS_Y, 0, 'cgl_strip_finish'], [L.SHEAR_X - 1.02, L.EXIT_PASS_Y, L.EXIT_DECK_Y, 'cgl_strip_delivery']
         ].map(function (p, i) {
             const u = createWpd(mats, { x: p[0], y: p[1], floorY: p[2], no: i + 1 });
             u.stripName = p[3];

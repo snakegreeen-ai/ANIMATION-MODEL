@@ -80,14 +80,14 @@
 
             const area = opt.getAreas().find(function (a) { return a.id === eq.areaId; });
             const head = make('div', 'detail-header');
-            const badge = make('div', 'detail-area-badge', area ? area.name : eq.areaId);
+            const badge = make('div', 'detail-area-badge', area ? global.ZRM.nameLang.areaOf(area) : eq.areaId);
             if (area) badge.style.borderColor = area.color;
             statusEl = make('span', 'status-pill');
             head.appendChild(badge);
             head.appendChild(statusEl);
             root.appendChild(head);
-            root.appendChild(make('h2', 'detail-name', eq.name));
-            root.appendChild(make('div', 'detail-en', eq.enName));
+            root.appendChild(make('h2', 'detail-name', global.ZRM.nameLang.nameOf(eq)));
+            root.appendChild(make('div', 'detail-en', global.ZRM.nameLang.otherOf(eq)));
             root.appendChild(opt.renderText ? opt.renderText(eq) : make('p', 'detail-desc', eq.description));     // 渡されない時は、専門の説明だけを出す
 
             interior = opt.getElecRooms ? global.ZRM.createElecInterior(eq, opt.getElecRooms()) : null;

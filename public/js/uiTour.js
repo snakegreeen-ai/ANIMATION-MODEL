@@ -86,7 +86,7 @@
             if (chaseBox) chaseBox.checked = chase && !now.held;
             if (!chaseText) return;
             const eq = now.id && now.id !== 'weld' ? opt.getEquipment(now.id) : null;
-            chaseText.textContent = !chase ? '視点は止めたままです' : now.held ? '視点を手で動かしました' : now.id === 'weld' ? '今：溶接点' : eq ? '今：' + (eq.shortName || eq.name) : '今：場所の全体';
+            chaseText.textContent = !chase ? '視点は止めたままです' : now.held ? '視点を手で動かしました' : now.id === 'weld' ? '今：溶接点' : eq ? '今：' + Z.nameLang.shortOf(eq) : '今：場所の全体';
         }
         function setChase(flag) {
             chase = Boolean(flag);
@@ -180,8 +180,8 @@
             const map = opt.getLine() === at.line ? opt.getEquipment : function () { return null; };
             const items = s.eq.map(map).filter(Boolean);
             if (mode === 'study') renderStudy(s, items, add);
-            else add(chips('見どころ', items.map(function (eq) { return [eq.shortName || eq.name, function () { opt.onPick(eq.id); }, eq.id]; })));
-            add(chips('用語', Z.findTerms(s.title + '。' + s.text, 5).map(function (g) { return [g.term, function () { opt.onTerm(g); }]; })));
+            else add(chips('見どころ', items.map(function (eq) { return [Z.nameLang.shortOf(eq), function () { opt.onPick(eq.id); }, eq.id]; })));
+            add(chips('用語', Z.findTerms(s.title + '。' + s.text, 5).map(function (g) { return [Z.nameLang.termOf(g), function () { opt.onTerm(g); }]; })));
             add(navigation(total));
             root.hidden = false;
             fit();
@@ -218,7 +218,7 @@
                     const d = make('details', 'study-eq');
                     marks[eq.id] = d;
                     d.open = i === 0;
-                    d.appendChild(make('summary', '', eq.name));
+                    d.appendChild(make('summary', '', Z.nameLang.nameOf(eq)));
                     d.appendChild(make('p', '', eq.description));
                     d.appendChild(button('chip', '3Dで見る', function () { opt.onPick(eq.id); }));
                     add(d);
@@ -303,6 +303,8 @@
             /** 視点がカットを替えた・利用者の操作で止まった */
             mark: mark, setChase: setChase,
             setAuto: function (v) { auto = v === true; spent = 0; if (isOn()) render(route[index]); },
+            /** 名前の言語が替わった時に、今の札を書き直す */
+            refresh: function () { if (isOn()) { render(route[index]); mark(now.id, now.held); } },
             next: function () { return isOn() && show(index + 1); },
             back: function () { return isOn() && show(index - 1); },
             getState: function () { return { line: line, index: index, mode: mode, total: route.length }; }

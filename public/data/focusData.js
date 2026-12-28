@@ -29,13 +29,21 @@
     /** 説明の付いたカット。name: 設備の名前、say: やさしい説明（画面の下に出す）。live: 説明を、今の動きの文章（cglExitCut.js）で出す */
     const G = function (at, id, view, name, say, more) { return C(at, id, Object.assign({}, view || {}, { name: name, say: say }, more || {})); };
     /** 出側シャーと、操作側のサンプル検査台が、いっしょに収まる注目点 */
-    const AT_CUT = Object.freeze([89.0, 3.5, 0.35]);
+    const AT_CUT = Object.freeze([97.6, 3.5, 0.35]);
     /** めっきポットの中の、沈んでいるロールとエアナイフの間 */
     const POT = Object.freeze([35.3, 1.6, 0]);
     /** グリッパーへの差し込み：リールの端から見る。手前の先端支持は薄くする。side: 1=右リール、-1=左リール */
     const GRIP = function (side) {
         return { off: Object.freeze([-0.30 * side, 0.16, 3.30]), at3: Object.freeze([6.05 * side, 0.98, 0]), ghost: Object.freeze([side > 0 ? 'rtr_outboard' : 'ltr_outboard']) };
     };
+    // PLTCM：2つの工程にまたがる場所のカット。同じ向きにしておくと、工程が替わっても視点が動かない
+    const IN_LOOPER = function (at, more) { return G(at, 'pltcm_looper_entry', V(11, 4, 12), '入側ルーパー（地下）', '板を何段にも折り返してためる倉庫です。溶接の間に減った板を、速く送ってため直しています。', Object.assign({ fixed: true, floor: true }, more)); };
+    const LEVELER = function (at, more) { return G(at, 'pltcm_tension_leveler', null, 'テンションレベラー', '強く引っ張りながら細いロールで曲げて、板を平らにします。表面のさびも割れて、酸が効きやすくなります。溶接点が通る間は、ロールを開いてよけます。', more); };
+    const MID_LOOPER = function (at, more) { return G(at, 'pltcm_looper_mid', null, '中間ルーパー（地下）', 'この先のトリマーが止まっても酸洗を止めないように、ここに板をためます。', Object.assign({ fixed: true, floor: true }, more)); };
+    const PRE_LOOPER = function (at, more) { return G(at, 'pltcm_looper_pre_tcm', null, '圧延前ルーパー（地下）', 'トリマーが止まっている間も、圧延機へ板を送り続けるための倉庫です。', Object.assign({ fixed: true, floor: true }, more)); };
+    const IN_MILL = function (at, more) { return G(at, 'weld', Object.assign(V(9, 6, 14), { level: 1.7, xray: true }), '圧延機（TCM）', '5台の圧延機が、1枚の板を同時につぶして薄くします。溶接点を低速で通しながら、次の板の厚さへ設定を替えます。', more); };
+    // CGL：溶接点の通過と走間カットの2つの工程にまたがるカット
+    const INSPECT = function (at, more) { return G(at, 'weld', Object.assign(V(9, -16, 14), { level: 5.0 }), '検査台', '板を縦に立て、検査員が正面から表と裏を見て、きずやめっきのむらを探します。', more); };
     const steps = function (o) { Object.keys(o).forEach(function (k) { Object.freeze(o[k]); }); return Object.freeze(o); };
 
     const FOCUS_SHOTS = Object.freeze({
@@ -51,17 +59,58 @@
             unloading: [C(0, 'right_coil_car', CAR(7, 20, 32))],
             roll_change: [C(0, 'roll_changer_carriage')]
         }),
+        /*
+         * PLTCM も CGL と同じく、入側から出側へ設備を順に進み、溶接点（赤い線）が着いた所を説明する。前へ戻らない
+         * 入側 → 溶接機 → 入側ルーパー → レベラー → 酸洗 → 中間ルーパー → ノッチャー → トリマー → 圧延前ルーパー → 圧延機 → シャー → 巻取り → 搬出
+         * 溶接点が無い間（steady_and_prep2）は、圧延機ではなく入側を見せる。隣り合う工程の境目は、周によって溶接点の位置が違うので、前の工程の最後と同じカットから始める
+         */
         pltcm: steps({
-            entry_wb_transfer_load1: [C(0, 'pltcm_skid_transfer', CAR(8, 20, 32)), C(0.16, 'pltcm_entry_cars', CAR(8, -10, 32)), C(0.56, 'pltcm_band_cutter'), C(0.72, 'pltcm_skid_transfer', CAR(8, 20, 32))],
-            por_peeler_thread: [C(0, 'pltcm_por1'), C(0.17, 'pltcm_entry_pc'), C(0.26, 'pltcm_shear1', V(6.5, 58, 16)), C(0.36, 'pltcm_entry_scrap', SCRAP), C(0.50, 'pltcm_welder'), C(0.82, 'weld', V(8, 0, 20))],
-            steady_and_prep2: [C(0, 'pltcm_carousel_tr'), C(0.15, 'pltcm_belt_wrapper', V(6, 60, 20)), C(0.36, 'pltcm_tcm'), C(0.62, 'pltcm_flying_shear'), C(0.82, 'pltcm_por1')],
-            weld_with_looper: [C(0, ['pltcm_shear1', 'pltcm_shear2']), C(0.30, 'pltcm_entry_cars', CAR(8, 14, 20)), C(0.50, 'pltcm_welder'), C(0.80, 'pltcm_looper_entry', V(9, 20, 20))],
-            looper_refill: [C(0, 'weld', V(8, -20, 14)), C(0.36, 'pltcm_entry_cars', CAR(8, -20, 32)), C(0.80, 'pltcm_looper_entry', V(9, 0, 20))],
-            leveler_change: [C(0, 'weld', V(8, 20, 56)), C(0.18, 'pltcm_tension_leveler'), C(0.72, 'weld', V(8, 40, 46))],
-            trimmer_width: [C(0, 'pltcm_looper_mid'), C(0.28, 'pltcm_notcher'), C(0.50, 'pltcm_trimmer'), C(0.76, 'weld', V(8, 20, 8))],
-            tcm_decel: [C(0, 'weld', V(8, 0, 32))],
-            rotary_shear_carousel: [C(0, 'pltcm_flying_shear'), C(0.34, 'pltcm_exit_coil_car', CAR(9, 0, 32))],
-            inspect_wb_exit_crane: [C(0, 'pltcm_carousel_tr', V(8, 60, 32)), C(0.34, 'pltcm_belt_wrapper', V(6, 60, 32)), C(0.54, 'pltcm_exit_crane')],
+            entry_wb_transfer_load1: [
+                G(0, 'pltcm_skid_transfer', CAR(8, 20, 32), '横行台車', '次のコイルを、リールの正面まで運びます。'),
+                G(0.16, 'pltcm_entry_cars', CAR(8, -10, 32), 'コイルカー', 'コイルを持ち上げて前へ進み、中心をリールの軸に合わせて差し込みます。'),
+                G(0.56, 'pltcm_band_cutter', null, 'バンドカッター', 'コイルをしばっている帯を切ります。切ると先端がはねるので、押さえてから切ります。'),
+                G(0.72, 'pltcm_skid_transfer', CAR(8, 20, 32), '横行台車', '空いた台車へ、その次のコイルを送って待たせます。')],
+            por_peeler_thread: [
+                G(0, 'pltcm_por1', null, 'ペイオフリールの口出し', 'コイルの先端を、下から支えるテーブル（ピラー）に乗せ、右斜め上へ送ります。'),
+                G(0.17, 'pltcm_entry_pc', null, 'PHOTO CELL', '光で板の先端を見つけ、切る位置で止める合図を出します。'),
+                G(0.26, 'pltcm_shear1', V(6.5, 58, 16), '入側シャー', '形の悪い先端を、2回に分けて切り落とします。'),
+                G(0.36, 'pltcm_entry_scrap', SCRAP, 'スクラップコンベヤ', '切れ端は、ガイドからベルトコンベヤへ落ち、バケットに集まります。'),
+                G(0.50, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
+                G(0.82, 'weld', Object.assign(V(8, 0, 20), { x: -25.4 }), '溶接点の出発', '赤い線が溶接点です。板が1本につながり、止めずに流し続けられるようになりました。')],
+            steady_and_prep2: [
+                G(0, 'pltcm_entry_wb', null, '入側コンベヤ', '順番を待つコイルを、1つずつ前へ送ります。空いた所へは、クレーンが次のコイルを置きます。'),
+                G(0.25, ['pltcm_por1', 'pltcm_por2'], V(4.6, -34, 24), 'ペイオフリール', 'コイルをほどいて、板を送り出しています。もう1台のリールでは、次のコイルが出番を待っています。'),
+                G(0.50, ['pltcm_proc1', 'pltcm_proc2'], null, 'プロセッサー', '巻きぐせの付いた板を、ロールの間で曲げ直して平らにします。'),
+                G(0.75, 'pltcm_entry_pc', null, 'PHOTO CELL', '次のコイルの先端は、合流する所の手前で止まって待っています。今の板の終わりも、ここで見つけます。')],
+            weld_with_looper: [
+                G(0, ['pltcm_shear1', 'pltcm_shear2'], V(6.5, 10, 20), '入側シャー', '前のコイルの終わりを止めて、2回に分けて切り、形の悪い所を落とします。'),
+                G(0.30, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
+                G(0.60, 'weld', Object.assign(V(8, 0, 20), { x: -25.4 }), '溶接点の出発', '赤い線が溶接点です。ここから、溶接点といっしょに入側から順に見ていきます。')],
+            looper_refill: [
+                IN_LOOPER(0),
+                LEVELER(0.01, { x: -12.5, y: 3 })],
+            leveler_change: [
+                LEVELER(0),
+                G(0.01, 'weld', Object.assign(V(9, 6, 26), { x: -3.4, y: 3, level: 4.5 }), '酸洗・水洗', '温めた塩酸の槽を3つくぐらせ、熱延で付いた黒いさびを溶かします。最後に水で洗い、風で乾かします。'),
+                MID_LOOPER(0.02, { x: 22.5 })],
+            trimmer_width: [
+                MID_LOOPER(0),
+                G(0.01, 'pltcm_notcher', null, 'ノッチャー', '溶接点を止めて、板の両端を丸く切り欠きます。次の刃が、つなぎ目に引っ掛からないようにするためです。', { x: 27.5, y: 3 }),
+                G(0.02, 'pltcm_trimmer', V(6, -20, 22), 'トリマー', '板の両端を丸い刃で切り落とし、注文の幅にそろえます。溶接点を止めて、次の板の幅へ刃を動かしています。', { x: 30.0, y: 3 }),
+                PRE_LOOPER(0.03, { x: 34.6 })],
+            tcm_decel: [
+                PRE_LOOPER(0),
+                G(0.01, 'pltcm_bridle6', Object.assign(V(7, 30, 14), { at3: Object.freeze([44.8, 1.7, 0]) }), '圧延機の入口', '検出器が溶接点を見つけると、圧延機が自動で速さを落として待ち構えます。', { x: 41.5, y: 1, fixed: true }),
+                IN_MILL(0.02, { x: 47.0, y: 1 })],
+            rotary_shear_carousel: [
+                IN_MILL(0),
+                G(0.01, 'pltcm_flying_shear', null, 'ロータリーシャー', '板を止めずに、同じ速さで回る刃で溶接点を切り、前のコイルと次のコイルを分けます。', { x: 66.0 }),
+                G(0.02, 'pltcm_belt_wrapper', V(5.5, 60, 34), 'ベルトラッパー', '新しい先端をベルトで抱え込み、空いている軸へ巻き付けます。', { cut: 1.6 }),
+                G(0.03, 'pltcm_exit_coil_car', CAR(9, 0, 32), '出側コイルカー', '巻き終わったコイルを受けて、軸から抜き出します。', { cut: 4.4 })],
+            inspect_wb_exit_crane: [
+                G(0, 'pltcm_carousel_tr', V(8, 60, 32), 'カローゼル', '台車が離れると円板が半回転し、巻いている軸と空いた軸を入れ替えます。だから、板を止めずに巻き続けられます。'),
+                G(0.34, 'pltcm_exit_wb', null, '出側コンベヤ・検査台', 'できあがったコイルを1つずつ送ります。一部のコイルは、手前の検査台で板を広げて表と裏を調べます。'),
+                G(0.62, 'pltcm_exit_crane', null, '出側クレーン', 'コイルをつり上げて運び出します。次は、焼鈍やめっきの設備へ進みます。')],
             rc_shutter_open: [C(0, 'pltcm_tcm_floor_plate')],
             rc_extract: [C(0, 'pltcm_tcm_roll_changer')],
             rc_insert: [C(0, 'pltcm_tcm_roll_changer')]
@@ -103,17 +152,19 @@
                 G(0.05, 'cgl_zinc_pot', Object.assign(V(6.5, -14, 16), { at3: POT }), 'めっきポット・エアナイフ', '約460 ℃の溶けた亜鉛にくぐらせます。出た所で気体を吹き付け、余分な亜鉛を落として厚さを決めます。', { x: 31.0, fixed: true, floor: true, ghost: Object.freeze(['cgl_zinc_pot', 'cgl_cooling_tower', 'cgl_mobile_cooler']) }),
                 G(0.06, 'weld', Object.assign(V(13, -12, 6), { x: 35.4, y: 4.4 }), '冷却塔', '亜鉛が固まるまで、どこにも触れずに高い所まで上げて冷やします。固まる前にロールへ触れると、跡が付きます。'),
                 G(0.07, 'weld', Object.assign(V(9, 14, 12), { x: 42.0 }), '冷却塔の下り・水冷', '下りながらさらに冷やし、最後に水で常温近くまで下げます。'),
-                G(0.08, 'weld', Object.assign(V(7.5, -6, 15), { x: 45.8 }), 'SPM（調質圧延機）', '1 %ほどの軽い圧延で、表面のざらつきと平らさを整えます。溶接点が通る間だけロールを開き、ロールの傷を防ぎます。'),
-                G(0.09, 'weld', Object.assign(V(7.5, -4, 15), { x: 53.6 }), 'テンションレベラー', '強く引っ張りながら細いロールで曲げて、板の波や反りを取ります。'),
-                G(0.10, 'weld', Object.assign(V(13, -16, 12), { x: 60.8, level: 4.6 }), 'ロールコーター・乾燥炉', '白いさびを防ぐ薄い膜をロールで塗り、上の炉で乾かします。'),
-                G(0.11, 'weld', Object.assign(V(16, 10, 10), { x: 66.9, level: 5.4 }), '出側ルーパー', 'この先で板を切る間は出側が止まります。その間も、めっきを止めないように板をためる所です。'),
-                G(0.12, 'weld', Object.assign(V(7.5, -8, 24), { x: 75.4, level: 3.5 }), 'トリマー', '板の両端を丸い刃で切り落とし、注文の幅にそろえます。'),
-                G(0.13, 'weld', Object.assign(V(9, -16, 14), { x: 80.9, level: 5.0 }), '検査台', '板を縦に立て、検査員が正面から表と裏を見て、きずやめっきのむらを探します。')],
+                G(0.08, 'weld', Object.assign(V(13, -12, 8), { x: 46.4, level: 5.2 }), '中間ルーパー', '次のSPMは、溶接点をゆっくり通します。その間もめっきを止めないように、差の板をここにためます。'),
+                G(0.09, 'weld', Object.assign(V(7.5, -6, 15), { x: 54.3 }), 'SPM（調質圧延機）', '1 %ほどの軽い圧延で、表面のざらつきと平らさを整えます。溶接点が来ると自動で100 m/minまで減速し、ロールを開いて傷を防ぎます。'),
+                G(0.10, 'weld', Object.assign(V(7.5, -4, 15), { x: 62.2 }), 'テンションレベラー', '強く引っ張りながら細いロールで曲げて、板の波や反りを取ります。'),
+                G(0.11, 'weld', Object.assign(V(13, -16, 12), { x: 69.4, level: 4.6 }), 'ロールコーター・乾燥炉', '白いさびを防ぐ薄い膜をロールで塗り、上の炉で乾かします。'),
+                G(0.12, 'weld', Object.assign(V(16, 10, 10), { x: 75.5, level: 5.4 }), '出側ルーパー', 'この先で板を切る間は、出側をゆっくり流します。その間も、めっきを止めないように板をためる所です。'),
+                G(0.13, 'weld', Object.assign(V(7.5, -8, 24), { x: 80.3, level: 3.5 }), 'トリマー', '板の両端を丸い刃で切り落とし、注文の幅にそろえます。'),
+                INSPECT(0.14, { x: 86.2 })],
             exit_change: [
-                G(0, 'cgl_exit_shear', { off: Object.freeze([1.60, 3.40, -2.95]), at3: AT_CUT }, '出側シャー', '', { fixed: true, live: true }),
-                G(0.01, ['cgl_tr2', 'cgl_tr1'], null, 'TRへの巻付け', '新しい先端を、空いているテンションリール（TR）へ送り、ベルトラッパーで押さえながら巻き付けます。', { cut: 7.7 }),
-                G(0.02, 'cgl_sample_table', Object.assign(V(3.0, -40, 30), { at3: Object.freeze([89.3, 3.7, 1.7]) }), 'サンプルの検査', 'サンプルカットした板にライトを当て、検査員がきず・めっきのむら・はがれを目で確かめています。', { cut: 12.6, fixed: true }),
-                G(0.03, 'cgl_exit_cars', CAR(9, -20, 32), '出側コイルカー', '巻き終わったコイルを受けて、リールから抜き出します。', { cut: 17.0 })],
+                INSPECT(0),
+                G(0.005, 'cgl_exit_shear', { off: Object.freeze([1.60, 3.40, -2.95]), at3: AT_CUT }, '出側シャー', '', { x: 90.6, fixed: true, live: true }),
+                G(0.01, ['cgl_tr2', 'cgl_tr1'], null, 'TRへの巻付け', '新しい先端を、空いているテンションリール（TR）へ送り、ベルトラッパーで押さえながら巻き付けます。', { cut: 5.2 }),
+                G(0.02, 'cgl_sample_table', Object.assign(V(3.0, -40, 30), { at3: Object.freeze([97.9, 3.7, 1.7]) }), 'サンプルの検査', 'サンプルカットした板にライトを当て、検査員がきず・めっきのむら・はがれを目で確かめています。', { cut: 9.6, fixed: true }),
+                G(0.03, 'cgl_exit_cars', CAR(9, -20, 32), '出側コイルカー', '巻き終わったコイルを受けて、リールから抜き出します。', { cut: 14.6 })],
             deliver: [
                 G(0, 'cgl_exit_transfer', CAR(8, 20, 32), '横行台車', 'できあがったコイルを、コンベヤまで運びます。'),
                 G(0.28, 'cgl_exit_wb', null, '出側コンベヤ', 'コイルを1つずつ送り、帯でしばって、名札を貼ります。'),
