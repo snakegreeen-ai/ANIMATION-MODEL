@@ -49,6 +49,8 @@
         const sleeveR = Boolean(winding) && winding.rtr === 'sleeve';
         const passes = buildPassSchedules(passCount);
         if (!passes) return null;
+        // グリッパー方式の時だけ、差し込み・把持・正寸逆寸の確認の時間を足す（zrmGripper.js）。gripAt: 先端がリールへ届く時刻
+        const GRIP = global.ZRM.ZRM_GRIP.SEC;
 
         const steps = [
             {
@@ -65,10 +67,12 @@
             {
                 id: 'peeler_and_threading',
                 type: 'threading',
-                label: '2. ピーラー口出し＆通板（テーブルが構える → 板をはがして載せる → ベンディングロールで先端を曲げ直す → ピンチ → 開いたミル → ' + (sleeveR ? '右ベルトラッパー' : '右グリッパーで把持') + ' → RTR）',
+                label: '2. ピーラー口出し＆通板（テーブルが構える → 板をはがして載せる → ベンディングロールで先端を曲げ直す → ピンチ → 開いたミル → ' + (sleeveR ? '右ベルトラッパー' : '右グリッパーへ差し込み・把持 → 正寸・逆寸で確認') + ' → RTR）',
                 shortLabel: '口出し・通板',
-                durationSec: 38.0,
+                durationSec: 38.0 + (sleeveR ? 0 : GRIP),
                 reachSec: 31.0,     // 先端が右リールへ届くまで（zrmThreading.js）
+                gripAt: 31.0,
+                gripSec: sleeveR ? 0 : GRIP,
                 activeEquipment: [
                     'por', 'por_drive', 'por_snubber', 'por_peeler', 'por_bender', 'pinch_roll', 'line_sensors',
                     'left_deflector', 'mill_housing', 'wr_rolls', 'right_deflector',
@@ -115,10 +119,12 @@
                 steps.push({
                     id: 'tail_transfer_ltr',
                     type: 'tail_transfer',
-                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → 左シャーで尾端切断 → ' + (sleeveL ? 'スリーブ装着 → 左ベルトラッパー巻付け' : '左グリッパーで把持・巻付け') + '）',
+                    label: (steps.length + 1) + '. 尾端抜け＆LTR巻付（POR尾端抜け → 左シャーで尾端切断 → ' + (sleeveL ? 'スリーブ装着 → 左ベルトラッパー巻付け' : '左グリッパーへ差し込み・把持 → 正寸・逆寸で確認 → 巻付け') + '）',
                     shortLabel: 'LTR巻付',
-                    durationSec: 22.0,          // 先頭6秒: ペイオフリールから尾端が抜けて左シャーで停止
+                    durationSec: 22.0 + (sleeveL ? 0 : GRIP),          // 先頭6秒: ペイオフリールから尾端が抜けて左シャーで停止
                     tailOutSec: 6.0,
+                    gripAt: 15.92,              // 6 + 16×0.62
+                    gripSec: sleeveL ? 0 : GRIP,
                     activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'ltr', 'ltr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'].concat(sleeveL ? ['left_belt_wrapper', 'ltr_sleeve_inserter'] : [])
                 });
             }
@@ -137,8 +143,8 @@
             add('coil_unloading', 'unloading', '製品払出し（右リール → ストリッパー押出 → スリーブごと右コイルカー → 出側重量計スキッド）', '製品払出し・計量', 26.0,
                 ['rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'rtr' });
         } else {
-            add('rewinding', 'rewind', 'リワインド運転（' + (sleeveL ? '左リールへ新しいスリーブ装着 → ' : '') + '右の製品コイルを、開いたミルを通して左リールへ巻き直し → オフゲージ材を右に残して右シャーで切断）', 'リワインド', 50.0,
-                ['ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'mill_housing', 'right_shear', 'left_deflector', 'right_deflector', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand'].concat(sleeveL ? ['ltr_sleeve_inserter', 'left_belt_wrapper', 'ltr_outboard'] : []));
+            add('rewinding', 'rewind', 'リワインド運転（' + (sleeveL ? '左リールへ新しいスリーブ装着 → ' : '左グリッパーで把持して正寸・逆寸で確認 → ') + '右の製品コイルを、開いたミルを通して左リールへ巻き直し → オフゲージ材を右に残して右シャーで切断）', 'リワインド', 50.0 + (sleeveL ? 0 : GRIP),
+                ['ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'mill_housing', 'right_shear', 'left_deflector', 'right_deflector', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand'].concat(sleeveL ? ['ltr_sleeve_inserter', 'left_belt_wrapper', 'ltr_outboard'] : []), { gripAt: 17.22, gripSec: sleeveL ? 0 : GRIP });
             add('coil_unloading', 'unload_left', '左右払出し（左：製品を' + bySleeve + '左スキッドへ／右：オフゲージ材のスクラップコイル → クレーンで搬出）', '左右払出し', 48.0,
                 ['ltr', 'ltr_outboard', 'ltr_stripper', 'left_coil_car', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'ltr' });
         }

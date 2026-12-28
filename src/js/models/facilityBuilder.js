@@ -647,7 +647,7 @@
         Z.finishDetail(root, fire, 'pltcm_fire_protection');
 
         const safe = new THREE.Group();
-        addWalkway(safe, mats, -56, F[0] - 2.4, 11.4, 1.0);
+        addWalkway(safe, mats, B.xMin + 1, F[0] - 2.4, 11.4, 1.0);
         addWalkway(safe, mats, F[4] + 2.4, B.xMax - 1, 12.6, 1.0);
         // コイルカー走行域・出側コンベヤの安全柵
         const tz = L.TRENCH.z1 + 1.05;
@@ -693,14 +693,14 @@
         Z.finishDetail(root, acc, 'pltcm_access_stairs');
 
         addWorkers(root, mats, [
-            [L.WELDER_X + 1.55, 0, 2.75, Math.PI, 'panel'], [-48.6, 0, 8.0, -2.6, 'point'], [2.0, dy + 0.01, 2.25, Math.PI, 'panel'],
+            [L.WELDER_X + 1.55, 0, 2.75, Math.PI, 'panel'], [-50.6, 0, 8.0, -2.6, 'point'], [2.0, dy + 0.01, 2.25, Math.PI, 'panel'],
             [L.TCM_CX + 2.42, 0, 8.05, Math.PI, 'panel'], [L.INSPECTION_TABLE_X, 0.20, L.INSPECTION_Z + 1.22, Math.PI, 'point'], [22.0, 0, 11.4, Math.PI / 2, 'stand'],
             [75.2, -4.12, 6.2, Math.PI, 'panel']
         ], 'pltcm_workers');
 
         const yard = [];
         [-4.5, -7.2, -9.9].forEach(function (z, k) {
-            for (let i = 0; i < 4 - (k > 1 ? 1 : 0); i++) yard.push([-54.6 + i * 2.1, z, [0.84, 0.84, 0.80, 0.84][(i + k) % 4], 1.24]);
+            for (let i = 0; i < 4 - (k > 1 ? 1 : 0); i++) yard.push([L.CARRIER_IN_X - 0.6 + i * 2.1, z, [0.84, 0.84, 0.80, 0.84][(i + k) % 4], 1.24]);
         });
         [-4.6, -7.3].forEach(function (z, k) { for (let i = 0; i < 4; i++) yard.push([88.6 + i * 2.1, z, [0.80, 0.78, 0.82, 0.70][(i + k) % 4], 1.22]); });
         addCoilYard(root, mats, yard, 'pltcm_coil_yard');

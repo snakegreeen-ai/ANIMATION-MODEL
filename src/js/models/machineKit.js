@@ -233,10 +233,14 @@
 
         const segs = [];
         const gap = 0.055;
+        const slot = o.gripDir ? (o.gripDir > 0 ? [0.12, 0.29] : [0.29, 0.12]) : null;
         for (let i = 0; i < 4; i++) {
             const mid = Math.PI / 4 + i * Math.PI / 2;
             const s = new THREE.Group();
-            s.add(arcSegment(r * 0.70, r, mid - Math.PI / 4 + gap, mid + Math.PI / 4 - gap, len, mats.mandrelSteel || mats.chromeRoll));
+            // 溝のあるドラムは、上側の継ぎ目を広げて板の先端の入口にする（gripDir: 巻き取る時に回る向き。1=反時計回り）
+            const g0 = slot && i === 1 ? slot[0] : gap;
+            const g1 = slot && i === 0 ? slot[1] : gap;
+            s.add(arcSegment(r * 0.70, r, mid - Math.PI / 4 + g0, mid + Math.PI / 4 - g1, len, mats.mandrelSteel || mats.chromeRoll));
             // 端面の摺動ガイド板
             const gd = Z.makeBox(0.07, 0.035, 0.02, mats.brass, Math.cos(mid) * r * 0.84, Math.sin(mid) * r * 0.84, len / 2 + 0.012);
             gd.rotation.z = mid;
@@ -246,7 +250,26 @@
             segs.push({ g: s, x: Math.cos(mid), y: Math.sin(mid) });
         }
         let grip = null;
-        if (o.gripper) {
+        let openGrip = function (v) { if (grip) grip.position.y = (1 - v) * -0.02; };
+        if (o.gripper && slot) {
+            // 斜めの溝：下の固定あごと、上の動くあごの間へ板の先端を差し込み、上のあごを寄せて挟む
+            const s = o.gripDir;
+            const G = Z.ZRM_GRIP.SLOT;
+            const plate = function (list, m) {
+                const sh = new THREE.Shape(list.map(function (p) { return new THREE.Vector2(s * p[0], r + p[1]); }));
+                const geo = new THREE.ExtrudeGeometry(sh, { depth: len * 0.96, bevelEnabled: false });
+                geo.translate(0, 0, -len * 0.48);
+                return new THREE.Mesh(geo, m);
+            };
+            const fix = new THREE.Group();
+            fix.add(plate([[0.068, -0.006], [0.004, -G.DEPTH - 0.012], [-0.012, -G.DEPTH - 0.012], [-0.012, -0.076], [0.068, -0.076]], mats.brass));
+            grip = new THREE.Group();
+            grip.add(plate([[0.029, -0.001], [-0.008, -G.DEPTH + 0.010], [-0.010, -0.001]], mats.safetyOrange));
+            Z.compactGroup(fix);
+            Z.compactGroup(grip);
+            g.add(fix, grip);
+            openGrip = function (v) { grip.position.x = -s * (1 - v) * 0.016; };
+        } else if (o.gripper) {
             grip = new THREE.Group();
             grip.add(Z.makeBox(0.030, 0.045, len * 0.94, mats.brass, 0, r - 0.022, 0));
             for (let i = 0; i < 9; i++) grip.add(Z.makeBox(0.034, 0.018, 0.05, mats.darkSteel, 0, r - 0.006, -len * 0.42 + i * len * 0.105));
@@ -259,7 +282,7 @@
                 const d = -0.014 * (1 - clamp01(v));
                 segs.forEach(function (s) { s.g.position.set(s.x * d, s.y * d, 0); });
             },
-            setGripper: function (v) { if (grip) grip.position.y = (1 - clamp01(v)) * -0.02; }
+            setGripper: function (v) { openGrip(clamp01(v)); }
         };
         api.setExpand(1);
         return api;

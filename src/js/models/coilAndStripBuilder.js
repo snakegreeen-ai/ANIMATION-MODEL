@@ -145,7 +145,7 @@
 
         /** デフロールの上から、下巻きのテンションリールへ入る帯鋼 */
         function createReelRun(name) {
-            const s = global.ZRM.createStrip(mats, 32, porBase, COIL_WIDTH);
+            const s = global.ZRM.createStrip(mats, 90, porBase, COIL_WIDTH);
             s.mesh.visible = false;
             s.mesh.name = name;
             scene.add(s.mesh);

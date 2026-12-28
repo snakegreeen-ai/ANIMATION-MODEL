@@ -35,7 +35,7 @@
     const FULL_COOLANT = 4400;            // クーラント流量（L/min）
     const RETURN_SEC = 13;                // 横行台車からコイルカーへ渡し、待機位置へ進むまで（秒）
     // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
-    const MARKS = [{ full: 13.0, empty: 12.7, shear: 5.6, wait: 1.5 }, { full: 7.6, empty: 7.3, shear: 2.6, wait: 1.5 }];
+    const MARKS = [{ full: 14.96, empty: 14.94, shear: 4.25, wait: 0.92 }, { full: 7.62, empty: 7.59, shear: 2.90, wait: 0.92 }];
 
     function createPltcmSequence(model) {
         const Z = global.ZRM;
@@ -110,7 +110,7 @@
         function base() {
             return {
                 entry: 0, proc: 0, active: false, out: 0, ratio: 1, tension: 0, ahead: null, feed: null,
-                por: [0, 0], lanes: { 1: false, 2: false }, laneStrip: [null, null], gap: null, crop: [null, null], main: true,
+                por: [0, 0], lanes: { 1: false, 2: false }, laneStrip: [null, null], gap: null, scrap: [null, null], flap: [0, 0], main: true,
                 car: [[0, 0, 0], [0, 0, 0]],          // [位置, 昇降, コイル有無]
                 transfer: 0, transferCoil: false,
                 wb: 0, wbCoils: [true, true, true], cutter: 0,
@@ -212,6 +212,7 @@
                 p.transferW = A.w;
                 p.transfer = TRN[0] * (ease(t, 0.02, 0.13) - ease(t, 0.38, 0.51));
                 p.expands[0] = 0;
+                p.supports[0] = 1 - ease(t, 0.04, 0.13);
                 if (t < 0.175) p.car[0] = [0, TOUCH[0] * seg(t, 0.135, 0.175), false];
                 else {
                     // 受取位置で十分に上昇してから前進する
@@ -219,11 +220,12 @@
                     const k = seg(t, 0.175, 0.72);
                     p.car[0] = [k < 0.62 ? ease(k, 0.16, 0.45) : r.car[0], k < 0.5 ? mix(TOUCH[0], 1, ease(k, 0, 0.16)) : r.car[1], r.car[2]];
                     p.por[0] = r.reel ? 1 : 0;
-                    p.expands[0] = r.reel ? r.expand : 0;
+                    p.expands[0] = r.expand;
+                    p.supports[0] = r.support;
+                    if (r.note) p.say = '上段#1リール：' + r.note;
                 }
-                p.supports[0] = 1 - ease(t, 0.04, 0.13) + ease(t, 0.65, 0.72);
                 p.tr.frac = [CORE, 0];
-                p.text = 'コイルを横行台車で運び、上段#1リール（POR）へ装入。下段#2は装入済みで、先端が合流ロール（DEFロール）の手前で待機';
+                p.text = p.say || 'コイルを横行台車で運び、上段#1リール（POR）へ装入。下段#2は装入済みで、先端が合流ロール（DEFロール）の手前で待機';
             } else if (step.type === 'por_peeler_thread') {
                 // 先端位置決め(低速) → 口出し → 先端を切断 → 溶接機へ送り、溶接後にライン全体を立ち上げる
                 const h = PAY.thread(0, sec, THREAD.GO);
@@ -240,10 +242,11 @@
                 p.loops = [0.95 * up, 0.90 * up];
                 p.lanes[1] = running ? true : (h.v || rel.back || 0.35 * pulse(sec, 1.2, 1.6, 3.0, 3.4));
                 p.laneStrip[0] = h.on ? { tail: null, head: Math.max(0, h.e) } : null;
-                p.crop[0] = h.crop;
+                p.scrap[0] = h.scrap;
+                p.flap[0] = h.flap;
                 p.por[0] = running ? FLOW.coilAfter(0, f) : FLOW.coilBefore(0, h.on ? h.fed : 0);
-                p.text = sec < THREAD.GO ? '#1POR 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (!h.joined ? '先端をシャーで切断 → 溶接機へ通板' :
-                    (sec < w1 ? '溶接機の入側と出側にループを作り、ライン内の帯鋼と溶接中' : (running ? '板が張った → 立上げ。地下ルーパーへ貯蔵しながら連続運転へ' : releaseText(rel, '上段#1')))));
+                p.text = sec < THREAD.GO ? '#1POR 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (h.cutting ? '先端を2回に分けて切断。切れ端は、シャーの下のガイド → ベルトコンベヤ → スクラップバケットへ' : (!h.joined ? '切った先端を溶接機へ通板' :
+                    (sec < w1 ? '溶接機の入側と出側にループを作り、ライン内の帯鋼と溶接中' : (running ? '板が張った → 立上げ。地下ルーパーへ貯蔵しながら連続運転へ' : releaseText(rel, '上段#1'))))));
                 p.peel[0] = pulse(sec, 1.6, 3.5, 7.0, 8.6);
                 p.pinch[0] = ease(sec, 6.0, 6.8);
                 p.cut[0] = h.cut;
@@ -300,7 +303,8 @@
                 p.pinch[lead] = 1 - ease(sec, ch.go + 0.6, ch.go + 1.4);
                 p.pinch[fol] = 1;
                 p.cut[lead] = ch.cut;
-                p.crop[lead] = ch.crop;
+                p.scrap[lead] = ch.scrap;
+                p.flap[lead] = ch.flap;
                 const d = ease(sec, ch.arrive, ch.weldFrom) * rel.loop;
                 p.loops = [0.95 * d, 0.90 * d];
                 p.spark = sec > ch.weldFrom && sec < w1 ? seg(sec, ch.weldFrom, w1) : 0;
@@ -521,7 +525,8 @@
                 // 押えロールは装入が終わりコイルカーが離れてから下ろす
                 ctrl[i].setSnubber(rp[i] > 0 && (c[0] < 0.7 || c[1] < 0.6) ? 1 : 0, rp[i]);
                 shears[i].setCut(p.cut[i]);
-                shears[i].setCrop(p.crop[i] ? p.crop[i][0] : 1, p.crop[i] ? p.crop[i][1] : 0);
+                shears[i].setScrap(p.scrap[i]);
+                shears[i].setFlap(p.flap[i]);
             });
             m.setPorTangents(rp[0], rp[1]);
             m.setStripVisibility(p.laneStrip[0], p.laneStrip[1], p.main);

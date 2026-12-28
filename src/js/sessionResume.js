@@ -76,6 +76,7 @@
             interleave: raw.interleave !== false,
             view: typeof raw.view === 'string' && raw.view.length <= 40 ? raw.view : null,
             see: {},
+            follow: raw.follow === 'step' || raw.follow === 'weld' ? raw.follow : null,     // 「工程を追う」「溶接点を追う」
             pos: isPoint(raw.pos) ? raw.pos.slice() : null,
             target: isPoint(raw.target) ? raw.target.slice() : null,
             learn: cleanLearn(raw.learn),

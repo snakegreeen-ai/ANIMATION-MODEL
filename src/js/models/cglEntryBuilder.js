@@ -21,12 +21,13 @@
             crane: 'cgl_entry_crane', yard: 'cgl_coil_yard', wb: 'cgl_entry_wb', cutter: 'cgl_band_cutter', transfer: 'cgl_entry_transfer', cars: 'cgl_entry_cars'
         });
         const E = L.ENTRY_LINE;
-        const por1Ctrl = U.buildPor({ x: L.POR1.x, y: L.POR1.y, passY: E.PASS1, floorY: 2.55, tower: true, lane: 1, id: 'cgl_por1' });
+        const por1Ctrl = U.buildPor({ x: L.POR1.x, y: L.POR1.y, passY: E.PASS1, floorY: E.DECK.y, tower: true, lane: 1, id: 'cgl_por1' });
         const por2Ctrl = U.buildPor({ x: L.POR2.x, y: L.POR2.y, passY: E.PASS2, floorY: 0, tower: false, lane: 2, id: 'cgl_por2' });
-        U.buildLeveler(E.LEVELER1_X, E.PASS1, 2.55, 'cgl_entry_leveler', 1);
+        U.buildLeveler(E.LEVELER1_X, E.PASS1, E.DECK.y, 'cgl_entry_leveler', 1);
         U.buildLeveler(E.LEVELER2_X, E.PASS2, 0, 'cgl_entry_leveler', 2);
-        const shear1 = U.buildShear(E.SHEAR1_X, E.PASS1, 2.55, 'cgl_entry_shear');
-        const shear2 = U.buildShear(E.SHEAR2_X, E.PASS2, 0, 'cgl_entry_shear');
+        const shears = Z.buildEntryShears(root, mats, { x: E.SHEAR_X, pass: [E.PASS1, E.PASS2], ids: ['cgl_entry_shear', 'cgl_entry_shear'], scrapId: 'cgl_entry_scrap' }).shears;
+        const shear1 = shears[0];
+        const shear2 = shears[1];
 
         // ============================================================
         // 合流ロール・重ね抵抗シーム溶接機

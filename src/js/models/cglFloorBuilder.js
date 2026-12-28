@@ -126,7 +126,7 @@
             root.add(d);
         }
         const HD = L.HEARTH_PITCH;
-        ctx.units.addDeck({ x0: -40.45, x1: -33.4, y: 2.55, half: 1.62, cols: [-39.75, -35.75, -33.65] });
+        ctx.units.addDeck(L.ENTRY_LINE.DECK);
         addHoledDeck({
             x0: L.RISER1_X - 0.75, x1: 11.0, y: L.DECK_Y, half: 2.65, cols: [-11.6, -7.2, -4.9, 0.0, 3.0, 6.2, 10.6],
             holes: [[L.RISER1_X - 0.60, L.RISER1_X + 0.45], [L.DIP_X - 0.55, L.DIP_X + HD + 0.55], [L.CELL_X - 0.55, L.CELL_X + HD * 3 + 0.55]]

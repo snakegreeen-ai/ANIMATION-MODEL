@@ -158,29 +158,31 @@
                     const c = open(line);
                     const tag = line + ' ' + (cyc + 1) + '本目: ';
                     const S = c.m[cyc ? 'shear2' : 'shear1'];
-                    const real = [S.setCut, S.setCrop];
+                    const real = [S.setCut, S.setScrap];
                     let cut = 0;
-                    let crop = 0;
+                    let crop = false;                      // シャーの下へ落ちていく切れ端があるか（V23 で屑の搬出に替わった）
                     let cropped = 0;
                     let joinedAt = -1;
                     let weldAt = -1;
                     let cutAt = -1;
+                    let parted = false;                    // 尾端を切り離し終えたか。残った切れ端の2回目の切断中は、板は先へ進んでいる（V23）
                     let gapSeen = 0;
                     S.setCut = function (v) { cut = v; return real[0](v); };
-                    S.setCrop = function (a, k) { crop = k; return real[1](a, k); };
+                    S.setScrap = function (l) { const r = real[1](l); crop = S.getScrap().length > 0; return r; };
                     try {
                         for (let s = 0; s < durOf(c, c.d.weld); s += 0.1) {
                             pose(c, c.d.weld, s, cyc);
                             if (cut > 0.5 && joinedAt < 0) {      // 突き合わせた後の切断は、次のコイルの先端切断（V22 前詰め）
-                                if (cutAt < 0) cutAt = s; assert(entryMpm(c) === 0, tag + '板を止めずに切っています'); }
-                            if (crop > 0 && crop < 1 && joinedAt < 0) cropped += 1;
+                                if (cutAt < 0) cutAt = s; assert(parted || entryMpm(c) === 0, tag + '板を止めずに切っています'); }
+                            if (cutAt >= 0 && cut < 0.1) parted = true;
+                            if (crop && joinedAt < 0) cropped += 1;
                             const w = box(c, c.d.pre + 'weld');
                             if (w && w.min.x > c.L.LOOP_IN[0] + 0.3 && w.min.x < c.L.LOOP_IN[1] - 0.05) gapSeen += 1;
                             const t = c.e.state.telemetry;
                             if (t.weldPos !== null && t.weldPos < 1 && joinedAt < 0) joinedAt = s;       // 1周目は、始業の時の溶接点が先を進んでいる
                             if (/溶接中/.test(t.directionText) && weldAt < 0) weldAt = s;
                         }
-                    } finally { S.setCut = real[0]; S.setCrop = real[1]; }
+                    } finally { S.setCut = real[0]; S.setScrap = real[1]; }
                     assert(cutAt > 0 && cropped > 3, tag + '尾端を切っていません');
                     assert(gapSeen >= 2, tag + '切った尾端が溶接機まで進む様子が見えません: ' + gapSeen);
                     assert(joinedAt > cutAt + 1 && weldAt >= joinedAt - 0.11, tag + '順序が違います 切断' + cutAt + ' 突合せ' + joinedAt + ' 溶接' + weldAt);
@@ -360,7 +362,9 @@
                     c.m.setEntryGap(v); c.m.setWeldLoops(0.5, 0.5); ok('切れ目そのもの ' + String(v));
                     if (line === 'cgl') c.m.setLaneStrips(r, r); else c.m.setStripVisibility(r, r, true);
                     ok('範囲 ' + String(v));
-                    c.m.shear1.setCrop(v, v);
+                    c.m.shear1.setScrap(v);
+                    c.m.shear1.setScrap([v, { c: v, len: v, s: v }]);
+                    c.m.shear1.setFlap(v);
                     c.m.shear2.setCut(v);
                 });
                 close(c);

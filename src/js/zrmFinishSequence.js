@@ -20,7 +20,7 @@
 
     /**
      * @param {object} h エンジン側の関数と状態
-     *   { state, models, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, turnReel, seatGripper, bladeStroke, thick }
+     *   { state, models, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, showGrip, reachAt, turnReel, seatGripper, bladeStroke, thick }
      */
     function createZrmFinishSequence(h) {
         const Z = global.ZRM;
@@ -202,8 +202,10 @@
             const er = m.entryAndReels;
             const sleeve = isSleeve('ltr');
             const dur = RW.SEC;
-            const w = t * step.durationSec / dur;
-            const lead = h.trRun(L.LTR_X, 0).s;
+            const time = Z.zrmGripTime(step, t * step.durationSec);     // グリッパーの作業中は、時間割を止める
+            const grip = time.grip === null ? null : Z.zrmGripPose(time.grip);
+            const w = time.sec / dur;
+            const lead = h.reachAt(L.LTR_X);
             const head = motion(w, RW.HEAD0, RW.HEAD1, PARK_X - lead, dur);
             const cut = w >= RW.CUT;
             const tail = motion(w, RW.TAIL0, RW.TAIL1, L.SHEAR_X - h.trRun(L.LTR_X, R_REWOUND).s, dur);
@@ -212,13 +214,14 @@
             const slow = seg(w, RW.HEAD1, RW.SLOW);
             const wound = 0.025 * slow + (VOL.REWOUND - 0.035) * ease(w, RW.SLOW, RW.MAIN) + 0.01 * tail.k;
             const f = { por: 0, ltr: wound, rtr: w < RW.MAIN ? VOL.PRODUCT - 0.02 * head.k - wound : VOL.SCRAP - 0.01 + 0.01 * stub.k };
-            let v = head.v + Math.max(tail.v, stub.v);
-            if (w >= RW.HEAD1 && w < RW.MAIN) v = Math.max(0.6 * Math.min(1, slow * 6) * (1 - seg(w, RW.MAIN - 0.01, RW.MAIN)), s > 0 && s < 1 ? (0.6 + 7.4 * Math.min(1, 5 * s * (1 - s))) * (1 - seg(w, RW.MAIN - 0.01, RW.MAIN)) : 0);
+            let v = time.busy ? grip.feed : head.v + Math.max(tail.v, stub.v);
+            if (!time.busy && w >= RW.HEAD1 && w < RW.MAIN) v = Math.max(0.6 * Math.min(1, slow * 6) * (1 - seg(w, RW.MAIN - 0.01, RW.MAIN)), s > 0 && s < 1 ? (0.6 + 7.4 * Math.min(1, 5 * s * (1 - s))) * (1 - seg(w, RW.MAIN - 0.01, RW.MAIN)) : 0);
             const text = w < RW.HEAD1 ? (sleeve && w < 0.16 ? '左リールへ新しいスリーブを装着中' : '製品の端を、開いたミルを通して左リールへ送り中')
-                : (w < RW.SLOW ? (sleeve ? '左ベルトラッパーで巻付け中' : '左グリッパーで把持し巻付け中')
+                : (w < RW.SLOW ? (sleeve ? '左ベルトラッパーで巻付け中' : (time.busy ? grip.text : '左グリッパーで把持し巻付け中'))
                     : (w < RW.MAIN ? 'リワインド運転中（RTR → LTR）'
                         : (w < RW.TAIL0 ? 'オフゲージ材を右リールに残し、右シャーで切断中' : (w < RW.TAIL1 ? '切った端を左右のリールへ巻取り中' : 'リワインド完了（左：製品／右：オフゲージ材）'))));
-            const pull = w >= RW.HEAD1 && w < RW.MAIN;
+            state.telemetry.note = time.busy ? '左リール：' + grip.text : '';
+            const pull = !time.busy && w >= RW.HEAD1 && w < RW.MAIN;
             telemetry(text, v, { tensionInKn: pull ? 25 : 0, tensionOutKn: pull ? 30 : 0 });
             base(1);
             if (er) {
@@ -235,8 +238,9 @@
                 } else {
                     er.ltrReel.setSleeve(false);
                     er.ltrReel.setExpand(seg(w, 0.10, 0.14));
-                    er.ltrReel.setGripper(seg(w, RW.HEAD1, RW.HEAD1 + 0.02));
-                    if (w < RW.HEAD1) h.seatGripper(er.ltrReel, L.LTR_X, simDt);
+                    er.ltrReel.setGripper(grip ? grip.clamp : 0);
+                    if (!grip) h.seatGripper(er.ltrReel, L.LTR_X, simDt);
+                    else if (time.busy) h.seatGripper(er.ltrReel, L.LTR_X, 0, grip.wound);
                 }
                 er.rotateLineRolls(simDt, w < RW.MAIN ? v : tail.v, -1);
             }
@@ -249,6 +253,7 @@
                 if (!cut) {
                     const x = PARK_X + ((w < RW.HEAD1 ? lead : runL.s) - PARK_X) * head.k;
                     h.showRun(cs.segLtrToDefL, runL, x, INF, th);
+                    if (grip) h.showGrip(cs.segLtrToDefL, L.LTR_X, rl, grip, grip.wound + 0.6 * Math.max(0, time.sec - step.gripAt), th);
                     h.drawFrom(cs.segDefLToMill, x, -DEF, PASS, 0, PASS, th);
                     h.drawFrom(cs.segMillToDefR, x, 0, PASS, DEF, PASS, th);
                     h.showRun(cs.segDefRToRtr, runR, x, INF, th);
@@ -261,7 +266,7 @@
                     h.drawFrom(cs.segShearToDefR, xr, 0, PASS, DEF, PASS, th);
                     h.showRun(cs.segDefRToRtr, runR, xr, INF, th);
                 }
-                if (w >= RW.HEAD1) h.turnReel(cs.ltrCoil, er && er.ltrReel, rl, w < RW.MAIN ? v : tail.v, -1, simDt);
+                if (w >= RW.HEAD1 && !time.busy) h.turnReel(cs.ltrCoil, er && er.ltrReel, rl, w < RW.MAIN ? v : tail.v, -1, simDt);
                 if (w < RW.MAIN) h.turnReel(cs.rtrCoil, er && er.rtrReel, rr, v, -1, simDt);
                 else h.turnReel(cs.rtrCoil, er && er.rtrReel, rr, stub.v, 1, simDt);
                 const flow = w < RW.MAIN ? v : tail.v;

@@ -175,9 +175,9 @@
                 const el = c.sm.renderer.domElement;
                 const at = { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 700, clientY: 400 };
                 el.dispatchEvent(new c.win.PointerEvent('pointerdown', at));
-                el.dispatchEvent(new c.win.PointerEvent('pointermove', Object.assign({}, at, { clientX: 760 })));
+                [730, 760].forEach(function (x) { el.dispatchEvent(new c.win.PointerEvent('pointermove', Object.assign({}, at, { clientX: x }))); });       // 1つ目は動き出しの判定に使われる
                 el.dispatchEvent(new c.win.PointerEvent('pointerup', Object.assign({}, at, { clientX: 760, buttons: 0 })));
-                c.sm.update(5);
+                for (let i = 0; i < 45; i++) c.sm.update(DT);      // 手を離した後の慣性（約0.4秒）が収まるまで待つ
                 const p = c.sm.camera.position.clone();
                 tick(c, 2);
                 assert(c.F.isHeld() && !chk().checked && c.sm.camera.position.distanceTo(p) < 0.05, k[1] + '：手で動かした後も、視点が勝手に動きます');

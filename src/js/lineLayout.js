@@ -68,37 +68,40 @@
     const EXIT_Y = 1.25;                    // コイルカー側は巻取側より高い
     const EXIT_X = CAROUSEL_X + MANDREL_OFFSET;
     const EXIT_PITCH = 2.4;
-    const ENTRY_S0 = -51.5;
+    const ENTRY_S0 = -53.5;
     const ENTRY_PITCH = 7 / 3;
 
     // 入側（PLTCM / CGL 共用）。下段#2リールのパスラインは溶接機と同じ高さ、上段#1は合流部へ下りる
+    // 上段と下段のシャーは、流れ方向の同じ位置に縦に並ぶ。上段はリールもプロセッサーも上流にあり、プロセッサーからシャーまでが長い
     const ENTRY_LINE = Object.freeze({
-        PASS1: 3.60, PASS2: 1.35, LEVELER1_X: -37.5, LEVELER2_X: -34.2, SHEAR1_X: -34.8, SHEAR2_X: -32.6,
-        TOP_ROLL_X: -32.0, MERGE_X: -30.35,
+        PASS1: 3.60, PASS2: 1.35, LEVELER1_X: -39.5, LEVELER2_X: -34.5, SHEAR_X: -32.9,
+        TOP_ROLL_X: -31.72, MERGE_X: -30.35, HOLD_X: -31.80,
+        TABLE_X: Object.freeze([-37.45, -36.35, -35.25, -34.15]),       // 上段のプロセッサーからシャーまで、板を支えるテーブルロール
+        DECK: Object.freeze({ x0: -42.45, x1: -33.55, y: 2.55, half: 1.62, cols: Object.freeze([-41.90, -40.05, -36.05, -33.95]) }),     // 上段の床
         WAIT_GAP: 0.57,         // 次のコイルの先端が待つ位置（合流ロール=DEFロールの芯から上流へ m）
         // PHOTO CELL。lanes: 各レーンの [プロセッサーの前, 後, シャーの出側] のX、stopE: DEFロールの手前（合流部の終わりから上流へ m。待つ先端が光を0.13 mさえぎる）
-        PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-38.80, -36.00, -33.90]), Object.freeze([-35.30, -33.10, -31.92])]), stopE: 1.05, deckY: 2.55 })
+        PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-40.80, -38.00, -32.06]), Object.freeze([-35.60, -33.42, -32.08])]), stopE: 1.05 })
     });
 
     const PLTCM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
-        BUILDING: Object.freeze({ xMin: -57, xMax: 100, zMin: -16, zMax: 16 }),
+        BUILDING: Object.freeze({ xMin: -59, xMax: 100, zMin: -16, zMax: 16 }),
         COIL_R: 0.84,
         MANDREL_R: 0.254,
         PIT_DEPTH: 1.65,
         PIT_HALF_W: 0.86,
         // 入側コイル搬送
-        CARRIER_IN_X: -54.0,    // シャトル台車の受渡し位置（入側・出側クレーンの端）
+        CARRIER_IN_X: -56.0,    // シャトル台車の受渡し位置（入側・出側クレーンの端）
         CARRIER_OUT_X: 95.45,
         CONVEYOR_CY: 1.15,      // コンベヤ上のコイル中心高さ
         ENTRY_WB_Z: 4.8,
         ENTRY_PIT_DEPTH: 1.90,  // 横行台車の下をくぐるため、出側より深くする
         ENTRY_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return ENTRY_S0 + ENTRY_PITCH * i; })),
         ENTRY_PITCH: ENTRY_PITCH,
-        POR1: Object.freeze({ x: -41.5, y: 3.55 }),
-        POR2: Object.freeze({ x: -37.2, y: 1.25 }),
+        POR1: Object.freeze({ x: -43.5, y: 3.55 }),
+        POR2: Object.freeze({ x: -37.5, y: 1.25 }),
         CAR_WAIT_NORM: 0.40,    // コイルカー待機位置（0=受取 / 1=リール）
-        TRENCH: Object.freeze({ x0: -45.68, x1: -35.85, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
+        TRENCH: Object.freeze({ x0: -47.68, x1: -36.15, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
         WELDER_X: -26.0,
         WELD_CELL_X: -27.0,     // 溶接機の手前の PHOTO CELL（板押さえロールと溶接機の間）
         ENTRY_LINE: ENTRY_LINE,
@@ -216,12 +219,12 @@
     const CGL_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         HT: HT,
-        BUILDING: Object.freeze({ xMin: -57, xMax: 117, zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
+        BUILDING: Object.freeze({ xMin: -59, xMax: 117, zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
         COIL_R: 0.84,
         MANDREL_R: 0.254,
         PIT_HALF_W: 0.86,
         // 入側コイル搬送（PLTCM と同じ機械構成）
-        CARRIER_IN_X: -54.0,
+        CARRIER_IN_X: -56.0,
         CONVEYOR_CY: 1.15,
         ENTRY_WB_Z: 4.8,
         ENTRY_PIT_DEPTH: 1.90,

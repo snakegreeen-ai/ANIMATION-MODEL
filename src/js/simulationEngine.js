@@ -123,6 +123,7 @@
                 currentPass: 0,
                 totalPasses: 5,
                 directionText: '待機中',
+                note: '',               // 今の動きの説明（ある時だけ、画面下の説明文の代わりに出す）
                 lineSpeedMpm: 0,
                 hInMm: 3.00,
                 hOutMm: 3.00,
@@ -493,14 +494,29 @@
         }
 
         /** 帯鋼の先端が届く位置へ、マンドレルのグリッパー溝を回して合わせる */
-        function seatGripper(reel, reelX, simDt) {
-            const point = trRun(reelX, 0).end;
-            const target = Math.atan2(point[1] - LAYOUT.TR_Y, point[0] - reelX) - Math.PI / 2;
+        function seatGripper(reel, reelX, simDt, wound) {
+            const run = trRun(reelX, 0);
+            const point = run.end;
+            const R = Math.hypot(point[0] - reelX, point[1] - LAYOUT.TR_Y);
+            const target = Math.atan2(point[1] - LAYOUT.TR_Y, point[0] - reelX) - Math.PI / 2 + run.sg * (wound || 0) / R;
             const z = reel.drumGroup.rotation;
             const turn = Math.PI * 2;
             const d = ((target - z.z) % turn + turn * 1.5) % turn - Math.PI;
             const lim = simDt > 0 ? 1.2 * simDt : Infinity;
             z.z += Math.max(-lim, Math.min(lim, d));
+        }
+
+        /** グリッパーへ差し込んだ帯鋼を描く。g: zrmGripPose の姿勢、turned: 把持してからリールが巻き取った長さ */
+        function showGrip(seg, reelX, r, g, turned, thick) {
+            const run = global.ZRM.zrmGripRun(trRun(reelX, r), [reelX, LAYOUT.TR_Y], INNER_R, { insert: g.insert, slack: g.slack, turned: turned });
+            seg.setRun(run, -Infinity, Infinity, thick);
+        }
+
+        /** 帯鋼の先端が、リールへ届く位置。グリッパー方式では、溝の入口まで */
+        function reachAt(reelX) {
+            const grip = state.winding[reelX < 0 ? 'ltr' : 'rtr'] === 'gripper' ? global.ZRM.ZRM_GRIP.SLOT.IN : 0;
+            const run = trRun(reelX, 0);
+            return run.s - run.sg * grip;
         }
 
         /** シャーの刃：区間 [a, b] の中央で下りきり、元へ戻る */
@@ -532,6 +548,7 @@
             tel.stepShortLabel = step.shortLabel;
             tel.progressPct = Math.round(t * 100);
             tel.activeEquipment = step.activeEquipment.slice();
+            tel.note = '';
 
             const cs = models ? models.coilAndStrip : null;
             const er = models ? models.entryAndReels : null;
@@ -556,6 +573,7 @@
             if (step.type === 'loading') {
                 tel.currentPass = 0;
                 tel.directionText = slvR ? '正面搬入＆RTRスリーブ装着' : '正面搬入中';
+                tel.note = t >= 0.60 && t < 0.92 ? 'ペイオフリール：' + (t < 0.72 ? '先端支持を閉じて、軸の先を支える' : (t < 0.79 ? '先端支持が閉じたので、ドラムを拡げてコイルを内側から押さえる' : 'リールがコイルの重さを受けたので、台車の受け台を下げて戻る')) : '';
                 tel.lineSpeedMpm = 0;
                 tel.hInMm = 3.00;
                 tel.hOutMm = 3.00;
@@ -587,12 +605,12 @@
                         lerp(0, 1, span(t, 0.30, 0.52)) * (1 - lerp(0, 1, span(t, 0.56, 0.72)))
                     );
 
-                    // POR装入：サドル上昇でコイルを受け取り→リール芯高さのまま挿入→拡張→先端支持→下降・後退
+                    // POR装入：サドル上昇でコイルを受け取り→リール芯高さのまま挿入→先端支持を閉じる→ドラム拡→下降・後退
                     const lift = lerp(0, 1, span(t, 0.04, 0.20)) * (1 - lerp(0, 1, span(t, 0.80, 0.90)));
                     const travel = lerp(0, 1, span(t, 0.22, 0.60)) * (1 - lerp(0, 1, span(t, 0.90, 1)));
                     const seated = t >= 0.62;
-                    er.porReel.setOutboardOpen(lerp(0, 1, span(t, 0, 0.14)) * (1 - lerp(0, 1, span(t, 0.70, 0.80))));
-                    er.porReel.setExpand(span(t, 0.62, 0.70));
+                    er.porReel.setOutboardOpen(lerp(0, 1, span(t, 0, 0.14)) * (1 - lerp(0, 1, span(t, 0.62, 0.72))));
+                    er.porReel.setExpand(span(t, 0.72, 0.79));
                     er.setPorSnubber(lerp(0, 1, span(t, 0.70, 0.80)), MAX_OUTER_R);
                     const pose = er.entryCoilCar.setPose(travel, lift);
                     porFrac = seated ? 1.0 : 0;
@@ -609,12 +627,13 @@
                 tel.currentPass = 1;
                 // 時間割は zrmThreading.js。q は巻付けの進み（0.77 で先端が右リールへ届く）
                 const pose = global.ZRM.zrmThreadingPose(step, state.stepElapsed, {
-                    start: global.ZRM.upperTangent(POR_X, REEL_Y, MAX_OUTER_R, PINCH_X, PASSLINE_Y)[0], reel: trRun(RTR_X, 0).s
+                    start: global.ZRM.upperTangent(POR_X, REEL_Y, MAX_OUTER_R, PINCH_X, PASSLINE_Y)[0], reel: reachAt(RTR_X)
                 });
                 const q = pose.q;
                 const feed = pose.speed;
                 const bend = pose.bend;
-                tel.directionText = pose.bending ? 'ベンディングロールで先端を曲げ直し中（巻きぐせ → 上向き）' :
+                tel.note = pose.gripping ? '右リール：' + pose.grip.text : '';
+                tel.directionText = pose.gripping ? pose.grip.text : pose.bending ? 'ベンディングロールで先端を曲げ直し中（巻きぐせ → 上向き）' :
                     (pose.gripped ? '通板中（ピンチロール → 開いたミル → RTR）' :
                         (pose.speed === 0 ? '口出しテーブルを上げ、刃先をコイルへ寄せて待機' : 'テーブルで先端を支えながら口出し中'));
                 tel.lineSpeedMpm = Math.round(feed * 60);
@@ -653,8 +672,9 @@
                     } else {
                         // グリッパー方式：溝を先端の来る位置へ合わせて待ち、差し込まれた先端を把持してから回る
                         er.rightBeltWrapper.setPose(0, 0, 0);
-                        er.rtrReel.setGripper(span(q, 0.77, 0.80));
-                        if (q < 0.77) seatGripper(er.rtrReel, RTR_X, simDt);
+                        er.rtrReel.setGripper(pose.grip ? pose.grip.clamp : 0);
+                        if (!pose.grip) seatGripper(er.rtrReel, RTR_X, simDt);
+                        else if (pose.gripping) seatGripper(er.rtrReel, RTR_X, 0, pose.turned);     // 正寸・逆寸の角度に合わせる
                     }
                     er.rtrReel.setExpand(1);
                     er.rotateLineRolls(simDt, feed, 1);     // 板の進む速さと同じ周速
@@ -681,6 +701,7 @@
                         cs.segDefLToMill.setBetween(-DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick, 0, 0);
                         cs.segMillToDefR.setBetween(0, PASSLINE_Y, DEF_X, PASSLINE_Y, vThick, 0, 0);
                         showRun(cs.segDefRToRtr, run, -Infinity, Infinity, vThick);
+                        if (pose.grip) showGrip(cs.segDefRToRtr, RTR_X, rRtr, pose.grip, pose.turned, vThick);
                     } else {
                         // 届くまでは1枚の点列で描き、先端の曲がりを付ける
                         const flatEnd = Math.min(pose.headX, DEF_X);
@@ -694,7 +715,7 @@
                         cs.segPorToPinch.setPoints(pts, vThick);
                     }
                     turnReel(cs.porCoil, er && er.porReel, rPor, feed, 1, simDt);
-                    if (landed) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, feed, 1, simDt);
+                    if (landed && !pose.gripping) turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, feed, 1, simDt);
 
                     cs.updateFlowArrows(simDt, feed > 0 ? 1 : 0, 0.25, PINCH_X + 0.2, Math.max(PINCH_X + 1.5, Math.min(pose.headX, 4.0)));
                 }
@@ -702,13 +723,16 @@
                 // 前半 k: ペイオフリールから尾端が抜け、左シャーで止まる
                 // 後半 u: 尾端の不良部を切り落とし、左リールへスリーブを装着して、逆送りした帯端をベルトラッパーで巻き付ける
                 const pass1 = state.steps.find(function (s) { return s.id === 'pass_1'; }).passInfo;
-                const k = Math.min(1, state.stepElapsed / step.tailOutSec);
-                const u = Math.max(0, (state.stepElapsed - step.tailOutSec) / (step.durationSec - step.tailOutSec));
+                const time = global.ZRM.zrmGripTime(step, state.stepElapsed);           // グリッパーの作業中は、時間割を止める
+                const grip = time.grip === null ? null : global.ZRM.zrmGripPose(time.grip);
+                const k = Math.min(1, time.sec / step.tailOutSec);
+                const u = Math.max(0, (time.sec - step.tailOutSec) / (time.dur - step.tailOutSec));
                 const out = k < 1;
-                const move = out ? 2.4 * span(k, 0, 0.15) * (1 - span(k, 0.85, 1)) : (u > 0.36 ? 0.6 : 0);
+                const move = out ? 2.4 * span(k, 0, 0.15) * (1 - span(k, 0.85, 1)) : (time.busy ? grip.feed : (u > 0.36 ? 0.6 : 0));
                 const dir = out ? 1 : -1;
                 tel.currentPass = 1;
-                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : (slvL ? 'LTRスリーブ＆尻端巻付中' : 'LTRグリッパーで尻端を把持・巻付中'));
+                tel.directionText = out ? '1パス目の尾端がペイオフリールから抜けて停止' : (u < 0.13 ? '左シャーで尾端の不良部を切断中' : (slvL ? 'LTRスリーブ＆尻端巻付中' : (time.busy ? grip.text : 'LTRグリッパーで尻端を把持・巻付中')));
+                tel.note = time.busy ? '左リール：' + grip.text : '';
                 tel.lineSpeedMpm = Math.round(move * 60);
                 tel.hInMm = pass1.hOut;
                 tel.hOutMm = pass1.hOut;
@@ -741,9 +765,10 @@
                     er.ltrSleeveInserter.setLoaded(!slvL || u < 0.27);
                     er.rtrSleeveInserter.setLoaded(!slvR);
                     er.leftBeltWrapper.advance(slvL && u > 0.64 ? 0.6 * simDt : 0);
-                    er.ltrReel.setGripper(slvL ? 0 : span(u, 0.62, 0.66));
+                    er.ltrReel.setGripper(grip ? grip.clamp : 0);
                     er.ltrReel.setExpand(span(u, 0.27, 0.34));
-                    if (!slvL && !out && u < 0.62) seatGripper(er.ltrReel, LTR_X, simDt);
+                    if (!slvL && !out && !grip) seatGripper(er.ltrReel, LTR_X, simDt);
+                    else if (time.busy) seatGripper(er.ltrReel, LTR_X, 0, grip.wound);
                     er.rtrReel.setSleeve(slvR);
                     er.rtrReel.setExpand(1);
                     er.rtrReel.setGripper(slvR ? 0 : 1);
@@ -764,7 +789,7 @@
                     const runL = trRun(LTR_X, rLtr);
                     // 尾端：シャーで停止 → 切断後は切り口から左リールへ逆送り
                     const reach = span(u, 0.36, 0.62);
-                    const tailX = u <= 0.07 ? lerp(pOut[0], -SHEAR_X - CROP, span(k, 0.45, 1)) : -SHEAR_X + (runL.s + SHEAR_X) * reach;
+                    const tailX = u <= 0.07 ? lerp(pOut[0], -SHEAR_X - CROP, span(k, 0.45, 1)) : -SHEAR_X + ((grip ? runL.s : reachAt(LTR_X)) + SHEAR_X) * reach;
                     if (out) cs.segPorToPinch.setPath(porPath(rPor, bendOf(0)), tailX, Infinity, vThick);
                     else cs.segPorToPinch.hide();
                     if (out) {
@@ -773,13 +798,14 @@
                     } else {
                         cs.segPinchToDefL.hide();
                         showRun(cs.segLtrToDefL, runL, tailX, Infinity, vThick);
+                        if (grip) showGrip(cs.segLtrToDefL, LTR_X, rLtr, grip, grip.wound + move * Math.max(0, time.sec - step.gripAt), vThick);
                     }
                     drawFrom(cs.segDefLToMill, tailX, -DEF_X, PASSLINE_Y, 0, PASSLINE_Y, vThick);
                     cs.segMillToDefR.setBetween(0, PASSLINE_Y, DEF_X, PASSLINE_Y, vThick, 0, 0);
                     showRun(cs.segDefRToRtr, trRun(RTR_X, rRtr), -Infinity, Infinity, vThick);
                     if (porFrac > 0) turnReel(cs.porCoil, er && er.porReel, rPor, move, dir, simDt);
                     turnReel(cs.rtrCoil, er && er.rtrReel, rRtr, move, dir, simDt);
-                    if (ltrFrac > 0) turnReel(cs.ltrCoil, er && er.ltrReel, rLtr, move, dir, simDt);
+                    if (ltrFrac > 0 && !time.busy) turnReel(cs.ltrCoil, er && er.ltrReel, rLtr, move, dir, simDt);
                     cs.updateFlowArrows(simDt, move > 0 ? dir : 0, 0.2, -4.0, 4.0);
                 }
             } else if (step.type === 'rolling') {
@@ -1034,7 +1060,7 @@
 
         const finish = global.ZRM.createZrmFinishSequence({
             state: state, models: models, lerp: lerp, span: span, calcR: calcCoilRadius, trRun: trRun, showRun: showRun, thick: thicknessToVisual,
-            drawFrom: drawFrom, drawUpTo: drawUpTo, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
+            drawFrom: drawFrom, drawUpTo: drawUpTo, showGrip: showGrip, reachAt: reachAt, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
         });
         applyVisualState(0);
 

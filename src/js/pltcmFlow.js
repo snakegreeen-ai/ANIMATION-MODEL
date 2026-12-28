@@ -16,7 +16,7 @@
     const END_V = 150 * MPM;                 // 尾端がコイルを抜ける時の入側速度
     const FULL = Object.freeze([0.95, 0.15, 0.92]);     // 通常運転でのルーパーの位置 [入側, 中間, 圧延前]
     const START = Object.freeze([0.15, 0.15, 0.92]);    // 始業時の位置
-    const RUN0 = 25.0;                       // 初回の口出しから、ライン全体を立ち上げる時刻（秒）
+    const RUN0 = 27.0;                       // 初回の口出しから、ライン全体を立ち上げる時刻（秒）
     const HOLD = Object.freeze({ notch: 1.8, trimmer: 3.2 });    // ノッチャー・トリマーで止める時間（秒）
     const AFTER_CUT = 2.7;                   // 切断してから、新しい先端が巻き付いて増速を始めるまで（秒）
     const LEVELER = Object.freeze({ open: 3.8, opened: 1.8, close: -0.8, closed: -2.4 });   // レベラーを開閉する時の、溶接点までの距離（m）

@@ -97,7 +97,7 @@
             Z.compactGroup(body);
             g.add(body);
 
-            const mandrel = Z.createMandrel(mats, { radius: L.MANDREL_R, length: BARREL, backLen: 0.62, gripper: opts.gripper });
+            const mandrel = Z.createMandrel(mats, { radius: L.MANDREL_R, length: BARREL, backLen: 0.62, gripper: opts.gripper, gripDir: opts.gripDir });
             const drumGroup = mandrel.group;
             drumGroup.position.set(0, reelY, 0);
             let reelSleeve = null;
@@ -379,8 +379,8 @@
         leftCoilCar.root.add(leftSkid);
 
         const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, gripper: false });
-        const ltrReel = createReel(L.LTR_X, 'ltr', { reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
-        const rtrReel = createReel(L.RTR_X, 'rtr', { reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
+        const ltrReel = createReel(L.LTR_X, 'ltr', { gripDir: -1, reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
+        const rtrReel = createReel(L.RTR_X, 'rtr', { gripDir: 1, reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
 
         function createWrapper(x, side, id) {
             const w = Z.createBeltWrapper(mats, { type: 'lower', side: side, reelY: TR_Y, mandrelR: L.SLEEVE_R });

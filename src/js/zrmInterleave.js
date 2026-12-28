@@ -31,9 +31,11 @@
     /**
      * 左右の紙ロールの状態を返す。
      * remain: 紙ロールの残量 0〜1、web: 紙がコイルまで届いている割合 0〜1、swap: 紙ロール交換の進み 0〜1（交換中以外は null）
-     * @param {object} step 工程、t: 工程の進み、frac: { ltr, rtr } リールに巻かれた量、cycle: 何本目のコイルか
+     * @param {object} step 工程、rate: 工程の進み、frac: { ltr, rtr } リールに巻かれた量、cycle: 何本目のコイルか
      */
-    function interleavePose(step, t, frac, cycle, rightSleeve) {
+    function interleavePose(step, rate, frac, cycle, rightSleeve) {
+        const time = Z.zrmGripTime(step, clamp(rate) * step.durationSec);
+        const t = time.dur > 0 ? clamp(time.sec / time.dur) : clamp(rate);      // グリッパーの作業の時間を除いた進み
         const V = Z.ZRM_FINISH_VOLUME;
         const l = clamp(frac && frac.ltr);
         const r = clamp(frac && frac.rtr);

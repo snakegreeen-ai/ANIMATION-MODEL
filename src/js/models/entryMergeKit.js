@@ -25,7 +25,7 @@
         const f = o.fixed;
         const TOP = E.TOP_ROLL_X;
         const MX = E.MERGE_X;
-        const HOLD = E.SHEAR2_X + 1.10;
+        const HOLD = E.HOLD_X;
 
         [[TOP, E.PASS1 - 0.217, 0.21, false, 1], [MX, WY + 0.217, 0.21, true, 0], [HOLD, E.PASS2 + 0.187, 0.18, true, 2], [HOLD, E.PASS2 - 0.187, 0.18, false, 2], [MX, WY - 0.217, 0.21, false, 0]].forEach(function (r) {
             const m = Z.addLineRoll(o.group, f, mats, r[0], r[1], r[2], { len: 1.42 });
@@ -38,6 +38,15 @@
             f.add(box(0.12, E.PASS2 + 0.42, 0.12, mats.frameBlue, HOLD, (E.PASS2 + 0.42) / 2, z));
         });
         f.add(box(0.12, 0.12, 1.86, mats.frameBlue, MX, WY + 0.66, 0), box(0.12, 0.12, 1.86, mats.frameBlue, px, E.PASS1 - 0.95, 0));
+
+        // 上段のプロセッサーからシャーまで、板を支えるテーブルロール（床の上の架台に載せる）
+        const dy = E.DECK.y;
+        E.TABLE_X.forEach(function (x) {
+            o.rolls.push({ mesh: Z.addLineRoll(o.group, f, mats, x, E.PASS1 - 0.107, 0.10, { len: 1.42 }), radius: 0.10, inverted: false, lane: 1 });
+            [-0.86, 0.86].forEach(function (z) { f.add(box(0.12, E.PASS1 - 0.20 - dy, 0.10, mats.frameTeal, x, (E.PASS1 - 0.20 + dy) / 2, z)); });
+        });
+        const tx = [E.TABLE_X[0] - 0.10, E.TABLE_X[E.TABLE_X.length - 1] + 0.10];
+        [-0.86, 0.86].forEach(function (z) { f.add(box(tx[1] - tx[0], 0.10, 0.08, mats.frameTeal, (tx[0] + tx[1]) / 2, E.PASS1 - 0.34, z)); });
 
         // ループの支持門形・光電センサー・頂部ロール
         const rise = L.LOOP_RISE;
@@ -114,7 +123,7 @@
             const n = len(paths[i]);
             return Object.freeze({
                 full: n + len(reelPath(i, L.COIL_R)), empty: n + len(reelPath(i, 0)),
-                shear: n - Z.stripDistanceAtX(paths[i], i ? E.SHEAR2_X : E.SHEAR1_X, i ? E.PASS2 : E.PASS1, 0.12),
+                shear: n - Z.stripDistanceAtX(paths[i], E.SHEAR_X, i ? E.PASS2 : E.PASS1, 0.12),
                 wait: join - MX + E.WAIT_GAP
             });
         });

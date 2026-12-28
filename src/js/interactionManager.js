@@ -128,11 +128,20 @@
             });
         }
 
+        let ghosts = [];            // 追う視点で、手前をふさぐため薄く見せている機器
+        /** 手前の機器を薄くして、奥の動きを見せる。ids が空なら元へ戻す */
+        function setGhost(ids) {
+            const next = (Array.isArray(ids) ? ids : []).filter(function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(meshIndex, id); });
+            if (next.join() === ghosts.join()) return;
+            ghosts = next;
+            applyHighlightStyles();
+        }
+
         function applyHighlightStyles() {
             allEquipmentMeshes.forEach(function (mesh) {
                 const eqId = mesh.userData.equipmentId;
                 if (eqId === 'mill_housing') return;
-                States.setState(mesh, !selectedEquipmentId ? 'normal' : (eqId === selectedEquipmentId ? 'selected' : (isDimOthers ? 'dim' : 'normal')));
+                States.setState(mesh, !selectedEquipmentId ? (ghosts.indexOf(eqId) !== -1 ? 'dim' : 'normal') : (eqId === selectedEquipmentId ? 'selected' : (isDimOthers ? 'dim' : 'normal')));
             });
             applyDoorClear();
             // 強調・減光で書き換わった部品へ、現在の透過設定を再適用する
@@ -310,6 +319,7 @@
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,
             setDimOthers: setDimOthers,
+            setGhost: setGhost,
             setShowLabels: setShowLabels,
             setFocusOnPick: function (flag) { focusOnPick = Boolean(flag); },
             updateLabels: updateLabels,

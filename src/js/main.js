@@ -238,6 +238,7 @@
                 active.engine.setPlaying(rec.playing);
                 uiCtrl.restoreViewState(rec);
                 uiCtrl.learn.restore(rec.learn);
+                uiCtrl.restoreFollow(rec.follow);
                 record = rec;
                 return ok;
             } catch (err) {
@@ -256,6 +257,7 @@
             const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
             if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (uiCtrl.learn.lastPlace() ? '見学・学習の続きは「学ぶ」の「前回の続きから」で見られます。' : '') + (lowered ? loweredText : ''));
             else if (last && last !== 'zrm') switchLine(last);
+            if (saved && saved.follow === 'step') uiCtrl.restoreFollow('step');
             if (!run.crashed) uiCtrl.learn.showStart();     // 初めて開いた時の入口。続きからの再開では出さない
         }
 
