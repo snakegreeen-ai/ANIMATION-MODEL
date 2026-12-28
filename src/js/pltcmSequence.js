@@ -368,7 +368,7 @@
                 PREP.ready(p, lead, cyc + 1);
                 p.car[fol] = [WAIT, 1, true];
                 p.up = B;
-                if (sec >= cut) { p.weld = q < 0.30 ? 9 : 10; p.mark = false; }
+                if (sec >= cut) { p.weld = q < 0.30 ? 9 : 10; p.mark = false; p.cutAgo = sec - cut; }
                 p.wbW = [B.w, A.w, B.w];
                 // 公転は前の製品の払出し直後に済んでいる。満巻コイルは払出側、空マンドレルはラッパーが抱き込んで待機中
                 standby(p);
@@ -576,6 +576,7 @@
             m.updateCoolantAndFume(dt, p.active);
             const mill = p.mill === null ? p.proc : p.mill;
             const out = p.out;
+            m.setBridleSnubs({ entry: p.entry, proc: p.proc, trim: p.trimSec === null ? p.proc : p.trimSec, mill: mill });
             m.rotateContinuousRolls(dt, { entry: p.entry, proc: p.proc, trim: p.trimSec === null ? p.proc : p.trimSec, mill: mill, out: out, stand: [1, 2, 3, 4, 5].map(function (n) { return mill * FLOW.standRate(n, p.ratio); }) }, p.lanes);
             if (out > 0) {
                 const wind = c.line;
@@ -591,6 +592,7 @@
             const tel = st.telemetry;
             if (st.mode === 'roll_change') {
                 const r = rollChange(step, t);
+                tel.exitCutAgo = null;
                 tel.directionText = r.text;
                 tel.lineSpeedMpm = 0;
                 tel.rollingForceKn = 0;
@@ -607,6 +609,9 @@
                         release: z
                     });
                     model.setRollChangerState(r);
+                    // 組替中はラインが止まるので、全部のブライドルのスナバーロールで板を押さえる（始めと終わりはなめらかに）
+                    const creep = 0.25 * (1 - z);
+                    model.setBridleSnubs({ entry: creep, proc: creep, trim: creep, mill: creep });
                     // 組替中は、ミルの前後のピンチロールで帯鋼を挟んで動かないようにする
                     model.shearUnits.setMillShear(z, 0);
                     model.shearUnits.setShearPinch(z);
@@ -625,6 +630,7 @@
             tel.hInMm = (p.weld !== null && p.weld >= S.tcmIn ? p.up : p.down).mm;
             tel.weldPos = p.weld;
             tel.weldPosAhead = p.ahead;
+            tel.exitCutAgo = typeof p.cutAgo === 'number' ? p.cutAgo : null;     // シャーで切ってからの秒数（切った工程の間だけ）
             tel.entryTensionKn = Math.round(ENTRY_TENSION * p.wA.w * p.tension);
             tel.weldPlace = p.weld === null ? 'ライン内になし（次の溶接待ち）' : weldPlace(p.weld);
             tel.levelerMeshMm = p.mesh < 0 ? -1 : Math.round(p.mesh * L.TL_MESH_MAX * 10000) / 10;

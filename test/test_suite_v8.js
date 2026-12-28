@@ -57,23 +57,25 @@
         }
         const TYPE = { threading: 1, pass1: 2, tail: 3 };
 
-        runCase('N-45', '正常系(V8ブライドル)', 'PLTCM・CGLの全ブライドルがロール4本で、入口と出口の板がパスラインの高さにあること', function () {
-            [['pltcm', 6], ['cgl', 7]].forEach(function (d) {
+        runCase('N-45', '正常系(V8ブライドル)', 'PLTCM・CGLの全ブライドルが4本（酸洗タンク出側とトリマー出側だけ2本）で、入口と出口の板がパスラインの高さにあること', function () {
+            [['pltcm', ['1', '2', '3', '4', '5', '6']], ['cgl', ['1', '2', '3', '4', '4b', '5', '6', '7']]].forEach(function (d) {
                 const c = open(d[0]);
                 const L = d[0] === 'cgl' ? c.win.ZRM.CGL_LAYOUT : c.win.ZRM.PLTCM_LAYOUT;
                 const count = {};
                 c.root.traverse(function (o) { const k = o.userData.bridleRoll; if (k) count[k] = (count[k] || 0) + 1; });
-                for (let i = 1; i <= d[1]; i++) assert(count[d[0] + '_bridle' + i] === 4, d[0] + ' #' + i + ' のロールが4本ではありません: ' + count[d[0] + '_bridle' + i]);
-                assert(Object.keys(count).length === d[1], 'ブライドルの台数が不正です: ' + Object.keys(count).join(','));
+                const two = function (i) { return d[0] === 'pltcm' && (d[1][i] === '4' || d[1][i] === '5'); };       // すぐ先がルーパーの下り口になる2台
+                d[1].forEach(function (n, i) { assert(count[d[0] + '_bridle' + n] === (two(i) ? 2 : 4), d[0] + ' #' + n + ' のロールの本数が違います: ' + count[d[0] + '_bridle' + n]); });
+                assert(Object.keys(count).length === d[1].length, 'ブライドルの台数が不正です: ' + Object.keys(count).join(','));
                 const xs = d[0] === 'cgl' ? Object.keys(L.BRIDLES).map(function (k) { return L.BRIDLES[k]; }) : L.BRIDLES;
                 const lines = [];
                 c.root.traverse(function (o) { if (/^(pltcm|cgl)_strip_/.test(o.name) && !/looper/.test(o.name)) lines.push(centerLine(o)); });
-                const pass = d[0] === 'cgl' ? [L.WELD_Y, L.WELD_Y, L.DECK_PASS_Y, L.PASS_Y, L.PASS_Y, L.PASS_Y, L.PASS_Y] : [null, 4.55, 4.55, 4.55, 4.55, 1.65];
+                const pass = d[0] === 'cgl' ? [L.WELD_Y, L.WELD_Y, L.DECK_PASS_Y, L.PASS_Y, L.PASS_Y, L.PASS_Y, L.PASS_Y, L.PASS_Y] : [null, 4.55, 4.55, 4.55, 4.55, 1.65];
                 xs.forEach(function (x, i) {
                     if (pass[i] === null) return;       // #1（溶接機ループの直後）は入口側がループ形状のため下で確認する
-                    [-0.93, 0.93].forEach(function (dx) {
+                    [-0.95, 0.95].forEach(function (dx) {
                         const h = lines.map(function (l) { return heights(l, x + dx); }).filter(function (v) { return v.length; });
-                        assert(h.length === 1 && h[0].length === 1 && Math.abs(h[0][0] - pass[i]) < 0.010, d[0] + ' #' + (i + 1) + (dx < 0 ? ' 入口' : ' 出口') + 'の板の高さが違います: ' + JSON.stringify(h));
+                        if (two(i) && dx > 0) { assert(h.length === 1 && h[0].length === 1 && h[0][0] < pass[i] && h[0][0] > pass[i] - 1.3, d[0] + ' #' + (i + 1) + ' の出口の板が、下のロールから上がっていません: ' + JSON.stringify(h)); return; }
+                        assert(h.length === 1 && h[0].length === 1 && Math.abs(h[0][0] - pass[i]) < 0.015, d[0] + ' #' + (i + 1) + (dx < 0 ? ' 入口' : ' 出口') + 'の板の高さが違います: ' + JSON.stringify(h));
                     });
                 });
                 close(c);

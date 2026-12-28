@@ -91,18 +91,18 @@
         // ============================================================
         // CGL
         // ============================================================
-        runCase('N-31', '正常系(CGL構成)', 'CGL 220機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
+        runCase('N-31', '正常系(CGL構成)', 'CGL 222機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
             const c = open('cgl');
             const Z = c.win.ZRM;
             const L = Z.CGL_LAYOUT;
-            assert(Z.CGL_EQUIPMENT_LIST.length === 220 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 220, '機器数が220ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
+            assert(Z.CGL_EQUIPMENT_LIST.length === 222 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 222, '機器数が222ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
             const none = Z.CGL_EQUIPMENT_LIST.filter(function (eq) { return !meshesOf(c.root, eq.id).length || eq.description.length < 20 || !eq.specs.length; });
             assert(!none.length, 'モデルまたは解説がありません: ' + none.map(function (e) { return e.id; }).join(','));
             c.root.traverse(function (o) { assert(!o.isMesh || !o.userData.equipmentId || Z.CGL_EQUIPMENT_MAP[o.userData.equipmentId], '未登録の機器ID: ' + o.userData.equipmentId); });
             const order = [L.POR1.x, L.POR2.x, L.WELDER_X, L.LOOPERS.entry.x0, L.DIP_X, L.CELL_X, L.RINSE_X, L.FURNACE_ZONES[0].x0 !== undefined ? L.FURNACE_ZONES[0].x0 : L.TURN_X - 1,
-                L.POT_X, L.COOL_X, L.SPM_X, L.TL_X, L.COATER_X, L.LOOPERS.exit.x0, L.TRIMMER_X, L.INSPECT_X, L.OILER_X, L.SHEAR_X, L.TR1.x, L.TR2.x];
+                L.POT_X, L.COOL_X, L.LOOPERS.mid.x0, L.SPM_X, L.TL_X, L.COATER_X, L.LOOPERS.exit.x0, L.TRIMMER_X, L.INSPECT_X, L.OILER_X, L.SHEAR_X, L.TR1.x, L.TR2.x];
             order.forEach(function (x, i) { assert(isFinite(x) && (!i || x > order[i - 1]), '設備の並び順が不正です: ' + i + '番目 ' + order[i - 1] + '→' + x); });
-            assert(L.LOOPERS.entry.yHigh - L.LOOPERS.entry.yLow > 4 && L.LOOPERS.exit.yHigh - L.LOOPERS.exit.yLow > 4, 'ルーパーが縦型になっていません');
+            assert(L.LOOPERS.entry.yHigh - L.LOOPERS.entry.yLow > 4 && L.LOOPERS.mid.yHigh - L.LOOPERS.mid.yLow > 4 && L.LOOPERS.exit.yHigh - L.LOOPERS.exit.yLow > 4, 'ルーパーが縦型になっていません');
             close(c);
         });
 

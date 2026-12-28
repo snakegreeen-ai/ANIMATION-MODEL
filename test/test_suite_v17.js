@@ -204,6 +204,8 @@
             const n = c.tools.depth();
             key('keydown', 'KeyB', 'b'); c.sm.update(5); settle(c);
             assert(!c.tools.isWalking() && c.tools.depth() < n, 'Bキーで戻りません');
+            // 目の前に機械が無い所で確かめる（近い物の手前では、近づく側だけが止まるため）
+            c.app.uiCtrl.goView('overview'); c.sm.update(5); settle(c);
             const from = c.cam.position.clone();
             const f0 = c.cam.getWorldDirection(new c.T.Vector3());
             key('keydown', 'Semicolon', '+', { shiftKey: true }); settle(c);

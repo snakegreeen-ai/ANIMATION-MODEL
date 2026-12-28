@@ -276,8 +276,8 @@
             } else if (s.lineId === 'cgl') {
                 frame('ライン監視', s);
                 drawWeldRail(t);
-                bars([['入側ルーパー', num(t.entryLooperPct) / 100, fmt(num(t.entryLooperPct)) + ' %'], ['出側ルーパー', num(t.exitLooperPct) / 100, fmt(num(t.exitLooperPct)) + ' %'],
-                    ['入側速度', num(t.entrySpeedMpm) / 240, fmt(num(t.entrySpeedMpm)) + ' m/min', C.warn], ['めっき速度', num(t.lineSpeedMpm) / 240, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn],
+                bars([['入側ルーパー', num(t.entryLooperPct) / 100, fmt(num(t.entryLooperPct)) + ' %'], ['中間ルーパー', num(t.midLooperPct) / 100, fmt(num(t.midLooperPct)) + ' %'], ['出側ルーパー', num(t.exitLooperPct) / 100, fmt(num(t.exitLooperPct)) + ' %'],
+                    ['めっき速度', num(t.lineSpeedMpm) / 400, fmt(num(t.lineSpeedMpm)) + ' m/min', C.warn], ['SPM速度', num(t.midSpeedMpm) / 400, fmt(num(t.midSpeedMpm)) + ' m/min', C.warn],
                     ['均熱温度', num(t.soakTempC) / 1000, fmt(num(t.soakTempC)) + ' ℃', C.hot], ['亜鉛ポット温度', num(t.potTempC) / 1000, fmt(num(t.potTempC)) + ' ℃', C.hot]], 168);
             } else {
                 frame('パススケジュール', s);

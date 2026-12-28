@@ -220,14 +220,17 @@
     const COOL_X = POT_X + 7.0;                         // 冷却塔 下降側
     const LOOP_R = 0.30;
     const LD = (LOOP_R + HT) * 2;
-    const CGL_TR = [94.6, 100.4];
+    const CGL_MID = 8.6;                                // SPMの手前に中間ルーパーを置いた分、SPM以降を下流へ移動
+    const dn = function (x) { return Math.round((x + CGL_MID) * 1000) / 1000; };
+    const LD10 = 0.50;                                  // 入側ルーパーのストランド間隔（10本を同じ場所に収める）
+    const CGL_TR = [dn(94.6), dn(100.4)];
     const CGL_OUT0 = CGL_TR[1] + 3.0;
     const CGL_OUT_PITCH = 2.4;
 
     const CGL_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         HT: HT,
-        BUILDING: Object.freeze({ xMin: -59, xMax: 117, zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
+        BUILDING: Object.freeze({ xMin: -59, xMax: dn(117), zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
         COIL_R: 0.84,
         MANDREL_R: 0.254,
         PIT_HALF_W: 0.86,
@@ -249,13 +252,13 @@
         LOOP_IN: Object.freeze([-30.0, -28.0]),     // 溶接機の入側・出側のループ
         LOOP_OUT: Object.freeze([-26.0, -23.92]),
         LOOP_RISE: 0.90,
-        // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / y:入出側パスライン）
-        LOOP_R: LOOP_R,
+        SPM_SHIFT: CGL_MID,     // 中間ルーパーの分だけ、SPM以降を下流へずらした長さ
+        // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / pitch:間隔 / r:ロール半径 / y:入出側パスライン）
         LOOPERS: Object.freeze({
-            entry: Object.freeze({ x0: -20.4, n: 8, x1: -20.4 + LD * 7, y: ENTRY_LINE.PASS2, yLow: 4.4, yHigh: 9.8, top: 10.8 }),
-            exit: Object.freeze({ x0: 68.8, n: 8, x1: 68.8 + LD * 7, y: PASS_Y, yLow: 4.0, yHigh: 9.8, top: 10.8 })
+            entry: Object.freeze({ x0: -20.45, n: 10, pitch: LD10, r: LD10 / 2 - HT, x1: -20.45 + LD10 * 9, y: ENTRY_LINE.PASS2, yLow: 3.0, yHigh: 10.7, top: 11.6 }),
+            mid: Object.freeze({ x0: 50.6, n: 6, pitch: LD, r: LOOP_R, x1: 50.6 + LD * 5, y: PASS_Y, yLow: 4.0, yHigh: 9.8, top: 10.8 }),     // 溶接点がSPMを低速で通る間、めっきからの板をためる
+            exit: Object.freeze({ x0: dn(68.8), n: 8, pitch: LD, r: LOOP_R, x1: dn(68.8) + LD * 7, y: PASS_Y, yLow: 4.0, yHigh: 9.8, top: 10.8 })
         }),
-        LOOP_PITCH: LD,
         // 洗浄部（2Fデッキ）
         DECK_Y: 3.85,
         DECK_PASS_Y: 4.55,
@@ -290,30 +293,30 @@
         QUENCH_Y: -0.40,
         // 後処理
         AIR_DRYER_X: COOL_X + 2.75,
-        BRIDLES: Object.freeze({ b1: -22.78, b2: -13.3, b3: 9.55, b4: 47.6, b5: 54.2, b6: 60.6, b7: 75.595 }),
-        SPM_X: 50.9,
+        BRIDLES: Object.freeze({ b1: -22.78, b2: -13.3, b3: 9.55, b4: 47.6, b4b: dn(47.6), b5: dn(54.2), b6: dn(60.6), b7: dn(75.595) }),
+        SPM_X: dn(50.9),
         SPM_WR_R: 0.25,         // φ500
         SPM_BUR_R: 0.50,        // φ1000
         RC_WAIT_Z: 9.3,
         RC_WORK_Z: 5.25,
         RC_SLOT: 0.62,
-        TL_X: 57.4,
-        COATER_X: 63.0,
-        COATER_DOWN_X: 66.0,
+        TL_X: dn(57.4),
+        COATER_X: dn(63.0),
+        COATER_DOWN_X: dn(66.0),
         COATER_TOP_Y: 9.3,
         // 出側デッキ
         EXIT_DECK_Y: 2.85,
         EXIT_PASS_Y: 3.60,
-        RISER2_X: 77.0,
-        TRIMMER_X: 79.6,
-        INSPECT_X: 83.95,       // 縦型検査台の中央
-        INSPECT_UP_X: 82.75,    // 上昇する帯鋼（表面を上流側から見る）
-        INSPECT_DOWN_X: 85.15,  // 下降する帯鋼
+        RISER2_X: dn(77.0),
+        TRIMMER_X: dn(79.6),
+        INSPECT_X: dn(83.95),       // 縦型検査台の中央
+        INSPECT_UP_X: dn(82.75),    // 上昇する帯鋼（表面を上流側から見る）
+        INSPECT_DOWN_X: dn(85.15),  // 下降する帯鋼
         INSPECT_TOP_Y: 6.90,    // 頂部の帯鋼高さ
-        INSPECT_BRIDGE: Object.freeze({ x0: 81.05, x1: 82.10, y: 3.82 }), // 表面検査用の足場（帯鋼をまたぐ）
-        OILER_X: 86.6,
-        SHEAR_X: 88.5,
-        PINCH_X: 90.0,
+        INSPECT_BRIDGE: Object.freeze({ x0: dn(81.05), x1: dn(82.10), y: 3.82 }), // 表面検査用の足場（帯鋼をまたぐ）
+        OILER_X: dn(86.6),
+        SHEAR_X: dn(88.5),
+        PINCH_X: dn(90.0),
         // テンションリール（固定2基）
         TR1: Object.freeze({ x: CGL_TR[0], y: 1.45 }),
         TR2: Object.freeze({ x: CGL_TR[1], y: 1.45 }),
@@ -321,13 +324,13 @@
         OUT_WB_Z: 4.8,
         OUT_STATIONS: Object.freeze([0, 1, 2, 3].map(function (i) { return CGL_OUT0 + CGL_OUT_PITCH * i; })),
         OUT_TRENCH: Object.freeze({ x0: CGL_TR[0] - 1.35, x1: CGL_OUT0 + 1.18, z0: 3.80, z1: 6.05, depth: 0.64, railTop: -0.545 }),
-        CARRIER_OUT_X: 113.2,
+        CARRIER_OUT_X: dn(113.2),
         // 運転室・電気室
         PULPITS: Object.freeze({
-            entry: Object.freeze({ x: -31.0, y: 3.8, z: 7.9 }), process: Object.freeze({ x: 40.0, y: 3.4, z: 8.6 }), exit: Object.freeze({ x: 86.4, y: 4.4, z: 7.4 })
+            entry: Object.freeze({ x: -31.0, y: 3.8, z: 7.9 }), process: Object.freeze({ x: 40.0, y: 3.4, z: 8.6 }), exit: Object.freeze({ x: dn(86.4), y: 4.4, z: 7.4 })
         }),
         // 電気室棟（駆動側の屋外）。cx は棟の中心X
-        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'cgl_er1', name: '入側電気室', cx: -24 }), Object.freeze({ id: 'cgl_er2', name: '出側電気室', cx: 85 })])
+        ELEC_BUILDINGS: Object.freeze([Object.freeze({ id: 'cgl_er1', name: '入側電気室', cx: -24 }), Object.freeze({ id: 'cgl_er2', name: '出側電気室', cx: dn(85) })])
     });
 
     // ------------------------------------------------------------

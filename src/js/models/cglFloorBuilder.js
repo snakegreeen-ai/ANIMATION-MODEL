@@ -93,25 +93,12 @@
         });
         steel.finish();
 
-        /** 開口付きデッキ。holes は [x0,x1]（中央 z±1.02 をあける） */
+        /** 開口付きデッキ。holes は [x0,x1]（中央 z±1.02 をあける）、または [x0,x1,z0,z1] */
         function addHoledDeck(o) {
             const d = new THREE.Group();
             const w = o.x1 - o.x0;
             const mx = (o.x0 + o.x1) / 2;
-            const hs = o.holes.map(function (h) { return { x0: h[0], x1: h[1], z0: -1.02, z1: 1.02 }; });
-            Z.tileFloor(o.x0, o.x1, -o.half, o.half, hs, function (a, b, x, z) { d.add(box(a, 0.05, b, mats.checkerPlate || mats.galvSteel, x, o.y - 0.025, z)); });
-            [-o.half + 0.09, -1.12, 1.12, o.half - 0.09].forEach(function (z) {
-                const b = Z.makeIBeam(w, 0.24, 0.16, 0.022, 0.016, mats.industrialGreenSteel, 'x');
-                b.position.set(mx, o.y - 0.17, z);
-                d.add(b);
-            });
-            const n = Math.max(1, Math.round(w / 1.2));
-            for (let i = 0; i <= n; i++) {
-                const x = o.x0 + 0.05 + (w - 0.1) / n * i;
-                const cut = o.holes.some(function (h) { return x > h[0] - 0.05 && x < h[1] + 0.05; });
-                if (!cut) d.add(box(0.09, 0.14, o.half * 2 - 0.2, mats.industrialGreenSteel, x, o.y - 0.13, 0));
-                else [-1, 1].forEach(function (s) { d.add(box(0.09, 0.14, o.half - 1.1, mats.industrialGreenSteel, x, o.y - 0.13, s * (o.half + 1.1) / 2)); });
-            }
+            ctx.units.deckFrame(d, o, o.holes.map(function (h) { return { x0: h[0], x1: h[1], z0: h.length > 2 ? h[2] : -1.02, z1: h.length > 2 ? h[3] : 1.02 }; }), [-o.half + 0.09, -1.12, 1.12, o.half - 0.09]);
             [-1, 1].forEach(function (s) {
                 d.add(Z.makeHandrail([o.x0 + 0.05, o.y, s * (o.half - 0.06)], [o.x1 - 0.05, o.y, s * (o.half - 0.06)], 1.05, mats.safetyYellow), box(w, 0.12, 0.02, mats.safetyYellow, mx, o.y + 0.06, s * (o.half - 0.05)));
             });
@@ -129,10 +116,10 @@
         ctx.units.addDeck(L.ENTRY_LINE.DECK);
         addHoledDeck({
             x0: L.RISER1_X - 0.75, x1: 11.0, y: L.DECK_Y, half: 2.65, cols: [-11.6, -7.2, -4.9, 0.0, 3.0, 6.2, 10.6],
-            holes: [[L.RISER1_X - 0.60, L.RISER1_X + 0.45], [L.DIP_X - 0.55, L.DIP_X + HD + 0.55], [L.CELL_X - 0.55, L.CELL_X + HD * 3 + 0.55]]
+            holes: [[L.RISER1_X - 0.60, L.RISER1_X + 0.45], [L.DIP_X - 0.55, L.DIP_X + HD + 0.55], [L.CELL_X - 0.55, L.CELL_X + HD * 3 + 0.55], ctx.units.bridleHole(L.BRIDLES.b3, 4)]
         });
         addHoledDeck({
-            x0: L.RISER2_X - 0.75, x1: L.PINCH_X + 0.55, y: L.EXIT_DECK_Y, half: 2.55, cols: [76.6, 81.0, 85.4, 90.2],
+            x0: L.RISER2_X - 0.75, x1: L.PINCH_X + 0.55, y: L.EXIT_DECK_Y, half: 2.55, cols: [-0.4, 4.0, 8.4, 13.2].map(function (d) { return L.RISER2_X + d; }),
             holes: [[L.RISER2_X - 0.60, L.RISER2_X + 0.45], [L.SHEAR_X + 0.02, L.SHEAR_X + 0.80]]
         });
     }

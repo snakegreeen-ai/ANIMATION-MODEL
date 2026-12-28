@@ -74,6 +74,8 @@
             product: raw.product === 'GI' || raw.product === 'GA' ? raw.product : null,
             winding: w && typeof w.ltr === 'string' && typeof w.rtr === 'string' ? { ltr: w.ltr, rtr: w.rtr } : null,
             interleave: raw.interleave !== false,
+            spmUse: raw.spmUse !== false,
+            tlUse: raw.tlUse !== false,
             view: typeof raw.view === 'string' && raw.view.length <= 40 ? raw.view : null,
             see: {},
             follow: raw.follow === 'step' || raw.follow === 'weld' ? raw.follow : null,     // 「工程を追う」「溶接点を追う」
@@ -102,7 +104,9 @@
             passCount: state.passCount,
             product: state.productMode,
             winding: state.winding ? { ltr: state.winding.ltr, rtr: state.winding.rtr } : null,
-            interleave: state.interleave !== false
+            interleave: state.interleave !== false,
+            spmUse: state.spmUse !== false,
+            tlUse: state.tlUse !== false
         };
     }
 
@@ -118,6 +122,11 @@
             engine.setReelWinding('rtr', rec.winding.rtr);
         }
         if (engine.setInterleave) engine.setInterleave(rec.interleave);
+        if (engine.setSpmUse && engine.setLevelerUse) {
+            engine.setSpmUse(rec.spmUse !== false);
+            engine.setLevelerUse(rec.tlUse !== false);
+            engine.settleUse();
+        }
         if (rec.product && engine.setProductMode && engine.setProductMode(rec.product)) st.gaPos = rec.product === 'GA' ? 1 : 0;
         if (engine.setContinuousRepeat) engine.setContinuousRepeat(rec.repeat);
         if (engine.setSamplingInspectionMode) engine.setSamplingInspectionMode(rec.inspect);

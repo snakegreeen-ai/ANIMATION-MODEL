@@ -262,7 +262,7 @@
             assert(c.model.guides.cpc.length === 3, 'CPCの数が違います');
             close(c);
             const d = open('cgl');
-            assert(d.model.guides ? d.model.guides.wpd.length === 4 && d.model.guides.cpc.length === 2 : meshesOf(d.root, 'cgl_wpd').length && meshesOf(d.root, 'cgl_cpc').length, 'CGLにCPCかWPDがありません');
+            assert(d.model.guides ? d.model.guides.wpd.length === 5 && d.model.guides.cpc.length === 3 : meshesOf(d.root, 'cgl_wpd').length && meshesOf(d.root, 'cgl_cpc').length, 'CGLにCPCかWPDがありません');
             close(d);
         });
 

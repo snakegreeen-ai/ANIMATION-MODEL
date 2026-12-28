@@ -24,6 +24,7 @@
             housingMeshes: [],
             entryRolls: [],
             processRolls: [],
+            bridles: [],
             tcmRolls: []
         };
 
@@ -191,8 +192,9 @@
         const wp = new THREE.Vector3();
         ctx.processRolls.forEach(function (r) {
             const x = r.mesh.getWorldPosition(wp).x;
-            r.section = r.looper || (x < L.LOOPERS.mid.x0 + 0.6 ? 'proc' : (x < L.LOOPERS.pre.x0 + 0.6 ? 'trim' : (x < L.STAND_X[4] ? 'mill' : 'out')));
+            r.section = r.looper || (x < L.LOOPERS.entry.x0 + 0.6 ? 'feed' : x < L.LOOPERS.mid.x0 + 0.6 ? 'proc' : (x < L.LOOPERS.pre.x0 + 0.6 ? 'trim' : (x < L.STAND_X[4] ? 'mill' : 'out')));
         });
+        ctx.bridles.forEach(function (b) { b.zone = b.x < L.LOOPERS.entry.x0 ? 'entry' : (b.x < L.LOOPERS.mid.x0 ? 'proc' : (b.x < L.LOOPERS.pre.x0 ? 'trim' : 'mill')); });
         /** lane1/lane2: 払出しレーンの帯鋼 [尾端, 先端]（0〜1）。true=全長、なし=null */
         function setStripVisibility(lane1, lane2, mainLine) { ep.setEntryLineStrips(lane1, lane2, mainLine); }
         function setPorTangents(r1, r2) {
@@ -359,7 +361,7 @@
             const ts = Math.max(0, safeNum(q.trim, ps));
             const ms = Math.max(0, safeNum(q.mill, ps));
             // ルーパーのロールは、前後の区間の平均の速さで回る
-            const v = { proc: ps, trim: ts, mill: ms, out: Math.max(0, safeNum(q.out, ms)), entry: (es + ps) / 2, mid: (ps + ts) / 2, pre: (ts + ms) / 2 };
+            const v = { feed: Math.max(0, es), proc: ps, trim: ts, mill: ms, out: Math.max(0, safeNum(q.out, ms)), entry: (es + ps) / 2, mid: (ps + ts) / 2, pre: (ts + ms) / 2 };
             ctx.processRolls.forEach(function (r) { const s = v[r.section]; if (s > 0) r.mesh.rotation.z += (r.inverted ? 1 : -1) * s / r.radius * d; });
             // 後段ほど板が薄くなるため、体積一定則に従って速くなる
             if (ms > 0) ctx.tcmRolls.forEach(function (r) { r.mesh.rotation.z += r.sign * safeNum(q.stand && q.stand[r.stand], ms) / r.radius * d; });
@@ -490,6 +492,8 @@
             setTrTangent: setTrTangent,
             updateCoolantAndFume: updateCoolantAndFume,
             rotateContinuousRolls: rotateContinuousRolls,
+            bridles: ctx.bridles,
+            setBridleSnubs: function (v) { Z.sequenceKit.setBridleSnubs(ctx.bridles, v); },
             rotateTr: rotateTr
         };
     }

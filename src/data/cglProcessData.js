@@ -7,7 +7,7 @@
     global.ZRM = global.ZRM || {};
 
     const CGL_CAMERA_PRESETS = {
-        overview: { short: '全体', name: 'CGL全体', pos: [-20, 30, 64], target: [31, 1, -2] },
+        overview: { short: '全体', name: 'CGL全体', pos: [-17, 32, 68], target: [35, 1, -2] },
         entry: { short: '入側', name: '入側・リール2段', pos: [-53.8, 7.8, 15.0], target: [-43, 1.8, 1.4] },
         welder: { short: '溶接', name: '入側シャー・溶接機と前後のループ', pos: [-23.6, 5.2, 10.8], target: [-28.6, 1.7, 0] },
         entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-20.5, 6.0, 17.0], target: [-20.0, 5.2, 0] },
@@ -15,11 +15,12 @@
         furnace: { short: '焼鈍炉', name: '縦型焼鈍炉', pos: [11.5, 12, 24], target: [21.5, 6.4, 0] },
         pot: { short: 'めっき', name: '亜鉛ポット・エアナイフ', pos: [35.3, 1.95, 5.4], target: [35.7, 1.0, 0], xray: true, floor: true },
         tower: { short: '冷却塔', name: '合金化炉・冷却塔', pos: [27.5, 16.5, 23], target: [39, 9.4, 0] },
-        finishing: { short: '調質圧延', name: '調質圧延・レベラー', pos: [47.6, 5.4, 12.5], target: [53.6, 1.7, 0] },
+        mid_looper: { short: '中間ルーパー', name: '中間ルーパー（SPMの手前）', pos: [44.6, 6.6, 15.5], target: [52.6, 5, 0] },
+        finishing: { short: '調質圧延', name: '調質圧延・レベラー', pos: [56.2, 5.4, 12.5], target: [62.2, 1.7, 0] },
         monitor: { short: '運転モニター', name: '中央運転室のHMI', pos: [40.0, 5.04, 9.12], target: [40.0, 4.60, 7.90] },
-        coater: { short: 'コーター', name: 'ロールコーター・出側ルーパー', pos: [57.5, 6.6, 16.5], target: [67.6, 5, 0] },
-        exit: { short: '検査・切断', name: 'トリマー・検査・シャー', pos: [76.4, 9.4, 12.2], target: [84.4, 4.2, 0] },
-        reels: { short: '巻取・搬出', name: '固定リール2基・搬出', pos: [90.6, 8.4, 14.2], target: [99.2, 1.4, 1.6] },
+        coater: { short: 'コーター', name: 'ロールコーター・出側ルーパー', pos: [66.1, 6.6, 16.5], target: [76.2, 5, 0] },
+        exit: { short: '検査・切断', name: 'トリマー・検査・シャー', pos: [85, 9.4, 12.2], target: [93, 4.2, 0] },
+        reels: { short: '巻取・搬出', name: '固定リール2基・搬出', pos: [99.2, 8.4, 14.2], target: [107.8, 1.4, 1.6] },
         basement: { short: '地下', name: '地下(循環装置・油圧)', pos: [2, -1.2, 10.5], target: [-3, -3, -2], floor: true }
     };
 
@@ -27,7 +28,7 @@
         'cgl_bridle2', 'cgl_alkali_dip', 'cgl_brush', 'cgl_electrolytic', 'cgl_rinse', 'cgl_dryer', 'cgl_clean_fume', 'cgl_bridle3',
         'cgl_alkali_circulation', 'cgl_preheat', 'cgl_radiant', 'cgl_soaking', 'cgl_jet_cooling', 'cgl_equalizing', 'cgl_combustion',
         'cgl_atmosphere_gas', 'cgl_snout', 'cgl_zinc_pot', 'cgl_pot_power', 'cgl_air_knife', 'cgl_cooling_tower', 'cgl_top_roll',
-        'cgl_after_cooler', 'cgl_down_cooler', 'cgl_coating_gauge', 'cgl_quench', 'cgl_air_dryer', 'cgl_cooling_water', 'cgl_bridle4',
+        'cgl_after_cooler', 'cgl_down_cooler', 'cgl_coating_gauge', 'cgl_quench', 'cgl_air_dryer', 'cgl_cooling_water', 'cgl_bridle4', 'cgl_mid_looper', 'cgl_bridle4b',
         'cgl_spm', 'cgl_spm_drive', 'cgl_hydraulic_unit', 'cgl_bridle5', 'cgl_tension_leveler', 'cgl_elongation_meter', 'cgl_bridle6',
         'cgl_roll_coater', 'cgl_coater_oven', 'cgl_entry_looper', 'cgl_exit_looper', 'cgl_cpc'
     ];
@@ -47,8 +48,8 @@
             step('cgl_step_3', 'steady', '3.連続めっき（次コイルは先端待機）', '洗浄 → 焼鈍 → めっき → 冷却 → 調質圧延を連続運転。払い出していないリールは装入済みで、先端がDEFロールの手前で待機', 26, [PROCESS, ENTRY, LOAD, EXIT, REELS]),
             step('cgl_step_4', 'weld', '4.尾端切断・溶接＋次コイル装入', '先行材の尾端をシャーで切断（2カット）して溶接機へ通板 → 後続材の先端が後を追う → 入側と出側にループを作って溶接 → ループを吸収し、リールで張力を入れてから入側を動かす。空いたリールへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする。その間は入側ルーパーが帯鋼を払い出し、炉とめっきは止めない', 22, [['cgl_welder', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_entry_cars', 'cgl_entry_leveler', 'cgl_por1', 'cgl_por2', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),
             step('cgl_step_5', 'refill', '5.入側ルーパー再充填', '入側を増速してルーパー台車を上げ、次の溶接に備える。溶接点はルーパーを抜けて洗浄へ進む。空いたリールでは口出しを終え、台車が次のコイルを受け取る', 26, [ENTRY, ['cgl_por1', 'cgl_por2', 'cgl_entry_transfer', 'cgl_entry_cars'], PROCESS, EXIT, REELS]),
-            step('cgl_step_6', 'traverse', '6.溶接点の炉・めっき通過', '溶接点が洗浄 → 焼鈍炉 → めっき → 冷却塔 → 調質圧延機 → 出側ルーパーを、150 m/min の実際の速さで通り抜ける', 154.5, [PROCESS, ENTRY, EXIT, REELS]),
-            step('cgl_step_7', 'exit_change', '7.3種類のカット・リール切替（出側ルーパー貯蔵）', '出側を止め、溶接点の所で3種類のカットをする。分割カット（製品コイルを切り離す）→ オフゲージカット（寸法や付着量が外れた部分を捨てる）→ サンプルカット（検査用の板を取り、検査員が調べる）→ 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 26, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_sample_table', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
+            step('cgl_step_6', 'traverse', '6.溶接点の炉・めっき通過', '溶接点が洗浄 → 焼鈍炉 → めっき → 冷却塔 → 中間ルーパー → 調質圧延機 → 出側ルーパーを、250 m/min の実際の速さで通り抜ける。溶接点が調質圧延機を通る間だけ、調質圧延機を 100 m/min まで自動で減速し、差の板は中間ルーパーへためる', 88, [PROCESS, ENTRY, EXIT, REELS]),
+            step('cgl_step_7', 'exit_change', '7.走間カット3種類・リール切替（出側ルーパー貯蔵）', '出側を 60 m/min まで落とし、板を止めずに、溶接点の所で3種類の走間カットをする。分割カット（製品コイルを切り離す）→ オフゲージカット（寸法や付着量が外れた部分を捨てる）→ サンプルカット（検査用の板を取り、検査員が調べる）→ 空いている固定リールへ通板・ベルトラッパーで巻付け。その間の帯鋼は出側ルーパーが貯める', 30, [PROCESS, ENTRY, ['cgl_exit_shear', 'cgl_sample_table', 'cgl_exit_gate', 'cgl_belt_wrapper', 'cgl_exit_cars', 'cgl_exit_transfer', 'cgl_pulpit_exit'], REELS]),
             step('cgl_step_8', 'deliver', '8.製品コイル搬出', '満巻コイルを横行台車 → コンベヤ → 結束・ラベル → クレーンで搬出。出側を増速してルーパーを空に戻す', 16, [PROCESS, ENTRY, EXIT, REELS, ['cgl_sample_table', 'cgl_exit_transfer', 'cgl_exit_wb', 'cgl_strapper', 'cgl_labeling_robot', 'cgl_exit_crane']])
         ];
         s[2].isCycleStart = true;

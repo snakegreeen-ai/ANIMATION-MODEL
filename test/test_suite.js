@@ -816,7 +816,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '既存3ラインの全596機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '既存3ラインの全598機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -841,7 +841,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 596, '機器数が596ではありません: ' + list.length);
+            assert(list.length === 598, '機器数が598ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -1112,6 +1112,7 @@
         global.runV22Tests(runCase, assert, getApp);
         global.runV23Tests(runCase, assert, getApp);
         global.runV24Tests(runCase, assert, getApp);
+        global.runV25Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

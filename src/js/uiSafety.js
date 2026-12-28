@@ -71,7 +71,7 @@
             });
             used.forEach(function (p, i) {
                 const el = pinAt(i);
-                if (el.dataset.eqId !== p.it.eq.id) { el.dataset.eqId = p.it.eq.id; el.textContent = p.it.text; el.title = p.it.eq.name; }
+                if (el.dataset.eqId !== p.it.eq.id) { el.dataset.eqId = p.it.eq.id; el.textContent = p.it.text; el.title = global.ZRM.nameLang.nameOf(p.it.eq); }
                 el.style.display = 'block';
                 el.style.transform = 'translate(-50%, -50%) translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
             });

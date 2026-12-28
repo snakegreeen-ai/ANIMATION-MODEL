@@ -75,8 +75,8 @@
         const br1 = buildBridleUnit(BX[0], L.WELD_Y, 0, 'pltcm_bridle1');
         const br2 = buildBridleUnit(BX[1], DY, DF, 'pltcm_bridle2');
         const br3 = buildBridleUnit(BX[2], DY, DF, 'pltcm_bridle3');
-        const br4 = buildBridleUnit(BX[3], DY, DF, 'pltcm_bridle4');
-        const br5 = buildBridleUnit(BX[4], DY, DF, 'pltcm_bridle5');
+        const br4 = buildBridleUnit(BX[3], DY, DF, 'pltcm_bridle4', 2);      // 酸洗タンクの出側は2本
+        const br5 = buildBridleUnit(BX[4], DY, DF, 'pltcm_bridle5', 2);      // トリマーの出側は2本
         const TLR = 0.075;
         const TLY = TLR + HT;                   // 板に触れる時の、ロール中心とパスラインの距離
         const tlRolls = [[-0.62, -TLY, TLR, false], [-0.38, TLY, TLR, true], [-0.14, -TLY, TLR, false], [0.10, TLY, TLR, true], [0.34, -TLY, TLR, false], [0.58, TLY, TLR, true]];

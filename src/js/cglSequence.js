@@ -3,7 +3,7 @@
  * 工程と進捗(0〜1)から、コイル搬送・溶接・縦型ルーパー・テンションリール切替・搬出・ロール組替の姿勢を決める。
  * ・板の速さ・溶接点・ルーパー・コイル径は cglFlow.js（V18）が、実際の速度を積み上げて求める。ここでは決め打ちしない
  * ・同じ進捗を与えれば常に同じ姿勢になる（回転のみ時間積分）
- * ・プロセス部（洗浄〜後処理）は一定速度を保ち、入側・出側の停止はルーパーの昇降だけで吸収する
+ * ・プロセス部（洗浄〜冷却塔）は一定速度を保ち、入側の停止・SPMの減速・出側の減速は、3か所のルーパーの昇降だけで吸収する
  */
 (function (global) {
     'use strict';
@@ -23,11 +23,11 @@
     const PREP_SEC = 18;           // コンベヤ送りとクレーン補給の長さ（秒）
     const RETURN_SEC = 14;         // 溶接の後に、次のコイルを待機位置へ運ぶ段取りの長さ（秒）
     const WELD_BACK = 1.6;         // 溶接ヘッドが待機側へ戻る時間（秒）
-    const V_THREAD = 2.5;          // 出側で、切断した先端をリールまで送る速さ（m/s）
-    const V_CROP = 0.7;            // 切り取る分だけ、板を刃の先へ送る速さ（m/s）
+    const V_TAIL = 2.5;            // 切り離した尾端を、リールが引き取る速さ（m/s）。後ろの板から早く離す
     const ENTRY_TENSION = 20;      // ペイオフリールが板に与える張力（kN、板幅1240mm）
     const EMPTY = 0.0008;          // これ以下の残量は、使い切ったリールとして扱う
     const LOOK_SEC = 22;           // 検査員が、サンプルの表面を調べる時間（秒）
+    const TAKE_AT = 9.0;           // 出側で切ってから、満巻コイルを抜き出し始めるまで（秒）。先に、新しい先端の巻付けを済ませる
     const LOOP_SEC = 1.0;          // 溶接の前に、溶接機の入側と出側へループを作る時間（秒）
     // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
     const MARKS = [{ full: 14.96, empty: 14.94, shear: 4.25, wait: 0.92 }, { full: 7.62, empty: 7.59, shear: 2.90, wait: 0.92 }];
@@ -45,7 +45,7 @@
         // 溶接点の現在地を示す帯に並べる設備
         const STATIONS = Object.freeze([
             ['溶接機', S.welder], ['入側ルーパー', S.looper], ['洗浄', S.cleaning], ['焼鈍炉', S.furnace], ['めっき', S.pot],
-            ['冷却塔', S.tower], ['調質圧延', S.spm], ['レベラー', S.leveler], ['出側ルーパー', S.exitLooper], ['トリマー', S.trimmer], ['検査台', S.inspect], ['シャー', S.shear]
+            ['冷却塔', S.tower], ['中間ルーパー', S.midLooper], ['調質圧延', S.spm], ['レベラー', S.leveler], ['出側ルーパー', S.exitLooper], ['トリマー', S.trimmer], ['検査台', S.inspect], ['シャー', S.shear]
         ].map(Object.freeze));
         const weldPlace = function (u) {
             let k = 0;
@@ -57,9 +57,17 @@
         const marks = model && model.laneMarks ? model.laneMarks : MARKS;
         const gapLen = model && model.weldGap ? model.weldGap : 3.0;
         const PAY = Z.entryPayoff.create({ marks: marks, gap: gapLen, endSpeed: Z.CGL_SPEED.PROC, settle: LOOP_SEC });
-        const FLOW = Z.createCglFlow({ info: model && model.flowInfo, stations: S, pay: PAY, marks: marks, gap: gapLen, dur: L_DUR });
+        // 溶接点がSPMを通る時に減速する流れ（SPMを使う時）と、しない流れ（使わない時）。入側の動きはどちらも同じ
+        const flows = {};
+        const flowOf = function (slow) {
+            const k = slow ? 'slow' : 'flat';
+            if (!flows[k]) flows[k] = Z.createCglFlow({ info: model && model.flowInfo, stations: S, pay: PAY, marks: marks, gap: gapLen, dur: L_DUR, slow: slow });
+            return flows[k];
+        };
+        let FLOW = flowOf(true);
         const RUN0 = FLOW.RUN0;
         const PREP = Z.entryPrep.create({ pay: PAY, flow: FLOW, wait: WAIT });     // 空いたリールへの前詰め
+        const mpm = function (v) { return Math.round(v * 60); };
         const FULL_LANE = Object.freeze({ tail: null, head: 0 });
         /** 巻取り中のコイルの大きさ（0〜1）。next: 切断の後に巻き始めた方。始業時のリールには、前回の板が少し残っている */
         const woundPart = function (cyc, f, next) {
@@ -77,9 +85,9 @@
                 car: [[0, 0, 0], [0, 0, 0]], transfer: 0, transferCoil: false,
                 wb: 0, wbCoils: [true, true, true], cutter: 0, crane: [0, 1, false, 0],
                 supports: [1, 1], expands: [1, 1], peel: [0, 0], pinch: [0, 0], cut: [0, 0],
-                weldHead: 0, spark: false, snubIn: [1, 1], weld: null, spm: 0,
-                tr: [0, 0], belt: [0, 0], tip: [1, 1], expandTr: [1, 1], snub: [0, 0], line: [{ on: false }, { on: false }], gate: 0, xcut: 0, xfeed: 0, xfeeding: false, sample: null, off: null, cutAgo: null,
-                thread: 0, tailV: 0,
+                weldHead: 0, spark: false, snubIn: [1, 1], weld: null, spm: 0, mid: 0,
+                tr: [0, 0], belt: [0, 0], tip: [1, 1], expandTr: [1, 1], snub: [0, 0], line: [{ on: false }, { on: false }], gate: 0, xcut: null, sample: null, cutAgo: null,
+                tailV: 0,
                 xcar: [[WAIT, 0, false], [WAIT, 0, false]], xtransfer: 0, xtransferCoil: false,
                 exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
                 agvIn: [0, true], agvOut: [0, false]
@@ -251,6 +259,17 @@
             }
         }
 
+        // 切り離した尾端の動き：始めは板と同じ速さ、すぐにリールが速く引き取って、後ろの板から離れる
+        const TAIL = [0.3, 2.0];                // [引き取り始める時刻（秒）, 加速（m/s²）]
+        const TAIL_UP = (V_TAIL - Z.cglExitCut.V) / TAIL[1];
+        const tailSpeed = function (s) { return Math.min(V_TAIL, Z.cglExitCut.V + TAIL[1] * Math.max(0, s - TAIL[0])); };
+        const tailRun = function (s) {
+            const v = Z.cglExitCut.V;
+            const a = Math.max(0, Math.min(TAIL_UP, s - TAIL[0]));
+            return v * Math.max(0, Math.min(TAIL[0], s)) + v * a + TAIL[1] * a * a / 2 + V_TAIL * Math.max(0, s - TAIL[0] - TAIL_UP);
+        };
+        const tailSec = function (len) { const s = TAIL[0] + TAIL_UP; return s + Math.max(0, len - tailRun(s)) / V_TAIL; };
+
         /** 出側（リール切替・搬出） */
         function exitPart(p, type, t, cyc, f) {
             const first = cyc === 0;
@@ -269,7 +288,7 @@
                 if (!first) {
                     // 前のサイクルで調べ終わったサンプルを、保管台へ移す
                     const store = ease(t * L_DUR.steady, 2.0, 3.8);
-                    p.sample = store < 1 ? { pull: 1, slide: 1, look: 1, store: store, w: A.w } : null;
+                    p.sample = store < 1 ? { pull: 1, lift: 0, slide: 1, arm: 1, look: 1, store: store, w: A.w } : null;
                     const q = Math.min(1, t * L_DUR.steady / PREP_SEC);
                     // 前サイクルの製品：出側クレーンがシャトル台車へ降ろし、台車が搬出する
                     const down = q >= 0.20;
@@ -285,33 +304,32 @@
             }
             if (type === 'refill' || type === 'traverse') return;
             if (type === 'exit_change') {
-                // q: 溶接点がシャーに届いて止まった時刻を 0.175 とした、切断〜抜出しの進み
-                const cut = FLOW.cutSec(cyc);
-                const sec = t * L_DUR.exit_change;
-                const q = K.cutProgress(sec, cut, 0.175, 18);
-                // 分割カット → オフゲージカット → サンプルカット（cglExitCut.js）。次のリールの段取りは、その分だけ後になる
+                // 走間カット（cglExitCut.js）：60 m/min で流したまま、分割 → オフゲージ → サンプルの順に切る
                 const X = Z.cglExitCut;
-                const x = X.at(sec - cut);
-                const qn = K.cutProgress(sec < cut ? sec : Math.max(cut, sec - X.SHIFT), cut, 0.175, 18);
-                p.cutAgo = sec >= cut ? sec - cut : null;
-                p.xfeed = x.feed;
-                p.xfeeding = x.feeding;
-                p.off = x.off;
-                if (x.sample) p.sample = { pull: x.sample.pull, slide: x.sample.slide, look: seg(sec - cut, X.T.slide[1], X.T.slide[1] + LOOK_SEC), store: 0, w: B.w };
+                const cut = FLOW.cut(cyc);
+                const sec = t * L_DUR.exit_change;
+                const ago = sec - cut.sec;
+                const x = X.at(ago);
+                const run = ago < 0 ? ago : f.wound - cut.wound;       // 溶接点が刃を過ぎてから、板が進んだ長さ（m）
+                const far = run - X.HEAD;                               // 新しい先端が、刃から先へ進んだ長さ（m）
+                const len = FLOW.reel[n];
+                const tail = tailRun(ago);
+                const gone = tailSec(FLOW.reel[w]);                     // 尾端が、リールに巻き取られ終わる時刻
+                p.cutAgo = ago >= 0 ? ago : null;
+                p.xcut = x;
+                if (x.sample) p.sample = Object.assign({ look: seg(ago, X.DONE, X.DONE + LOOK_SEC), store: 0, w: B.w }, x.sample);
                 p.say = x.text;
-                if (sec >= cut) p.tr[w] = 1;
+                if (ago >= 0) p.tr[w] = 1;
+                // q: 満巻コイルの段取りの進み。0.175 = 切断、0.31 = 尾端の巻取り終わり
+                const q = ago < 0 ? K.cutProgress(sec, cut.sec, 0.175, 18) : (ago < gone ? mix(0.175, 0.31, ago / gone) : Math.min(1, 0.31 + Math.max(0, ago - TAKE_AT) / 20));
                 p.snub[w] = ease(q, 0.12, 0.18) * (1 - ease(q, 0.44, 0.50));
-                p.xcut = x.cut;
-                // 尾端が抜ける → ゲート切替 → 新先端がラッパーに案内されて巻き付く
-                if (q < 0.22) p.line[w] = { on: true, head: 1 };
-                else p.line[w] = { on: q < 0.31, tail: seg(q, 0.22, 0.31) };
-                p.tailV = q > 0.22 && q < 0.33 ? 1 : 0;
-                p.gate = n === 0 ? pulse(qn, 0.24, 0.32, 0.54, 0.62) : 0;
-                p.belt[n] = qn < 0.60 ? 0.5 * ease(qn, 0.18, 0.28) + 0.5 * ease(qn, 0.28, 0.34) : 1 - 0.5 * ease(qn, 0.70, 0.76) - 0.5 * ease(qn, 0.76, 0.86);
-                const head = seg(qn, 0.35, 0.50);
-                p.line[n] = { on: qn > 0.35, head: head };
-                p.thread = qn > 0.35 && qn < 0.50 ? 1 : 0;
-                p.tr[n] = qn < 0.50 ? 0 : woundPart(cyc, f, true);
+                // 尾端はリールが速く引き取り、後ろの板から離れる。その後にゲートを切り替え、新しい先端を通す
+                p.line[w] = ago < 0 ? { on: true, head: 1 } : { on: ago < gone, tail: Math.min(1, tail / FLOW.reel[w]) };
+                p.tailV = ago > 0 && ago < gone ? tailSpeed(ago) : 0;
+                p.gate = n === 0 ? ease(ago, 2.0, 2.8) * (1 - ease(far, len + 1, len + 3)) : 0;
+                p.belt[n] = ago < 1 ? 0.5 * ease(ago, -2.5, -1.0) + 0.5 * ease(ago, -0.6, 0.4) : 1 - 0.5 * ease(far, len + 3, len + 6) - 0.5 * ease(far, len + 6, len + 14);
+                p.line[n] = far > 0 ? { on: true, feed: far } : { on: x.feed > 0, feed: x.feed };
+                p.tr[n] = far < len ? 0 : woundPart(cyc, f, true);
                 // 満巻コイル：受け台上昇 → 先端支持を開く → マンドレル縮径 → 操作側へ抜出し → 横行台車へ降ろす
                 const take = q >= 0.52;
                 p.tip[w] = 1 - ease(q, 0.42, 0.50);
@@ -329,7 +347,7 @@
             // deliver: 横行台車 → 出側コンベヤ → 結束 → クレーン
             p.line[w] = { on: false };
             p.line[n] = { on: true, head: 1 };
-            p.sample = { pull: 1, slide: 1, look: seg(L_DUR.exit_change - FLOW.cutSec(cyc) + t * L_DUR.deliver, Z.cglExitCut.T.slide[1], Z.cglExitCut.T.slide[1] + LOOK_SEC), store: 0, w: B.w };
+            p.sample = { pull: 1, lift: 0, slide: 1, arm: 1, look: seg(L_DUR.exit_change - FLOW.cutSec(cyc) + t * L_DUR.deliver, Z.cglExitCut.DONE, Z.cglExitCut.DONE + LOOK_SEC), store: 0, w: B.w };
             p.tr[w] = 0;
             p.tr[n] = woundPart(cyc, f, true);
             p.expandTr[w] = ease(t, 0.10, 0.20);
@@ -356,9 +374,9 @@
             thread_first: ['口出し・先端溶接', '#1リール口出し → 先端をクロップ切断 → ライン内に残る帯鋼へシーム溶接 → 立上げ'],
             steady: ['定常めっき', 'めっきを連続運転。払い出していないリールは装入済みで、先端が合流ロール（DEFロール）の手前で待機'],
             weld: ['溶接（入側停止）', '入側を停止して先行材と後続材をシーム溶接。入側ルーパーが下がりながら帯鋼を払い出し、炉とめっきは止めない'],
-            refill: ['入側ルーパー再充填', '入側を増速してルーパー台車を上昇。溶接点は 150 m/min で入側ルーパーから洗浄へ進む'],
-            traverse: ['溶接点の通過', 'めっきを連続運転。溶接点は 150 m/min の実際の速さで、炉からめっき、調質圧延機へ進む'],
-            exit_change: ['リール切替（出側停止）', '出側を止めて溶接点の所で分割・オフゲージ・サンプルの3種類のカット → 空いている固定リールへ通板・ベルトラッパーで巻付け。その間は出側ルーパーが貯める'],
+            refill: ['入側ルーパー再充填', '入側を増速してルーパー台車を上昇。溶接点は 250 m/min で入側ルーパーから洗浄へ進む'],
+            traverse: ['溶接点の通過', 'めっきを連続運転。溶接点は 250 m/min の実際の速さで、炉からめっき、中間ルーパー、調質圧延機へ進む'],
+            exit_change: ['走間カット・リール切替', '出側を 60 m/min まで落とし、板を止めずに、溶接点の所で分割・オフゲージ・サンプルの3種類のカット → 空いている固定リールへ通板・ベルトラッパーで巻付け。その間は出側ルーパーが貯める'],
             deliver: ['製品コイル搬出', '満巻コイルを横行台車 → コンベヤ → 結束・ラベル → クレーンで搬出。出側を増速してルーパーを空に戻す']
         };
 
@@ -366,14 +384,15 @@
         const PLACE_NOTE = {
             '溶接機': '入側は止めずに送っています', '入側ルーパー': '次の溶接に備えて、ルーパーへ板をためています', '洗浄': '板の油と鉄粉を落とします',
             '焼鈍炉': '約800℃まで加熱して板をやわらかくし、460℃付近まで冷やします', 'めっき': '460℃の溶けた亜鉛に浸け、出口の風で厚みをそろえます',
-            '冷却塔': '付いた亜鉛を固めながら、高い所を通して冷やします', '調質圧延': '溶接点が通る間だけロールを開き、傷を防ぎます',
-            'レベラー': '引っ張りながら曲げて、板を平らにします', '出側ルーパー': 'リール切替で出側を止める間、ここに板をためます', 'トリマー': '両側の端を切り落として、幅をそろえます', '検査台': '板を縦に立てて、表と裏のきずやめっきのむらを見ます', 'シャー': '溶接点で止めて切り、次のリールへ替えます'
+            '冷却塔': '付いた亜鉛を固めながら、高い所を通して冷やします', '中間ルーパー': 'この先のSPMが減速する間、めっきから来る板をここにためます', '調質圧延': '溶接点が通る間だけロールを開き、傷を防ぎます',
+            'レベラー': '引っ張りながら曲げて、板を平らにします', '出側ルーパー': 'カットとリール切替で出側を遅くする間、ここに板をためます', 'トリマー': '両側の端を切り落として、幅をそろえます', '検査台': '板を縦に立てて、表と裏のきずやめっきのむらを見ます', 'シャー': '板を止めずに溶接点で切り、次のリールへ替えます'
         };
 
         /** 指定した工程・進捗の姿勢を求める */
         function pose(type, t, st) {
             const cyc = st.cycleCount;
             const p = base();
+            FLOW = flowOf(st.spmSlow !== false);
             p.lead = cyc % 2;
             p.fol = 1 - p.lead;
             p.wind = cyc % 2;
@@ -387,8 +406,8 @@
             p.entry = p.exit = 0;
             p.looper = FLOW.start.slice();
             if (running) {
-                p.proc = f.proc; p.entry = f.entry; p.exit = f.exit;
-                p.looper = [f.pos0, f.pos1];
+                p.proc = f.proc; p.entry = f.entry; p.mid = f.mid; p.exit = f.exit;
+                p.looper = [f.pos0, f.pos1, f.pos2];
                 p.weld = f.weld;
                 p.ahead = f.ahead;
                 p.tension = 1;
@@ -398,10 +417,17 @@
             if (type === 'exit_change' && sec >= FLOW.cutSec(cyc)) { p.up = p.B; p.down = p.B; }
             if (type === 'deliver') p.down = p.B;
             // 溶接点が通る間だけ調質圧延機のロールを開く
-            const near = function (u) { return u === null ? 0 : pulse(u, S.spm - 0.45, S.spm - 0.15, S.spm + 0.12, S.spm + 0.35); };
-            p.spm = Math.max(near(p.weld), near(p.ahead));
+            const near = function (u) { const d = FLOW.toSpm(u); return d === null ? 0 : pulse(-d, -4.0, -1.2, 0.8, 2.4); };
+            p.spm = Math.max(near(p.weld), near(p.ahead));      // 使わない時の開放は、draw の use.spm で行う
+            p.slowing = running && p.proc > 1 && p.mid < p.proc - 0.15;        // 溶接点を通すために、SPMを減速している
             p.active = p.proc > 0.05;
-            if (type === 'traverse' && p.weld !== null) p.say = '溶接点は' + weldPlace(p.weld) + 'を 150 m/min の実際の速さで通過中。' + PLACE_NOTE[weldPlace(p.weld)];
+            if (type === 'traverse' && p.weld !== null) {
+                const at = weldPlace(p.weld);
+                const v = p.weld < S.midLooper ? p.proc : (p.weld < S.exitLooper ? p.mid : p.exit);
+                const idle = (at === '調質圧延' && st.spmUse === false) || (at === 'レベラー' && st.tlUse === false);
+                p.say = p.slowing && (at === '中間ルーパー' || at === '調質圧延') ? '溶接点がSPMを通るため、自動で ' + mpm(Z.CGL_SPEED.SPM) + ' m/min まで減速（今 ' + mpm(p.mid) + ' m/min）。めっきは ' + mpm(p.proc) + ' m/min のまま、差の板は中間ルーパーへためます'
+                    : '溶接点は' + at + 'を ' + mpm(v) + ' m/min の実際の速さで通過中。' + (idle ? 'この製品では使わないので、ロールを開いたまま板を通します' : PLACE_NOTE[at]);
+            }
             p.text = p.say ? [TEXT[type][0], p.say] : TEXT[type];
             return p;
         }
@@ -429,7 +455,8 @@
         // ------------------------------------------------------------
         // モデルへ反映
         // ------------------------------------------------------------
-        function draw(p, dt, rc) {
+        /** use: { spm, tl } SPMとレベラーを使う割合 1=使う 0=使わない（途中は切替え中） */
+        function draw(p, dt, rc, use) {
             const m = model;
             const R = L.COIL_R;
             const ctrl = [m.por1Ctrl, m.por2Ctrl];
@@ -468,12 +495,13 @@
             m.setWeldLoops(p.loops[0], p.loops[1]);
             m.setWelder(p.weldHead, p.spark && Math.floor(p.weldHead * 60) % 2 === 0);
             m.entryLooper.setPos(p.looper[0]);
-            m.exitLooper.setPos(p.looper[1]);
+            m.midLooper.setPos(p.looper[1]);
+            m.exitLooper.setPos(p.looper[2]);
 
             const rt = [0, 1].map(function (i) { return p.tr[i] > 0 ? calcR(p.tr[i], 0.262, R) : 0; });
             m.setGate(p.gate);
-            m.exitShear.setCut(p.xcut);
-            m.sampleTable.set(p.sample, p.off, p.B.w, p.B.c);
+            m.exitShear.setCut(p.xcut ? p.xcut.cut : 0, p.xcut ? p.xcut.dx : 0);
+            m.sampleTable.set(p.sample, p.xcut, p.B.w, p.B.c);
             m.setExitPinch(1);
             [0, 1].forEach(function (i) {
                 const u = m.reels[i];
@@ -482,7 +510,7 @@
                 u.setExpand(p.expandTr[i]);
                 u.setPose(p.belt[i], p.tip[i]);
                 u.setSnubber(p.snub[i], rt[i] || R);
-                const q = p.xfeed > 0 && i !== p.wind ? { on: true, feed: p.xfeed } : p.line[i];
+                const q = p.line[i];
                 m.setReelLine(i, { on: q.on, feed: q.feed, radius: rt[i] || L.MANDREL_R, head: q.head, tail: q.tail });
                 const c = p.xcar[i];
                 m.exitTransfer.setCarPose(i, c[0], c[1]);
@@ -495,41 +523,62 @@
             m.setExitConveyor(p.exitWb, p.exitCoils, p.exitW);
             m.setExitCranePose(p.exitCrane[0], p.exitCrane[1], p.exitCrane[2], p.exitCrane[3], p.craneOutW);
 
-            m.setSpmGap(rc ? rc.open : p.spm);
+            m.setSpmGap(Math.max(rc ? rc.open : p.spm, 1 - use.spm));
+            m.setLeveler(use.tl);
             m.setRollChanger(rc || { newOn: 'table' });
 
             // 帯鋼の形が決まってから、溶接点の位置に合わせて板幅・板厚・色を切り替える
             m.setWeldPosition(p.weld, p.up, p.down, p.mark && !p.spark, p.feed);
             m.setAheadWeld(p.ahead, p.down.w, p.down.t);
+            if (p.cutAgo !== null) m.setTailLook(p.wind, p.A);
 
             // 回転
-            const post = p.thread ? V_THREAD : (p.tailV ? V_THREAD : (p.xfeeding ? V_CROP : p.exit));
+            const post = p.exit;
             const windNew = p.line[1 - p.wind].on;
             const on2 = p.line[1].on;
-            m.updateProcess(dt, p.active);
-            m.rotateRolls(dt, { entry: p.entry, proc: p.proc, exit: p.exit, post: post, belt2: on2 ? post : 0, snub1: p.snub[0] > 0.9 ? post : 0, snub2: p.snub[1] > 0.9 ? post : 0, lanes: p.lanes });
-            if (p.tailV) m.rotateReel(dt, p.wind, V_THREAD);
-            else if (!windNew) m.rotateReel(dt, p.wind, p.exit);
-            if (p.thread) m.rotateReel(dt, 1 - p.wind, V_THREAD);
-            else if (windNew) m.rotateReel(dt, 1 - p.wind, p.exit);
+            m.updateProcess(dt, p.active, use.spm > 0.5);
+            m.setBridleSnubs({ entry: p.entry, proc: p.proc, mid: p.mid, exit: p.exit });
+            m.rotateRolls(dt, { entry: p.entry, proc: p.proc, mid: p.mid, spm: use.spm > 0.02 ? p.mid : 0, tl: use.tl > 0.5 ? p.mid : 0, exit: p.exit, post: post, belt2: on2 ? post : 0, snub1: p.snub[0] > 0.9 ? post : 0, snub2: p.snub[1] > 0.9 ? post : 0, lanes: p.lanes });
+            if (p.tailV) m.rotateReel(dt, p.wind, p.tailV);
+            else if (!windNew && p.line[p.wind].on) m.rotateReel(dt, p.wind, p.exit);
+            if (windNew) m.rotateReel(dt, 1 - p.wind, p.exit);
             return { por: rp, tr: rt };
         }
 
-        const mpm = function (v) { return Math.round(v * 60); };
+        const RC_IDLE = { rc_open: 'このまま組替えを始める（帯鋼は通板を続ける）', rc_insert: 'テーブル横移動で新ロールを芯合せ → 押込み → 台車後退' };
+        const same = function (a, b) { return (a === null && b === null) || (a !== null && b !== null && Math.abs(a - b) < 0.004); };
+        /**
+         * SPMを使うかどうかで、溶接点の進み方が変わる。運転の途中で切り替えても板や溶接点が飛ばないように、
+         * 2つの流れが同じ所にある間だけ乗り換える（溶接点がSPMの手前まで来た後の切替えは、次の溶接点から効く）
+         */
+        function settleSlow(st, type, t) {
+            const want = st.spmUse !== false;
+            if (typeof st.spmSlow !== 'boolean') st.spmSlow = want;
+            if (st.spmSlow === want) return;
+            const sec = t * L_DUR[type];
+            const a = flowOf(true).at(st.cycleCount, type, sec);
+            const b = flowOf(false).at(st.cycleCount, type, sec);
+            if (!a || !b || (same(a.weld, b.weld) && same(a.ahead, b.ahead) && Math.abs(a.pos1 - b.pos1) < 0.01 && Math.abs(a.pos2 - b.pos2) < 0.01)) st.spmSlow = want;
+        }
         function apply(st, step, t, dt) {
             const tel = st.telemetry;
             const rcMode = st.mode === 'roll_change';
+            settleSlow(st, rcMode ? st.resume.type : step.type, rcMode ? st.resume.t : t);
             const p = rcMode ? pose(st.resume.type, st.resume.t, st) : pose(step.type, t, st);
             const rc = rcMode ? rollChange(step.type, t) : null;
-            const r = model ? draw(p, dt, rc) : { por: [0, 0], tr: [0, 0] };
+            const use = { spm: typeof st.spmPos === 'number' ? st.spmPos : 1, tl: typeof st.tlPos === 'number' ? st.tlPos : 1 };
+            const r = model ? draw(p, dt, rc, use) : { por: [0, 0], tr: [0, 0] };
             const ga = st.productMode === 'GA';
             tel.headline = rcMode ? 'ワークロール組替' : p.text[0];
-            tel.directionText = rc ? rc.text : p.text[1];
+            tel.directionText = rc ? (st.spmUse === false && step.type !== 'rc_extract' ? 'SPMは使っていないので、ロールは開いたまま。' + RC_IDLE[step.type] : rc.text) : p.text[1];
             tel.lineSpeedMpm = mpm(p.proc);
             tel.entrySpeedMpm = mpm(p.entry);
             tel.exitSpeedMpm = mpm(p.exit);
             tel.entryLooperPct = Math.round(p.looper[0] * 100);
-            tel.exitLooperPct = Math.round(p.looper[1] * 100);
+            tel.midLooperPct = Math.round(p.looper[1] * 100);
+            tel.exitLooperPct = Math.round(p.looper[2] * 100);
+            tel.midSpeedMpm = mpm(p.mid);
+            tel.spmSlowing = p.slowing;
             const at = p.weld !== null && p.weld >= S.pot ? p.up : p.down;       // めっき中の板（溶接点がポットを過ぎると次の板へ替わる）
             tel.widthMm = at.mm;
             tel.hInMm = at.h;
@@ -538,7 +587,7 @@
             tel.weldPosAhead = p.ahead;
             tel.exitCutAgo = rcMode ? null : p.cutAgo;
             tel.entryTensionKn = Math.round(ENTRY_TENSION * p.A.w * p.tension);
-            tel.reductionPct = p.active && !(rc ? rc.open : p.spm) ? 1.0 : 0;
+            tel.reductionPct = p.active && use.spm >= 1 && !(rc ? rc.open : p.spm) ? 1.0 : 0;
             tel.soakTempC = 800;
             tel.potTempC = 460;
             tel.gaTempC = ga ? 520 : 0;
@@ -548,7 +597,10 @@
             tel.coolantLpm = p.active ? 1 : 0;
             tel.tensionInKn = p.active ? 14 : 4;
             tel.tensionOutKn = p.active ? 22 : 6;
-            tel.flatnessLabel = p.active ? '形状矯正中' : '待機';
+            tel.spmUse = st.spmUse !== false;
+            tel.tlUse = st.tlUse !== false;
+            tel.flatnessLabel = use.tl < 1 ? '使わない（開放）' : (p.active ? '形状矯正中' : '待機');
+            tel.spmLabel = use.spm < 1 ? '使わない（開放）' : (rc || p.spm ? 'ロール開放中' : (p.active ? '圧延中' : '待機'));
             tel.porRadiusMm = Math.round(r.por[p.reel] * 2000);      // 払出し中のリール
             tel.ltrRadiusMm = Math.round(r.tr[0] * 2000);
             tel.rtrRadiusMm = Math.round(r.tr[1] * 2000);

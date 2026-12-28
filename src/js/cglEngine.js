@@ -8,6 +8,8 @@
 
     global.ZRM = global.ZRM || {};
     const PRODUCT_CHANGE_SEC = 7.0;      // 合金化炉と移動冷却器の入替え時間
+    const USE_CHANGE_SEC = 2.0;          // SPM・レベラーのロールを開く、または閉じる時間
+    const USES = Object.freeze([['spmUse', 'spmPos'], ['tlUse', 'tlPos']]);
 
     function createCglEngine(model) {
         const buildSteps = global.ZRM.buildCglFlowSteps;
@@ -21,6 +23,8 @@
             continuousRepeat: true,
             productMode: 'GI',
             gaPos: 0,                    // 0=GI構成 / 1=GA構成（途中は入替え中）
+            spmUse: true, tlUse: true,   // 調質圧延機（SPM）・テンションレベラー（TLV）を使うか。製品によっては使わない
+            spmPos: 1, tlPos: 1,         // 1=使う / 0=使わない（途中は、ロールを開閉中）
             speedMultiplier: 1.0,
             passCount: 1,
             steps: buildSteps(),
@@ -59,6 +63,15 @@
             refresh();
             return true;
         }
+        /** SPM・レベラーを使うかどうか。true / false 以外は受け付けない */
+        function setUse(key, flag) {
+            if (typeof flag !== 'boolean') return false;
+            state[key] = flag;
+            refresh();
+            return true;
+        }
+        /** 設定に合わせて、ロールをすぐに開いた（閉じた）姿勢にする */
+        function settleUse() { USES.forEach(function (u) { state[u[1]] = state[u[0]] ? 1 : 0; }); }
         /** 組替の実施回数。回数の偶奇で組替台車の新旧受台の左右が入れ替わる */
         function setRollChangeCount(n) {
             state.rollChangeCompletedCount = n;
@@ -118,6 +131,7 @@
             heldAtEnd = false;
             state.manualOverrides = {};
             state.gaPos = state.productMode === 'GA' ? 1 : 0;
+            settleUse();
             refresh();
         }
 
@@ -150,7 +164,9 @@
             shear2Cut: function (v) { model.shear2.setCut(v); },
             welderPos: function (v) { model.setWelder(v, v > 0 && v < 1); },
             entryLooperPos: function (v) { model.entryLooper.setPos(v); },
+            midLooperPos: function (v) { model.midLooper.setPos(v); },
             exitLooperPos: function (v) { model.exitLooper.setPos(v); },
+            levelerOpen: function (v) { model.setLeveler(1 - Math.max(0, Math.min(1, v))); },
             gaPosition: function (v) { model.setProduct(v); },
             spmGap: function (v) { model.setSpmGap(v); },
             rollChangerStroke: function () { model.setRollChanger({ stroke: ov('rollChangerStroke', 0), ext: ov('pushPullerExt', 0), newOn: 'table' }); },
@@ -201,7 +217,19 @@
                 if (model && state.manualOverrides.gaPosition === undefined) model.setProduct(state.gaPos);
                 if (state.gaPos === target) emitChange();
             }
-            if (!state.isPlaying) return;
+            // SPM・レベラーの開閉も、止めている間に動かす
+            const rate = safeDt / USE_CHANGE_SEC * Math.max(1, state.speedMultiplier);
+            let moved = false;
+            USES.forEach(function (u) {
+                const to = state[u[0]] ? 1 : 0;
+                if (state[u[1]] === to) return;
+                state[u[1]] = to > state[u[1]] ? Math.min(1, state[u[1]] + rate) : Math.max(0, state[u[1]] - rate);
+                moved = true;
+            });
+            if (!state.isPlaying) {
+                if (moved) refresh();
+                return;
+            }
 
             const simDt = safeDt * state.speedMultiplier;
             state.stepElapsed += simDt;
@@ -240,6 +268,9 @@
             togglePlay: function () { setPlaying(!state.isPlaying); },
             setContinuousRepeat: function (flag) { state.continuousRepeat = Boolean(flag); emitChange(); },
             setProductMode: setProductMode,
+            setSpmUse: function (flag) { return setUse('spmUse', flag); },
+            setLevelerUse: function (flag) { return setUse('tlUse', flag); },
+            settleUse: settleUse,
             startRollChange: startRollChange,
             setSpeedMultiplier: setSpeedMultiplier,
             setPassCount: function () { return false; },

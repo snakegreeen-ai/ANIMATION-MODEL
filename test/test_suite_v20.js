@@ -379,11 +379,11 @@
             near(cap.steep, c.Z.units.convert('flatness', cap.rest, 'I', 'steep'), 0.01, '急峻度と I-unit');
 
             const w = run(c, 'c_coating', { err: 0 });
-            near(w.P0, 30, 1e-9, '始めの圧力');
-            near(w.P, 37.5, 1e-3, '速さに比例した圧力');
+            near(w.P0, 50, 1e-9, '始めの圧力');
+            near(w.P, 62.5, 1e-3, '速さに比例した圧力');
             assert(Math.abs(w.max) < 0.01, '先行制御が正しい時に、付着量がずれます：' + w.max);
             const nf = run(c, 'c_coating', { err: 0, ff: 0 });
-            near(nf.wait, 100 / 2.5, 1e-9, 'むだ時間');
+            near(nf.wait, 100 / (250 / 60), 1e-9, 'むだ時間');
             assert(nf.ok && nf.max > 6 && Math.abs(nf.rest) < 0.5, '付着量計だけでも、最後は目標へ戻ること');
             assert(!run(c, 'c_coating', { ti: 10 }).ok, '強すぎる積分が、振れません');
 
@@ -398,7 +398,7 @@
             assert(h.ok && Math.abs(h.rest) < 1 && h.F1 > h.F0, '板の温度が戻りません');
             near(h.F, h.F1, 0.002, '最後の炉の温度');
             assert(run(c, 'c_heat', { ff: 0 }).off > h.off, '先行制御で、外れる長さが減りません');
-            assert(run(c, 'c_heat', { h1: 2, v: 200 }).warn[0].indexOf('上限') !== -1, '炉の上限の案内が出ません');
+            assert(run(c, 'c_heat', { h1: 2, v: 330 }).warn[0].indexOf('上限') !== -1, '炉の上限の案内が出ません');
         });
 
         runCaseOn('N-171', '正常系(V20 制御)', '制御の画面：6種類とも、制御の輪・結果・全グラフ・仕組み・注意点・式が出て、「3Dで見る」でほかのラインの機器へ移れること', 'zrm', function (c) {

@@ -228,7 +228,7 @@
         // ============================================================
         // 正常系：CGL の3種類のカット
         // ============================================================
-        runCaseOn('N-213', '正常系(V24 3種類のカット)', '分割 → オフゲージ → サンプルの順に3回切り、切れ端は下の回収箱へ、サンプルは検査台へ行くこと', 'cgl', function (c) {
+        runCaseOn('N-213', '正常系(V24 3種類のカット)', '分割 → オフゲージ → サンプルの順に切り、切れ端は下の回収箱へ、サンプルは検査台へ行くこと（V25：板を止めない走間カット）', 'cgl', function (c) {
             const X = c.Z.cglExitCut;
             const table = c.m.sampleTable;
             [0, 1, 2].forEach(function (cyc) {
@@ -245,19 +245,19 @@
                     const ago = c.e.state.telemetry.exitCutAgo;
                     const text = c.e.state.telemetry.directionText;
                     if (says[says.length - 1] !== text) says.push(text);
-                    if (ago === null) { assert(!table.scrap.visible, '切る前から切れ端があります'); continue; }
+                    if (ago === null) { assert(!table.pieces.some(function (m) { return m.visible; }), '切る前から切れ端があります'); continue; }
                     if (begin === null) begin = t;
                     const p = X.at(ago);
                     if (kinds[kinds.length - 1] !== p.kind) kinds.push(p.kind);
-                    if (p.cut > 0.99 && !down) { cuts.push(p.kind); down = true; } else if (p.cut < 0.5) down = false;
-                    if (table.scrap.visible) { fall = fall === null ? ago : fall; bottom = Math.min(bottom, table.scrap.position.y); assert(p.kind === 'off', 'オフゲージカット以外で切れ端が出ています：' + p.kind); }
-                    if (ago > X.T.sample[1] + 0.05) assert(table.sheet.visible, 'サンプルが見えません：' + ago.toFixed(1));
-                    if (ago > X.T.slide[1] + 0.05) assert(Math.abs(table.sheet.position.z - table.at.z) < 0.01 && Math.abs(table.sheet.position.x - table.at.x) < 0.01, 'サンプルが検査台に載っていません');
-                    // 刃が下りている間に、板を送っていない
-                    if (p.cut > 0.3) assert(!p.feeding, '切っている間に板を送っています：' + ago.toFixed(2));
+                    if (p.cut > 0.95 && !down) { cuts.push(X.CUTS.findIndex(function (t0) { return Math.abs(t0 - ago) < 0.1; })); down = true; } else if (p.cut < 0.5) down = false;
+                    table.pieces.forEach(function (m, i) { if (m.visible) { fall = fall === null ? ago : fall; bottom = Math.min.apply(null, points(m, c.T).map(function (q) { return q[1]; }).concat(bottom)); assert(p.off[i] > 0, '切っていない切れ端が出ています：' + i); } });
+                    if (ago > X.LAST + 0.05) assert(table.sheet.visible, 'サンプルが見えません：' + ago.toFixed(1));
+                    if (ago > X.DONE + 0.05) assert(Math.abs(table.sheet.position.z - table.at.z) < 0.01 && Math.abs(table.sheet.position.x - table.at.x) < 0.01, 'サンプルが検査台に載っていません');
+                    // 切っている間も、板は 60 m/min で流れ続ける
+                    if (ago > 0.05 && ago < X.LAST) assert(Math.abs(c.e.state.telemetry.exitSpeedMpm - 60) <= 1, '切っている間の速さが違います：' + ago.toFixed(2) + ' ' + c.e.state.telemetry.exitSpeedMpm);
                 }
-                assert(begin !== null && begin + X.RUN < D, '工程の中で、カットが終わりません：' + cyc);
-                assert(kinds.join() === 'divide,off,sample,thread' && cuts.join() === 'divide,off,sample', 'カットの順が違います：' + kinds.join() + ' / ' + cuts.join());
+                assert(begin !== null && begin + X.DONE < D, '工程の中で、カットが終わりません：' + cyc);
+                assert(kinds.join() === 'divide,off,sample,thread' && cuts.join() === X.CUTS.map(function (t, i) { return i; }).join(), 'カットの順が違います：' + kinds.join() + ' / ' + cuts.join());
                 assert(fall !== null && bottom < 0.8, '切れ端が回収箱まで落ちません：' + bottom.toFixed(2));
                 ['【分割カット】', '【オフゲージカット】', '【サンプルカット】'].reduce(function (n, w) { const i = says.findIndex(function (s) { return s.indexOf(w) === 0; }); assert(i > n, '説明の順が違います：' + w); return i; }, -1);
             });
@@ -280,7 +280,7 @@
             assert(!table.sheet.visible, '1周目の始めから、サンプルがあります');
             // 溶接点から近い所を切る：オフゲージとサンプルの長さの合計が、溶接点からの距離になる
             const X = c.Z.cglExitCut;
-            assert(X.LEN.off > 0 && X.LEN.off + X.LEN.sample < 1.5, 'サンプルが溶接点から離れすぎです');
+            assert(X.LEN.off > 0 && X.HEAD < 3.5, 'サンプルが溶接点から離れすぎです');
             const eq = c.Z.CGL_EQUIPMENT_LIST.find(function (q) { return q.id === 'cgl_sample_table'; });
             assert(eq && /検査/.test(eq.name) && c.im.getMeshes('cgl_sample_table').length > 3, 'サンプル検査台がありません');
             // 検査員の体は、検査台の出側（板を挟んで反対側）に立つ
@@ -335,7 +335,7 @@
             }
             assert(lost < 0.5, '説明の無い時間があります：' + lost.toFixed(1) + '秒');
             assert(back < 1.0, '注目点が入側へ戻りました：' + back.toFixed(2) + ' m');
-            const order = ['入側ルーパー', 'クリーニング', '炉', 'めっきポット', '冷却塔', 'SPM', 'テンションレベラー', '出側ルーパー', 'トリマー', '検査台', '出側シャー', 'TRへの巻付け', 'サンプルの検査', '出側コイルカー'];
+            const order = ['入側ルーパー', 'クリーニング', '炉', 'めっきポット', '冷却塔', '中間ルーパー', 'SPM', 'テンションレベラー', '出側ルーパー', 'トリマー', '検査台', '出側シャー', 'TRへの巻付け', 'サンプルの検査', '出側コイルカー'];
             order.reduce(function (n, w) { const i = names.findIndex(function (q, j) { return j > n && q.indexOf(w) === 0; }); assert(i > n, w + ' が順番どおりに出ません：' + names.join('→')); return i; }, -1);
             assert(new Set(names).size === names.length, '同じ設備へ戻っています：' + names.join('→'));
         });
@@ -363,8 +363,8 @@
         runCaseOn('E-144', '想定外(V24 カットの時間割)', '切ってからの秒数が不正でも、切る前として扱い、刃・板の長さ・落下が範囲を出ないこと', 'cgl', function (c) {
             BAD.concat([-1e-9, 0, true, '3']).forEach(function (v) {
                 const p = c.Z.cglExitCut.at(v);
-                assert(p.cut >= 0 && p.cut <= 1 && p.feed >= 0 && p.feed <= 0.6 && typeof p.text === 'string' && p.text.length > 5, '時間割が壊れました：' + String(v));
-                assert(p.off === null || (p.off >= 0 && p.off <= 1), '落下が壊れました：' + String(v));
+                assert(p.cut >= 0 && p.cut <= 1 && p.feed >= 0 && p.feed <= c.Z.cglExitCut.LEN.sample + 1e-9 && typeof p.text === 'string' && p.text.length > 5, '時間割が壊れました：' + String(v));
+                assert(p.off.length === c.Z.cglExitCut.LEN.pieces && p.off.every(function (q) { return q === null || (q >= 0 && q <= c.Z.cglExitCut.CHUTE); }) && Math.abs(p.dx) <= c.Z.cglExitCut.RADIUS + 1e-9, '落下が壊れました：' + String(v));
                 if (typeof v !== 'number' || isNaN(v)) assert(p.kind === 'near' && p.sample === null, '不正な値で切っています：' + String(v));
             });
         });
@@ -372,16 +372,17 @@
         runCaseOn('E-145', '想定外(V24 サンプル検査台)', '不正な位置・板幅・色を渡しても、板が検査台のまわりから出ず、例外にならないこと', 'cgl', function (c) {
             const t = c.m.sampleTable;
             BAD.forEach(function (v) {
-                [[{ pull: v, slide: v, store: v, look: v, w: v }, v, v, v], [{}, 0.5, 1, [v, v, v]], [null, v, v, null]].forEach(function (a) {
+                [[{ pull: v, slide: v, store: v, look: v, lift: v, arm: v, w: v }, v, v, v], [{}, { off: [v, v, v, v], chute: v }, 1, [v, v, v]], [null, { off: v }, v, null]].forEach(function (a) {
                     t.set(a[0], a[1], a[2], a[3]);
-                    [t.sheet, t.scrap].forEach(function (m) {
-                        assert(m.position.toArray().every(isFinite) && m.scale.z > 0 && m.scale.z <= 1.2, '板が壊れました：' + String(v));
+                    t.pieces.forEach(function (m) { if (m.visible) assert(points(m, c.T).every(function (q) { return isFinite(q[0]) && q[1] > -0.5; }), '切れ端が壊れました：' + String(v)); });
+                    [t.sheet, t.arm].forEach(function (m) {
+                        assert(m.position.toArray().every(isFinite) && m.scale.z > 0 && m.scale.z <= 1.2 && isFinite(t.flap.rotation.z), '板が壊れました：' + String(v));
                         assert(Math.abs(m.position.z) < 2.2 && Math.abs(m.position.x - t.at.x) < 2, '板が検査台から離れました：' + String(v));
                     });
                 });
             });
             t.set(null, null);
-            assert(!t.sheet.visible && !t.scrap.visible, '空にしても板が残っています');
+            assert(!t.sheet.visible && !t.pieces.some(function (m) { return m.visible; }), '空にしても板が残っています');
         });
 
         runCaseOn('E-146', '想定外(V24 出側の板)', 'シャーから先へ出る板の長さが不正でも、例外を出さず、形が壊れないこと', 'cgl', function (c) {

@@ -93,17 +93,17 @@
             close(c);
         });
 
-        runCase('N-142', '正常系(V18 CGLの速度)', 'めっきラインの板が150 m/minで一定に進み、溶接点が炉の中を表示どおりの速さで進むこと', function () {
+        runCase('N-142', '正常系(V18 CGLの速度)', 'めっきラインの板が250 m/minで一定に進み、溶接点が炉の中を表示どおりの速さで進むこと', function () {
             const c = open('cgl');
             ['weld', 'refill', 'traverse', 'exit_change', 'deliver'].forEach(function (type) {
                 for (let s = 0; s < durOf(c, type); s += 0.5) {
                     const t = pose(c, type, s, 1);
-                    assert(t.lineSpeedMpm === 150, type + ' めっきの速度が変わりました: ' + t.lineSpeedMpm);
-                    assert(t.entrySpeedMpm <= 240 && t.exitSpeedMpm <= 240, type + ' 入側・出側が速すぎます: ' + t.entrySpeedMpm + ' / ' + t.exitSpeedMpm);
+                    assert(t.lineSpeedMpm === 250, type + ' めっきの速度が変わりました: ' + t.lineSpeedMpm);
+                    assert(t.entrySpeedMpm <= 400 && t.exitSpeedMpm <= 400, type + ' 入側・出側が速すぎます: ' + t.entrySpeedMpm + ' / ' + t.exitSpeedMpm);
                 }
             });
             const n = trackWeld(c, 'traverse', 1, 5.05, 44.9, function (t) { return t.lineSpeedMpm; });
-            assert(n > 600, '炉の中の溶接点を追えていません: ' + n);
+            assert(n > 400, '炉の中の溶接点を追えていません: ' + n);
             close(c);
         });
 

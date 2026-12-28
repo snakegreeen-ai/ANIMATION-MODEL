@@ -203,7 +203,7 @@
     };
 
     // ============================================================
-    // 3. 形状制御（AFC）。値は I-unit
+    // 3. 形状制御（ASC）。値は I-unit
     // ============================================================
     const BUMP = 0.45;                    // 局部の伸びがある位置（板の中央0・端1）
     const shapeAt = function (w, a, b) { return a * w * w + b * Math.exp(-Math.pow((w - BUMP) / 0.12, 2)); };
@@ -241,8 +241,8 @@
         return Object.assign(o, { max: m.max, rest: a, restB: b, settle: m.settle, ok: m.ok, steep: Math.sqrt(Math.max(Math.abs(a), Math.abs(b)) / (Math.PI * Math.PI / 4 * 10)), act: act, move: move, wait: wait });
     }
     const SHAPE = {
-        id: 'c_shape', title: '形状（AFC）', lead: '板の端や途中だけが余計に伸びて波打つのを、ロールの曲げ・シフト・冷却で平らに直す制御です。',
-        loop: ['目標の形状', 'AFC（自動形状制御）', 'ベンダー・シフト・クーラント', 'ロールのたわみと板', '形状計ロール'],
+        id: 'c_shape', title: '形状（ASC）', lead: '板の端や途中だけが余計に伸びて波打つのを、ロールの曲げ・シフト・冷却で平らに直す制御です。',
+        loop: ['目標の形状', 'ASC（自動形状制御）', 'ベンダー・シフト・クーラント', 'ロールのたわみと板', '形状計ロール'],
         how: [
             '形状計ロールは、幅方向に並んだセンサーで板の張りの分布を測ります。よく伸びた所は張りが弱く出ます。',
             '端が伸びる「耳波」と中央が伸びる「中伸び」は、ベンダーがロールを反らせてすぐに直します。',
@@ -341,8 +341,8 @@
         where: [['cgl', 'cgl_air_knife'], ['cgl', 'cgl_coating_gauge'], ['cgl', 'cgl_zinc_pot'], ['cgl', 'cgl_pulpit_process']],
         inputs: [
             { key: 'W', label: '目標の付着量（片面）', symbol: 'W', unit: 'g/m²', min: 30, max: 200, step: 5, digits: 0, def: 60 },
-            { key: 'v0', label: '始めの板の速さ', symbol: 'v_{0}', unit: 'm/min', min: 40, max: 200, step: 5, digits: 0, def: 120 },
-            { key: 'v1', label: '外乱：変わった後の速さ', symbol: 'v_{1}', unit: 'm/min', min: 40, max: 200, step: 5, digits: 0, def: 150 },
+            { key: 'v0', label: '始めの板の速さ', symbol: 'v_{0}', unit: 'm/min', min: 40, max: 300, step: 5, digits: 0, def: 200 },
+            { key: 'v1', label: '外乱：変わった後の速さ', symbol: 'v_{1}', unit: 'm/min', min: 40, max: 300, step: 5, digits: 0, def: 250 },
             { key: 'err', label: '外乱：ノズルの詰まりなどによる増加', symbol: 'ε', unit: '%', min: 0, max: 20, step: 1, digits: 0, def: 5 },
             { key: 'ff', label: 'フィードフォワードの強さ', symbol: 'K_{ff}', unit: '', min: 0, max: 1.5, step: 0.1, digits: 1, def: 1 },
             TI(120, 5, 600),
@@ -431,7 +431,7 @@
     // ============================================================
     // 6. 温度制御（焼鈍炉の板温）
     // ============================================================
-    const HEAT = 233.5;                   // 板への熱の伝わりやすさ（m/min·mm）。0.8 mm・150 m/min・炉温900℃で、200℃の板が800℃になる例
+    const HEAT = 389.2;                   // 板への熱の伝わりやすさ（m/min·mm）。0.8 mm・250 m/min・炉温900℃で、200℃の板が800℃になる例
     const T_IN = 200;                     // 炉へ入る板の温度（℃）
     const F_MIN = 400, F_MAX = 1100;      // 炉温の範囲（℃）
     function heat(x) {
@@ -482,7 +482,7 @@
             { key: 'T', label: '目標の板の温度', symbol: 'T_{s}', unit: '℃', min: 650, max: 880, step: 10, digits: 0, def: 800 },
             { key: 'h0', label: '始めの板厚', symbol: 'h_{0}', unit: 'mm', min: 0.4, max: 2, step: 0.05, digits: 2, def: 0.8 },
             { key: 'h1', label: '外乱：次の板の厚さ', symbol: 'h_{1}', unit: 'mm', min: 0.4, max: 2, step: 0.05, digits: 2, def: 1 },
-            { key: 'v', label: '板の速さ', symbol: 'v', unit: 'm/min', min: 40, max: 200, step: 5, digits: 0, def: 150 },
+            { key: 'v', label: '板の速さ', symbol: 'v', unit: 'm/min', min: 60, max: 330, step: 5, digits: 0, def: 250 },
             { key: 'ff', label: '先行制御の強さ', symbol: 'K_{ff}', unit: '', min: 0, max: 1.5, step: 0.1, digits: 1, def: 1 },
             { key: 'lead', label: '先行制御を始める早さ', symbol: 'T_{L}', unit: '秒前', min: 0, max: 600, step: 10, digits: 0, def: 60 },
             KP(2, 10), TI(200, 20, 2000),

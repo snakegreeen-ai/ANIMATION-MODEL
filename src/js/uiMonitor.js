@@ -143,7 +143,7 @@
             ids.forEach(function (id) {
                 const eq = equipmentMap[id];
                 if (!eq) return;
-                const chip = make('button', 'active-chip', eq.shortName);
+                const chip = make('button', 'active-chip', global.ZRM.nameLang.shortOf(eq));
                 chip.type = 'button';
                 chip.addEventListener('click', function () { onPick(id); });
                 activeList.appendChild(chip);

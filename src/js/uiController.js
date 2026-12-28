@@ -72,23 +72,29 @@
             g.header.setAttribute('aria-expanded', String(open));
         }
 
-        function matches(eq, query) {
-            return [eq.name, eq.enName, eq.shortName, eq.description].some(function (s) { return s.toLowerCase().indexOf(query) !== -1; });
+        // 検索の索引は、ラインごとに最初の検索で作り、使い回す
+        const searchIndexes = new WeakMap();
+        function searchEquipment(query) {
+            if (!searchIndexes.has(EQUIPMENT_LIST)) {
+                searchIndexes.set(EQUIPMENT_LIST, Z.fuzzySearch.createIndex(EQUIPMENT_LIST, function (eq) { return { names: [eq.name, eq.enName, eq.shortName], texts: [eq.description] }; }, Z.glossarySynonyms));
+            }
+            return searchIndexes.get(EQUIPMENT_LIST).search(query);
         }
 
         function renderEquipmentTree(filterText) {
             if (!treeContainer) return;
-            const query = String(filterText || '').trim().toLowerCase();
+            const query = searchEquipment(filterText);             // 空なら null
+            const hits = query ? new Set(query.hits.map(function (h) { return h.item; })) : null;
             const active = simEngine.state.telemetry.activeEquipment || [];
             itemButtonMap = {};
             groups = {};
-            firstMatchId = null;
+            firstMatchId = query && query.hits.length ? query.hits[0].item.id : null;      // Enter で選ぶ、最もよく合う機器
             treeContainer.textContent = '';
+            if (query && query.near) treeContainer.appendChild(make('p', 'search-note', 'そのままの名前が見つからないため、近い名前を出しています。'));
 
             AREAS.forEach(function (area) {
-                const items = EQUIPMENT_LIST.filter(function (eq) { return eq.areaId === area.id && (!query || matches(eq, query)); });
+                const items = EQUIPMENT_LIST.filter(function (eq) { return eq.areaId === area.id && (!hits || hits.has(eq)); });
                 if (!items.length) return;
-                if (!firstMatchId) firstMatchId = items[0].id;
 
                 const groupEl = make('div', 'tree-group');
                 const header = make('button', 'tree-group-header');
@@ -96,7 +102,7 @@
                 const dot = make('span', 'area-dot');
                 dot.style.background = area.color;
                 header.appendChild(dot);
-                header.appendChild(make('span', 'area-title', area.name));
+                header.appendChild(make('span', 'area-title', Z.nameLang.areaOf(area)));
                 header.appendChild(make('span', 'area-count', String(items.length)));
                 const list = make('div', 'tree-group-list');
                 groups[area.id] = { header: header, list: list };
@@ -113,7 +119,8 @@
                     btn.classList.toggle('is-selected', interactionMgr.getSelectedId() === eq.id);
                     btn.classList.toggle('is-running', active.indexOf(eq.id) !== -1);
                     btn.appendChild(make('span', 'run-dot'));
-                    btn.appendChild(make('span', 'item-name', eq.name));
+                    btn.appendChild(make('span', 'item-name', Z.nameLang.nameOf(eq)));
+                    btn.title = Z.nameLang.otherOf(eq);
                     if (eq.actions && eq.actions.length) {
                         const badge = make('span', 'item-act-badge', '動作');
                         badge.title = '単独で動かして確かめられます';
@@ -128,12 +135,12 @@
                 treeContainer.appendChild(groupEl);
                 setGroupOpen(area.id, Boolean(query) || Boolean(openAreas[area.id]));
             });
-            if (!firstMatchId) treeContainer.appendChild(make('div', 'tree-empty', '該当する機器が見つかりませんでした。'));
+            if (query && !query.hits.length) treeContainer.appendChild(make('div', 'tree-empty', '該当する機器が見つかりませんでした。'));
         }
 
         on(searchInput, 'input', function () { renderEquipmentTree(searchInput.value); });
         on(searchInput, 'keydown', function (e) {
-            if (e.key === 'Enter' && !e.isComposing && firstMatchId && searchInput.value.trim()) interactionMgr.selectEquipment(firstMatchId, true);
+            if (e.key === 'Enter' && !e.isComposing && firstMatchId) interactionMgr.selectEquipment(firstMatchId, true);
         });
 
         // ------------------------------------------------------------
@@ -251,13 +258,15 @@
         }
         // 動作箇所を追う視点。見学・学習と「工程を追う」で共用する
         const captionFocus = $('caption-focus');
+        let shownFocus = { id: null, held: false };
         const showFocus = function (id, held) {
             if (learn.tour.isOn()) learn.tour.mark(id, held);
             if (!captionFocus) return;
             const following = !learn.tour.isOn() && Boolean(toggleFollow && toggleFollow.checked);
+            shownFocus = { id: id, held: held };
             captionFocus.hidden = !following || !(id || held);
             const eq = id && id !== 'weld' ? EQUIPMENT_MAP[id] : null;
-            setText(captionFocus, held ? '視点は手動です（次の工程から、また追います）' : '視点：' + (id === 'weld' ? '溶接点' : eq ? eq.shortName || eq.name : '全体'));
+            setText(captionFocus, held ? '視点は手動です（次の工程から、また追います）' : '視点：' + (id === 'weld' ? '溶接点' : eq ? Z.nameLang.shortOf(eq) : '全体'));
         };
         const focus = Z.createFocusFollower(sceneMgr, {
             meshesOf: interactionMgr.getMeshes,
@@ -390,7 +399,7 @@
             Object.keys(itemButtonMap).forEach(function (id) { itemButtonMap[id].classList.toggle('is-selected', Boolean(eq && eq.id === id)); });
             if (selectionChip) {
                 selectionChip.hidden = !eq;
-                setText($('selection-name'), eq ? eq.name : '');
+                setText($('selection-name'), eq ? Z.nameLang.nameOf(eq) : '');
             }
             // 機器に合わせて自動で透過した分を、表示設定のチェックへ反映する
             [['xray', flags.housingTransparent], ['floor', flags.floor1Transparent], ['elec', flags.elecWallTransparent]].forEach(function (f) {
@@ -579,6 +588,16 @@
             syncInterleave();
             updateUI();
         });
+        /** CGL：調質圧延機（SPM）とテンションレベラー（TLV）を使うか */
+        const useToggles = [['toggle-spm', 'spmUse', 'setSpmUse'], ['toggle-tlv', 'tlUse', 'setLevelerUse']].map(function (u) { return { el: document.getElementById(u[0]), key: u[1], set: u[2] }; });
+        const syncUse = function () { useToggles.forEach(function (u) { const v = simEngine.state[u.key]; if (u.el && typeof v === 'boolean') u.el.checked = v; }); };
+        useToggles.forEach(function (u) {
+            on(u.el, 'change', function () {
+                if (simEngine[u.set]) simEngine[u.set](u.el.checked);
+                syncUse();
+                updateUI();
+            });
+        });
         on(toggleRepeat, 'change', function () { if (simEngine.setContinuousRepeat) simEngine.setContinuousRepeat(toggleRepeat.checked); });
         on(toggleInspect, 'change', function () { if (simEngine.setSamplingInspectionMode) simEngine.setSamplingInspectionMode(toggleInspect.checked); });
         productButtons.forEach(function (b) {
@@ -616,6 +635,18 @@
             onLevel: function () { if (detail.getCurrent()) detail.render(detail.getCurrent()); updateUI(); }
         });
 
+        // 機器名と用語の言語。説明の文は日本語のまま
+        Z.nameLang.wireButtons();
+        Z.nameLang.onChange(function () {
+            renderEquipmentTree(searchInput ? searchInput.value : '');
+            interactionMgr.refreshNames();
+            const cur = detail.getCurrent();
+            if (cur) { detail.render(cur); setText($('selection-name'), Z.nameLang.nameOf(cur)); }
+            showFocus(shownFocus.id, shownFocus.held);
+            lastActiveKey = null;                                    // 動いている機器の札を書き直す
+            updateUI();
+        });
+
         // ------------------------------------------------------------
         // 9. 画面の更新（毎秒10回）
         // ------------------------------------------------------------
@@ -648,6 +679,7 @@
             elecBar.update();
             syncWinding();          // 続きからの再開で条件が戻った時も、選択欄を実際の設定に合わせる
             syncInterleave();
+            syncUse();
             const st = simEngine.state;
             const tel = st.telemetry;
             const manual = Object.keys(st.manualOverrides).length > 0;

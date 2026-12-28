@@ -78,7 +78,7 @@
             T('furnace', 'steady', '焼鈍炉：板を軟らかくする', '約800 ℃まで加熱して、硬くなった板を曲げやすい板に戻します。さびないように、水素と窒素の中で加熱します。', ['cgl_radiant', 'cgl_soaking', 'cgl_atmosphere_gas']),
             T('pot', 'steady', '亜鉛ポットとエアナイフ', '約460 ℃で溶けた亜鉛に板をくぐらせ、引き上げた所で気体を吹き付けて余分を落とします。めっきの厚さはここで決まります。', ['cgl_zinc_pot', 'cgl_air_knife', 'cgl_snout'], 'eq'),
             T('tower', 'steady', '合金化炉と冷却塔', 'GAという製品では、もう一度加熱して亜鉛と鉄を混ざり合わせます。塗装しやすく、溶接しやすい板になります。', ['cgl_ga_furnace', 'cgl_cooling_tower']),
-            T('finishing', 'steady', '調質圧延：表面と形を整える', 'ごく軽く（1 %ほど）圧延し、表面のざらつきと平らさを整えます。', ['cgl_spm', 'cgl_tension_leveler']),
+            T('finishing', 'steady', '調質圧延：表面と形を整える', 'ごく軽く（1 %ほど）圧延し、表面のざらつきと平らさを整えます。溶接した所が通る間はゆっくり送り、差の板は手前の中間ルーパーにためます。', ['cgl_mid_looper', 'cgl_spm', 'cgl_tension_leveler']),
             T('coater', 'steady', 'コーター：薄い保護膜を塗る', '白さびを防ぐ処理液を薄く塗り、乾かします。', ['cgl_roll_coater', 'cgl_coater_oven']),
             T('reels', 'exit_change', '検査・巻取り', '表面を調べて切り分け、2台のリールへ交互に巻きます。これで、さびにくい鋼板の完成です。', ['cgl_inspection', 'cgl_tr1', 'cgl_tr2'])
         ])
