@@ -159,7 +159,7 @@
                 rough1: { name: '粗圧延 R1', view: 'r1' },
                 rough2: { name: '粗圧延 R2', view: 'r2' },
                 thread: { name: '先端切断・通板', view: 'finishing' },
-                coil: { name: '仕上圧延・巻取り', view: 'cooling' },
+                coil: { name: '仕上圧延・巻取り', view: 'finishing' },
                 deliver: { name: 'コイル搬出', view: 'exit' },
                 rc_open: { name: '圧下開放', view: 'roll_change' },
                 rc_extract: { name: '旧ロール引抜き', view: 'roll_change' },

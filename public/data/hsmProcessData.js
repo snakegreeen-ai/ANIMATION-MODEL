@@ -14,7 +14,7 @@
         r1: { short: 'R1', name: '粗圧延機 R1', pos: [-43.6, 4.4, 7.6], target: [-50.8, 1.4, 0] },
         r2: { short: 'R2', name: '粗圧延機 R2', pos: [-19.2, 4.4, 7.6], target: [-26.8, 1.4, 0] },
         crop: { short: 'クロップ', name: 'クロップシャー・2次デスケーラー', pos: [2.0, 4.2, 7.0], target: [7.6, 1.0, 0] },
-        finishing: { short: '仕上圧延', name: '仕上圧延機 F1〜F7', pos: [14.5, 5.6, 15.5], target: [28.0, 1.6, 0], xray: true },
+        finishing: { short: '仕上圧延', name: '仕上圧延機 F1〜F7', pos: [20.7, 5.6, 10.6], target: [29.0, 1.7, 0], xray: true },
         looper: { short: 'ルーパー', name: 'スタンド間・ルーパー', pos: [19.8, 2.5, 5.0], target: [16.8, 1.0, 0], xray: true },
         roll_change: { short: 'ロール組替', name: '仕上ロール組替', pos: [45.0, 9.4, 20.0], target: [31.0, 0.9, 4.6] },
         cooling: { short: '水冷', name: 'ランアウトテーブル・水冷', pos: [52.4, 5.2, 10.4], target: [62.4, 1.4, 0] },
@@ -40,8 +40,8 @@
             step('hsm_step_2', 'extract', '2.抽出・1次デスケーリング', '約1,200℃に加熱したスラブを抽出機で取り出し → 高圧水で酸化膜をはがしながら粗圧延機へ', 14, [['hsm_extractor', 'hsm_furnace_door', 'hsm_furnace_table', 'hsm_descaler1', 'hsm_descale_pump', 'hsm_slab_carrier', 'hsm_strip'], FURNACE]),
             step('hsm_step_3', 'rough1', '3.粗圧延 R1（3パス）', '粗圧延機R1を往復して 250 → 205 → 160 → 120 mm。炉内では移動梁がスラブを1枚分ずつ送る', 17, [TABLE, ['hsm_e1', 'hsm_r1', 'hsm_r1_roll', 'hsm_r1_drive', 'hsm_r_screwdown', 'hsm_r_cooling', 'hsm_walking_beam', 'hsm_slab_crane', 'hsm_slab_carrier'], FURNACE]),
             step('hsm_step_4', 'rough2', '4.粗圧延 R2（3パス）', '粗圧延機R2を往復して 120 → 80 → 55 → 38 mm。長さ約30 mのバーになる', 20, [TABLE, ['hsm_e2', 'hsm_r2', 'hsm_r2_roll', 'hsm_r2_drive', 'hsm_r_screwdown', 'hsm_r_cooling', 'hsm_delay_table', 'hsm_heat_cover', 'hsm_slab_crane'], FURNACE]),
-            step('hsm_step_5', 'thread', '5.先端切断・仕上通板', 'クロップシャーで先端を切り落とし → 2次デスケーリング → F1〜F7へ順番にかみ込ませる', 16, [['hsm_crop_shear', 'hsm_crop_scrap', 'hsm_finish_entry', 'hsm_delay_table', 'hsm_heat_cover'], FINISH, FURNACE]),
-            step('hsm_step_6', 'coil', '6.仕上圧延・水冷・巻取り', '7スタンド同時に圧延して 38 → 3.0 mm。ランアウトテーブルで約600℃まで水冷し、地下巻取機で巻き取る', 21, [FINISH, COOL, COILER, FURNACE]),
+            step('hsm_step_5', 'thread', '5.先端切断・仕上通板', 'クロップシャーで先端を切り落とし → 2次デスケーリング → F1〜F7が順番に板をかみ込む', 20, [['hsm_crop_shear', 'hsm_crop_scrap', 'hsm_finish_entry', 'hsm_delay_table', 'hsm_heat_cover'], FINISH, FURNACE]),
+            step('hsm_step_6', 'coil', '6.仕上圧延・水冷・巻取り', 'F1〜F7の7台が同時に圧下し、38 → 3.0 mm まで薄くする。その後、約600℃まで水冷し、地下巻取機で巻き取る', 30, [FINISH, COOL, COILER, FURNACE]),
             step('hsm_step_7', 'deliver', '7.コイル抜出し・搬出', 'コイルカーがコイルを軸から抜き出し → コンベヤ → 結束・マーキング → コイルヤードへ', 20, [['hsm_coil_car', 'hsm_coil_conveyor', 'hsm_binder', 'hsm_marker', 'hsm_hot_coil', 'hsm_mandrel', 'hsm_dc_support', 'hsm_wrapper'], FURNACE])
         ];
         s[0].isCycleStart = true;

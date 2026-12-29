@@ -15,6 +15,8 @@
         }
 
         const scene = new THREE.Scene();
+        // シーン自体は動かさない。自動更新のままだと、毎コマ「子も全部計算し直す」印が付き、隠したラインの計算を止める設定（main.js の showRoot）が無視される
+        scene.matrixAutoUpdate = false;
         scene.background = new THREE.Color(0xc3ccd2);
         scene.fog = new THREE.FogExp2(0xc3ccd2, 0.0042);
 

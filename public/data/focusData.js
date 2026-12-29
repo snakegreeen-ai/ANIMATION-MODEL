@@ -46,6 +46,16 @@
     const IN_MILL = function (at, more) { return G(at, 'weld', Object.assign(V(9, 6, 14), { level: 1.7, xray: true }), '圧延機（TCM）', '5台の圧延機が、1枚の板を同時につぶして薄くします。溶接点を低速で通しながら、次の板の厚さへ設定を替えます。', more); };
     // CGL：溶接点の通過と走間カットの2つの工程にまたがるカット
     const INSPECT = function (at, more) { return G(at, 'weld', Object.assign(V(9, -16, 14), { level: 5.0 }), '検査台', '板を縦に立て、検査員が正面から表と裏を見て、きずやめっきのむらを探します。', more); };
+    // 熱延の仕上圧延：主役は圧延機。ハウジングと歩廊を透かし（xray）、板は圧延機を通るだけに見える向きにする
+    const HSM_VIEW = function (view, at3) { return Object.freeze(Object.assign(view, { at3: Object.freeze(at3), xray: true, fixed: true })); };
+    const HSM_F1 = HSM_VIEW(V(7, -25, 12), [14, 1.6, 0]);
+    const HSM_F4 = HSM_VIEW(V(7, -25, 12), [30.5, 1.6, 0]);
+    const HSM_F7 = HSM_VIEW(V(7, 28, 12), [47, 1.7, 0]);
+    const HSM_ROLLS = HSM_VIEW(V(5.6, -60, 12), [30.5, 1.7, 0]);
+    const HSM_AGC = HSM_VIEW(V(6, -35, 6), [30.5, 3.0, 0.6]);
+    const HSM_ALL = HSM_VIEW(V(14, -38, 16), [29, 1.7, 0]);
+    // 通板と圧延の2つの工程にまたがるカット
+    const HSM_TRAIN = function (at, say) { return G(at, 'hsm_f4', HSM_ALL, '仕上圧延機 F1〜F7', say); };
     const steps = function (o) { Object.keys(o).forEach(function (k) { Object.freeze(o[k]); }); return Object.freeze(o); };
 
     const FOCUS_SHOTS = Object.freeze({
@@ -193,8 +203,20 @@
             extract: [C(0, 'hsm_extractor'), C(0.58, 'hsm_strip', V(8, -20, 32))],
             rough1: [C(0, 'hsm_r1', Object.assign(V(8, 76, 10), { at3: [-50, 1.4, 0.8] })), C(0.30, 'hsm_walking_beam', V(7, 40, 10)), C(0.60, 'hsm_r1', Object.assign(V(8, -76, 18), { at3: [-50, 1.4, 0.8] }))],
             rough2: [C(0, 'hsm_r2', Object.assign(V(7, 78, 10), { at3: [-26, 1.4, 0.8] })), C(0.50, 'hsm_r2_roll'), C(0.76, 'hsm_strip', V(8, -76, 32))],
-            thread: [C(0, 'hsm_crop_shear'), C(0.32, 'hsm_descaler2'), C(0.48, 'hsm_looper', V(3.6, 38, 58)), C(0.72, 'hsm_wrapper', V(6, 0, 10))],
-            coil: [C(0, 'hsm_f1', Object.assign(V(8, -20, 18), { at3: [14, 1.6, 1.4] })), C(0.22, 'hsm_laminar'), C(0.48, 'hsm_wrapper', V(6, -40, 32)), C(0.78, 'hsm_f7', Object.assign(V(8, 20, 18), { at3: [47, 1.6, 1.4] }))],
+            thread: [
+                G(0, 'hsm_crop_shear', null, 'クロップシャー', '圧延機へ入れる前に、舌のように伸びた板の先端を、回る刃で切り落とします。'),
+                G(0.24, 'hsm_descaler2', null, '2次デスケーラー', '圧延機のすぐ手前で、高圧の水を当て、表面の酸化物をはがします。'),
+                G(0.40, 'hsm_f1', HSM_F1, '仕上圧延機 F1', '4段式の圧延機です。細いワークロール2本で板をつぶし、上下の太いバックアップロールが、たわまないように支えます。'),
+                HSM_TRAIN(0.66, '同じ形の圧延機が7台並びます。F1から順に板をかみ、最後のF7まで届くと、7台が同時に圧延します。')
+            ],
+            coil: [
+                HSM_TRAIN(0, '7台が同時に圧延しています。後ろの圧延機ほど板が薄く長くなるため、ロールを速く回します。'),
+                G(0.10, 'hsm_finish_wr', HSM_ROLLS, 'ワークロールとバックアップロール（F4）', '板に触れるのは、細いワークロールだけです。水で冷やしながら使い、強い力は太いバックアップロールが受けます。'),
+                G(0.25, 'hsm_finish_agc', HSM_AGC, '油圧圧下装置（F4）', '上の赤い油圧シリンダーが、軸受箱ごとロールを押し下げます。すき間を細かく直して、板の厚さをそろえます。'),
+                G(0.40, 'hsm_f7', HSM_F7, '仕上圧延機 F7', '最後の1台です。ここのロールのすき間で、製品の厚さ（3 mm）が決まります。'),
+                G(0.56, 'hsm_laminar', null, '水冷（ランアウトテーブル）', '圧延を終えた板へ水を掛け、狙いの温度まで冷やします。'),
+                G(0.78, 'hsm_wrapper', V(6, -40, 32), '巻取機（地下）', '冷やした板を、床の下の軸へ巻き取ります。')
+            ],
             deliver: [C(0, 'hsm_coil_car', CAR(9, 20, 46))],
             rc_open: [C(0, 'hsm_roll_changer')],
             rc_extract: [C(0, 'hsm_roll_changer')],
@@ -217,7 +239,8 @@
         steel_coke_chamber: V(10, 24, 24), steel_hot_stove: V(15, -56, 22), steel_iron_runner: V(9, -38, 32),
         steel_oscillator: V(7, -30, 2), steel_secondary_cooling: V(9, 160, 20),
         hsm_finish_entry: V(8, 0, 24), hsm_hydraulic_unit: V(7.5, 10, 14), hsm_hpu_low: V(8, -100, 20),
-        hsm_dc_gate: V(7, 16, 8), hsm_mandrel: V(6, -20, 30), hsm_wrapper: V(6, -40, 32), hsm_coil_car: CAR(9, 20, 46), hsm_r1: V(10, 62, 32)
+        hsm_dc_gate: V(7, 16, 8), hsm_mandrel: V(6, -20, 30), hsm_wrapper: V(6, -40, 32), hsm_coil_car: CAR(9, 20, 46), hsm_r1: V(10, 62, 32),
+        hsm_f1: HSM_F1, hsm_f4: HSM_F4, hsm_f7: HSM_F7, hsm_finish_wr: HSM_ROLLS, hsm_finish_bur: HSM_ROLLS, hsm_finish_agc: HSM_AGC
     });
 
     /** 回る機器。映している間はカメラを完全に止める（回る部品を追うと、視点も一緒に回って酔う） */
