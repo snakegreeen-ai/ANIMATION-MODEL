@@ -218,6 +218,8 @@
             return true;
         }
 
+        // 左右のリールの通板テーブル・スナバーロールを、今の工程でどれだけ出すか（applyReelGuides で実際の姿勢にする）
+        const guide = { ltr: { table: 0, snub: 0, turned: null }, rtr: { table: 0, snub: 0, turned: null } };
         const reelFrac = { ltr: 0, rtr: 0 };    // 左右のリールに巻かれている板の量（合紙の計算に使う）
         /** 合紙装置と、ミル正面の信号灯を今の工程に合わせる */
         function applyInterleave() {
@@ -374,6 +376,33 @@
                 applyRollingVisuals(simDt);
             }
             applyManualOverrides();
+            applyReelGuides();
+        }
+
+        /**
+         * 左右のテンションリールの通板テーブルと、下側スナバーロール（V27）。
+         * 各工程は guide へ「どれだけ出すか」だけを書き、ここで板の角度とコイルの太さに合わせる。
+         * コイルカーがリールの下へ来る時と、ベルトラッパーが抱え込む時は、スナバーロールを必ず下げておく（連動）
+         */
+        function applyReelGuides() {
+            const er = models && models.entryAndReels;
+            if (!er || !er.ltrGuide) return;
+            const ov = state.manualOverrides;
+            [['ltr', 'left', -1], ['rtr', 'right', 1]].forEach(function (k) {
+                const g = guide[k[0]];
+                const sleeve = state.winding[k[0]] === 'sleeve';
+                const reel = er[k[0] + 'Reel'];
+                const frac = reelFrac[k[0]];
+                const r = Math.max(frac > 0 ? calcCoilRadius(frac) : 0, reel.hasSleeve() ? LAYOUT.SLEEVE_R : INNER_R);
+                const wrapper = er[k[1] + 'BeltWrapper'].engaged;
+                const free = er[k[1] + 'CoilCar'].atReel < 0.3 && wrapper < 0.02;
+                const snub = ov[k[0] + 'Snubber'] !== undefined ? ov[k[0] + 'Snubber'] : g.snub;
+                er[k[0] + 'Guide'].setPose({
+                    table: ov[k[0] + 'Table'] !== undefined ? ov[k[0] + 'Table'] : g.table,
+                    turned: sleeve ? null : g.turned, coilR: r, snub: free ? snub : 0,
+                    dropAt: !sleeve && frac > 0 ? function (a) { return global.ZRM.coilStepDrop(r, reel.drumGroup.rotation.z, a, k[2]); } : null
+                });
+            });
         }
 
         function applyManualOverrides() {
@@ -447,6 +476,7 @@
 
         /** 動かない機器の待機姿勢。各工程はここから必要な機器だけを動かす */
         function restPose(er) {
+            [guide.ltr, guide.rtr].forEach(function (g) { g.table = 0; g.snub = 0; g.turned = null; });
             [er.entryCoilCar, er.leftCoilCar, er.rightCoilCar].forEach(function (c) { c.setPose(0, 0); });
             [er.porReel, er.ltrReel, er.rtrReel].forEach(function (r) { r.setOutboardOpen(0); });
             er.ltrReel.setStripper(0);
@@ -691,6 +721,11 @@
                     er.setPorPeeler(pose.table.lift, pose.table.swing, pose.table.slide);
                     er.setPorBender(bend);
 
+                    // 右の通板テーブル：先端が来る前に起こして伸ばし、リールに巻き付いたら下げる
+                    guide.rtr.table = lerp(0, 1, span(q, 0.46, 0.62)) * (1 - lerp(0, 1, span(q, 0.88, 0.98)));
+                    guide.rtr.turned = pose.grip ? pose.turned : (q < 0.77 ? 0 : null);
+                    if (!slvR) guide.rtr.snub = lerp(0, 1, span(q, 0.86, 0.92));      // 板が緩まないよう、巻き始めを下から押さえる
+
                     // 右ベルトラッパー（スイング進入・上下アーム抱込・ベルト張力）
                     const bwEng = lerp(0, 1, span(q, 0.46, 0.62)) * (1 - lerp(0, 1, span(q, 0.90, 1)));
                     const bwArm = lerp(0, 1, span(q, 0.62, 0.74)) * (1 - lerp(0, 1, span(q, 0.84, 0.90)));
@@ -797,6 +832,9 @@
                     er.rtrSleeveInserter.setLoaded(!slvR);
                     er.leftBeltWrapper.advance(slvL && u > 0.64 ? 0.6 * simDt : 0);
                     er.ltrReel.setGripper(grip ? grip.clamp : 0);
+                    guide.ltr.table = lerp(0, 1, span(u, 0.28, 0.40)) * (1 - lerp(0, 1, span(u, 0.84, 0.92)));
+                    guide.ltr.turned = grip ? turned : (u < 0.62 ? 0 : null);
+                    if (!slvL) guide.ltr.snub = lerp(0, 1, span(u, 0.80, 0.86));
                     er.ltrReel.setExpand(span(u, 0.27, 0.34));
                     if (!slvL && !out && !grip) seatGripper(er.ltrReel, LTR_X, simDt);
                     else if (grip) followGrip(er.ltrReel, LTR_X, turned);
@@ -892,6 +930,9 @@
                 if (er) {
                     er.leftBeltWrapper.setPose(0, 0, 0);
                     er.rightBeltWrapper.setPose(0, 0, 0);
+                    // 張力がかかり始めたら、巻き始めを押さえていたスナバーロールを離す
+                    if (p.pass === 1 && !slvR) guide.rtr.snub = 1 - lerp(0, 1, span(t, 0, 0.05));
+                    if (p.pass === 2 && !slvL) guide.ltr.snub = 1 - lerp(0, 1, span(t, 0, 0.05));
                     const wiper = p.pass <= 2 ? span(t, 0, 0.06) : 1;   // 通板・巻付けの直後だけ閉じ動作を見せる
                     er.leftSideUnits.setWiperGap(wiper);
                     er.rightSideUnits.setWiperGap(wiper);
@@ -1091,7 +1132,7 @@
         }
 
         const finish = global.ZRM.createZrmFinishSequence({
-            state: state, models: models, lerp: lerp, span: span, calcR: calcCoilRadius, trRun: trRun, showRun: showRun, thick: thicknessToVisual,
+            state: state, models: models, guide: guide, lerp: lerp, span: span, calcR: calcCoilRadius, trRun: trRun, showRun: showRun, thick: thicknessToVisual,
             drawFrom: drawFrom, drawUpTo: drawUpTo, showGrip: showGrip, reachAt: reachAt, leadRun: leadRun, followGrip: followGrip, turnReel: turnReel, seatGripper: seatGripper, bladeStroke: bladeStroke
         });
         applyVisualState(0);

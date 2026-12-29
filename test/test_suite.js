@@ -68,12 +68,12 @@
         // ============================================================
         // 想定テスト（正常系：11件）
         // ============================================================
-        runCase('N-01', '正常系', '全12エリア・154機器マスターデータの完全性とID一意性', function () {
+        runCase('N-01', '正常系', '全12エリア・158機器マスターデータの完全性とID一意性', function () {
             const areas = global.ZRM.EQUIPMENT_AREAS;
             const list = global.ZRM.EQUIPMENT_LIST;
             const map = global.ZRM.EQUIPMENT_MAP;
             assert(Array.isArray(areas) && areas.length === 12, 'エリア数が12ではありません');
-            assert(Array.isArray(list) && list.length === 154, '機器数が154ではありません: ' + list.length);
+            assert(Array.isArray(list) && list.length === 158, '機器数が158ではありません: ' + list.length);
             const ids = new Set();
             list.forEach(function (eq) {
                 assert(eq.id && !ids.has(eq.id), '重複または空のID: ' + eq.id);
@@ -148,14 +148,14 @@
             assert(eng.state.speedMultiplier === 2.0, '速度倍率不一致');
         });
 
-        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全154機器タグ付け・ハウジング自動透過', function () {
+        runCase('N-07', '正常系(V2統合)', '実アプリDOM・3Dシーン・全158機器タグ付け・ハウジング自動透過', function () {
             const iframe = document.getElementById('app-frame');
             const appWin = iframe && iframe.contentWindow;
             assert(appWin && appWin.ZRM && appWin.ZRM.app, '実アプリ(src/index.html)が起動していません');
 
             const app = appWin.ZRM.app;
             const indexedIds = app.interactionMgr.getIndexedEquipmentIds();
-            assert(indexedIds.length === 154, '3Dシーンにタグ付けされた機器数が154ではありません: ' + indexedIds.length);
+            assert(indexedIds.length === 158, '3Dシーンにタグ付けされた機器数が158ではありません: ' + indexedIds.length);
 
             app.interactionMgr.setHousingTransparent(false);
             assert(app.interactionMgr.selectEquipment('wr_rolls', false) === true, 'wr_rolls選択失敗');
@@ -228,9 +228,9 @@
             app.interactionMgr.selectEquipment(null, false);
         });
 
-        runCase('N-12', '正常系(PLTCM)', 'PLTCM 222機器・10ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
-            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 222,
-                'PLTCM機器数が222ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
+        runCase('N-12', '正常系(PLTCM)', 'PLTCM 227機器・10ステップ連続通板/溶接中ルーパー払出/カローゼル旋回検証', function () {
+            assert(Array.isArray(global.ZRM.PLTCM_EQUIPMENT_LIST) && global.ZRM.PLTCM_EQUIPMENT_LIST.length === 227,
+                'PLTCM機器数が227ではありません: ' + (global.ZRM.PLTCM_EQUIPMENT_LIST ? global.ZRM.PLTCM_EQUIPMENT_LIST.length : 0));
             const eng = global.ZRM.createPltcmEngine(null);
             assert(eng.state.steps.length === 10, 'PLTCM工程数が10ではありません');
 
@@ -262,7 +262,7 @@
             assert(app.pltcmModel && app.pltcmModel.root.visible === true, 'PLTCM 3Dモデルが表示されていません');
 
             const leftTitle = doc.getElementById('left-panel-title');
-            assert(leftTitle && leftTitle.textContent.indexOf('222機器') !== -1, 'PLTCM機器数見出しが更新されていません');
+            assert(leftTitle && leftTitle.textContent.indexOf('227機器') !== -1, 'PLTCM機器数見出しが更新されていません');
             const stepPills = doc.querySelectorAll('#step-pills .step-pill');
             assert(stepPills.length === 10, 'PLTCM工程ピルが10個ではありません: ' + stepPills.length);
 
@@ -270,7 +270,7 @@
             app.switchLine('zrm');
             assert(app.getActiveLineId() === 'zrm', 'ZRMへの復帰に失敗しました');
             assert(app.pltcmModel.root.visible === false, 'ZRM復帰後にPLTCMモデルが非表示になりませんでした');
-            assert(leftTitle && leftTitle.textContent.indexOf('154機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
+            assert(leftTitle && leftTitle.textContent.indexOf('158機器') !== -1, 'ZRM機器数見出しに復帰しませんでした');
         });
 
         runCase('N-14', '正常系(PLTCM高度機能)', '連続圧延リピート循環・TCM 6Hi/地下透過連動・反転カローゼル角度検証', function () {
@@ -816,7 +816,7 @@
             assert(L.EXIT_STATIONS[0] > L.CAROUSEL_X && L.BUILDING.xMax > L.EXIT_STATIONS[3] + 5, '建屋内に収まっていません');
         });
 
-        runCase('N-24', '正常系(V6視点)', '既存3ラインの全598機器の視点・ラベルが実際の3D位置を指すこと', function () {
+        runCase('N-24', '正常系(V6視点)', '既存3ラインの全611機器の視点・ラベルが実際の3D位置を指すこと', function () {
             const ctx = getApp();
             const T = ctx.win.THREE;
             const Z = ctx.win.ZRM;
@@ -841,7 +841,7 @@
                 if (dt > 1.5 || dl > 2.5) bad.push(eq.id + '(注視' + dt.toFixed(1) + 'm ラベル' + dl.toFixed(1) + 'm)');
             });
             ctx.app.switchLine('zrm');
-            assert(list.length === 598, '機器数が598ではありません: ' + list.length);
+            assert(list.length === 611, '機器数が611ではありません: ' + list.length);
             assert(bad.length === 0, '視点が機器から外れています: ' + bad.join(' / '));
         });
 
@@ -1114,6 +1114,7 @@
         global.runV24Tests(runCase, assert, getApp);
         global.runV25Tests(runCase, assert, getApp);
         global.runV26Tests(runCase, assert, getApp);
+        global.runV27Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

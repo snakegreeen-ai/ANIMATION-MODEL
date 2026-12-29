@@ -26,6 +26,8 @@
     const CAR = function (d, az, el) { return Object.assign(V(d, az, el), { up: 1.2 }); };
     /** 入側の屑の搬出：駆動側の下流から、ガイド → ベルトコンベヤ → バケットの流れを見る */
     const SCRAP = Object.assign(V(6.6, 124, 24), { at3: Object.freeze([-32.7, 1.6, -2.4]) });
+    /** スリーブの挿入：安全柵の外から、供給台車と、柵の中の巻取り軸をいっしょに見る */
+    const SLEEVE = Object.assign(V(5.6, 34, 26), { at3: Object.freeze([80.75, 0.85, 1.9]) });
     /** 説明の付いたカット。name: 設備の名前、say: やさしい説明（画面の下に出す）。live: 説明を、今の動きの文章（cglExitCut.js）で出す */
     const G = function (at, id, view, name, say, more) { return C(at, id, Object.assign({}, view || {}, { name: name, say: say }, more || {})); };
     /** 出側シャーと、操作側のサンプル検査台が、いっしょに収まる注目点 */
@@ -49,10 +51,10 @@
     const FOCUS_SHOTS = Object.freeze({
         zrm: steps({
             loading: [C(0, 'entry_coil_car', CAR(7, 0, 20)), C(0.70, 'por_outboard')],
-            threading: [C(0, 'por_peeler'), C(0.232, 'por_bender'), C(0.36, 'pinch_roll'), C(0.50, 'mill_strip_guide', V(5, 0, 20)), C(0.66, 'rtr', GRIP(1)), C(0.86, 'rtr')],
+            threading: [C(0, 'por_peeler'), C(0.232, 'por_bender'), C(0.36, 'pinch_roll'), C(0.50, 'mill_strip_guide', V(5, 0, 20)), C(0.58, 'rtr_thread_table'), C(0.66, 'rtr', GRIP(1)), C(0.86, 'rtr')],
             rolling: [C(0, 'mill_housing', Object.assign(V(7.4, 14, 14), { at3: [0, 1.6, 1.4] })), C(0.26, 'wr_rolls', V(2.6, 40, 8)), C(0.52, 'ltr'), C(0.76, 'rtr')],
             tail_transfer: [C(0, 'ltr'), C(0.36, 'ltr_sleeve_inserter'), C(0.66, 'left_belt_wrapper')],
-            dividing: [C(0, 'right_shear'), C(0.40, 'ltr'), C(0.70, 'rtr')],
+            dividing: [C(0, 'right_shear'), C(0.40, 'ltr'), C(0.70, 'rtr_snubber')],
             unload_small: [C(0, 'left_coil_car', CAR(7, -20, 26)), C(0.34, 'ltr_stripper'), C(0.56, 'left_coil_car', CAR(7, -20, 32))],
             rewind: [C(0, 'ltr_sleeve_inserter'), C(0.32, 'left_belt_wrapper'), C(0.54, 'rtr'), C(0.76, 'ltr')],
             unload_left: [C(0, 'left_coil_car', CAR(8, -14, 30)), C(0.42, 'right_coil_car', CAR(7, 20, 32))],
@@ -109,8 +111,9 @@
                 G(0.03, 'pltcm_exit_coil_car', CAR(9, 0, 32), '出側コイルカー', '巻き終わったコイルを受けて、軸から抜き出します。', { cut: 4.4 })],
             inspect_wb_exit_crane: [
                 G(0, 'pltcm_carousel_tr', V(8, 60, 32), 'カローゼル', '台車が離れると円板が半回転し、巻いている軸と空いた軸を入れ替えます。だから、板を止めずに巻き続けられます。'),
-                G(0.34, 'pltcm_exit_wb', null, '出側コンベヤ・検査台', 'できあがったコイルを1つずつ送ります。一部のコイルは、手前の検査台で板を広げて表と裏を調べます。'),
-                G(0.62, 'pltcm_exit_crane', null, '出側クレーン', 'コイルをつり上げて運び出します。次は、焼鈍やめっきの設備へ進みます。')],
+                G(0.30, 'pltcm_sleeve_car', SLEEVE, 'スリーブの挿入', '空いた軸へ、薄い板のコイルを内側から支える筒（スリーブ）を差し込みます。台車で正面へ運び、後ろから押し込みます。', { fixed: true }),
+                G(0.68, 'pltcm_exit_wb', null, '出側コンベヤ・検査台', 'できあがったコイルを1つずつ送ります。一部のコイルは、手前の検査台で板を広げて表と裏を調べます。'),
+                G(0.84, 'pltcm_exit_crane', null, '出側クレーン', 'コイルをつり上げて運び出します。次は、焼鈍やめっきの設備へ進みます。')],
             rc_shutter_open: [C(0, 'pltcm_tcm_floor_plate')],
             rc_extract: [C(0, 'pltcm_tcm_roll_changer')],
             rc_insert: [C(0, 'pltcm_tcm_roll_changer')]
@@ -126,7 +129,7 @@
                 G(0.56, 'cgl_band_cutter', null, 'バンドカッター', 'コイルをしばっている帯を切ります。切ると先端がはねるので、押さえてから切ります。'),
                 G(0.72, 'cgl_entry_transfer', CAR(8, 20, 32), '横行台車', '空いた台車へ、その次のコイルを送って待たせます。')],
             thread_first: [
-                G(0, 'cgl_por1', null, 'ペイオフリールの口出し', 'コイルの先端を、下から支えるテーブル（ピラー）に乗せ、右斜め上へ送ります。'),
+                G(0, 'cgl_por1', null, 'ペイオフリールの口出し', 'コイルの先端を、下のテーブル（ピラー）に乗せ、上のマグネットガイドで吸い付けて、たるませずに右斜め上へ送ります。'),
                 G(0.17, 'cgl_entry_pc', null, 'PHOTO CELL', '光で板の先端を見つけ、切る位置で止める合図を出します。'),
                 G(0.27, 'cgl_entry_shear', V(7, 58, 16), '入側シャー', '形の悪い先端を、2回に分けて切り落とします。'),
                 G(0.37, 'cgl_entry_scrap', SCRAP, 'スクラップコンベヤ', '切れ端は、ガイドからベルトコンベヤへ落ち、バケットに集まります。'),
@@ -162,7 +165,7 @@
             exit_change: [
                 INSPECT(0),
                 G(0.005, 'cgl_exit_shear', { off: Object.freeze([1.60, 3.40, -2.95]), at3: AT_CUT }, '出側シャー', '', { x: 90.6, fixed: true, live: true }),
-                G(0.01, ['cgl_tr2', 'cgl_tr1'], null, 'TRへの巻付け', '新しい先端を、空いているテンションリール（TR）へ送り、ベルトラッパーで押さえながら巻き付けます。', { cut: 5.2 }),
+                G(0.01, ['cgl_tr2', 'cgl_tr1'], null, 'TRへの巻付け', '新しい先端を、空いているテンションリール（TR）へ送ります。下の通板テーブルと上のマグネットガイドで支え、ベルトラッパーで押さえて巻き付けます。', { cut: 5.2 }),
                 G(0.02, 'cgl_sample_table', Object.assign(V(3.0, -40, 30), { at3: Object.freeze([97.9, 3.7, 1.7]) }), 'サンプルの検査', 'サンプルカットした板にライトを当て、検査員がきず・めっきのむら・はがれを目で確かめています。', { cut: 9.6, fixed: true }),
                 G(0.03, 'cgl_exit_cars', CAR(9, -20, 32), '出側コイルカー', '巻き終わったコイルを受けて、リールから抜き出します。', { cut: 14.6 })],
             deliver: [

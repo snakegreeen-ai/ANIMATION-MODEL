@@ -84,9 +84,9 @@
                 proc: 0, por: [0, 0], lanes: { 1: false, 2: false }, laneStrip: [null, null], gap: null, scrap: [null, null], flap: [0, 0], loops: [0, 0], mark: true, tension: 0, ahead: null, feed: null,
                 car: [[0, 0, 0], [0, 0, 0]], transfer: 0, transferCoil: false,
                 wb: 0, wbCoils: [true, true, true], cutter: 0, crane: [0, 1, false, 0],
-                supports: [1, 1], expands: [1, 1], peel: [0, 0], pinch: [0, 0], cut: [0, 0],
+                supports: [1, 1], expands: [1, 1], peel: [0, 0], magnetPor: [0, 0], pinch: [0, 0], cut: [0, 0],
                 weldHead: 0, spark: false, snubIn: [1, 1], weld: null, spm: 0, mid: 0,
-                tr: [0, 0], belt: [0, 0], tip: [1, 1], expandTr: [1, 1], snub: [0, 0], line: [{ on: false }, { on: false }], gate: 0, xcut: null, sample: null, cutAgo: null,
+                tr: [0, 0], belt: [0, 0], table: [0, 0], magnetTr: [0, 0], tip: [1, 1], expandTr: [1, 1], snub: [0, 0], line: [{ on: false }, { on: false }], gate: 0, xcut: null, sample: null, cutAgo: null,
                 tailV: 0,
                 xcar: [[WAIT, 0, false], [WAIT, 0, false]], xtransfer: 0, xtransferCoil: false,
                 exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
@@ -173,6 +173,7 @@
                 p.flap[0] = h.flap;
                 p.por[0] = running ? FLOW.coilAfter(0, f) : FLOW.coilBefore(0, h.on ? h.fed : 0);
                 p.peel[0] = pulse(sec, 1.6, 3.5, 7.0, 8.6);
+                p.magnetPor[0] = pulse(sec, 1.2, 3.3, 7.8, 9.4);
                 p.pinch[0] = ease(sec, 6.0, 6.8);
                 p.cut[0] = h.cut;
                 const d = ease(sec, h.arrive, w0) * rel.loop;
@@ -328,6 +329,9 @@
                 p.tailV = ago > 0 && ago < gone ? tailSpeed(ago) : 0;
                 p.gate = n === 0 ? ease(ago, 2.0, 2.8) * (1 - ease(far, len + 1, len + 3)) : 0;
                 p.belt[n] = ago < 1 ? 0.5 * ease(ago, -2.5, -1.0) + 0.5 * ease(ago, -0.6, 0.4) : 1 - 0.5 * ease(far, len + 3, len + 6) - 0.5 * ease(far, len + 6, len + 14);
+                // 先端がデフロールへ届く前に、下の通板テーブルと上のマグネットガイドで通り道を作り、巻き付いたら退かす
+                p.table[n] = ease(ago, -2.5, -0.2) * (1 - ease(far, len + 2, len + 4.5));
+                p.magnetTr[n] = ease(ago, -2.0, 0.2) * (1 - ease(far, len + 1.5, len + 3.5));
                 p.line[n] = far > 0 ? { on: true, feed: far } : { on: x.feed > 0, feed: x.feed };
                 p.tr[n] = far < len ? 0 : woundPart(cyc, f, true);
                 // 満巻コイル：受け台上昇 → 先端支持を開く → マンドレル縮径 → 操作側へ抜出し → 横行台車へ降ろす
@@ -479,6 +483,7 @@
                 ctrl[i].coil.group.scale.z = i === p.lead ? p.A.w : p.B.w;
                 ctrl[i].setPeeler(p.peel[i]);
                 ctrl[i].setPinch(p.pinch[i]);
+                m.setPorMagnet(i, p.magnetPor[i]);
                 ctrl[i].setSupport(p.supports[i]);
                 ctrl[i].setExpand(p.expands[i]);
                 // 押えロールは装入が終わりコイルカーが離れてから下ろす
@@ -510,6 +515,7 @@
                 u.setExpand(p.expandTr[i]);
                 u.setPose(p.belt[i], p.tip[i]);
                 u.setSnubber(p.snub[i], rt[i] || R);
+                u.setGuide(p.table[i], p.magnetTr[i]);
                 const q = p.line[i];
                 m.setReelLine(i, { on: q.on, feed: q.feed, radius: rt[i] || L.MANDREL_R, head: q.head, tail: q.tail });
                 const c = p.xcar[i];

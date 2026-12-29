@@ -178,8 +178,11 @@
         // 安全ドア。wrapper=ベルトラッパーと巻取リールの間（帯鋼の下）、car=コイルカーの抜出し口（操作側）
         SAFETY_DOOR: Object.freeze({
             wrapper: Object.freeze({ x: 79.74, half: 1.02, y0: 0.05, y1: 1.12, notchY: 0.86, notchZ: 0.78, travel: 2.08 }),
-            car: Object.freeze({ x0: EXIT_X - 0.96, x1: EXIT_X + 0.96, y0: 0.05, y1: 2.30, z: 2.0, travel: 1.98, fenceX0: 78.85 })
+            car: Object.freeze({ x0: EXIT_X - 0.96, x1: EXIT_X + 0.96, y0: 0.05, y1: 2.30, z: 2.0, travel: 1.98, fenceX0: 78.85 }),
+            sleeve: Object.freeze({ x0: 80.10, x1: 81.40, y1: 1.45, dz: 0.07, travel: 1.28 })        // スリーブの台車が通る小さな扉（上流側へ開く）
         }),
+        // スリーブ挿入装置。R=スリーブの外半径、LEN=長さ、Z_TAKE=ラック側の受取り位置、Z_WAIT=扉の外の待機位置、Z_PUSH=リール正面の押込み位置（スリーブの中心）
+        SLEEVE: Object.freeze({ R: 0.268, LEN: 1.27, Z_TAKE: 4.0, Z_WAIT: 2.80, Z_PUSH: 1.435 }),
         TURRET_R: 1.62,         // タレットドラム半径（φ3240）
         MANDREL_OFFSET: MANDREL_OFFSET,
         WIND_X: CAROUSEL_X - MANDREL_OFFSET,

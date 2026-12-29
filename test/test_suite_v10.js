@@ -103,9 +103,9 @@
             assert(d.wrapper === 0, 'ラッパー側ドアが閉まりません');
             pose(c, i, 0.999);
             assert(d.wrapper === 0 && d.car === 0, '抜出し後にコイルカー側ドアが閉まりません');
-            // 旋回直後の準備：次の切断のかなり前に、ベルトが空マンドレルを抱き込んでいる
+            // 旋回の後はスリーブを差し込み（V27）、次の切断より前に、ベルトがその上を抱き込んでいる
             const ready = function (n, t) { pose(c, n, t); const s = c.model.getCarouselState(); return s.angle === 1 && s.belt > 0.99 && s.wrapDeg > 120; };
-            assert(!ready(j, 0.28) && ready(j, 0.60) && ready(i, 0), '旋回の後にベルトラッパーが準備状態になりません: ' + JSON.stringify(c.model.getCarouselState()));
+            assert(!ready(j, 0.28) && !ready(j, 0.60) && ready(j, 0.9999) && ready(i, 0), '旋回の後にベルトラッパーが準備状態になりません: ' + JSON.stringify(c.model.getCarouselState()));
             assert(c.Z.PLTCM_EQUIPMENT_MAP.pltcm_carousel_doors && meshesOf(c.root, 'pltcm_carousel_doors').length > 5, '安全ドアが機器として登録されていません');
             close(c);
         });
@@ -188,7 +188,7 @@
             const L = c.Z.ZRM_LAYOUT;
             const types = c.engine.state.steps.map(function (s) { return s.type; });
             assert(types.slice(-4).join() === 'dividing,unload_small,rewind,unload_left', '工程の並びが違います: ' + types.join());
-            const sleeveShown = function (h) { let n = 0; h.group.traverse(function (o) { if (o.isMesh && o.geometry.type === 'RingGeometry' && visible(o)) n++; }); return n > 0; };
+            const sleeveShown = function (h) { let n = 0; h.group.traverse(function (o) { if (o.name === 'coil_sleeve' && visible(o)) n++; }); return n > 0; };
             pose(c, stepOf(c, 'unload_small'), 0.9999);
             assert(shownCoil(cs.smallTransferCoil) && sleeveShown(cs.smallTransferCoil) && !shownCoil(cs.ltrCoil), '小コイルがスリーブごと抜けていません');
             assert(cs.smallTransferCoil.group.position.z > L.SKID_Z - 0.05 && shownCoil(cs.rtrCoil), '小コイルの位置または右の製品が不正です');

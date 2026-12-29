@@ -536,6 +536,7 @@
     /** コイルの内側に残るスリーブ（紙管・鋼製筒）。parentはコイル芯を原点とするグループ。戻り値で表示を切り替える */
     function attachSleeve(mats, parent, outerR) {
         const g = new THREE.Group();
+        g.name = 'coil_sleeve';
         const len = 1.27;
         const bore = outerR - 0.018;            // コイル内面より内側にして、中をのぞいたときに見えるようにする
         const skin = mats.sleeveSkin || mats.lineWhite;
@@ -551,6 +552,7 @@
             if (s < 0) m.rotation.y = Math.PI;
             g.add(m);
         });
+        Z.compactGroup(g);
         g.visible = false;
         parent.add(g);
         return function (on) { g.visible = Boolean(on); };

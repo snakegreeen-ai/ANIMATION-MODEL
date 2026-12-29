@@ -1,7 +1,7 @@
 /**
  * PLTCM 工程シーケンス（V12で連続運転の流れを、V14で入側の払出し・尾端切断を作り直し）
  * 溶接・POR切替 → ルーパー追込み → テンションレベラーのかみ合い変更 → トリマー停止・幅替え
- * → TCM入側の自動減速 → 溶接点で切断 → 新しい先端の巻付け → カローゼル公転
+ * → TCM入側の自動減速 → 溶接点で切断 → 新しい先端の巻付け → カローゼル公転 → 空のマンドレルへスリーブを挿入
  * 工程と進捗(0〜1)から、コイル搬送・リール・溶接・ルーパー・カローゼル・検査・ロール組替の姿勢を決める。
  * ・入側は上段#1／下段#2リールをサイクルごとに交互に使用（先行＝払出し中、後続＝次コイル装入）
  *   帯鋼の先端・尾端の位置とコイルの残量は entryPayoff.js で求める
@@ -33,6 +33,11 @@
     const FULL_FORCE = 13200;             // 圧延荷重（kN）
     const ENTRY_TENSION = 28;             // ペイオフリールが板に与える張力（kN、板幅1240mm）
     const FULL_COOLANT = 4400;            // クーラント流量（L/min）
+    // カローゼルの公転が終わってからの秒：スリーブの挿入 → 先端支持 → ラッパーの抱込み
+    const SLEEVE_IN = Object.freeze({
+        door: [0, 1.2], go: [0.9, 2.6], unclamp: [2.5, 2.8], push: [2.7, 4.6], expand: [4.7, 5.4], pull: [5.3, 6.6], back: [6.4, 8.0], shut: [7.8, 9.0],
+        tip: [8.2, 9.2], rise: [8.9, 10.2], hug: [10.2, 11.4]
+    });
     const RETURN_SEC = 13;                // 横行台車からコイルカーへ渡し、待機位置へ進むまで（秒）
     // 模型が無い時（計算だけの試験）に使う、帯鋼の長さの代表値
     const MARKS = [{ full: 14.96, empty: 14.94, shear: 4.25, wait: 0.92 }, { full: 7.62, empty: 7.59, shear: 2.90, wait: 0.92 }];
@@ -53,6 +58,8 @@
         const marks = model && model.laneMarks ? model.laneMarks : MARKS;
         const gapLen = model && model.weldGap ? model.weldGap : 4.0;
         const PAY = Z.entryPayoff.create({ marks: marks, gap: gapLen, endSpeed: Z.PLTCM_SPEED.END_V, settle: THREAD.SETTLE });
+        const SLEEVE_WAIT = Z.PLTCM_LAYOUT ? (L.SLEEVE.Z_TAKE - L.SLEEVE.Z_WAIT) / (L.SLEEVE.Z_TAKE - L.SLEEVE.Z_PUSH) : 0.47;
+        const TR_CORE = L.SLEEVE.R + 0.006;     // スリーブに巻き始めた時の半径
         const FULL_LANE = Object.freeze({ tail: null, head: 0 });
         // 溶接点の通過位置（モデルが無い時は代表値）
         const S = model && model.weldStations ? model.weldStations : Z.PLTCM_SPEED.STATIONS;
@@ -119,8 +126,9 @@
                 weld: null, mark: true,               // 溶接点の位置（null=ライン内に無い）、目印を出すか
                 trimSec: null, mill: null,            // トリマー部・圧延部の速度（null=処理部と同じ）
                 notch: 0, knife: 0,                   // ノッチャーの打抜き、トリマー刃の開き 0〜1
-                tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 1], line: 0, head: 1, snub: 0, spin: false },
-                doors: [0, 0],                        // カローゼルの安全ドア [ラッパー側, コイルカー側]
+                tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 0], sleeve: [true, false], line: 0, head: 1, snub: 0, spin: false },
+                doors: [0, 0, 0],                     // カローゼルの安全ドア [ラッパー側, コイルカー側, スリーブ用]
+                sleeve: { car: SLEEVE_WAIT, clamp: 1, push: 0, feed: 0, loaded: true },     // スリーブ挿入装置。扉の外で、次の1本を持って待つ
                 shear: 0, shearPinch: 0,
                 exitCar: [0, 0, false], exitWb: 1, exitCoils: [false, true, true, false], exitCrane: [0, 1, false, 0],
                 agvIn: [0, true], agvOut: [0, false],      // シャトル台車 [離れ量, コイル有無]
@@ -130,17 +138,36 @@
 
         /**
          * カローゼルの公転。t0 に始めて t1 に終わる。
-         * 先端支持を外す → 180°公転 → 先端支持 → ラッパーがピットから上がり、空マンドレルを下から抱き込んで切断を待つ
+         * 先端支持を外す → 180°公転 → 縮めたマンドレルへスリーブを挿入 → 先端支持 → ラッパーがピットから上がり、下から抱き込んで切断を待つ
+         * dur: t の 0〜1 が何秒か。戻り値は、挿入中の説明（していない時は空）
          */
-        function revolve(p, t, t0, t1) {
+        function revolve(p, t, t0, t1, dur) {
             const c = p.tr;
+            const s = (t - t1) * dur;
+            const k = function (n) { return ease(s, SLEEVE_IN[n][0], SLEEVE_IN[n][1]); };
             c.angle = ease(t, t0, t1);
-            c.tip = t < t0 ? 1 - ease(t, t0 - 0.03, t0) : ease(t, t1, t1 + 0.04);
-            c.belt = 0.5 * ease(t, t1 + 0.03, t1 + 0.08) + 0.5 * ease(t, t1 + 0.08, t1 + 0.14);
+            c.tip = t < t0 ? 1 - ease(t, t0 - 0.03, t0) : k('tip');
+            c.belt = 0.5 * k('rise') + 0.5 * k('hug');
+            c.expand[1] = k('expand');
+            const put = s >= SLEEVE_IN.push[1];                     // 押し切ったスリーブは、マンドレルに残る
+            c.sleeve[1] = put;
+            p.doors[2] = k('door') - k('shut');
+            p.sleeve = { car: SLEEVE_WAIT + (1 - SLEEVE_WAIT) * (k('go') - k('back')), clamp: 1 - k('unclamp') + ease(s, SLEEVE_IN.back[0], SLEEVE_IN.back[0] + 0.5), push: k('push') - k('pull'), feed: 0, loaded: !put };
+            if (s < 0 || s > SLEEVE_IN.hug[1]) return '';
+            return s < SLEEVE_IN.go[1] ? '小さな扉を開け、スリーブの供給台車を空のリールの正面へ' : (s < SLEEVE_IN.push[1] ? 'クランプを開き、プッシャーでスリーブを縮めたマンドレルへ押し込む' :
+                (s < SLEEVE_IN.pull[1] ? 'マンドレルを広げてスリーブを内側から固定 → プッシャーを引く' : (s < SLEEVE_IN.tip[1] ? '供給台車が扉の外へ戻り、扉を閉める → 先端支持で軸の先を支える' : 'ベルトラッパーがピットから上がり、スリーブを抱き込んで次の先端を待つ')));
         }
+        /** ラックから次のスリーブを1本取り、扉の外の待機位置へ戻る。t: 0〜1 */
+        function refillSleeve(p, t) {
+            const feed = seg(t, 0.14, 0.78);
+            const got = t >= 0.78;
+            p.sleeve = { car: SLEEVE_WAIT * (1 - ease(t, 0.02, 0.12) + ease(t, 0.80, 0.94)), clamp: got ? 1 : 1 - ease(t, 0.09, 0.13), push: 0, feed: got ? 0 : feed, loaded: got };
+        }
+        /** 挿入を終え、次の補充を待っている供給台車（空） */
+        function emptySleeveCar(p) { p.sleeve.loaded = false; }
         /** 公転を終え、払出側で巻き取りながらラッパーが次の先端を待っている姿勢 */
         function standby(p) {
-            p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1;
+            p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1; p.tr.expand = [1, 1]; p.tr.sleeve = [true, true];
         }
 
         /** 溶接を終えてから発進するまでの説明。reel: 払出し中のリール */
@@ -263,7 +290,8 @@
                 p.por[lead] = FLOW.coilAfter(cyc, f);
                 p.tr.frac = [woundPart(cyc, f), 0];
                 // 始業直後は払出し側が空なので、巻付きが安定したらすぐ公転する
-                if (first) revolve(p, q, 0.05, 0.27); else standby(p);
+                let sleeveText = '';
+                if (first) sleeveText = revolve(p, q, 0.05, 0.27, PREP_SEC); else { standby(p); emptySleeveCar(p); }
                 // もう片方のリールは装入済み。先端を合流ロールの手前で待たせ、2台の台車も次のコイルを載せて待つ
                 PREP.ready(p, fol, cyc);
                 p.car[lead] = [WAIT, 1, true];
@@ -284,6 +312,7 @@
                     p.agvOut = [ease(q, 0.46, 0.62), down];
                 }
                 p.text = (first && f.weld !== null && f.weld > 3 && f.weld < 5 && f.proc < LIMIT.proc - 0.1 ? levelerText(f) : '酸洗 ' + Math.round(f.proc * MPM) + ' m/min、圧延機出側 ' + Math.round(f.out * MPM) + ' m/min で連続圧延中') + '。' + (fol ? '下段#2' : '上段#1') + 'リール（POR）は装入済みで、先端が合流ロール（DEFロール）の手前で待機';
+                if (sleeveText) p.text = '【スリーブ挿入】' + sleeveText;
             } else if (step.type === 'weld_with_looper') {
                 // 尾端がコイルを抜ける → シャーで停止・切断 → 溶接機まで通板。次のコイルの先端が後を追い、突き合わせて溶接する
                 const ch = PAY.change(lead, sec);
@@ -312,6 +341,7 @@
                 if (ch.joined) { p.up = B; p.mark = sec > w1; }
                 p.tr.frac = [woundPart(cyc, f), 0];
                 standby(p);
+                refillSleeve(p, t);
                 p.transferCoil = true; p.transferW = A.w;
                 p.wbW = [B.w, A.w, B.w];
                 p.car[fol] = [WAIT, 1, true];
@@ -387,11 +417,11 @@
                 // 出側コイルカー：受け → マンドレル縮径 → 操作側へ抜き出し、安全ドアの外まで離れる
                 const take = q >= 0.42;
                 c.expand[0] = 1 - ease(q, 0.44, 0.52);
-                if (take) c.frac[0] = 0;
+                if (take) { c.frac[0] = 0; c.sleeve[0] = false; }        // スリーブは、コイルと一緒に抜ける
                 p.exitCar = [0.36 * ease(q, 0.54, 0.86), q < 0.42 ? ease(q, 0.26, 0.42) : 1, take];
                 p.exitCarW = A.w;
                 // 安全ドア：コイルを抜き出すコイルカー側だけを開け、公転を始める前に閉める
-                p.doors = [0, pulse(q, 0.45, 0.53, 0.89, 0.97)];
+                p.doors = [0, pulse(q, 0.45, 0.53, 0.89, 0.97), 0];
                 p.text = q < 0.28 ? 'シャー前ピンチロールで挟み、溶接点を低速のまま切断' : (q < 0.46 ? '待機中のベルトラッパーが新しい先端を巻付け' : 'ラインを増速 → 満巻コイルをコイルカーで払出し → 安全ドア閉');
             } else if (step.type === 'inspect_wb_exit_crane') {
                 lane(fol, true);
@@ -404,10 +434,9 @@
                 // 巻取中のマンドレルを0番として数え直す（2本は同じ形なので見た目は変わらない）
                 p.trW = B.w;
                 p.tr.frac = [woundPart(cyc, f, true), 0];
-                p.tr.expand = [1, ease(t, 0.02, 0.10)];
-                p.doors = [0, 0];
+                p.doors = [0, 0, 0];
                 // コイルカーが干渉しない位置まで離れたことを条件に、自動で公転を始める
-                revolve(p, t, 0.05, 0.28);
+                const sleeveText = revolve(p, t, 0.05, 0.28, step.durationSec);
                 p.exitW = [A.w, B.w, A.w, B.w];
                 let w0; let w1; let c0; let c1;     // コンベヤ送り／クレーンの時間帯
                 if (doInspect) {
@@ -434,6 +463,7 @@
                     w0 = 0.25; w1 = 0.58; c0 = 0.60; c1 = 0.98;
                     p.text = '【通常直行】コイルカー退避 → カローゼル自動公転 ／ WS検査台スキップ → 右流出側WB(+X方向)矩形搬送 → 出側天井クレーン搬出';
                 }
+                if (sleeveText) p.text = '【スリーブ挿入】' + sleeveText + (doInspect ? '（払い出したコイルは抜取検査中）' : '（払い出したコイルはコンベヤへ）');
                 // 空になった台車はリール下の待機位置へ戻る
                 if (t > w1) p.exitCar = [N_WB * (1 - ease(t, w1, Math.min(1, w1 + 0.12))), 0, false];
                 const landed = t >= (doInspect ? 0.68 : 0.18);
@@ -544,17 +574,21 @@
             m.trimmer.setTrimming(p.main && p.knife < 0.05);
 
             const c = p.tr;
-            const rt = [0, 1].map(function (i) { return c.frac[i] > 0 ? calcR(c.frac[i], 0.265, R) : 0; });
+            const rt = [0, 1].map(function (i) { return c.frac[i] > 0 ? calcR(c.frac[i], TR_CORE, R) : 0; });
             m.trCoils.forEach(function (h, i) {
                 h.setRadius(rt[i]);
                 h.group.scale.z = i ? (p.trB || 1) : p.trW;
                 m.mandrels[i].setExpand(c.expand[i]);
             });
             m.setExitCarPose(0, p.exitCar[0], p.exitCar[1]);     // 先に台車を動かし、公転できる位置かを判定する
-            m.setCarouselDoors(p.doors[0], p.doors[1]);
+            m.setTrSleeves(c.sleeve);
+            m.setCarouselDoors(p.doors[0], p.doors[1], p.doors[2]);
+            // スリーブの台車を扉の外へ出した状態で公転の姿勢を決め、その後で台車を進める
+            m.setSleevePose({ car: SLEEVE_WAIT, loaded: false });
             m.setCarouselPose(c.angle, c.belt, c.tip);
+            m.setSleevePose(p.sleeve);
             m.setTrSnubber(c.snub, rt[0] || R);
-            m.setTrLine({ mandrel: c.line, radius: rt[c.line], angle: c.angle, head: c.head, tail: c.tail });
+            m.setTrLine({ mandrel: c.line, radius: rt[c.line] || TR_CORE, angle: c.angle, head: c.head, tail: c.tail });
             m.setTailVisible(p.main);
             // 帯鋼の形が決まってから、溶接点の位置に合わせて板幅・板厚・色を切り替える
             m.setWeldPosition(p.weld, p.up, p.down, p.mark, p.feed);

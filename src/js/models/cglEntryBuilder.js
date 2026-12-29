@@ -30,6 +30,43 @@
         const shear2 = shears[1];
 
         // ============================================================
+        // 口出しのマグネットガイド（コイルの上からピンチロールまで。板を上から吸い上げ、たるませずに送る）
+        // ============================================================
+        const mgp = new THREE.Group();
+        const mgf = new THREE.Group();
+        const porMagnets = [[L.POR1, por1Ctrl], [L.POR2, por2Ctrl]].map(function (q, i) {
+            const nip = q[1].exit;
+            const px = nip[0] - 0.32;           // 腕の支点。ピンチロールの架台の、上流側の上に置く
+            const py = nip[1] + 0.36;
+            /** コイルからピンチロールへ上る板の傾き（コイルが細いほど急になる） */
+            const slope = function (r) {
+                const t = Z.upperTangent(q[0].x, q[0].y, r + 0.004, nip[0], nip[1]);
+                return Math.atan2(nip[1] - t[1], nip[0] - t[0]);
+            };
+            const full = slope(L.COIL_R);
+            const drop = 0.36 * Math.cos(full) + 0.32 * Math.sin(full);         // 支点から板までの、板に直角な距離
+            const arm = Z.createMagnetArm(mats, { pivot: [px, py], side: -1, s0: 0.06, len: 0.86, off: -(drop - L.HT - 0.006), armZ: 0.72, rest: 22 * Math.PI / 180, work: -full });
+            [-0.88, 0.88].forEach(function (z) { mgf.add(box(0.24, 0.14, 0.09, mats.frameBlue, px + 0.05, py, z)); });
+            mgf.add(Z.makeZRoll(0.036, 2.02, mats.frameBlue, px, py, -0.06, 16), Z.makeZRoll(0.105, 0.26, mats.safetyOrange, px, py, -1.06, 26));      // 軸と、腕を回す揺動モーター
+            mgp.add(arm.group);
+            return {
+                arm: arm,
+                /** 0=持ち上げて退避 / 1=板のすぐ上へ下ろす */
+                set: function (v) {
+                    const r = q[1].coil.getRadius();
+                    const st = arm.set(v, -slope(r > 0.27 ? Math.min(L.COIL_R, r) : L.COIL_R));
+                    const f = arm.face();
+                    merge.lanes[i].setFlat(st.engage > 0 ? [f[1][0] - 0.05, f[0][0] + 0.05, st.engage] : null);        // 巻きぐせで持ち上がる板を、平らに吸い付ける
+                    return st;
+                }
+            };
+        });
+        Z.compactGroup(mgf);
+        mgp.add(mgf);
+        tag(mgp, 'cgl_magnet_por');
+        root.add(mgp);
+
+        // ============================================================
         // 合流ロール・重ね抵抗シーム溶接機
         // ============================================================
         const WY = L.WELD_Y;
@@ -127,6 +164,7 @@
 
         return Object.assign({}, ch, {
             por1Ctrl: por1Ctrl, por2Ctrl: por2Ctrl, shear1: shear1, shear2: shear2,
+            porMagnets: porMagnets, setPorMagnet: function (i, v) { return porMagnets[i ? 1 : 0].set(v); },
             setWelder: setWelder, setReelStrip: merge.setReelStrip, laneMarks: merge.marks, weldGap: merge.gap, photoCells: merge.photoCells, setEntryGap: merge.setEntryGap, setWeldLoops: merge.setWeldLoops, entryLooper: looper, entryStrips: strips,
             /** 払出しレーンの帯鋼 [尾端, 先端]（0〜1）。true=全長、なし=null */
             setLaneStrips: function (a, b) { merge.lanes[0].setRange(a); merge.lanes[1].setRange(b); },

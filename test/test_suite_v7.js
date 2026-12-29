@@ -91,11 +91,11 @@
         // ============================================================
         // CGL
         // ============================================================
-        runCase('N-31', '正常系(CGL構成)', 'CGL 222機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
+        runCase('N-31', '正常系(CGL構成)', 'CGL 226機器の3Dモデル1対1対応と、指定された設備・並び順がそろっていること', function () {
             const c = open('cgl');
             const Z = c.win.ZRM;
             const L = Z.CGL_LAYOUT;
-            assert(Z.CGL_EQUIPMENT_LIST.length === 222 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 222, '機器数が222ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
+            assert(Z.CGL_EQUIPMENT_LIST.length === 226 && Object.keys(Z.CGL_EQUIPMENT_MAP).length === 226, '機器数が226ではありません: ' + Z.CGL_EQUIPMENT_LIST.length);
             const none = Z.CGL_EQUIPMENT_LIST.filter(function (eq) { return !meshesOf(c.root, eq.id).length || eq.description.length < 20 || !eq.specs.length; });
             assert(!none.length, 'モデルまたは解説がありません: ' + none.map(function (e) { return e.id; }).join(','));
             c.root.traverse(function (o) { assert(!o.isMesh || !o.userData.equipmentId || Z.CGL_EQUIPMENT_MAP[o.userData.equipmentId], '未登録の機器ID: ' + o.userData.equipmentId); });

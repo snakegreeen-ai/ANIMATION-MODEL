@@ -97,6 +97,17 @@
         return (sg < 0 ? -1 : 1) * (START + num(wound) / geometry().R - Math.PI / 2);
     }
 
+    /** 差し込んだ板の、デフロールから溝の口までの傾き（rad、下りが負）。溝が下側へ着いた後は null */
+    function stripAngle(wound) {
+        const G = geometry();
+        const a = START + num(wound) / G.R;
+        if (a >= G.low) return null;
+        const list = G.at(a);
+        const q = list[list.length - 1];
+        const p = list[list.length - 2];
+        return Math.atan2(q[1] - p[1], q[0] - p[0]);
+    }
+
     /** 先端が溝の口へ届くまでの、デフロールから先の経路（エンジンの trRun と同じ形） */
     function leadRun(sg) {
         const G = geometry();
@@ -206,6 +217,7 @@
     Z.zrmGripRun = gripRun;
     Z.zrmGripLead = leadRun;
     Z.zrmGripAngle = drumAngle;
+    Z.zrmGripStripAngle = stripAngle;
     Z.coilStepHeight = stepHeight;
     Z.coilStepDrop = stepDrop;
 })(window);

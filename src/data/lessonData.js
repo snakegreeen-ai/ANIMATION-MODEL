@@ -64,8 +64,8 @@
             L('tcm_6hi', 'tcm_decel', '9. 走りながらの設定替え', '溶接点が各スタンドへ来た瞬間に、次の板の板厚・すき間・速さへ順に切り替えます。その間は速度を落とします。', ['pltcm_wpd', 'pltcm_tension_meters', 'pltcm_tcm_interstand', 'pltcm_pulpit'],
                 ['溶接点の位置がずれると、切替の時刻もずれ、板厚の外れや板切れが起きます。', '溶接点は弱く硬い所です。張力の急な変化を避けます。'],
                 { fx: [['σ ≈ E·\\frac{v_{2} − v_{1}}{v_{1}}', 'わずかな速さのずれが、大きな張力の変化になります。']], theory: 'tension', control: ['c_tension'], follow: 'step' }),
-            L('delivery_car', 'rotary_shear_carousel', '10. 切断と巻替え', '走る板と同じ速さで刃を回して切り、カローゼルのもう一方の軸へ巻き替えます。', ['pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'],
-                ['刃の速さが板より遅いと、板が詰まります。', 'カローゼルの回る範囲は、安全ドアの中です。止まっていても入ってはいけません。'],
+            L('delivery_car', 'rotary_shear_carousel', '10. 切断と巻替え', '走る板と同じ速さで刃を回して切り、カローゼルのもう一方の軸へ巻き替えます。', ['pltcm_shear_pinch', 'pltcm_flying_shear', 'pltcm_carousel_tr', 'pltcm_sleeve_car', 'pltcm_carousel_doors', 'pltcm_exit_coil_car'],
+                ['空いた軸へは、次を巻く前にスリーブ（筒）を差し込みます。筒が、薄い板のコイルを内側から支え、つぶれるのを防ぎます。', '刃の速さが板より遅いと、板が詰まります。', 'カローゼルの回る範囲は、安全ドアの中です。止まっていても入ってはいけません。'],
                 { fx: [['G_{r} = T·r', '巻き始めは径が小さく、太るにつれて大きなトルクが要ります。']], theory: 'motor', control: ['c_tension'] })
         ]),
         cgl: Object.freeze([
@@ -89,8 +89,8 @@
                 { fx: [['e = \\frac{v_{2} − v_{1}}{v_{1}}×100', '前後の板の速さから求める、伸び率（%）です。']], theory: 'tension', control: ['c_tension', 'c_shape'] }),
             L('coater', 'steady', '8. 後処理の塗布', 'ロールで薄い膜を塗り、乾燥炉で固めます。膜の厚さは、ロールの押付けと回る速さで決まります。', ['cgl_roll_coater', 'cgl_coater_oven', 'cgl_exit_looper'],
                 ['溶接点ではロールを逃がします。当たるとゴムのロールが切れます。', '処理液は皮膚に触れさせません。'], { control: ['c_heat'] }),
-            L('reels', 'exit_change', '9. 検査と巻取り', '表面を調べ、溶接点の所で3種類のカットをしてから、2台のリールへ交互に巻きます。分割カットは製品の切離し、オフゲージカットは外れた部分の切捨て、サンプルカットは検査用の板の切出しです。その間、板は出側ルーパーにためます。', ['cgl_trimmer', 'cgl_inspection', 'cgl_exit_shear', 'cgl_sample_table', 'cgl_tr1', 'cgl_belt_wrapper'],
-                ['出側ルーパーがいっぱいになる前に、巻替えを終えます。', '巻く張力が弱いと層がずれ、強すぎると内側がつぶれます。'],
+            L('reels', 'exit_change', '9. 検査と巻取り', '表面を調べ、溶接点の所で3種類のカットをしてから、2台のリールへ交互に巻きます。分割カットは製品の切離し、オフゲージカットは外れた部分の切捨て、サンプルカットは検査用の板の切出しです。その間、板は出側ルーパーにためます。', ['cgl_trimmer', 'cgl_inspection', 'cgl_exit_shear', 'cgl_sample_table', 'cgl_tr1', 'cgl_magnet_tr', 'cgl_belt_wrapper', 'cgl_tr_snubber'],
+                ['薄い板は、支えの無い所でたるみます。上のマグネットガイドで吸い上げ、下の通板テーブルで支えて、リールまで送ります。', '出側ルーパーがいっぱいになる前に、巻替えを終えます。', '巻く張力が弱いと層がずれ、強すぎると内側がつぶれます。'],
                 { fx: [['L_{c} = \\frac{π·(D^{2} − d^{2})}{4·h}', 'コイルの外径から、巻いた長さを求めます。']], theory: 'tension', control: ['c_tension'] })
         ]),
         steel: Object.freeze([

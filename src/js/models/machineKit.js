@@ -84,7 +84,7 @@
         [0.06, 0.94].forEach(function (k) { body.add(Z.makePost(r * 1.22, r * 0.55, mats.darkSteel, 0, len * k, 0, 22)); });
         body.add(Z.makeZRoll(r * 0.75, r * 1.9, mats.darkSteel, 0, 0, 0, 16));
         [0.14, 0.86].forEach(function (k) {
-            body.add(Z.makeBox(r * 0.7, r * 0.7, r * 0.7, mats.galvSteel, 0, len * k, r * 1.05));
+            body.add(Z.makeBox(r * 0.7, r * 0.7, r * 0.7, mats.darkSteel, 0, len * k, r * 1.05));      // 口金は、つばと同じ材質にして部品を1つにまとめる
         });
         Z.compactGroup(body);
         const rod = new THREE.Group();
@@ -266,7 +266,7 @@
             const g1 = slot && i === 0 ? slot[1] : gap;
             s.add(arcSegment(r * 0.70, r, mid - Math.PI / 4 + g0, mid + Math.PI / 4 - g1, len, mats.mandrelSteel || mats.chromeRoll));
             // 端面の摺動ガイド板
-            const gd = Z.makeBox(0.07, 0.035, 0.02, mats.brass, Math.cos(mid) * r * 0.84, Math.sin(mid) * r * 0.84, len / 2 + 0.012);
+            const gd = Z.makeBox(0.07, 0.035, 0.02, mats.mandrelSteel || mats.chromeRoll, Math.cos(mid) * r * 0.84, Math.sin(mid) * r * 0.84, len / 2 + 0.012);     // ドラムと同じ材質にして、部品を1つにまとめる
             gd.rotation.z = mid;
             s.add(gd);
             Z.compactGroup(s);

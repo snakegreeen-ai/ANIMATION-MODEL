@@ -76,7 +76,7 @@
                 activeEquipment: [
                     'por', 'por_drive', 'por_snubber', 'por_peeler', 'por_bender', 'pinch_roll', 'line_sensors',
                     'left_deflector', 'mill_housing', 'wr_rolls', 'right_deflector',
-                    'rtr', 'rtr_drive', 'aux_valve_stand'
+                    'rtr', 'rtr_drive', 'rtr_thread_table', 'aux_valve_stand'
                 ].concat(sleeveR ? ['right_belt_wrapper'] : [])
             }
         ];
@@ -125,7 +125,7 @@
                     tailOutSec: 6.0,
                     gripAt: 15.92,              // 6 + 16×0.62
                     gripSec: sleeveL ? 0 : GRIP,
-                    activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'ltr', 'ltr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'].concat(sleeveL ? ['left_belt_wrapper', 'ltr_sleeve_inserter'] : [])
+                    activeEquipment: ['por', 'pinch_roll', 'left_shear', 'left_deflector', 'ltr_thread_table', 'ltr', 'ltr_drive', 'aux_valve_stand', 'zrm_overhead_crane', 'entry_skid_scale'].concat(sleeveL ? ['left_belt_wrapper', 'ltr_sleeve_inserter'] : [])
                 });
             }
         });
@@ -135,18 +135,18 @@
         };
         const bySleeve = sleeveL ? 'スリーブごと' : 'コイルだけを';
         add('strip_dividing', 'dividing', '帯鋼の分割（ミル開放 → 右シャーで切断 → 未圧延部を含む端は左の小コイルへ、製品は右リールへ）', '分割', 22.0,
-            ['mill_housing', 'right_shear', 'ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'left_deflector', 'right_deflector', 'aux_valve_stand']);
+            ['mill_housing', 'right_shear', 'ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'ltr_snubber', 'rtr_snubber', 'left_deflector', 'right_deflector', 'aux_valve_stand']);
         add('small_coil_unloading', 'unload_small', '小コイル払出し（左リールに残った小コイルを' + bySleeve + '抜き出し → 左コイルカー）', '小コイル払出し', 22.0,
-            ['ltr', 'ltr_outboard', 'ltr_stripper', 'left_coil_car', 'aux_valve_stand', 'hpu_unit']);
+            ['ltr', 'ltr_outboard', 'ltr_stripper', 'ltr_snubber', 'left_coil_car', 'aux_valve_stand', 'hpu_unit']);
         if (sleeveR) {
             // 右がスリーブ方式なら、製品は右リールからスリーブごと直接抜ける
             add('coil_unloading', 'unloading', '製品払出し（右リール → ストリッパー押出 → スリーブごと右コイルカー → 出側重量計スキッド）', '製品払出し・計量', 26.0,
-                ['rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'exit_skid_scale', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'rtr' });
+                ['rtr', 'rtr_outboard', 'rtr_stripper', 'rtr_snubber', 'right_coil_car', 'exit_skid_scale', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'rtr' });
         } else {
             add('rewinding', 'rewind', 'リワインド運転（' + (sleeveL ? '左リールへ新しいスリーブ装着 → ' : '左グリッパーで把持して正寸・逆寸で確認 → ') + '右の製品コイルを、開いたミルを通して左リールへ巻き直し → オフゲージ材を右に残して右シャーで切断）', 'リワインド', 50.0 + (sleeveL ? 0 : GRIP),
-                ['ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'mill_housing', 'right_shear', 'left_deflector', 'right_deflector', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand'].concat(sleeveL ? ['ltr_sleeve_inserter', 'left_belt_wrapper', 'ltr_outboard'] : []), { gripAt: 17.22, gripSec: sleeveL ? 0 : GRIP });
+                ['ltr', 'ltr_drive', 'rtr', 'rtr_drive', 'ltr_thread_table', 'ltr_snubber', 'rtr_snubber', 'mill_housing', 'right_shear', 'left_deflector', 'right_deflector', 'left_coil_car', 'zrm_overhead_crane', 'aux_valve_stand'].concat(sleeveL ? ['ltr_sleeve_inserter', 'left_belt_wrapper', 'ltr_outboard'] : []), { gripAt: 17.22, gripSec: sleeveL ? 0 : GRIP });
             add('coil_unloading', 'unload_left', '左右払出し（左：製品を' + bySleeve + '左スキッドへ／右：オフゲージ材のスクラップコイル → クレーンで搬出）', '左右払出し', 48.0,
-                ['ltr', 'ltr_outboard', 'ltr_stripper', 'left_coil_car', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'ltr' });
+                ['ltr', 'ltr_outboard', 'ltr_stripper', 'ltr_snubber', 'rtr_snubber', 'left_coil_car', 'rtr', 'rtr_outboard', 'rtr_stripper', 'right_coil_car', 'zrm_overhead_crane', 'aux_valve_stand', 'hpu_unit'], { side: 'ltr' });
         }
 
         return steps;

@@ -52,6 +52,7 @@
             return {
                 root: root,
                 car: car,
+                atReel: 0,              // リール側へ寄った割合（0=スキッド、1=リール）。スナバーロールとの連動に使う
                 /**
                  * zNorm 0=スキッド / 1=リール、liftNorm 0=最下降 / 1=リール芯高さ
                  * coilR: 載せるコイルの半径（省略時は最大径）、onSkid=false: スキッドに載らず台車の上に残る
@@ -61,6 +62,7 @@
                     const r = isFinite(coilR) && coilR > 0 ? Math.min(L.COIL_R, coilR) : L.COIL_R;
                     const rest = Z.skidRestY(L.SKID_CY, L.COIL_R, r);
                     const zn = clamp01(zNorm);
+                    this.atReel = zn;
                     const ln = clamp01(liftNorm);
                     const z = L.SKID_Z * (1 - zn);
                     car.setZ(z);
@@ -158,7 +160,8 @@
                 /** 押出しプレート前面のZ（コイル後端が当たる位置） */
                 stripperFaceZ: function () { return pusher ? -0.96 + pusher.position.z + 0.05 : NaN; },
                 /** スリーブ（紙管・鋼製筒）が装着済みか */
-                setSleeve: function (on) { if (reelSleeve) reelSleeve.visible = Boolean(on); }
+                setSleeve: function (on) { if (reelSleeve) reelSleeve.visible = Boolean(on); },
+                hasSleeve: function () { return Boolean(reelSleeve && reelSleeve.visible); }
             };
         }
 
@@ -382,11 +385,74 @@
         const ltrReel = createReel(L.LTR_X, 'ltr', { gripDir: -1, reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
         const rtrReel = createReel(L.RTR_X, 'rtr', { gripDir: 1, reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
 
+        // ------------------------------------------------------------
+        // 7. 通板テーブルと、コイルを下から押さえるスナバーロール（V27。左右のテンションリール）
+        // ------------------------------------------------------------
+        function createReelGuide(side, prefix) {
+            const reelX = side * L.RTR_X;
+            const defX = side * L.DEFLECTOR_X;
+            const defY = L.PASS_Y - L.STRIP_HT - L.DEFLECTOR_R;
+            const drive = -side;                    // 左側は180度回して置くので、駆動側（-Z）の指定を裏返す
+            const table = Z.createThreadTable(mats, {
+                pivot: [defX, defY], side: side, top: L.DEFLECTOR_R - 0.005, s0: 0.21, s1: 0.93, reach: 1.55,
+                rest: -76 * Math.PI / 180, armZ: 0.76, base: [0.14, 0.62 - defY], cylZ: 0.815 * drive, cylLen: 0.40
+            });
+            const tg = new THREE.Group();
+            const tb = new THREE.Group();
+            tb.add(box(0.16, 0.14, 0.05, mats.darkSteel, defX + side * 0.14, 0.62, -0.875), zroll(0.020, 0.12, mats.darkSteel, defX + side * 0.14, 0.62, -0.83, 12));
+            Z.compactGroup(tb);
+            tg.add(tb, table.group);
+            tag(tg, prefix + '_thread_table');
+            scene.add(tg);
+
+            const pivot = [reelX - side * 0.74, 0.10];           // ピットのふちの床の上。下げた時も、コイルカーの車体より上に収まる
+            const snub = Z.createSnubArm(mats, { pivot: pivot, reel: [reelX, TR_Y], len: 0.68, r: 0.10, rest: -Math.PI / 2, halfW: 0.60, driveZ: -0.90, minR: L.MANDREL_R });
+            const sg = new THREE.Group();
+            const sb = new THREE.Group();
+            // ピットのふちに付けた軸受と、腕を回す揺動モーター
+            [-0.77, 0.77].forEach(function (z) {
+                sb.add(Z.makePlate([[side * 0.055, 0.155], [side * 0.055, 0.045], [-side * 0.12, 0.005], [-side * 0.26, 0.005], [-side * 0.26, 0.035], [-side * 0.055, 0.155]], 0.06, mats.darkSteel, pivot[0], 0, z));
+            });
+            sb.add(zroll(0.085, 0.18, mats.safetyOrange, pivot[0], pivot[1], -0.92, 26), box(0.24, 0.025, 0.16, mats.darkSteel, pivot[0] - side * 0.12, 0.018, -0.92));
+            Z.compactGroup(sb);
+            sg.add(sb, snub.group);
+            tag(sg, prefix + '_snubber');
+            scene.add(sg);
+
+            const dx = L.RTR_X - L.DEFLECTOR_X;
+            const dy = TR_Y - defY;
+            const rd = L.DEFLECTOR_R + L.STRIP_HT;
+            return {
+                table: table, snubber: snub,
+                /**
+                 * o: { table: 0〜1, snub: 0〜1, coilR: コイル（無い時はドラム・スリーブ）の半径, step: 段差で低くなっている量,
+                 *      turned: グリッパーへ差し込んだ後にリールが巻き取った長さ（差し込む前は 0、使わない時は null） }
+                 */
+                setPose: function (o) {
+                    const r = isFinite(o.coilR) && o.coilR > 0 ? o.coilR : L.MANDREL_R;
+                    let a = o.turned === null || o.turned === undefined ? null : Z.zrmGripStripAngle(o.turned);
+                    if (a === null) a = Z.reelStripAngle(dx, dy, rd, r + 0.006, true);
+                    table.set(o.table, a);
+                    const lap = o.turned === null || o.turned === undefined ? 0.002 : 0.012;      // 巻き始めは、描いている板の厚みの分だけ外で受ける
+                    const st = snub.set(o.snub, r + lap);
+                    if (o.dropAt && st.engage > 0) {
+                        const c = snub.center();
+                        snub.set(o.snub, r + lap - o.dropAt(Math.atan2(c[1] - TR_Y, c[0] - reelX)));
+                    }
+                }
+            };
+        }
+        const ltrGuide = createReelGuide(-1, 'ltr');
+        const rtrGuide = createReelGuide(1, 'rtr');
+
         function createWrapper(x, side, id) {
             const w = Z.createBeltWrapper(mats, { type: 'lower', side: side, reelY: TR_Y, mandrelR: L.SLEEVE_R });
             w.group.position.x = x;
             tag(w.group, id);
             scene.add(w.group);
+            const setPose = w.setPose;
+            w.engaged = 0;                          // 前進の割合。スナバーロールとの連動に使う
+            w.setPose = function (engage) { w.engaged = clamp01(engage); return setPose.apply(w, arguments); };
             return w;
         }
         const leftBeltWrapper = createWrapper(L.LTR_X, -1, 'left_belt_wrapper');
@@ -409,6 +475,8 @@
             entryCoilCar: entryCoilCar,
             leftCoilCar: leftCoilCar,
             rightCoilCar: rightCoilCar,
+            ltrGuide: ltrGuide,
+            rtrGuide: rtrGuide,
             leftBeltWrapper: leftBeltWrapper,
             rightBeltWrapper: rightBeltWrapper,
             ltrSleeveInserter: ltrSleeveInserter,

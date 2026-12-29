@@ -249,7 +249,6 @@
             const support = Z.createOutboardSupport(mats, Y, -1, 0.45);
             support.group.position.set(X, 0, 0.90);
             g.add(mandrel.group, support.group);
-            const snub = U.buildTailSnubber(g, cf, X, Y, 2.62);
             done(g, cf, i ? 'cgl_tr2' : 'cgl_tr1');
             Z.addContactShadow(root, mats, X, 0, -1.8, 2.4, 5.6);
             const wrapper = Z.createBeltWrapper(mats, { type: 'under', side: -1, reelY: Y, mandrelR: RB });
@@ -257,7 +256,41 @@
             Z.tagEquipment(wrapper.group, 'cgl_belt_wrapper');
             root.add(wrapper.group);
             const coil = U.coilAt(X, Y, 0);
-            reg.push({ mesh: snub.roll, radius: 0.11, inverted: true, zone: 'snub' + (i + 1) });
+            // 満巻コイルの尾端を押さえる、スナバーロール3本（上・横・下）。1本の柱に付け、同時に当てる
+            const sg = new THREE.Group();
+            const sf = new THREE.Group();
+            const top = U.buildTailSnubber(sg, sf, X, Y, 2.62);
+            const side = [{ dy: 0.25, len: 0.694, rest: -60 }, { dy: -0.75, len: 0.921, rest: -22 }].map(function (o) {
+                const py = Y + o.dy;
+                sf.add(zroll(0.115, 0.34, mats.frameTeal, X + 1.62, py, -1.20, 28), zroll(0.095, 0.10, mats.safetyOrange, X + 1.62, py, -0.98, 26));      // 腕を回す揺動モーター
+                return Z.createSnubArm(mats, { pivot: [X + 1.62, py], reel: [X, Y], len: o.len, r: 0.11, rest: o.rest * Math.PI / 180, halfW: 0.62, driveZ: -1.02, minR: 0.262 });
+            });
+            Z.compactGroup(sf);
+            sg.add(sf, side[0].group, side[1].group);
+            Z.tagEquipment(sg, 'cgl_tr_snubber');
+            root.add(sg);
+            [[top.roll, true], [side[0].roll, false], [side[1].roll, false]].forEach(function (q) { reg.push({ mesh: q[0], radius: 0.11, inverted: q[1], zone: 'snub' + (i + 1) }); });
+
+            // デフロールからリールまで、先端を下から支える通板テーブルと、上から吸い上げるマグネットガイド
+            const tg = new THREE.Group();
+            const tf = new THREE.Group();
+            const table = Z.createThreadTable(mats, { pivot: [dX[i], DC], side: 1, top: DR - 0.005, s0: 0.16, s1: 1.60, reach: 2.85, rest: -58 * Math.PI / 180, armZ: 0.79, base: [0.10, -0.98], cylZ: -0.685, cylLen: 0.52 });
+            tf.add(box(0.12, 0.12, 0.44, mats.darkSteel, dX[i] + 0.10, DC - 0.98, -0.89));
+            Z.compactGroup(tf);
+            tg.add(tf, table.group);
+            Z.tagEquipment(tg, 'cgl_thread_table');
+            root.add(tg);
+            const mg = new THREE.Group();
+            const mf = new THREE.Group();
+            const magnet = Z.createMagnetArm(mats, {
+                pivot: [dX[i], DC], side: 1, s0: 1.25, len: 1.0, off: DR + HT * 2 + 0.006, armZ: 0.86, rest: -20 * Math.PI / 180, tail: 0.22,
+                cyl: { base: [-0.23, -0.66], z: -0.80, len: 0.42 }
+            });
+            mf.add(box(0.24, 0.08, 0.42, mats.darkSteel, dX[i] - 0.18, DC - 0.73, -0.93));
+            Z.compactGroup(mf);
+            mg.add(mf, magnet.group);
+            Z.tagEquipment(mg, 'cgl_magnet_tr');
+            root.add(mg);
             const unit = { x: X, y: Y, mandrel: mandrel, coil: coil, wrapper: wrapper, support: 1, belt: 0, allowed: true };
             /** belt 0〜0.5:前進 0.5〜1:抱込み、tip 1:先端支持閉。太いコイルがある間はラッパーを前進させない */
             unit.setPose = function (belt, tip) {
@@ -270,10 +303,24 @@
                 wrapper.setPose(Math.min(1, b * 2), Math.max(0, b * 2 - 1), b, r);
                 return b;
             };
-            unit.setSnubber = snub.set;
+            /** 3本のスナバーロールを、同時に当てる（1）・離す（0） */
+            unit.setSnubber = function (v, r) {
+                top.set(v, r);
+                side.forEach(function (s) { s.set(v, r); });
+            };
+            /** 通板テーブルとマグネットガイド（0=退避、1=板の線に沿わせる）。太いコイルがある間は出さない */
+            unit.setGuide = function (tableV, magnetV) {
+                const r = coil.getRadius();
+                const ok = r < 0.42;
+                const a = Z.reelStripAngle(X - dX[i], Y - DC, DR + HT, Math.max(RB, r) + 0.004, false);
+                table.set(ok ? tableV : 0, a);
+                magnet.set(ok ? magnetV : 0, a);
+            };
+            unit.guide = { table: table, magnet: magnet, snubbers: side, snubRolls: [top.roll, side[0].roll, side[1].roll] };
             unit.setExpand = mandrel.setExpand;
             unit.setPose(0, 1);
-            snub.set(0, L.COIL_R);
+            unit.setSnubber(0, L.COIL_R);
+            unit.setGuide(0, 0);
             return unit;
         });
 

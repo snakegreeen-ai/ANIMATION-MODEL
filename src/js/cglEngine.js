@@ -110,10 +110,11 @@
             state.manualOverrides = {};
             refresh();
         }
+        const checkManual = global.ZRM.createManualCheck(global.ZRM.CGL_EQUIPMENT_LIST);      // 範囲外・数でない値を受け付けない
         function setManualOverride(key, value) {
             if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(MANUAL, key)) return false;
-            const num = Number(value);
-            if (!isFinite(num)) return false;
+            const num = checkManual(key, value);
+            if (num === null) return false;
             state.isPlaying = false;
             state.manualOverrides[key] = num;
             applyManualOverrides();
@@ -145,7 +146,9 @@
             model.setReelLine(i, { on: false });
             u.setPose(ov('tr' + (i + 1) + 'Belt', 0), ov('tr' + (i + 1) + 'Tip', 1));
             u.setExpand(ov('tr' + (i + 1) + 'Expand', 1));
+            u.setGuide(ov('tr' + (i + 1) + 'Table', 0), ov('tr' + (i + 1) + 'Magnet', 0));
         };
+        const snubPose = function (i, v) { const u = model.reels[i]; u.setSnubber(v, u.coil.getRadius() || global.ZRM.CGL_LAYOUT.COIL_R); };
         const MANUAL = {
             entryCraneX: function () { model.setEntryCranePose(ov('entryCraneX', 0), ov('entryCraneHoist', 1), true, 0); },
             entryCraneHoist: function () { MANUAL.entryCraneX(); },
@@ -160,6 +163,8 @@
             por1Pinch: function (v) { model.por1Ctrl.setPinch(v); },
             por2Peeler: function (v) { model.por2Ctrl.setPeeler(v); },
             por2Pinch: function (v) { model.por2Ctrl.setPinch(v); },
+            por1Magnet: function (v) { model.setPorMagnet(0, v); },
+            por2Magnet: function (v) { model.setPorMagnet(1, v); },
             shear1Cut: function (v) { model.shear1.setCut(v); },
             shear2Cut: function (v) { model.shear2.setCut(v); },
             welderPos: function (v) { model.setWelder(v, v > 0 && v < 1); },
@@ -175,6 +180,8 @@
             gatePos: function (v) { model.setGate(v); },
             tr1Belt: function () { reelPose(0); }, tr1Tip: function () { reelPose(0); }, tr1Expand: function () { reelPose(0); },
             tr2Belt: function () { reelPose(1); }, tr2Tip: function () { reelPose(1); }, tr2Expand: function () { reelPose(1); },
+            tr1Table: function () { reelPose(0); }, tr1Magnet: function () { reelPose(0); }, tr1Snub: function (v) { snubPose(0, v); },
+            tr2Table: function () { reelPose(1); }, tr2Magnet: function () { reelPose(1); }, tr2Snub: function (v) { snubPose(1, v); },
             exitTransferPos: function (v) { model.exitTransfer.setTransfer(v); },
             exitCar1Pos: function () { model.exitTransfer.setCarPose(0, ov('exitCar1Pos', L_WAIT), ov('exitCar1Lift', 0)); },
             exitCar1Lift: function () { MANUAL.exitCar1Pos(); },
