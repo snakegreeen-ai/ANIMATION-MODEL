@@ -57,6 +57,12 @@
         }
 
         const Z = global.ZRM;
+        // 前に止まっていたら、部品を送り込む前に画質を下げる（後から下げると、描画の準備が二度手間になる）
+        const R = Z.sessionResume;
+        const run = R.createRunGuard();
+        const saved = R.load();
+        if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
+        const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
         const sharedMats = Z.createMaterials();
         const mats = Z.createLinePaints(sharedMats, 'zrm');     // ここから先は ZRM の塗装色
         // ラインごとに1つの親へまとめる。工程側が部品の表示・非表示を変えても、他ラインの画面には現れない
@@ -93,7 +99,6 @@
         pltcmEngine.setPlaying(false);
         const interactionMgr = Z.createInteractionManager(sceneMgr, millModel, buildingModel, labelLayer);
         interactionMgr.addLineModel(pltcmModel);
-        interactionMgr.warmUp(sceneMgr.scene);
         interactionMgr.setElecRooms(models.elec);
         const uiCtrl = Z.createUIController(sceneMgr, simEngine, interactionMgr);
 
@@ -111,7 +116,6 @@
                     this.elec = model.elec;
                     this.getGlow = model.getGlow;
                     interactionMgr.addLineModel(model);
-                    interactionMgr.warmUp(model.root);
                     this.engine = createEngine(model);
                     Z.app[names[0]] = model;
                     Z.app[names[1]] = this.engine;
@@ -157,7 +161,9 @@
                 previousId = activeLineId;
                 // 今と1つ前のラインだけを描画装置に残す。ほかのラインの分は手放し、戻った時に送り直す
                 const keep = [next.root, LINES[previousId].root];
-                Z.releaseGpu(Object.keys(LINES).map(function (k) { return LINES[k].root; }).filter(function (r) { return r && keep.indexOf(r) === -1; }), keep);
+                const away = Object.keys(LINES).map(function (k) { return LINES[k].root; }).filter(function (r) { return r && keep.indexOf(r) === -1; });
+                sceneMgr.preparer.release(Z.listGpu(away, keep));
+                sceneMgr.preparer.forget(away);
             }
             activeLineId = lineId;
             active = next;
@@ -175,11 +181,13 @@
             uiCtrl.setLineContext({ id: lineId, areas: next.areas, equipmentList: next.list, equipmentMap: next.map, cameraPresets: next.cameras, engine: next.engine });
             next.engine.setPlaying(true);
             sceneMgr.setCullingScope(next.enclosure);
+            sceneMgr.preparer.start();
             uiCtrl.updateUI();
             Z.lineMemory.save(lineId);
             return true;
         }
         sceneMgr.setCullingScope(null);
+        sceneMgr.preparer.start();
 
         document.querySelectorAll('.btn-line').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -214,8 +222,6 @@
         // ------------------------------------------------------------
         // 止まった時の備え：続きからの再開と、描画装置（GPU）の復帰
         // ------------------------------------------------------------
-        const R = Z.sessionResume;
-        const run = R.createRunGuard();
         let record = null;
         let gpu = null;
         function saveRecord() {
@@ -247,9 +253,6 @@
                 return false;
             }
         }
-        const saved = R.load();
-        if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
-        const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
         const loweredText = '負荷を下げるため、画質を1段軽くしました（「表示設定」で戻せます）。';
         if (saved && !run.giveUp()) {
             if (resume(saved) && run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : '') + (lowered ? loweredText : ''));
@@ -259,6 +262,13 @@
             else if (last && last !== 'zrm') switchLine(last);
             if (saved && saved.follow === 'step') uiCtrl.restoreFollow('step');
             if (!run.crashed) uiCtrl.learn.showStart();     // 初めて開いた時の入口。続きからの再開では出さない
+        }
+
+        if (!run.crashed && !saved && sceneMgr.pipeline.isTemporary()) {
+            const tell = function () { uiCtrl.showNotice('前に画面が止まったため、画質を「' + sceneMgr.pipeline.getPreset().label + '」にしています（「表示設定」で戻せます）。'); };
+            const front = document.querySelector('dialog[open]');        // 入口の画面が前にある間は隠れてしまうため、閉じた後に知らせる
+            if (front) front.addEventListener('close', tell, { once: true });
+            else tell();
         }
 
         const reload = function () { saveRecord(); window.location.reload(); };
@@ -283,15 +293,38 @@
         let uiAccum = 0;
         let saveAccum = 0;
         let frameErrors = 0;
+        const prepareText = document.getElementById('prepare-text');
+        let preparing = false;
+        /** 描画の準備中の案内。準備の後の最初の1コマを描き終えたら消す */
+        function showPreparing(flag) {
+            if (flag && prepareText) prepareText.textContent = '画面を準備しています… ' + Math.floor(sceneMgr.preparer.getProgress() * 100) + '%';
+            if (flag === preparing) return;
+            preparing = flag;
+            document.body.classList.toggle('is-preparing', flag);
+        }
+
+        let pumping = false;
+        /** 準備を少し進めて、一度手を離す。窓がほかの窓の後ろに隠れ、画面の更新が間引かれている間も進む */
+        function pump() {
+            pumping = !gpu.isLost() && sceneMgr.preparer.step();
+            if (pumping) setTimeout(pump, 0);
+        }
 
         function getActiveState() { return active.engine.state; }
 
         function animate(now) {
             requestAnimationFrame(animate);
+            if (!gpu.isLost() && sceneMgr.preparer.isActive()) {
+                // 小分けの準備中は、前の絵を残したまま工程を進めずに待つ
+                showPreparing(true);
+                if (!pumping) { pumping = true; pump(); }
+                prevTime = performance.now();
+                return;
+            }
             // コマ数に上限のある画質では、間のコマを描かずに描画装置を休ませる（4ms は画面の更新間隔のばらつき分）
             // 視点を動かしている間は、滑らかさを優先して制限を外す
             const maxFps = sceneMgr.controls.isMoving() ? 0 : sceneMgr.pipeline.getPreset().maxFps;
-            if (maxFps && now - prevTime < 1000 / maxFps - 4) return;
+            if (maxFps && now - prevTime < 1000 / maxFps - 4 && !preparing && !sceneMgr.isDirty()) return;
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
             prevTime = now;
             if (gpu.isLost()) return;                       // 画面が出ない間は工程を進めない
@@ -304,6 +337,7 @@
                 if (frameErrors === 1) console.error('描画の途中で問題が起きました', err);
                 if (frameErrors === 30) active.engine.jumpToStep(active.engine.state.stepIndex);
             }
+            showPreparing(false);
             run.tick(dt);
             saveAccum += dt;
             if (saveAccum >= 1) { saveAccum = 0; saveRecord(); }

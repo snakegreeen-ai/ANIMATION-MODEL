@@ -1,7 +1,7 @@
 # 鉄鋼ライン 3Dシミュレーター テスト結果・不具合対策記録 (`test/test_results.md`)
 
 - **実施日時**: 2026-12-29（V26 3Dの画面が止まる・黒くなることへの対策）
-- **対象**: `src/`（V26）で393件を実行し全合格。`public/` は V25 のまま（V26 は未反映・未実行）
+- **対象**: `src/` と `public/`（どちらも V26）で393件を実行し全合格
 - **テストプログラム**: [test_runner.html](test_runner.html)、[test_suite.js](test_suite.js)、[test_suite_v7.js](test_suite_v7.js)、[test_suite_v8.js](test_suite_v8.js)、[test_suite_v9.js](test_suite_v9.js)、[test_suite_v10.js](test_suite_v10.js)、[test_suite_v11.js](test_suite_v11.js)、[test_suite_v12.js](test_suite_v12.js)、[test_suite_v13.js](test_suite_v13.js)、[test_suite_v14.js](test_suite_v14.js)、[run_tests.ps1](run_tests.ps1)、[test_suite_v22.js](test_suite_v22.js)、[test_suite_v23.js](test_suite_v23.js)、[test_suite_v24.js](test_suite_v24.js)、[test_suite_v25.js](test_suite_v25.js)、[test_suite_v26.js](test_suite_v26.js)
 
 ---
@@ -931,7 +931,7 @@ V6で仕様変更に合わせて期待値を直した既存テスト: `N-15`（�
 - **脆弱性**: 新たなものは見つからなかった。
 - **対策済み**: 検索の言葉は60文字で切り、正規表現には使わない。10万文字・タグ・`__proto__`・記号だけを入れても、400ミリ秒以内に終わり、文字として扱う（`E-153`）。言語の設定は `ja` と `en` だけを受け付ける（`E-154`）。SPM・レベラーの設定は真偽値だけを使い、記録が壊れていれば「使う」に戻す（`E-150`）。3D画面の札を消す処理は `innerHTML` をやめた。外部通信・動的実行は0件。
 - **残存リスク**: 言語の設定は、同じPCのブラウザを使う人なら変えられる（個人情報は含まない）。英語名と略称の説明の正しさは、自動試験では保証できない。
-## 52. V26 不具合の原因と対策（2026-12-29、`src/` で393件すべて合格・想定外159件。`public/` は未反映）
+## 52. V26 不具合の原因と対策（2026-12-29、`src/`・`public/` とも393件すべて合格・想定外159件）
 
 利用者の症状：画面の移動や、ライン・工程の切替で、3Dの部分だけが黒くなるように止まり、リセットされる。
 

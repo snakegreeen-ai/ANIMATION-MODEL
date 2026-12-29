@@ -32,7 +32,7 @@
         }
         renderer.setSize(width, height);
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;       // 画質で変えない（変えると全材質の描画プログラムを作り直す。計算の量は PCF と同じ）
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         const EXPOSURE = 0.66;
         renderer.toneMappingExposure = EXPOSURE;
@@ -198,6 +198,17 @@
             mainDirLight.position.copy(shadowCenter).addScaledVector(LIGHT_DIR, LIGHT_DIST);
         }
 
+        // 描画先の大きさを変えると、中身が消えて黒くなる。次に描くまでの間を、空と同じ色で埋めておく
+        const blank = new THREE.Scene();
+        let dirty = true;
+        function fillBlank() {
+            dirty = true;
+            blank.background = scene.background;
+            const need = renderer.shadowMap.needsUpdate;
+            renderer.render(blank, camera);
+            renderer.shadowMap.needsUpdate = need;
+        }
+
         // 影は画質に応じた間隔で更新する（動きは滑らかなまま、影の再描画負荷だけを下げる）
         renderer.shadowMap.autoUpdate = false;
         let shadowEvery = 1;
@@ -205,6 +216,7 @@
 
         setLineLighting('zrm');
 
+        let preparer = null;
         const pipeline = global.ZRM.createRenderPipeline(renderer, scene, camera, function (preset) {
             shadowEvery = Math.max(1, Math.floor(preset.shadowEvery) || 1);
             frameNo = 0;
@@ -214,15 +226,12 @@
                 mainDirLight.shadow.map.dispose();
                 mainDirLight.shadow.map = null;
             }
-            const type = preset.shadowSoft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-            if (renderer.shadowMap.type !== type) {
-                renderer.shadowMap.type = type;
-                scene.traverse(function (o) {
-                    if (!o.isMesh) return;
-                    (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { m.needsUpdate = true; });
-                });
-                global.ZRM.materialStates.forEachMaterial(function (m) { m.needsUpdate = true; });
-            }
+            fillBlank();
+            if (preparer) preparer.start();          // 描き方が変わった分を、小分けにして用意する
+        });
+        preparer = global.ZRM.createGpuPreparer(renderer, scene, camera, {
+            getForm: pipeline.getForm,
+            getDim: global.ZRM.materialStates.dimOf
         });
         pipeline.applyQuality();
 
@@ -239,6 +248,7 @@
         }
 
         function render() {
+            dirty = false;
             culler.update(renderer.domElement.clientHeight);
             const every = pipeline.isLite() ? Math.max(shadowEvery, LITE_SHADOW_EVERY) : shadowEvery;
             if (frameNo % every === 0) renderer.shadowMap.needsUpdate = true;
@@ -248,6 +258,7 @@
 
         /** 描画装置の停止から戻った時に、GPUの中にしか無かった物（反射・影・合成用の画面）を作り直す */
         function restoreGpu() {
+            preparer.reset();
             buildEnvironment();
             pipeline.restore();
             frameNo = 0;
@@ -292,6 +303,7 @@
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
+            fillBlank();
         }
 
         window.addEventListener('resize', resize);
@@ -307,10 +319,10 @@
                 return cameraTween ? { pos: cameraTween.endPos.toArray(), target: cameraTween.endTarget.toArray() } : { pos: camera.position.toArray(), target: controls.target.toArray() };
             },
             setPicker: function (fn) { picker = typeof fn === 'function' ? fn : null; },
-            /** 機器を選んだ時の減光に使う描画プログラムを、先に作っておく（最初の選択で画面が固まるのを防ぐ） */
-            warmUp: function (swapIn, swapOut) {
-                try { swapIn(); renderer.compile(scene, camera); } catch (e) { /* 失敗しても、選択した時に作られる */ } finally { swapOut(); }
-            },
+            /** 描画装置への送り込みを小分けにする処理。機器を選んだ時の減光の分も、先に用意する */
+            preparer: preparer,
+            /** 描画先の大きさを変えた後、まだ描いていないか */
+            isDirty: function () { return dirty; },
             /** 視点の移動を途中で止める（溶接点を追う視点が、カメラを引き継ぐ時） */
             stopFly: function () { cameraTween = null; },
             update: update,
