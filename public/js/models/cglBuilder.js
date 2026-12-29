@@ -244,6 +244,8 @@
             facility: { roofGroup: facility.roofGroup, updateView: function (camera) { facility.updateView(camera); ctx.steelFrame.updateView(camera); } },
             layout: L,
             por1Ctrl: ep.por1Ctrl,
+            porMagnets: ep.porMagnets,
+            setPorMagnet: ep.setPorMagnet,
             por2Ctrl: ep.por2Ctrl,
             shear1: ep.shear1,
             shear2: ep.shear2,

@@ -169,6 +169,17 @@
             return m;
         });
         const trCoils = [-1, 1].map(function (s) { return coilAt(turretPivot, s * MO, 0, 0); });
+        // マンドレルに差し込んだスリーブ（V27）。コイルはこの上に巻かれ、払出しの時は一緒に抜ける
+        const mandrelSleeves = [-1, 1].map(function (s) {
+            const sg = new THREE.Group();
+            sg.position.x = s * MO;
+            turretPivot.add(sg);
+            return Z.attachSleeve(mats, sg, L.SLEEVE.R);
+        });
+        const sleeveOn = [false, false];
+        function setTrSleeves(list) {
+            mandrelSleeves.forEach(function (show, i) { sleeveOn[i] = Boolean(list && list[i]); show(sleeveOn[i]); });
+        }
         cr.add(turretPivot);
 
         // 固定側：受けローラー、旋回駆動、主減速機、電動機
@@ -268,14 +279,16 @@
         const cpose = { angle: 0, belt: 0, tip: 1, wrapperAllowed: true };
         // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー上昇中・コイル通過中）から開度を決める
         const doors = Z.buildPltcmCarouselDoors(root, mats);
-        const doorCmd = [0, 0];
+        const doorCmd = [0, 0, 0];
+        const sleeves = Z.buildPltcmSleeveUnit(root, mats);        // スリーブ挿入装置
         let coilInDoor = false;
         function updateDoors() {
             const moving = cpose.angle > 0.002 && cpose.angle < 0.998;
-            doors.setDoors(cpose.belt > 0 || moving ? 0 : doorCmd[0], coilInDoor ? 1 : (moving ? 0 : doorCmd[1]));
+            doors.setDoors(cpose.belt > 0 || moving ? 0 : doorCmd[0], coilInDoor ? 1 : (moving ? 0 : doorCmd[1]), sleeves.state.inside ? 1 : (moving ? 0 : doorCmd[2]));
         }
         /** 安全ドアの開閉指令（0=閉 / 1=全開）。旋回中とラッパーが動いている間は開かず、コイル通過中は閉まらない */
-        function setCarouselDoors(wrapperOpen, carOpen) {
+        function setCarouselDoors(wrapperOpen, carOpen, sleeveOpen) {
+            if (isFinite(sleeveOpen)) doorCmd[2] = clamp01(sleeveOpen);
             if (isFinite(wrapperOpen)) doorCmd[0] = clamp01(wrapperOpen);
             if (isFinite(carOpen)) doorCmd[1] = clamp01(carOpen);
             updateDoors();
@@ -284,19 +297,31 @@
         /** manual=true（単独動作）では、コイルカーが塞いでいる間は今の角度のまま動かさない */
         function setCarouselPose(angle, belt, tip, manual) {
             const want = clamp01(angle);
-            const a = !carBlocks ? want : (manual ? cpose.angle : Math.round(want));
+            const held = carBlocks || sleeves.state.inside;         // コイルカーか、スリーブの供給台車が中にいる間
+            const a = !held ? want : (manual ? cpose.angle : Math.round(want));
             const moving = a > 0.002 && a < 0.998;
             const wind = a > 0.5 ? 1 : 0;            // 巻取位置にあるマンドレル
-            const rw = trCoils[wind].getRadius();
-            const allowed = !moving && rw < 0.42;
+            const rw = Math.max(trCoils[wind].getRadius(), sleeveOn[wind] ? L.SLEEVE.R : 0);
+            const allowed = !moving && rw < 0.42 && !sleeves.state.inside;
             const b = allowed ? clamp01(belt === undefined ? 0 : belt) : 0;
-            const t = moving ? 0 : clamp01(tip === undefined ? 1 : tip);
+            const t = moving || sleeves.state.inside ? 0 : clamp01(tip === undefined ? 1 : tip);
             turretPivot.rotation.z = TILT - a * Math.PI;
             support.setOpen(1 - t);
             wrapper.setPose(Math.min(1, b * 2), Math.max(0, b * 2 - 1), b, rw);
             cpose.angle = a; cpose.belt = b; cpose.tip = t; cpose.wrapperAllowed = allowed;
             updateDoors();
             return cpose;
+        }
+        /** スリーブの台車を、扉の外の待機位置より先へ進めてよいか（旋回停止・ラッパー下降・先端支持 開・巻取側が空） */
+        function sleeveReady(loaded) {
+            const wind = cpose.angle > 0.5 ? 1 : 0;
+            return (cpose.angle < 0.002 || cpose.angle > 0.998) && cpose.belt < 0.002 && cpose.tip < 0.002 && !trCoils[wind].getRadius() && !(sleeveOn[wind] && loaded);
+        }
+        /** スリーブ挿入装置の姿勢（pltcmSleeveBuilder.js の setPose と同じ指定） */
+        function setSleevePose(o) {
+            const r = sleeves.setPose(Object.assign({}, o, { ready: sleeveReady(o && o.loaded === true) }));
+            updateDoors();
+            return r;
         }
         /** 旋回角に応じたマンドレル中心（i=0:初期巻取側 / 1:初期払出側） */
         function mandrelCenter(i, angle) {
@@ -317,7 +342,7 @@
         ecRoot.add(ecPit, exitCar.group);
         tag(ecRoot, 'pltcm_exit_coil_car');
         root.add(ecRoot);
-        const exitCarCoil = coilAt(root, EX, EY, 0);
+        const exitCarCoil = Z.addCoilSleeve(mats, coilAt(root, EX, EY, 0), L.SLEEVE.R);
         const HALF_C = R / Math.cos(Z.SADDLE_ANGLE);
         /** 台車位置(0=巻取機下 / 1=検査リール)と昇降量(0=最下降 / 1=リール芯高さ)。戻り値はコイル芯高さ */
         function setExitCarPose(_x, zNorm, liftNorm) {
@@ -352,7 +377,7 @@
         wb.root.add(st0);
         tag(wb.root, 'pltcm_exit_wb');
         root.add(wb.root);
-        const wbCoils = ST.map(function (x) { return coilAt(root, x, L.CONVEYOR_CY, WZ); });
+        const wbCoils = ST.map(function (x) { return Z.addCoilSleeve(mats, coilAt(root, x, L.CONVEYOR_CY, WZ), L.SLEEVE.R); });
 
         // ============================================================
         // 5. 抜取検査リール・検査台
@@ -378,7 +403,7 @@
         ip.add(inspDrum);
         tag(ip, 'pltcm_inspection_por');
         root.add(ip);
-        const inspPorCoil = coilAt(root, EX, IY, IZ);
+        const inspPorCoil = Z.addCoilSleeve(mats, coilAt(root, EX, IY, IZ), L.SLEEVE.R);
 
         const tb = new THREE.Group();
         const tbF = new THREE.Group();
@@ -437,10 +462,12 @@
         // 6. 出側天井クレーン・運転室
         // ============================================================
         const crane = Z.createCoilCrane(mats, { x: ST[3], z: WZ, yLow: L.CONVEYOR_CY, yHigh: 5.4, railY: 9.72, z0: -13.2, z1: 14.2 });
+        Z.addCoilSleeve(mats, crane.coil, L.SLEEVE.R);
         tag(crane.group, 'pltcm_exit_crane');
         root.add(crane.group);
         const carrier = Z.createCoilCarrier(mats, L.CONVEYOR_CY, L.COIL_R);
         carrier.group.position.set(L.CARRIER_OUT_X, 0, WZ);
+        Z.addCoilSleeve(mats, carrier.coil, L.SLEEVE.R);
         tag(carrier.group, 'pltcm_coil_shuttle');
         root.add(carrier.group);
         Z.addShuttleTrack(root, mats, { x0: L.CARRIER_OUT_X - 1.35, x1: L.BUILDING.xMax - 0.25, z: WZ, stop: L.CARRIER_OUT_X, id: 'pltcm_coil_shuttle' });
@@ -502,6 +529,9 @@
             snRoll: snRoll,
             setCarouselPose: setCarouselPose,
             setCarouselDoors: setCarouselDoors,
+            sleeveUnit: sleeves,
+            setSleevePose: setSleevePose,
+            setTrSleeves: setTrSleeves,
             carouselDoors: doors,
             isCarouselFree: function () { return !carBlocks; },
             shearUnits: shearUnits,

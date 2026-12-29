@@ -21,7 +21,7 @@
     function createEntryPrep(o) {
         /**
          * リール i へ次のコイルを装入し、口出しして待たせる。cyc: このコイルを「次のコイル」とする周
-         * p（姿勢）の car・por・laneStrip・lanes・crop・cut・flap・scrap・peel・pinch・supports・expands を書く
+         * p（姿勢）の car・por・laneStrip・lanes・crop・cut・flap・scrap・peel・pinch・supports・expands・magnetPor を書く
          */
         function run(p, i, tau, cyc) {
             const t = isFinite(tau) ? tau : 0;
@@ -34,6 +34,7 @@
             p.expands[i] = Math.max(r.expand, 1 - ease(t, 0, open));
             p.supports[i] = t < open ? 1 - ease(t, 0, open) : r.support;
             p.peel[i] = K.pulse(t, 9.4, 11.1, 14.6, 16.2);
+            if (p.magnetPor) p.magnetPor[i] = K.pulse(t, 9.0, 10.9, 15.4, 17.0);          // マグネットガイドがあるライン（CGL）だけ
             p.pinch[i] = Math.max(p.pinch[i], ease(t, 13.6, 14.4));
             if (t >= CROP_CLEAR) { p.cut[i] = h.cut; p.flap[i] = h.flap; }
             if (h.scrap.length) p.scrap[i] = h.scrap;

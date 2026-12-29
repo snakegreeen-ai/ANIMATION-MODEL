@@ -331,6 +331,7 @@
      * o.up   : 曲げロールで付けた上向きの反り(m)。長さ o.upLen
      * o.past : この点列の終わりから、実際の先端までの距離(m)
      * o.nips : 上下から挟むロールの位置X。その近くでは曲がりを押さえる
+     * o.flat : マグネットガイドが板を平らに吸い付ける範囲 [始めのX, 終わりのX, 効き 0〜1]
      */
     function shapeStripHead(list, o) {
         if (!Array.isArray(list) || list.length < 2 || !o) return list;
@@ -343,6 +344,7 @@
         const reach = Math.max(hump > 0 ? hl : 0, up > 0 ? ul : 0) - past;
         if (reach <= 0) return list;
         const nips = Array.isArray(o.nips) ? o.nips : [];
+        const flat = Array.isArray(o.flat) && o.flat.length === 3 && o.flat.every(function (v) { return typeof v === 'number' && isFinite(v); }) ? o.flat : null;
         const out = [];
         let d = 0;                              // 点列の終わりからの距離
         const push = function (p, tx, ty, s) {
@@ -353,6 +355,10 @@
                 const q = nips[i];
                 const k = Z.clamp01(Math.abs(p[0] - (Array.isArray(q) ? q[0] : q)) / 0.30);
                 h *= 1 - (Array.isArray(q) ? Z.clamp01(q[1]) : 1) * (1 - k * k * (3 - 2 * k));
+            }
+            if (flat) {
+                const k = Z.clamp01(Math.max(flat[0] - p[0], p[0] - flat[1], 0) / 0.30);
+                h *= 1 - Z.clamp01(flat[2]) * (1 - k * k * (3 - 2 * k));
             }
             out.push([p[0] - ty * h, p[1] + tx * h]);
         };
@@ -387,7 +393,10 @@
         const laneLen = pathLength(lanePts);
         let reelPts = reelStrip.getPoints();
         let laneFull = true;
+        let flat = null;
         return {
+            /** マグネットガイドが板を平らに吸い付ける範囲 [始めのX, 終わりのX, 効き]。null=なし。setRange の前に呼ぶ */
+            setFlat: function (f) { flat = f || null; },
             setReel: function (list) { reelPts = list; },
             /**
              * range: null=なし / true=全長 / [from, to]（全長に対する割合）
@@ -418,7 +427,7 @@
                 // 巻きぐせは、口出しピンチで平らに近づき、合流部へ届くまでに消える
                 const head = b * total;
                 const set = COIL_SET.hump * (1 - 0.55 * Z.clamp01((head - reelLen) / 0.8)) * Z.clamp01((total - head) / 0.8);
-                const o = { hump: set, humpLen: COIL_SET.len, nips: nips };
+                const o = { hump: set, humpLen: COIL_SET.len, nips: nips, flat: flat };
                 if (r) reelStrip.setPoints(shapeStripHead(r, Object.assign({ past: Math.max(0, head - reelLen) }, o)));
                 if (l) { laneStrip.setPoints(shapeStripHead(l, o)); laneFull = false; }
             },

@@ -80,6 +80,7 @@
                 durationSec: 23.0,
                 activeEquipment: [
                     'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_welder',
+                    'pltcm_sleeve_rack', 'pltcm_sleeve_feeder', 'pltcm_sleeve_car',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
                     'pltcm_looper_mid', 'pltcm_notcher', 'pltcm_trimmer',
@@ -144,10 +145,11 @@
                 id: 'pltcm_step_10',
                 type: 'inspect_wb_exit_crane',
                 shortLabel: '10.カローゼル自動公転＆製品搬出(抜取検査分岐)',
-                label: 'コイルカーが干渉しない位置へ離れるとカローゼルが自動で180°公転し、ラッパーが下のピットから上がって次の先端を待つ／製品は、通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
+                label: 'コイルカーが干渉しない位置へ離れるとカローゼルが自動で180°公転 → 空いた軸へ供給台車がスリーブを差し込む → ラッパーが下のピットから上がって次の先端を待つ／製品は、通常は出側WBで右側(+X)へ搬送／抜取検査時はさらにWS手前の検査POR＆検査台点検後にWBへ載せクレーン搬出',
                 durationSec: 16.0,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors', 'pltcm_tcm_coolant_sys', 'pltcm_belt_wrapper', 'pltcm_carousel_tr', 'pltcm_carousel_doors',
+                    'pltcm_sleeve_car', 'pltcm_sleeve_clamp', 'pltcm_sleeve_pusher',
                     'pltcm_exit_coil_car', 'pltcm_inspection_por', 'pltcm_inspection_table',
                     'pltcm_exit_wb', 'pltcm_exit_crane'
                 ]

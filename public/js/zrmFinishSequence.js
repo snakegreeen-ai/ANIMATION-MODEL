@@ -20,7 +20,7 @@
 
     /**
      * @param {object} h エンジン側の関数と状態
-     *   { state, models, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, showGrip, reachAt, leadRun, followGrip, turnReel, seatGripper, bladeStroke, thick }
+     *   { state, models, guide, lerp, span, calcR, trRun, showRun, drawFrom, drawUpTo, showGrip, reachAt, leadRun, followGrip, turnReel, seatGripper, bladeStroke, thick }
      */
     function createZrmFinishSequence(h) {
         const Z = global.ZRM;
@@ -108,6 +108,8 @@
             const f = { por: 0, ltr: VOL.REMAIN + (VOL.SMALL - VOL.REMAIN) * left.k, rtr: 1 - VOL.REMAIN + (VOL.PRODUCT - 1 + VOL.REMAIN) * right.k };
             telemetry(t < 0.08 ? 'ミル停止・圧下開放中' : (t < 0.18 ? '右シャーで帯鋼を分割中' : (left.k < 1 ? '分割した端を左右のリールへ巻取り中' : '分割完了（左：小コイル／右：製品コイル）')), Math.max(left.v, right.v));
             base(ease(t, 0, 0.07));
+            // 切ると張力が無くなるので、先に左右のスナバーロールでコイルを下から押さえ、緩みを防ぐ
+            h.guide.ltr.snub = h.guide.rtr.snub = ease(t, 0, 0.06);
             if (er) {
                 er.leftSideUnits.setWiperGap(1 - seg(t, 0, 0.06));
                 er.rightSideUnits.setWiperGap(1 - seg(t, 0, 0.06));
@@ -185,6 +187,8 @@
             const er = m.entryAndReels;
             telemetry(isSleeve('ltr') ? '左リールの小コイルをスリーブごと払出し中' : '左リールの小コイルを払出し中', 0);
             base(1);
+            h.guide.ltr.snub = 1 - ease(t, 0, 0.05);            // 左は、コイルカーが入る前に離す。右は製品を押さえたまま待つ
+            h.guide.rtr.snub = 1;
             if (er) setReel(er.rtrReel, 'rtr', true);
             if (cs) {
                 if (rewinds()) drawProductEnd(cs, PARK_X, R_PRODUCT);
@@ -230,6 +234,13 @@
             const pull = !time.busy && w >= RW.HEAD1 && w < RW.MAIN;
             telemetry(text, v, { tensionInKn: pull ? 25 : 0, tensionOutKn: pull ? 30 : 0 });
             base(1);
+            const G = h.guide;
+            G.ltr.table = ease(w, 0.29, 0.36) * (1 - ease(w, RW.SLOW - 0.04, RW.SLOW + 0.02));
+            G.ltr.turned = grip ? turned : (w < RW.HEAD1 ? 0 : null);
+            // 左：ベルトラッパーが離れてから巻き始めを押さえる。左右とも、切断で張力が無くなる前に押さえ直す
+            const s0 = sleeve ? 0.60 : 0.50;
+            G.ltr.snub = ease(w, s0, s0 + 0.04) * (1 - ease(w, 0.66, 0.70)) + ease(w, RW.CUT - 0.045, RW.CUT - 0.01);
+            G.rtr.snub = 1 - ease(w, 0.10, 0.16) + ease(w, RW.CUT - 0.045, RW.CUT - 0.01);
             if (er) {
                 setReel(er.rtrReel, 'rtr', true);
                 er.rightShear.setCut(h.bladeStroke(w, RW.CUT - 0.045, RW.CUT + 0.045));
@@ -295,6 +306,8 @@
             const sleeved = isSleeve(both ? 'ltr' : 'rtr') ? 'スリーブごと' : '';
             telemetry(both ? (t < OUT ? '左から製品を' + sleeved + '、右からオフゲージ材を払出し中' : 'スクラップコイル（オフゲージ材）をクレーンで搬出中') : '右リールの製品コイルを' + sleeved + '払出し中', 0);
             base(1 - ease(u, 0.02, 0.12));
+            h.guide.rtr.snub = 1 - ease(u, 0, 0.05);            // コイルカーが入る前に、スナバーロールを下げる
+            if (both) h.guide.ltr.snub = h.guide.rtr.snub;
             if (er) {
                 er.porReel.setExpand(1 - seg(u, 0, 0.10));
                 if (both) er.ltrSleeveInserter.setLoaded(!isSleeve('ltr') || u > 0.5);   // 次の1本を補充

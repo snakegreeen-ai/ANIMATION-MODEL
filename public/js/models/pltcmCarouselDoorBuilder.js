@@ -2,7 +2,8 @@
  * V10 カローゼルリールの安全ドア
  * ・ベルトラッパー側：ラッパーと巻取リールの間を仕切る引き戸。ラッパーは下から昇るため、自動運転では閉じたまま。点検の時だけ駆動側へ開く
  * ・コイルカー側：操作側の引き戸。満巻コイルを抜き出す時だけ下流側へ開く
- * どちらも旋回中は必ず閉じる（インターロックは pltcmMillAndDeliveryBuilder.js の setCarouselPose が判定する）
+ * ・スリーブ用：コイルカー側の柵にある小さな引き戸（V27）。スリーブの供給台車が出入りする時だけ上流側へ開く
+ * どれも旋回中は必ず閉じる（インターロックは pltcmMillAndDeliveryBuilder.js の setCarouselPose が判定する）
  */
 (function (global) {
     'use strict';
@@ -85,20 +86,29 @@
         cm.position.set(x1 - 0.30, top + 0.22, C.z);
         f.add(cm);
         // ドアの上流側は固定柵でふさぐ
-        const n = Math.max(1, Math.round((C.x0 - 0.12 - C.fenceX0) / 1.4));
-        const pw = (C.x0 - 0.12 - C.fenceX0) / n;
-        for (let i = 0; i < n; i++) {
-            const p = doorLeaf(mats, pw, h, true);
-            p.position.set(C.fenceX0 + pw * (i + 0.5), (C.y0 + C.y1) / 2, C.z);
+        const Q = D.sleeve;
+        const panel = function (a, b, y0, y1, windowed) {
+            const p = doorLeaf(mats, b - a, y1 - y0, windowed);
+            p.position.set((a + b) / 2, (y0 + y1) / 2, C.z);
             f.add(p);
-        }
+        };
+        panel(C.fenceX0, Q.x0 - 0.06, C.y0, C.y1, true);
+        panel(Q.x1 + 0.06, C.x0 - 0.12, C.y0, C.y1, true);
+        panel(Q.x0 - 0.06, Q.x1 + 0.06, Q.y1 + 0.02, C.y1, true);
+        // スリーブ用の小さな引き戸：柵の外側を、上のレールに沿って上流側へ開く
+        const qw = Q.x1 - Q.x0;
+        const qh = Q.y1 - C.y0;
+        const sLeaf = doorLeaf(mats, qw + 0.06, qh, false);
+        const sx = (Q.x0 + Q.x1) / 2;
+        sLeaf.position.set(sx, C.y0 + qh / 2, C.z + Q.dz);
+        f.add(box(qw + Q.travel + 0.10, 0.06, 0.05, mats.galvSteel, sx - Q.travel / 2, Q.y1 + 0.04, C.z + Q.dz));
         f.add(box(0.10, top, 0.10, mats.frameBlue, C.fenceX0 - 0.05, top / 2, C.z));
         // 操作箱と、ドア錠の状態を示す表示灯の台
         const cb = Z.makeControlBox(0.42, 1.25, 0.26, mats, mats.ledAmber);
         cb.position.set(C.fenceX0 + 0.40, 0, C.z + 0.32);
         f.add(cb);
         Z.compactGroup(f);
-        g.add(f, wLeaf, cLeaf);
+        g.add(f, wLeaf, cLeaf, sLeaf);
 
         // 表示灯：緑＝閉（旋回できる） / 赤＝開（旋回できない）
         const lamps = [[W.x, W.y1 + 0.16, -W.half - 0.10], [C.x0 - 0.06, top + 0.20, C.z]].map(function (p) {
@@ -111,20 +121,22 @@
         Z.tagEquipment(g, 'pltcm_carousel_doors');
         root.add(g);
 
-        const state = { wrapper: 0, car: 0 };
+        const state = { wrapper: 0, car: 0, sleeve: 0 };
         /** 開度 0=閉 / 1=全開 */
-        function setDoors(wrapper, car) {
+        function setDoors(wrapper, car, sleeve) {
+            state.sleeve = Z.clamp01(sleeve || 0);
+            sLeaf.position.x = sx - state.sleeve * Q.travel;
             state.wrapper = Z.clamp01(wrapper);
             state.car = Z.clamp01(car);
             wLeaf.position.z = -state.wrapper * W.travel;
             cLeaf.position.x = (C.x0 + C.x1) / 2 + state.car * C.travel;
-            [state.wrapper, state.car].forEach(function (v, i) {
+            [state.wrapper, Math.max(state.car, state.sleeve)].forEach(function (v, i) {
                 lamps[i].closed.visible = v < 0.002;
                 lamps[i].open.visible = v >= 0.002;
             });
         }
         setDoors(0, 0);
-        return { setDoors: setDoors, state: state, leaves: { wrapper: wLeaf, car: cLeaf } };
+        return { setDoors: setDoors, state: state, leaves: { wrapper: wLeaf, car: cLeaf, sleeve: sLeaf } };
     }
 
     Z.buildPltcmCarouselDoors = buildPltcmCarouselDoors;

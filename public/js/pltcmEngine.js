@@ -9,6 +9,7 @@
     global.ZRM = global.ZRM || {};
 
     const COVER_KEYS = Object.freeze(['pickleCover1', 'pickleCover2', 'pickleCover3', 'pickleCoverRinse']);
+    const SLEEVE_KEYS = Object.freeze(['sleeveCarPos', 'sleeveClamp', 'sleevePush', 'sleeveFeed']);
 
     function createPltcmEngine(model) {
         const buildSteps = global.ZRM.buildPltcmFlowSteps;
@@ -231,7 +232,24 @@
             if (ov.carouselAngle !== undefined || ov.trBeltWrap !== undefined || ov.trTipSupport !== undefined) {
                 model.setCarouselPose(ov.carouselAngle === undefined ? model.getCarouselState().angle : ov.carouselAngle, ov.trBeltWrap, ov.trTipSupport, true);
             }
-            if (ov.trWrapperDoor !== undefined || ov.trCarDoor !== undefined) model.setCarouselDoors(ov.trWrapperDoor, ov.trCarDoor);
+            // スリーブ挿入装置。リールの正面へ進める時は、巻取側を空にし、先端支持とラッパーを先に退避させる
+            if (SLEEVE_KEYS.some(function (key) { return ov[key] !== undefined; })) {
+                const wait = model.sleeveUnit.WAIT;
+                const feed = ov.sleeveFeed || 0;
+                const pos = ov.sleeveCarPos !== undefined ? ov.sleeveCarPos : (ov.sleevePush > 0 ? 1 : (feed > 0 ? 0 : wait));
+                const c = model.getCarouselState();
+                if (pos > wait + 0.002 && (c.angle < 0.002 || c.angle > 0.998)) {
+                    const i = c.angle > 0.5 ? 1 : 0;
+                    model.trCoils[i].setRadius(0);
+                    model.setTailVisible(false);
+                    model.setTrSleeves([i ? model.trCoils[0].getRadius() > 0 : false, i ? false : model.trCoils[1].getRadius() > 0]);
+                    model.setSleevePose({ car: wait });
+                    model.setCarouselPose(c.angle, 0, 0, true);
+                    model.mandrels[i].setExpand(0);
+                }
+                model.setSleevePose({ car: pos, clamp: ov.sleeveClamp !== undefined ? ov.sleeveClamp : (ov.sleevePush > 0 ? 0 : 1), push: ov.sleevePush || 0, feed: feed, loaded: feed === 0 });
+            }
+            if (ov.trWrapperDoor !== undefined || ov.trCarDoor !== undefined || ov.trSleeveDoor !== undefined) model.setCarouselDoors(ov.trWrapperDoor, ov.trCarDoor, ov.trSleeveDoor);
             if (ov.exitWbLift !== undefined || ov.exitWbAdv !== undefined) {
                 model.setExitWbPose(ov.exitWbLift || 0, ov.exitWbAdv || 0);
             }

@@ -1,7 +1,7 @@
 # 鉄鋼ライン 3Dシミュレーター テスト結果・不具合対策記録 (`test/test_results.md`)
 
-- **実施日時**: 2026-12-29（V26 3Dの画面が止まる・黒くなることへの対策）
-- **対象**: `src/` と `public/`（どちらも V26）で393件を実行し全合格
+- **実施日時**: 2026-12-29（V27 リールまわりの通板装置とスリーブ挿入装置）
+- **対象**: `src/` と `public/`（どちらも V27）で408件を実行し全合格
 - **テストプログラム**: [test_runner.html](test_runner.html)、[test_suite.js](test_suite.js)、[test_suite_v7.js](test_suite_v7.js)、[test_suite_v8.js](test_suite_v8.js)、[test_suite_v9.js](test_suite_v9.js)、[test_suite_v10.js](test_suite_v10.js)、[test_suite_v11.js](test_suite_v11.js)、[test_suite_v12.js](test_suite_v12.js)、[test_suite_v13.js](test_suite_v13.js)、[test_suite_v14.js](test_suite_v14.js)、[run_tests.ps1](run_tests.ps1)、[test_suite_v22.js](test_suite_v22.js)、[test_suite_v23.js](test_suite_v23.js)、[test_suite_v24.js](test_suite_v24.js)、[test_suite_v25.js](test_suite_v25.js)、[test_suite_v26.js](test_suite_v26.js)
 
 ---
@@ -968,7 +968,7 @@ V6で仕様変更に合わせて期待値を直した既存テスト: `N-15`（�
 - **脆弱性**: 新たなものは見つからなかった。
 - **対策済み**: 引き継ぐ画質の記録は、決まった4つの名前だけを受け付け、選んだ画質より重い値は使わない（`E-157`）。準備に不正な値が来ても、途中で失敗しても、画面を止めない（`E-155`・`E-156`）。準備は20秒で打ち切る。知らせは文字として入れる。外部通信・動的実行は0件。
 - **残存リスク**: 画質の記録は、同じPCのブラウザを使う人なら変えられる（個人情報は含まない）。描画プログラム1つの作成は分けられないため、初めてのラインでは0.1〜0.6秒の停止が残る。
-## 55. V27 不具合の原因と対策（2026-12-29、`src/` 408件すべて合格・想定外167件。`public/` は未反映）
+## 55. V27 不具合の原因と対策（2026-12-29、`src/`・`public/` とも408件すべて合格・想定外167件）
 
 | 事象 | 原因 | 対策 | 再発防止 |
 | :--- | :--- | :--- | :--- |
