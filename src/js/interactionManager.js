@@ -229,15 +229,6 @@
             if (part >= 0) partListeners.forEach(function (fn) { fn(hitEqId, part); });
         });
 
-        /** 減光の材質を先に用意し、描画プログラムも作っておく */
-        function warmUp(rootObj) {
-            const list = [];
-            rootObj.traverse(function (o) { if (o.isMesh && States.isRegistered(o)) list.push(o); });
-            sceneMgr.warmUp(
-                function () { list.forEach(function (m) { States.setState(m, 'dim'); }); },
-                applyHighlightStyles);
-        }
-
         // 3D投影HTMLラベル管理
         const labelElements = [];
         function rebuildLabels() {
@@ -325,7 +316,6 @@
             updateLabels: updateLabels,
             onSelect: onSelect,
             onBeforeFocus: function (fn) { if (typeof fn === 'function') focusListeners.push(fn); },
-            warmUp: warmUp,
             hitAt: hitAt,
             onPart: function (fn) { if (typeof fn === 'function') partListeners.push(fn); },
             setElecRooms: function (rooms) { if (elecRooms) elecRooms.setSelected(null); elecRooms = rooms || null; },

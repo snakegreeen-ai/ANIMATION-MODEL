@@ -162,8 +162,9 @@
                 </span>
             </div>
 
-            <div class="stage-overlay overlay-building" role="status">ラインを組み立てています…</div>
-            <div class="stage-overlay overlay-gpu" role="alert"><p>描画装置（GPU）が止まったため、復帰を待っています。戻らない時は自動で読み直し、続きから再開します。</p><button type="button" id="btn-gpu-reload" class="btn-secondary">今すぐ読み直す</button></div>
+            <div class="stage-overlay overlay-building" role="status"><p class="stage-card">ラインを組み立てています…</p></div>
+            <div class="stage-overlay overlay-prepare" role="status"><p id="prepare-text" class="stage-card">画面を準備しています…</p></div>
+            <div class="stage-overlay overlay-gpu" role="alert"><div class="stage-card"><p>描画装置（GPU）が止まったため、復帰を待っています。戻らない時は自動で読み直し、続きから再開します。</p><button type="button" id="btn-gpu-reload" class="btn-secondary">今すぐ読み直す</button></div></div>
             <div id="app-notice" class="app-notice" role="status" hidden></div>
         </section>
 
@@ -380,6 +381,7 @@
     <script src="js/materialStates.js"></script>
     <script src="js/pickKit.js"></script>
     <script src="js/viewControls.js"></script>
+    <script src="js/gpuPrepare.js"></script>
     <script src="js/sceneManager.js"></script>
     <script src="js/manualInput.js"></script>
     <script src="js/models/machineKit.js"></script>

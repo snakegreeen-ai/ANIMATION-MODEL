@@ -92,13 +92,24 @@
         else setBlend(m, o.transparent, o.opacity, o.depthWrite);
     }
 
+    /** 減光した時の材質を、部品の見た目を変えずに返す。その場限りの材質には userData.spareDim を付ける */
+    function dimOf(mesh) {
+        const e = entries.get(mesh);
+        if (!e || !mesh.material || Array.isArray(mesh.material) || mesh.userData.noDim) return null;
+        if (e.group) return variant(e.group, 'dim');
+        const m = mesh.material.clone();
+        setBlend(m, true, DIM_OPACITY, false);
+        m.userData.spareDim = true;
+        return m;
+    }
+
     /** 今は使われていない差替え用の材質も含めて、すべてに処理を行う */
     function forEachMaterial(fn) {
         groups.forEach(function (g) { [g.base, g.selected, g.dim].forEach(function (m) { if (m) fn(m); }); });
     }
 
     global.ZRM.materialStates = Object.freeze({
-        register: register, setState: setState, setBlend: setBlend, isRegistered: function (m) { return entries.has(m); },
+        register: register, setState: setState, setBlend: setBlend, dimOf: dimOf, isRegistered: function (m) { return entries.has(m); },
         forEachMaterial: forEachMaterial, groupCount: function () { return groups.size; }
     });
     global.ZRM.privateMaterial = privateMaterial;

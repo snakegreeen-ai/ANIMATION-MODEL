@@ -1113,6 +1113,7 @@
         global.runV23Tests(runCase, assert, getApp);
         global.runV24Tests(runCase, assert, getApp);
         global.runV25Tests(runCase, assert, getApp);
+        global.runV26Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

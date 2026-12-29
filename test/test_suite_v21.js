@@ -149,6 +149,7 @@
                 const e = engineOf(c.app, line);
                 e.reset();
                 e.setPlaying(false);
+                while (c.sm.preparer.step()) { /* V26：送り込みと手放しは小分けなので、終わるまで進める */ }
                 c.ui.goView('overview');
                 for (let i = 0; i < 4; i++) { c.sm.update(5); c.sm.render(); }
                 const to = c.doc.createElement('canvas');
