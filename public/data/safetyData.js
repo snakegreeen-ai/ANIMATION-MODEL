@@ -18,11 +18,15 @@
         acid: { name: '薬液', risk: '酸やアルカリは、皮膚や目を傷付けます。蒸気も有害です。', guard: '保護メガネ・耐薬品の手袋と服を使う。シャワーと洗眼器の場所を先に確かめる。' },
         elec: { name: '感電', risk: '高い電圧では、触れなくても近づくだけで感電します。電源を切っても電気が残ることがあります。', guard: '資格のある人だけが扱う。電源を切り、施錠と札掛けをして、電気がないことを検電器で確かめる。' },
         fall: { name: '墜落・つまずき', risk: '床の開口部やピット、高い歩廊から落ちます。床の油ですべります。', guard: '手すりから身を乗り出さない。床が開いている時は近づかない。高所では墜落制止用器具を使う。' },
-        ray: { name: 'レーザー・放射線', risk: 'レーザーの反射光は目を傷めます。X線の板厚計は、放射線を出します。', guard: '動作中の表示がある時は、囲いを開けない。管理区域の決まりを守る。' }
+        ray: { name: 'レーザー・放射線', risk: 'レーザーの反射光は目を傷めます。X線の板厚計は、放射線を出します。通信用の光も、目に見えないまま目を傷めることがあります。', guard: '動作中の表示がある時は、囲いを開けない。管理区域の決まりを守る。' }
     });
 
     // 機器ID → 危険の種類
     const MAP = Object.freeze({
+        // 5ライン共通の電気の機器（V30）
+        zrm_fiber: 'ray', pltcm_fiber: 'ray', cgl_fiber: 'ray', steel_fiber: 'ray', hsm_fiber: 'ray',
+        zrm_room_net: 'ray elec', pltcm_room_net: 'ray elec', cgl_room_net: 'ray elec', steel_room_net: 'ray elec', hsm_room_net: 'ray elec', zrm_rio: 'elec', pltcm_rio: 'elec', cgl_rio: 'elec', steel_rio: 'elec', hsm_rio: 'elec',
+        pltcm_local_panel: 'pinch', cgl_local_panel: 'pinch', steel_local_panel: 'pinch', hsm_local_panel: 'pinch', zrm_motor_lube: 'oil roll', pltcm_motor_lube: 'oil roll', zrm_por_photo: 'load pinch', pltcm_por_photo: 'load pinch', cgl_por_photo: 'load pinch',
         // ZRM
         entry_coil_car: 'load pinch', por: 'roll load', por_peeler: 'cut pinch', por_bender: 'roll', pinch_roll: 'roll', ltr: 'roll cut', rtr: 'roll cut', left_belt_wrapper: 'pinch roll', right_belt_wrapper: 'pinch roll', ltr_thread_table: 'pinch cut', rtr_thread_table: 'pinch cut', ltr_snubber: 'roll pinch', rtr_snubber: 'roll pinch',
         left_coil_car: 'load pinch', right_coil_car: 'load pinch', left_shear: 'cut pinch', right_shear: 'cut pinch', left_deflector: 'roll', right_deflector: 'roll', left_xray: 'ray', right_xray: 'ray',

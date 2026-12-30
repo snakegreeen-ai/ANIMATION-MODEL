@@ -17,7 +17,7 @@
     const PLATES = {
         hhv_in: '22kV 受電盤', hhv_vt: '22kV 計器用変圧器・避雷器盤', hhv_fd: '22kV 変圧器一次盤', prot: '保護継電器盤',
         hv_in: '3.3kV 受電盤', hv_fd: '3.3kV フィーダ盤', hv_st: '3.3kV 電動機盤', hv_sc: '進相コンデンサ盤', tr: '変圧器盤',
-        drv_conv: 'コンバータ盤', drv_inv: 'インバータ盤', drv_cap: '直流平滑・フィルタ盤', drv_ctl: 'ドライブ制御盤', vvvf: 'VVVF盤', drv_aux: 'リアクトル・制動盤',
+        drv_conv: 'コンバータ盤', drv_inv: 'インバータ盤', drv_cap: '直流平滑・フィルタ盤', drv_ctl: 'ドライブ制御盤', vvvf: 'VVVF盤', drv_aux: 'リアクトル・制動盤', drv_wcu: '純水冷却装置',
         lv_in: '低圧受電盤', mcc: 'MCC', dist: '動力分電盤', dist100: '制御電源分電盤',
         plc_cpu: 'PLC CPU盤', plc_io: 'PLC I/O盤', plc_hs: '高速制御PLC盤', ry: '継電器盤', safety: '安全制御盤', net: 'ネットワーク盤',
         srv: 'プロセス計算機', sto: 'データ保存装置', rnet: '計算機ネットワーク', inst: '特殊計装盤', ups: '無停電電源装置', batt: '蓄電池盤', dcps: '直流電源盤'

@@ -180,9 +180,10 @@
         const SEE_THROUGH = {
             xray: { box: $('toggle-xray'), set: interactionMgr.setHousingTransparent, get: interactionMgr.getHousingTransparent },
             floor: { box: $('toggle-floor1'), set: interactionMgr.setFloor1Transparent, get: interactionMgr.getFloor1Transparent },
-            elec: { box: $('toggle-elec'), set: interactionMgr.setElecWallTransparent, get: interactionMgr.getElecWallTransparent }
+            elec: { box: $('toggle-elec'), set: interactionMgr.setElecWallTransparent, get: interactionMgr.getElecWallTransparent },
+            room: { box: $('toggle-room'), set: interactionMgr.setRoomTransparent, get: interactionMgr.getRoomTransparent }
         };
-        const autoClear = { xray: false, floor: false, elec: false };
+        const autoClear = { xray: false, floor: false, elec: false, room: false };
         /** 視点の補助。視点を移す処理は、移す直前に tools.remember() を呼ぶ */
         const tools = Z.createViewTools(sceneMgr, {
             getSee: function () { const s = {}; Object.keys(SEE_THROUGH).forEach(function (k) { s[k] = { on: SEE_THROUGH[k].get(), auto: autoClear[k] }; }); return s; },
@@ -289,6 +290,7 @@
         /** 今の工程の進み具合 0〜1 */
         const stepProgress = function (st) {
             if (st.mode === 'roll_change' && st.rollChangeDuration > 0) return st.rollChangeElapsed / st.rollChangeDuration;
+            if (st.mode === 'strip_break') return st.breakElapsed / st.breakDuration;
             const step = st.steps[st.stepIndex];
             return step && step.durationSec > 0 ? Math.min(1, st.stepElapsed / step.durationSec) : 0;
         };
@@ -403,7 +405,7 @@
                 setText($('selection-name'), eq ? Z.nameLang.nameOf(eq) : '');
             }
             // 機器に合わせて自動で透過した分を、表示設定のチェックへ反映する
-            [['xray', flags.housingTransparent], ['floor', flags.floor1Transparent], ['elec', flags.elecWallTransparent]].forEach(function (f) {
+            [['xray', flags.housingTransparent], ['floor', flags.floor1Transparent], ['elec', flags.elecWallTransparent], ['room', flags.roomTransparent]].forEach(function (f) {
                 const s = SEE_THROUGH[f[0]];
                 if (f[1] && s.box && !s.box.checked) autoClear[f[0]] = true;
                 if (s.box) s.box.checked = Boolean(f[1]);
@@ -486,6 +488,7 @@
         // ------------------------------------------------------------
         const btnPlay = $('btn-play-pause');
         const btnRollChange = $('btn-roll-change');
+        const btnStripBreak = $('btn-strip-break');
         const speedSelect = $('speed-select');
         const passCountSelect = $('pass-count-select');
         const toggleRepeat = $('toggle-repeat');
@@ -545,8 +548,41 @@
         on(btnPlay, 'click', togglePlay);
         on($('btn-prev'), 'click', function () { goStep(simEngine.state.stepIndex - 1, false); });
         on($('btn-next'), 'click', function () { goStep(simEngine.state.stepIndex + 1, false); });
+        // 運転室の操作デスクのボタン。画面の下の操作ボタンと同じ処理を呼ぶ
+        interactionMgr.onDesk(function (key) {
+            const info = Object.prototype.hasOwnProperty.call(Z.operatorRooms.KEY_INFO, key) ? Z.operatorRooms.KEY_INFO[key] : null;
+            if (!info) return;
+            const st = simEngine.state;
+            const press = function (id) { const b = $(id); if (!b || b.disabled || b.hidden) return false; b.click(); return true; };
+            const shift = function (d) {
+                const i = speedSelect ? speedSelect.selectedIndex + d : -1;
+                if (i < 0 || i >= speedSelect.options.length) return false;
+                speedSelect.selectedIndex = i;
+                speedSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                return true;
+            };
+            const done = {
+                start: function () { if (st.isPlaying) return false; togglePlay(); return true; },
+                stop: function () { if (!st.isPlaying) return false; togglePlay(); return true; },
+                prev: function () { return press('btn-prev'); }, next: function () { return press('btn-next'); },
+                slow: function () { return shift(-1); }, fast: function () { return shift(1); },
+                roll: function () { return press('btn-roll-change'); }, brk: function () { return press('btn-strip-break'); },
+                reset: function () { return press('btn-reset'); },
+                estop: function () { simEngine.setPlaying(false); updateUI(); return true; }
+            }[key]();
+            showNotice('操作デスク「' + info.label + '」：' + (done ? info.role : 'いまは働きません') + '。');
+        });
         on($('btn-reset'), 'click', function () {
             simEngine.reset();
+            updateUI();
+        });
+        on(btnStripBreak, 'click', function () {
+            if (typeof simEngine.startStripBreak !== 'function') return;
+            learn.tour.release();
+            if (!simEngine.startStripBreak()) return;
+            followedStep = simEngine.state.steps[simEngine.state.stepIndex];
+            goView(simEngine.stripBreak.getView());
+            switchRightTab('monitor');
             updateUI();
         });
         on(btnRollChange, 'click', function () {
@@ -694,15 +730,22 @@
                 btnRollChange.disabled = changing;
                 setText(btnRollChange, changing ? 'ロール組替中' : 'ロール組替');
             }
+            const broken = st.mode === 'strip_break';
+            if (btnStripBreak) {
+                btnStripBreak.classList.toggle('is-active', broken);
+                btnStripBreak.disabled = st.mode !== 'rolling';
+                setText(btnStripBreak, broken ? '板破断中' : '板破断');
+            }
             updateSteps(st);
             if ($('btn-prev')) $('btn-prev').disabled = st.mode !== 'rolling' || st.stepIndex === 0;
             if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;
-            setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
+            setText(captionStep, manual ? '単独動作' : (st.mode === 'roll_change' ? 'ロール組替' : broken ? '板破断' : '工程 ' + (st.stepIndex + 1) + '/' + st.steps.length));
             const step = st.steps[st.stepIndex];
             const easy = step ? learn.stepText(currentLineId, step.type, st.mode) : null;
             const guide = !manual && st.mode === 'rolling' && !learn.tour.isOn() && toggleFollow && toggleFollow.checked ? focus.getGuide() : null;     // 「工程を追う」の、映している設備の説明
             const note = st.mode === 'rolling' && tel.note;         // 今の動きの説明（グリッパーの確認など）
             setText(captionText, manual ? '機器を手で動かしています。再生を押すと自動運転に戻ります。'
+                : broken ? tel.stepShortLabel + '：' + tel.note
                 : guide ? guide.name + '：' + (guide.say || String(tel.directionText || '')) : note ? note : easy ? (step.passInfo && st.mode === 'rolling' ? nameOf(step) + '：' : '') + easy : String(tel.stageLabel).replace(/^\s*(RC-)?\d+\.\s*/, ''));
             learn.tour.tick(st);
             weldTracker.update(tel, Boolean(weldModel()) && st.mode === 'rolling' && !manual && toggleStripColor && toggleStripColor.checked);
@@ -711,7 +754,7 @@
                 b.classList.toggle('is-active', active);
                 b.setAttribute('aria-pressed', String(active));
             });
-            monitor.update(st, st.mode === 'roll_change' ? 'ロール組替' : nameOf(st.steps[st.stepIndex]));
+            monitor.update(st, st.mode === 'roll_change' ? 'ロール組替' : broken ? '板破断' : nameOf(st.steps[st.stepIndex]));
 
             const active = tel.activeEquipment || [];
             const key = active.join(',');

@@ -397,7 +397,7 @@
     }
 
     global.ZRM.theory = Object.freeze({
-        PAGES: Object.freeze([ROLLING, TENSION, MOTOR]), clean: clean, fmt: fmt, influence: influence, liveStands: liveStands,
+        PAGES: Object.freeze([ROLLING, TENSION, MOTOR, global.ZRM.theoryDrive.PAGE]), clean: clean, fmt: fmt, influence: influence, liveStands: liveStands,
         pressure: pressure, solveForce: solveForce, phases: phases, park: park, iqFor: iqFor, E: E
     });
 })(window);

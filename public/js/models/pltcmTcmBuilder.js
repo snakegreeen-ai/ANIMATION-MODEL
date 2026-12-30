@@ -165,6 +165,7 @@
         const drives = new THREE.Group();
         const rcRoot = new THREE.Group();
         const standList = [];
+        const frames = [];
         const rollChangerUnits = [];
         const spray = [];
         const jetMat = new THREE.MeshBasicMaterial({ color: 0x8ed8f5, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
@@ -323,9 +324,10 @@
             g.add(shutterDoor);
             housingMeshes.push(shutterDoor);
             f.add(post(0.06, 1.25, mats.safetyOrange, hw - 0.20, 5.40, E.z - 0.20, 18));
-            f.add(box(0.60, 0.40, 0.02, Z.makeSignMaterial(['F' + (st + 1) + ' STD'], '#1f3a5a', '#ffffff', 0.60, 0.40), 0, 5.35, E.z + 0.085));
+            f.add(box(0.60, 0.40, 0.02, Z.makeSignMaterial([(st + 1) + 'STD'], '#1f3a5a', '#ffffff', 0.60, 0.40), 0, 5.35, E.z + 0.085));
             Z.compactGroup(f);
             g.add(f);
+            frames.push(f);
             tcm.add(g);
 
             // --- 主機駆動（ピニオンスタンド・自在継手スピンドル・主電動機） ---
@@ -389,6 +391,7 @@
         Z.compactGroup(jets);
         jets.children.forEach(function (m) { m.castShadow = m.receiveShadow = false; });
         spray.push(jets);
+        Z.mergeParallelGroups(frames);      // 動かない付属品は、5スタンド分を1組にまとめて描く
         ['wedgeBlock', 'wedgeFixed'].forEach(function (k) { Z.mergeParallelGroups(standList.map(function (st) { return st[k]; })); });
         Z.compactGroup(drives);
         tag(tcm, 'pltcm_tcm');

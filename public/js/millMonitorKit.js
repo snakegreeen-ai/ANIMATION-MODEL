@@ -19,7 +19,7 @@
     // kf: 変形抵抗(MPa) / stiff: ミル剛性(kN/mm) / share: 荷重の割合 / draft: 圧下の割合（板厚が決まっていない時）
     const MILLS = Object.freeze({
         zrm: Object.freeze({ title: 'ZRM 20段ミル リバース圧延', names: ['20段ミル'], high: [20], kf: 950, stiff: 5200, share: [1], width: 1240 }),
-        pltcm: Object.freeze({ title: 'PLTCM 5スタンド タンデム圧延', names: ['#1', '#2', '#3', '#4', '#5'], high: [6, 6, 6, 6, 6], kf: 720, stiff: 5000, share: [0.94, 1, 0.97, 0.95, 0.90], draft: Z.PLTCM_DRAFT, width: 1240 }),
+        pltcm: Object.freeze({ title: 'PLTCM 5スタンド タンデム圧延', names: ['1STD', '2STD', '3STD', '4STD', '5STD'], high: [6, 6, 6, 6, 6], kf: 720, stiff: 5000, share: [0.94, 1, 0.97, 0.95, 0.90], draft: Z.PLTCM_DRAFT, width: 1240 }),
         cgl: Object.freeze({ title: 'CGL 調質圧延', names: ['SPM'], high: [4], kf: 420, stiff: 4500, share: [1], width: 1240 }),
         hsm: Object.freeze({ title: '熱延 粗・仕上圧延', names: ['R1', 'R2', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'], high: [2, 4, 4, 4, 4, 4, 4, 4, 4], hot: true, kf: 150, stiff: 6000, share: [1, 1, 1, 0.98, 0.92, 0.80, 0.72, 0.60, 0.50], width: 1240 })
     });

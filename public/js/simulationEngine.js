@@ -185,6 +185,7 @@
         }
 
         function restart(newSteps) {
+            if (brk.isOn()) brk.clear();
             state.steps = newSteps;
             state.mode = 'rolling';
             state.stepIndex = 0;
@@ -244,6 +245,7 @@
             if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= state.steps.length) {
                 return false;
             }
+            if (brk.isOn()) brk.clear();
             state.mode = 'rolling';
             state.stepIndex = index;
             state.stepElapsed = 0;
@@ -254,7 +256,46 @@
             return true;
         }
 
+        const brk = global.ZRM.createStripBreakControl({
+            line: 'zrm', state: state,
+            kit: function () { return models && models.stripBreak || null; },
+            redraw: function (dt) { applyRollingVisuals(dt); },
+            prepare: function (kit) {
+                const p = state.steps[state.stepIndex].passInfo;
+                const d = p && p.dir < 0 ? -1 : 1;
+                kit.setPath([[0, PASSLINE_Y], [d * DEF_X, PASSLINE_Y]], d);
+            },
+            hide: function (flag) {
+                const cs = models && models.coilAndStrip;
+                const p = state.steps[state.stepIndex] && state.steps[state.stepIndex].passInfo;
+                if (!cs || !flag) return;
+                (p && p.dir < 0 ? cs.segDefLToMill : cs.segMillToDefR).hide();
+                cs.updateFlowArrows(0, 0, 0, 0, 1);
+            },
+            setGap: function (k) { if (models && models.mill) models.mill.setRollGapOffset(0.055 * k); },
+            setCoolant: function (flag) { if (models && models.mill) models.mill.setCoolantSpraysVisible(flag); },
+            isReverse: function () { const p = state.steps[state.stepIndex].passInfo; return Boolean(p && p.dir < 0); },
+            done: function () {}
+        });
+        /** 板破断の模擬を始める。圧延していない工程からは、圧延している工程へ移ってから始める */
+        function startStripBreak() {
+            if (state.mode !== 'rolling') return false;
+            const d = brk.getInfo();
+            if (!(state.steps[state.stepIndex].type === 'rolling')) {
+                const i = state.steps.findIndex(function (s) { return s.type === d.step; });
+                if (i < 0 || !jumpToStep(i)) return false;
+                state.stepElapsed = state.steps[i].durationSec * d.at;
+            }
+            state.manualOverrides = {};
+            applyVisualState(0);
+            brk.begin();
+            applyVisualState(0);
+            emitChange();
+            return true;
+        }
+
         function startRollChange() {
+            if (brk.isOn()) brk.clear();
             state.mode = 'roll_change';
             state.rollChangeElapsed = 0;
             state.isPlaying = true;
@@ -299,6 +340,7 @@
         }
 
         function reset() {
+            if (brk.isOn()) brk.clear();
             state.mode = 'rolling';
             state.stepIndex = 0;
             state.stepElapsed = 0;
@@ -351,6 +393,12 @@
                 return;
             }
 
+            if (brk.isOn()) {
+                if (simDt > 0 && brk.step(simDt)) { applyVisualState(0); emitChange(); return; }
+                if (simDt > 0) { applyManualOverrides(); applyReelGuides(); if (models && models.signal) models.signal.setLamp('red'); }
+                return;
+            }
+
             const step = state.steps[state.stepIndex];
             if (!step) return;
 
@@ -372,6 +420,9 @@
             if (state.mode === 'roll_change') {
                 const progress = Math.max(0, Math.min(1, state.rollChangeElapsed / state.rollChangeDuration));
                 applyRollChangeVisuals(progress);
+            } else if (brk.isOn()) {
+                brk.draw(0);
+                if (models && models.signal) models.signal.setLamp('red');
             } else {
                 applyRollingVisuals(simDt);
             }
@@ -416,7 +467,6 @@
                 const w = { remain: 0.15, web: 0, swap: Math.max(0, Math.min(1, ov.zrmPaperSwap)) };
                 models.interleave.setPose({ ltr: w, rtr: w }, {});
             }
-            if (ov.zrmPendantSwing !== undefined && models.pendants) models.pendants.setSwing(ov.zrmPendantSwing);
             if (mill) {
                 if (ov.splitHousingLift !== undefined) mill.setSplitHousingLift(ov.splitHousingLift);
                 if (ov.millDoorOpen !== undefined) mill.setDoorOpenRatio(ov.millDoorOpen);
@@ -1011,9 +1061,8 @@
                 cs.rtrCoil.setRadius(rRtrFinal);
             }
             applyInterleave();
-            if (models && models.pendants) {
-                models.pendants.setSwing(0);
-                models.pendants.setLamp(tel.lineSpeedMpm >= 100 ? 'green' : 'amber');
+            if (models && models.signal) {
+                models.signal.setLamp(tel.lineSpeedMpm >= 100 ? 'green' : 'amber');
             }
         }
 
@@ -1057,12 +1106,7 @@
             const mill = models.mill;
             const rc = models.rollChanger;
             const cs = models.coilAndStrip;
-            if (models.pendants) {
-                // 扉を開ける前に操作盤を振り分け、扉が閉まってから戻す
-                models.pendants.setSwing(lerp(0, 1, span(p, 0.02, 0.12)));
-                if (p > 0.975) models.pendants.setSwing(lerp(1, 0, span(p, 0.975, 1)));
-                models.pendants.setLamp('red');
-            }
+            if (models.signal) models.signal.setLamp('red');
 
             // 帯鋼は通板したまま張力をかけて止め、ワークロールだけを入れ替える
             if (cs) cs.updateFlowArrows(0, 0, 0, 0, 1);
@@ -1148,6 +1192,8 @@
             setInterleave: setInterleave,
             jumpToStep: jumpToStep,
             startRollChange: startRollChange,
+            startStripBreak: startStripBreak,
+            stripBreak: brk,
             setHousingType: setHousingType,
             setManualOverride: setManualOverride,
             clearManualOverrides: clearManualOverrides,

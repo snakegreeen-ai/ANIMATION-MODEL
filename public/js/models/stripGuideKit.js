@@ -210,16 +210,18 @@
         });
         [-w / 2 + 0.25, w / 2 - 0.25].forEach(function (x) { const b = Z.makeIBeam(T.legZ * 2 + 0.3, 0.34, 0.24, 0.03, 0.02, mats.frameBlue, 'z'); b.position.set(x, y - 0.18, 0); g.add(b); });
         // 床・屋根・側壁（上流側は床近くまでガラス）
-        g.add(box(w, 0.14, d, mats.darkSteel, 0, y + 0.07, 0), box(w + 0.5, 0.22, d + 0.3, mats.darkSteel, -0.10, y + 2.62, 0));
-        g.add(box(0.14, 2.38, d, mats.frameTeal, w / 2 - 0.07, y + 1.32, 0));
+        const shell = new THREE.Group();
+        g.add(box(w, 0.14, d, mats.darkSteel, 0, y + 0.07, 0));
+        shell.add(box(w + 0.5, 0.22, d + 0.3, mats.darkSteel, -0.10, y + 2.62, 0));
+        shell.add(box(0.14, 2.38, d, mats.frameTeal, w / 2 - 0.07, y + 1.32, 0));
         [-1, 1].forEach(function (s) {
-            g.add(box(w, 0.80, 0.14, mats.frameTeal, 0, y + 0.54, s * (d / 2 - 0.07)), box(w, 0.30, 0.14, mats.frameTeal, 0, y + 2.36, s * (d / 2 - 0.07)));
-            [-w / 2 + 0.07, 0.35].forEach(function (x) { g.add(box(0.12, 2.38, 0.14, mats.frameTeal, x, y + 1.32, s * (d / 2 - 0.07))); });
+            shell.add(box(w, 0.80, 0.14, mats.frameTeal, 0, y + 0.54, s * (d / 2 - 0.07)), box(w, 0.30, 0.14, mats.frameTeal, 0, y + 2.36, s * (d / 2 - 0.07)));
+            [-w / 2 + 0.07, 0.35].forEach(function (x) { shell.add(box(0.12, 2.38, 0.14, mats.frameTeal, x, y + 1.32, s * (d / 2 - 0.07))); });
         });
-        g.add(box(0.12, 0.22, d, mats.frameTeal, -w / 2 + 0.06, y + 0.24, 0), box(0.10, 0.10, d, mats.frameTeal, -w / 2 + 0.05, y + 1.02, 0));
+        shell.add(box(0.12, 0.22, d, mats.frameTeal, -w / 2 + 0.06, y + 0.24, 0), box(0.10, 0.10, d, mats.frameTeal, -w / 2 + 0.05, y + 1.02, 0));
         const glass = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.24, depthWrite: false, roughness: 0.12 });
-        g.add(box(0.04, 2.10, d - 0.30, glass, -w / 2 + 0.06, y + 1.42, 0));
-        [-1, 1].forEach(function (s) { g.add(box(w - 0.5, 1.30, 0.04, glass, -0.1, y + 1.58, s * (d / 2 - 0.07))); });
+        shell.add(box(0.04, 2.10, d - 0.30, glass, -w / 2 + 0.06, y + 1.42, 0));
+        [-1, 1].forEach(function (s) { shell.add(box(w - 0.5, 1.30, 0.04, glass, -0.1, y + 1.58, s * (d / 2 - 0.07))); });
         // 操作卓・椅子（運転者は上流側を向く）
         const k = -w / 2 + 0.86;
         g.add(box(0.56, 0.70, d * 0.70, mats.panelCabinet, k, y + 0.49, 0), box(0.62, 0.05, d * 0.72, mats.darkSteel, k, y + 0.86, 0));
@@ -241,8 +243,12 @@
         Z.compactGroup(g);
         Z.tagEquipment(g, id);
         root.add(g);
+        Z.operatorRooms.addShell(g, shell, id);
+        Z.operatorRooms.addDeskPanel(g, mats, { line: 'pltcm', id: id, w: 2.0, at: [k + 0.12, y + 0.99, 0], ry: Math.PI / 2 });
+        // 通信箱は下流側の壁。光ケーブルは、板の通り道を避けて駆動側の柱に沿って上げる
+        Z.operatorRooms.addRoomNet(root, mats, { line: 'pltcm', at: [T.x + w / 2 - 0.14, y + 1.42, -0.85], ry: -Math.PI / 2, down: [T.x + w / 2 - 0.45, -T.legZ - 0.2] });
         // 溶接点の接近と板の速度を見る画面（運転者は上流側を向く）
-        ['track', 'trend'].forEach(function (page, q) { Z.millMonitor.addPanel(root, mats, { line: 'pltcm', page: page, w: 0.72, h: 0.45, at: [T.x + k - 0.14, y + 1.14, (q ? -1 : 1) * 0.42], ry: Math.PI / 2, id: id }); });
+        ['track', 'trend'].forEach(function (page, q) { Z.millMonitor.addPanel(root, mats, { line: 'pltcm', page: page, w: 0.72, h: 0.45, at: [T.x + k - 0.16, y + 1.22, (q ? -1 : 1) * 0.42], ry: Math.PI / 2, id: id }); });
         return g;
     }
 

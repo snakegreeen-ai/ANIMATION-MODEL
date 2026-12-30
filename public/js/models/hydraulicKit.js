@@ -15,6 +15,7 @@
         high: Object.freeze({ name: '高圧油', mpa: 28, pipe: 0xa82a20, flow: 0xff6a4a, speed: 1.5, span: 0.55 }),
         low: Object.freeze({ name: '低圧油', mpa: 14, pipe: 0xb8761a, flow: 0xffd24a, speed: 1.0, span: 0.55 }),
         ret: Object.freeze({ name: '戻り油', mpa: 0.5, pipe: 0x2a56a0, flow: 0x7fb4ff, speed: 0.7, span: 0.70 }),
+        lube: Object.freeze({ name: '軸受給油', mpa: 0.2, pipe: 0x55812c, flow: 0xc9ff7a, speed: 0.6, span: 0.55 }),
         air: Object.freeze({ name: '空気', mpa: 0.5, pipe: 0x4fa9bd, flow: 0xd8fbff, speed: 2.2, span: 0.42 })
     });
     const ORDER = Object.freeze(Object.keys(KINDS));
@@ -245,7 +246,7 @@
         if (!signs[key]) signs[key] = Z.makeSignMaterial([text], bg, '#ffffff', w, h);
         return signs[key];
     }
-    const SIGN_BG = Object.freeze({ high: '#b3261e', low: '#b46a00', air: '#1d7f95' });
+    const SIGN_BG = Object.freeze({ high: '#b3261e', low: '#b46a00', lube: '#456b1f', air: '#1d7f95' });
 
     /**
      * ポンプユニット（油タンク・ポンプ・逆止弁・フィルター・クーラー・アキュムレーター）。

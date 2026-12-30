@@ -59,6 +59,8 @@
         let isFloor1Transparent = false;
         let isElecWallTransparent = false;
         let isDimOthers = true;
+        const rooms = global.ZRM.operatorRooms;
+        const deskListeners = [];   // 運転室の操作デスクのボタンを押した時の通知先
         let focusOnPick = false;    // 1回のクリックでも機器へ視点を寄せるか（通常はダブルクリックで寄せる）
         let showLabels = false;
         const selectListeners = [];
@@ -107,6 +109,9 @@
             lineModels.forEach(function (m) { m.setElecWallTransparent(isElecWallTransparent); });
         }
 
+        /** 運転室の壁・屋根・窓を透かす */
+        function setRoomTransparent(flag) { rooms.setClear(flag); }
+
         function setDimOthers(flag) {
             isDimOthers = Boolean(flag);
             applyHighlightStyles();
@@ -138,6 +143,7 @@
         }
 
         function applyHighlightStyles() {
+            rooms.release();
             allEquipmentMeshes.forEach(function (mesh) {
                 const eqId = mesh.userData.equipmentId;
                 if (eqId === 'mill_housing') return;
@@ -149,6 +155,7 @@
                 if (isHousingTransparent) m.setHousingTransparent(true);
                 if (isElecWallTransparent) m.setElecWallTransparent(true);
             });
+            rooms.refresh();
         }
 
         function selectEquipment(eqId, shouldFocusCamera) {
@@ -171,6 +178,7 @@
                 if (eq.floorContext === 'electrical' && !isElecWallTransparent) {
                     setElecWallTransparent(true);
                 }
+                if (rooms.hasRoom(eq.id)) setRoomTransparent(true);
             }
 
             applyHighlightStyles();
@@ -183,7 +191,8 @@
                 fn(eq, {
                     housingTransparent: isHousingTransparent,
                     floor1Transparent: isFloor1Transparent,
-                    elecWallTransparent: isElecWallTransparent
+                    elecWallTransparent: isElecWallTransparent,
+                    roomTransparent: rooms.isClear()
                 });
             });
             return true;
@@ -193,6 +202,7 @@
         function canHit(mesh) {
             const u = mesh.userData;
             if (u.pickBlock) return true;
+            if (u.passClick) return false;
             return !u.noPick && !(isHousingTransparent && u.equipmentId === 'mill_housing') && Boolean(EQUIPMENT_MAP[u.equipmentId]);
         }
         /** 画面の位置で最初に当たる部品 { object, distance }。無ければ null */
@@ -217,6 +227,9 @@
             const hit = hitAt(e.clientX, e.clientY);
             const data = hit ? hit.object.userData : null;
             if (!data || data.pickBlock) { lastClick.id = null; return; }
+            // 運転室の操作デスクのボタン。押した時は機器の選択を変えない
+            const key = data.deskKeyAt ? data.deskKeyAt(raycaster.ray.at(hit.distance, new THREE.Vector3())) : null;
+            if (key) { lastClick.id = null; deskListeners.forEach(function (fn) { fn(key); }); return; }
             const hitEqId = data.equipmentId;
             const now = performance.now();
             const twice = lastClick.id === hitEqId && now - lastClick.time < DOUBLE_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 8;
@@ -309,6 +322,10 @@
             setHousingTransparent: setHousingTransparent,
             setFloor1Transparent: setFloor1Transparent,
             setElecWallTransparent: setElecWallTransparent,
+            setRoomTransparent: setRoomTransparent,
+            getRoomTransparent: rooms.isClear,
+            /** 運転室の操作デスクのボタンが押された時に呼ばれる fn(ボタンの種類) */
+            onDesk: function (fn) { if (typeof fn === 'function') deskListeners.push(fn); },
             setDimOthers: setDimOthers,
             setGhost: setGhost,
             setShowLabels: setShowLabels,

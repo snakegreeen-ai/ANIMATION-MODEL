@@ -172,6 +172,7 @@
         link('b1', 'lv', tr2, find('lv_in'), 4);
         ['vvvf', 'mcc', 'dist', 'drv_aux'].forEach(function (type) { all(type).forEach(function (p) { toWall('lv', p, T[type].b1.lv, EXIT.lv); }); });
         ['prot', 'drv_ctl'].forEach(function (type) { all(type).forEach(function (p) { link('b1', 'lv', ctlPower, p, 1); }); });
+        all('drv_wcu').forEach(function (p) { link('b1', 'lv', find('dist'), p, 2); });
         // 中間階：制御電源・制御信号・通信
         const net = find('net');
         const receivers = all('plc_io').concat(all('ry'));

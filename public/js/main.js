@@ -61,6 +61,11 @@
         const R = Z.sessionResume;
         const run = R.createRunGuard();
         const saved = R.load();
+        const away = Z.stopLog.createAwayWatch();
+        const place = function () { return saved ? { line: saved.line, step: saved.step } : {}; };
+        const discarded = document.wasDiscarded === true;
+        if (discarded) Z.stopLog.add(Object.assign({ kind: 'discard' }, place()));
+        else if (run.crashed) Z.stopLog.add(Object.assign({ kind: 'crash' }, place()));
         if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
         const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
         const sharedMats = Z.createMaterials();
@@ -83,11 +88,21 @@
             logistics: Z.buildZrmLogistics(zrmRoot, mats),
             details: Z.buildZrmDetails(zrmRoot, mats, millModel),
             fluid: Z.buildZrmFluidPower(zrmRoot, mats),
+            motorLube: Z.buildZrmMotorLube(zrmRoot, mats),
             facility: Z.buildZrmFacility(zrmRoot, mats),
             interleave: Z.buildZrmInterleave(zrmRoot, mats),
-            pendants: Z.buildZrmPendants(zrmRoot, mats),
+            signal: Z.buildZrmSignalLamps(zrmRoot, mats),
             elec: Z.buildElecRooms(zrmRoot, mats, 'zrm', Z.ZRM_LAYOUT)
         };
+        models.reelPhoto = Z.createReelPhotoCells(zrmRoot, mats, {
+            id: 'zrm_por_photo', x: Z.ZRM_LAYOUT.POR_X, reelY: Z.ZRM_LAYOUT.REEL_Y, r: Z.ZRM_LAYOUT.COIL_R, width: 1.24,
+            zHeight: Z.ZRM_LAYOUT.REEL_PHOTO.height, zWidth: Z.ZRM_LAYOUT.REEL_PHOTO.width, coil: models.coilAndStrip.entryTransferCoil
+        });
+        models.stripBreak = Z.createStripBreak(zrmRoot, mats, {
+            line: 'zrm', thick: Z.ZRM_LAYOUT.STRIP_HT * 2, mirror: true, path: [[0, Z.ZRM_LAYOUT.PASS_Y], [Z.ZRM_LAYOUT.DEFLECTOR_X, Z.ZRM_LAYOUT.PASS_Y]]
+        });
+        Z.operatorRooms.addFiberRoutes(zrmRoot, Z.ZRM_LAYOUT, 'zrm');
+        Z.addFieldPanels(zrmRoot, Z.ZRM_LAYOUT, 'zrm');
         buildingModel.setElecWallTransparent = models.elec.setWallTransparent;
 
         const pltcmModel = Z.buildPltcmLine(sceneMgr.scene, Z.createLinePaints(sharedMats, 'pltcm'));
@@ -255,7 +270,8 @@
         }
         const loweredText = '負荷を下げるため、画質を1段軽くしました（「表示設定」で戻せます）。';
         if (saved && !run.giveUp()) {
-            if (resume(saved) && run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : '') + (lowered ? loweredText : ''));
+            if (resume(saved) && discarded) uiCtrl.showNotice('ブラウザがメモリーの節約のために休ませていた画面を読み直し、続きから再開しました。');
+            else if (run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : '') + (lowered ? loweredText : ''));
         } else {
             const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
             if (run.giveUp()) uiCtrl.showNotice('続けて止まったため、最初から始めました。' + (uiCtrl.learn.lastPlace() ? '見学・学習の続きは「学ぶ」の「前回の続きから」で見られます。' : '') + (lowered ? loweredText : ''));
@@ -271,14 +287,39 @@
             else tell();
         }
 
-        const reload = function () { saveRecord(); window.location.reload(); };
+        const reload = function () {
+            saveRecord();
+            logStop('reload');
+            if (lostAway) run.close();                      // 離れている間の停止は、異常終了に数えない
+            window.location.reload();
+        };
+        let lostAway = false;
+        let lostAt = 0;
+        let lastLost = -Infinity;
+        /** 止まった時の記録。後から「表示設定」の「停止の記録」で確かめられる */
+        function logStop(kind, sec) {
+            const st = active.engine.state;
+            return Z.stopLog.add({ kind: kind, line: activeLineId, step: st.mode === 'rolling' ? st.stepIndex : null, away: away.seconds(), sec: sec === undefined ? null : sec });
+        }
+        away.onBack(function () { sceneMgr.wake(); });
         gpu = Z.createGpuGuard(sceneMgr.renderer.domElement, {
-            onLost: function () { saveRecord(); uiCtrl.hideNotice(); document.body.classList.add('is-gpu-lost'); },
+            onLost: function () {
+                lostAway = away.isAway();
+                lostAt = Date.now();
+                logStop('lost');
+                saveRecord();
+                uiCtrl.hideNotice();
+                document.body.classList.add('is-gpu-lost');
+            },
             onRestored: function () {
                 sceneMgr.restoreGpu();
-                const low = sceneMgr.pipeline.lowerQuality();
+                logStop('restored', (Date.now() - lostAt) / 1000);
+                // 離れている間の停止（スリープや画面の消灯）は、描画の重さが原因ではない。画質を下げても防げないので、そのまま続ける
+                lostAway = lostAway || away.isAway();
+                const low = !lostAway && sceneMgr.pipeline.lowerQuality();
+                lastLost = Date.now();
                 document.body.classList.remove('is-gpu-lost');
-                uiCtrl.showNotice('描画装置が一度止まりましたが、復帰しました。' + (low ? loweredText : ''));
+                uiCtrl.showNotice(lostAway ? '画面を離れている間に描画が止まったため、描き直しました。続きから再開します。' : '描画装置が一度止まりましたが、復帰しました。' + (low ? loweredText : ''));
             },
             canReload: function () { return run.getFails() < 2; },   // 読み直しの繰り返しを防ぐ
             reload: reload
@@ -286,9 +327,12 @@
         const reloadBtn = document.getElementById('btn-gpu-reload');
         if (reloadBtn) reloadBtn.addEventListener('click', reload);
         Z.app.gpuGuard = gpu;
+        Z.createStopLogView(document.getElementById('btn-stop-log'), document.getElementById('stoplog-dialog'), document.getElementById('stoplog-body'), function () { return Z.renderInfoOf(sceneMgr); });
+        Z.app.away = away;
         Z.app.saveRecord = saveRecord;
         Z.app.resume = resume;
 
+        const SLOW_MS = 2000;               // 1コマがこれより長くかかったら記録する
         let prevTime = performance.now();
         let uiAccum = 0;
         let saveAccum = 0;
@@ -307,7 +351,7 @@
         /** 準備を少し進めて、一度手を離す。窓がほかの窓の後ろに隠れ、画面の更新が間引かれている間も進む */
         function pump() {
             pumping = !gpu.isLost() && sceneMgr.preparer.step();
-            if (pumping) setTimeout(pump, 0);
+            if (pumping) setTimeout(pump, sceneMgr.preparer.isWaiting() ? 30 : 0);
         }
 
         function getActiveState() { return active.engine.state; }
@@ -326,6 +370,7 @@
             const maxFps = sceneMgr.controls.isMoving() ? 0 : sceneMgr.pipeline.getPreset().maxFps;
             if (maxFps && now - prevTime < 1000 / maxFps - 4 && !preparing && !sceneMgr.isDirty()) return;
             const dt = Math.min(0.1, Math.max(0, (now - prevTime) / 1000));
+            if (now - prevTime > SLOW_MS && !gpu.isLost() && !away.isAway() && Date.now() - lastLost > SLOW_MS) logStop('slow', (now - prevTime) / 1000);
             prevTime = now;
             if (gpu.isLost()) return;                       // 画面が出ない間は工程を進めない
             try {
@@ -354,6 +399,7 @@
             sceneMgr.setRoomLamps(active.elec.getLamps());
             sceneMgr.setHotGlow(active.getGlow ? active.getGlow(sceneMgr.controls.target.x) : null);
             Z.fluidPower.update(dt, getActiveState());
+            Z.updateReelPhotoCells();
             Z.millMonitor.update(dt, sceneMgr.camera, activeLineId, getActiveState());
             sceneMgr.render();
 

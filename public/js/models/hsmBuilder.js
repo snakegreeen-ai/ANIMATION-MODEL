@@ -109,6 +109,8 @@
         function setStock(x, y, z) { stock = isFinite(x + y + z) ? [x, y, z] : null; }
 
         const transparent = Z.setMeshesTransparent;
+        Z.operatorRooms.addFiberRoutes(root, L, 'hsm');
+        Z.addFieldPanels(root, L, 'hsm');
         return {
             setStock: setStock, getStock: function () { return stock; },
             fluid: fluid,

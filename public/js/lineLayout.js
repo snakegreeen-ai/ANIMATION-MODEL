@@ -15,9 +15,12 @@
     // ------------------------------------------------------------
     // ZRM（20段リバースミル）
     // ------------------------------------------------------------
+    /** 現場の盤の置き場所。op: 機側操作盤、rio: リモートI/O盤。どちらも操作側（+Z）を向く */
+    const panels = function (op, rio) { return Object.freeze({ op: Object.freeze(op.map(Object.freeze)), rio: Object.freeze(rio.map(Object.freeze)) }); };
     const ZRM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         REEL_Y: PASS_Y - POR_DROP - 0.88,       // ペイオフリールの芯（上巻き）。満巻コイルの上端が、パスラインの少し下になる高さ
+        REEL_PHOTO: Object.freeze({ height: 1.90, width: 3.40 }),        // リール装入用 PHOTO CELL の光を通すZ（下ろし終える位置、幅・奥行き用）
         LIFT_Y: 1.10,           // コイルカーが、スキッドを越える時のコイル芯の高さ
         POR_DRIVE_DX: 0.45,     // ペイオフリールの電動機を、リール芯から上流へずらす量（軸後端の油圧シリンダーを避ける）
         TR_Y: 0.75,             // 左右テンションリールの芯（下巻き。デフロールの芯より約0.6 m低い）
@@ -55,7 +58,10 @@
         CRANE_RAIL_Y: 8.68,     // クレーンレール上面
         CARRIER_IN_X: -18.35,   // シャトル台車の受渡し位置（入側・出側）
         CARRIER_OUT_X: 10.0,
-        CARRIER_CY: 1.19        // シャトル台車上のコイル中心高さ
+        CARRIER_CY: 1.19,       // シャトル台車上のコイル中心高さ
+        MOTOR_LUBE: Object.freeze({ x: -1.6, y: -4.0, z: -12.3 }),      // 主電動機の軸受給油装置（地下）
+        ROOM_NET: Object.freeze([-0.17, 5.00, 10.05]),                  // 運転室の通信箱（光変換器・HUB）。+X を向く
+        FIELD_PANELS: panels([], [[-9.4, 9.6], [6.3, 9.5]])             // 現場の機側操作盤とリモートI/O盤の [x, z]
     });
 
     // ------------------------------------------------------------
@@ -82,6 +88,7 @@
         TOP_ROLL_X: -31.72, MERGE_X: -30.35, HOLD_X: -31.80,
         TABLE_X: Object.freeze([-37.45, -36.35, -35.25, -34.15]),       // 上段のプロセッサーからシャーまで、板を支えるテーブルロール
         DECK: Object.freeze({ x0: -42.45, x1: -33.55, y: 2.55, half: 1.62, cols: Object.freeze([-41.90, -40.05, -36.05, -33.95]) }),     // 上段の床
+        REEL_PHOTO: Object.freeze({ height: 2.88, width: 1.95 }),        // リール装入用 PHOTO CELL の光を通すZ（高さ用＝待機位置、幅・奥行き用）
         WAIT_GAP: 0.57,         // 次のコイルの先端が待つ位置（合流ロール=DEFロールの芯から上流へ m）
         // PHOTO CELL。lanes: 各レーンの [プロセッサーの前, 後, シャーの出側] のX、stopE: DEFロールの手前（合流部の終わりから上流へ m。待つ先端が光を0.13 mさえぎる）
         PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-40.80, -38.00, -32.06]), Object.freeze([-35.60, -33.42, -32.08])]), stopE: 1.05 })
@@ -92,6 +99,9 @@
 
     const PLTCM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
+        MOTOR_LUBE: Object.freeze({ x: 75.0, y: -4.12, z: -9.6 }),       // 主電動機・張力リールの軸受給油装置（地下）
+        ROOM_NET: Object.freeze([62.94, 6.82, 14.84]),                   // TCM手前の運転室の通信箱。+X を向く
+        FIELD_PANELS: panels([[-23.1, 3.5], [31.0, 3.7], [74.9, 4.7]], [[-21.8, 3.5], [32.4, 3.7]]),
         BUILDING: Object.freeze({ xMin: -59, xMax: 100, zMin: -16, zMax: 16 }),
         COIL_R: ENTRY_COIL_R,
         MANDREL_R: 0.254,
@@ -233,6 +243,8 @@
 
     const CGL_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
+        ROOM_NET: Object.freeze([37.64, 4.82, 9.22]),                    // 中央運転室の通信箱。+X を向く
+        FIELD_PANELS: panels([[-24.0, 3.5], [32.4, 4.4], [84.0, 4.3]], [[-22.7, 3.5], [31.0, 4.4], [82.6, 4.3]]),
         HT: HT,
         BUILDING: Object.freeze({ xMin: -59, xMax: dn(117), zMin: -16, zMax: 16, highX0: 11.4, highX1: 46.0, eave: 12.4, ridgeY: 14.6, highEave: 21.0, highRidgeY: 23.2 }),
         COIL_R: 0.84,
@@ -349,6 +361,8 @@
 
     const HSM_LAYOUT = Object.freeze({
         TABLE_Y: 0.95,          // テーブルローラー上面（帯鋼の下面）
+        ROOM_NET: Object.freeze([6.14, 6.02, 12.22]),                   // 仕上運転室の通信箱。+X を向く
+        FIELD_PANELS: panels([[-46.9, 4.2], [-22.3, 4.2], [2.4, 4.2]], [[-45.5, 4.2], [-20.9, 4.2], [1.0, 4.2]]),
         TABLE_R: 0.16,
         BUILDING: Object.freeze({ xMin: -97, xMax: 100, zMin: -22, zMax: 16, eave: 12.6, ridgeY: 15.0, ridgeZ: -3 }),
         SLAB_T: HSM_SLAB_T, SLAB_L: HSM_SLAB_L, SLAB_W: 1.24,
@@ -401,6 +415,8 @@
         }),
         STOVES: Object.freeze({ x: Object.freeze([-52.0, -48.6, -45.2]), z: -9.4, r: 1.15, h: 9.2 }),
         SKIP: Object.freeze({ x0: -45.0, y0: -1.1, x1: -35.6, y1: 16.6, z: -1.5 }),
+        ROOM_NET: Object.freeze([36.64, 5.72, -8.02]),      // 連続鋳造運転室の通信箱。+X を向く
+        FIELD_PANELS: panels([[14.0, 4.7], [40.0, 5.2]], [[15.4, 4.7], [41.4, 5.2]]),
         TRACK_Z: 3.2,           // 溶銑台車の軌道
         TORPEDO_BF_X: -27.0,    // 出銑を受ける位置
         TORPEDO_BOF_X: -11.4,   // 注銑位置

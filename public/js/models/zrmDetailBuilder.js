@@ -297,43 +297,17 @@
         finish(scene, brk, 'reel_brake_encoder');
 
         // ------------------------------------------------------------
-        // 11. ミル前操作デスク・非常停止・回転灯
+        // 11. 非常停止ボタン（運転は2階の運転室で行うため、現場に操作デスクは置かない）
         // ------------------------------------------------------------
         const desk = new THREE.Group();
-        const dg = new THREE.Group();
-        dg.position.set(3.55, 0, 2.85);
-        dg.add(box(1.35, 0.82, 0.52, mats.panelPaint, 0, 0.45, 0));
-        const top = box(1.40, 0.05, 0.62, mats.panelPaint, 0, 0.93, 0.04);
-        top.rotation.x = 0.30;
-        dg.add(top);
-        dg.add(box(1.35, 0.55, 0.10, mats.panelPaint, 0, 1.22, -0.21));
-        [-0.36, 0.36].forEach(function (x) {
-            Z.millMonitor.addPanel(dg, mats, { line: 'zrm', page: x < 0 ? 'mill' : 'track', w: 0.50, h: 0.3125, at: [x, 1.27, -0.135] });
-        });
-        for (let r = 0; r < 3; r++) {
-            for (let i = 0; i < 11; i++) {
-                const mt = [mats.ledGreen, mats.galvSteel, mats.ledAmber, mats.lineWhite][(i + r) % 4];
-                const b = post(0.017, 0.03, mt, -0.55 + i * 0.11, 0.985 - (r - 1) * 0.038, 0.05 + (r - 1) * 0.125, 12);
-                b.rotation.x = 0.30;
-                dg.add(b);
-            }
-        }
-        const joy = tube([0.60, 0.97, 0.10], [0.60, 1.13, 0.06], 0.012, mats.galvSteel, 10);
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), mats.hoseRubber);
-        knob.position.set(0.60, 1.14, 0.06);
-        dg.add(joy, knob);
-        desk.add(dg);
-        // 積層表示灯
-        [[mats.ledRed, 1.72], [mats.ledAmber, 1.80], [mats.ledGreen, 1.88]].forEach(function (l) { desk.add(post(0.035, 0.075, l[0], 4.12, l[1], 2.66, 18)); });
-        desk.add(post(0.014, 0.22, mats.galvSteel, 4.12, 1.60, 2.66, 10));
         // 非常停止ポスト
-        [[-3.4, 2.4], [3.0, 7.9], [-10.5, 1.9], [10.5, 1.9]].forEach(function (p) {
+        [[-3.4, 2.4], [3.4, 2.4], [3.0, 7.9], [-10.5, 1.9], [10.5, 1.9]].forEach(function (p) {
             desk.add(post(0.045, 1.05, mats.safetyYellow, p[0], 0.525, p[1], 14));
             desk.add(box(0.20, 0.24, 0.14, mats.safetyYellow, p[0], 1.14, p[1]));
             desk.add(zroll(0.045, 0.05, mats.ledRed, p[0], 1.14, p[1] + 0.09, 20));
             desk.add(box(0.22, 0.02, 0.22, mats.darkSteel, p[0], 0.01, p[1]));
         });
-        finish(scene, desk, 'mill_operator_desk');
+        finish(scene, desk, 'zrm_estop');
 
         // ------------------------------------------------------------
         // 12. ロール保管ラック（WR / 1st IMR / 2nd IMR）

@@ -2,6 +2,7 @@
  * V13 描画装置（GPU）の停止からの復帰
  * 停止中は運転を進めずに待ち、復帰したら失われた反射・影を作り直す。
  * 一定時間たっても戻らない時は、ページを読み直して続きから再開する。
+ * V30 画面を離れている間に止まった時は、戻った時から待ち始める（以前は、戻った直後に待たず読み直すことがあった）。
  */
 (function (global) {
     'use strict';
@@ -31,6 +32,7 @@
                 if (call(o.canReload)) call(o.reload);
             }, wait);
         }
+        global.document.addEventListener('visibilitychange', function () { if (lost && !global.document.hidden) arm(); });
         canvas.addEventListener('webglcontextlost', function (e) {
             e.preventDefault();                 // これを省くと、ブラウザは復帰を試みない
             if (lost) return;

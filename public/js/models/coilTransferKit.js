@@ -98,6 +98,11 @@
         tag(carsRoot, o.ids.cars);
         root.add(carsRoot);
         const carCoils = porX.map(function (x) { return coilAt(x, CY, WZ); });
+        // リールへ差し込む時の高さ・幅・奥行きを測る PHOTO CELL（入側だけ）
+        const reelPhoto = o.ids.reelPhoto ? o.reels.map(function (r, i) {
+            return Z.createReelPhotoCells(root, mats, { id: o.ids.reelPhoto, x: r.x, reelY: r.y, r: R, zHeight: o.photoZ.height, zWidth: o.photoZ.width, coil: carCoils[i], width: 1.24 });
+        }) : [];
+        Z.mergeParallelGroups(reelPhoto.map(function (p) { return p.fixed; }));      // 動かない支柱は1組にまとめて描く
 
         /** 横行台車上のコイルに受け台が触れる昇降量（0〜1） */
         const carTouch = cars.map(function (c, i) { return (Z.saddleApexFor(CY, R) - c.low) / (clear[i] - c.low); });
@@ -124,6 +129,7 @@
             transferCar: transferCar,
             transferCoil: transferCoil,
             carCoils: carCoils,
+            reelPhoto: reelPhoto,
             cars: cars,
             carTouch: carTouch,
             setCarPose: setCarPose,
@@ -209,7 +215,7 @@
 
         const ts = createTransferSystem(root, mats, U, {
             reels: [L.POR1, L.POR2], stationX: ST[3], wbSide: -1, trench: L.TRENCH, z: WZ, cy: CY, r: R,
-            half: L.PIT_HALF_W, pitDepth: L.ENTRY_PIT_DEPTH, ids: ids
+            half: L.PIT_HALF_W, pitDepth: L.ENTRY_PIT_DEPTH, ids: ids, photoZ: L.ENTRY_LINE.REEL_PHOTO
         });
         return Object.assign(ts, {
             crane: crane,

@@ -280,6 +280,17 @@
         Z.tagEquipment(cc, data.id + '_building');
         contents.add(cc);
 
+        // 純水冷却装置とドライブ盤をつなぐ天井配管（1Fの物なので、1Fの盤と同じ組に入れる）
+        const wcu = data.panels.filter(function (p) { return p.type === 'drv_wcu'; })[0];
+        const water = Z.elecCoolingKit.buildPipes(data.panels);
+        if (water) {
+            const wg = new THREE.Group();
+            [[water.matte, em.matte], [water.metal, em.metal]].forEach(function (q) { wg.add(plain(new THREE.Mesh(q[0], q[1]))); });
+            wg.children.forEach(function (m) { delete m.userData.noPick; });
+            Z.tagEquipment(wg, wcu.id);
+            floors[1].add(wg);
+        }
+
         const aux = new THREE.Group();
         [[auxShapes.matte, em.matte], [auxShapes.metal, em.metal]].forEach(function (q) { const mesh = plain(new THREE.Mesh(q[0], q[1])); delete mesh.userData.noPick; aux.add(mesh); });
         Z.tagEquipment(aux, data.id + '_aux');

@@ -22,7 +22,7 @@
         // ============================================================
         const ch = Z.buildEntryHandling(root, mats, U, L, {
             crane: 'pltcm_entry_crane', yard: 'pltcm_coil_yard', wb: 'pltcm_entry_wb', cutter: 'pltcm_band_cutter',
-            transfer: 'pltcm_skid_transfer', cars: 'pltcm_entry_cars'
+            transfer: 'pltcm_skid_transfer', cars: 'pltcm_entry_cars', reelPhoto: 'pltcm_por_photo'
         });
         const setCarPose = ch.setCarPose;
 

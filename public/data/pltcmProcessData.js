@@ -163,7 +163,7 @@
                 id: 'pltcm_rc_1',
                 type: 'rc_shutter_open',
                 shortLabel: 'RC1.ミル停止＆シャッター全開・フロアプレート下降',
-                label: '圧延ライン停止・クーラント停止 → F1〜F5 全5STDの縦型保護シャッターを上方へ全開し、ミル前のフロアプレートをピットの底へ下げる',
+                label: '圧延ライン停止・クーラント停止 → 1STD〜5STD の全スタンドの縦型保護シャッターを上方へ全開し、ミル前のフロアプレートをピットの底へ下げる',
                 durationSec: 5.0,
                 activeEquipment: ['pltcm_tcm', 'pltcm_tcm_roll_clamp', 'pltcm_tcm_cobble_guard', 'pltcm_tcm_bur_balance', 'pltcm_hpu_low', 'pltcm_tcm_roll_changer', 'pltcm_tcm_floor_plate', 'pltcm_mill_pinch', 'pltcm_shear_pinch', 'pltcm_pulpit']
             },

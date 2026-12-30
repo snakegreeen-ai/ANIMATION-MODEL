@@ -18,7 +18,7 @@
         const U = ctx.unitsEntry;
 
         const ch = Z.buildEntryHandling(root, mats, U, L, {
-            crane: 'cgl_entry_crane', yard: 'cgl_coil_yard', wb: 'cgl_entry_wb', cutter: 'cgl_band_cutter', transfer: 'cgl_entry_transfer', cars: 'cgl_entry_cars'
+            crane: 'cgl_entry_crane', yard: 'cgl_coil_yard', wb: 'cgl_entry_wb', cutter: 'cgl_band_cutter', transfer: 'cgl_entry_transfer', cars: 'cgl_entry_cars', reelPhoto: 'cgl_por_photo'
         });
         const E = L.ENTRY_LINE;
         const por1Ctrl = U.buildPor({ spot: L.POR1, coilR: L.COIL_R, passY: E.PASS1, floorY: E.DECK.y, tower: true, lane: 1, id: 'cgl_por1' });

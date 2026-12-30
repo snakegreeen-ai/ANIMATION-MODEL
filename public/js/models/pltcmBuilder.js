@@ -34,6 +34,7 @@
         Z.buildPltcmTcmDetails(root, mats, md);
         md.guards = Z.buildPltcmTcmGuards(root, mats, md);
         const fluid = Z.buildPltcmFluidPower(root, mats, md);
+        Z.buildPltcmMotorLube(root, mats);
         const pd = Z.buildPltcmProcessDetails(root, mats);
         const weldTreat = Z.buildWeldTreatment(root, mats, pd.weldHead, L.WELDER_X, L.WELD_Y);
         const exitCover = Z.buildPltcmExitCover(root, mats, ctx.housingMeshes);
@@ -382,6 +383,8 @@
         setTcmShutters(0);
         setTcmActuators({ hydRollGap: 0.55 });
 
+        Z.operatorRooms.addFiberRoutes(root, L, 'pltcm');
+        Z.addFieldPanels(root, L, 'pltcm');
         return {
             root: root,
             facility: { roofGroup: facility.roofGroup, updateView: function (camera) { facility.updateView(camera); ctx.steelFrame.updateView(camera); } },
@@ -488,6 +491,7 @@
             setTcmShutters: setTcmShutters,
             getClosedEnclosure: getClosedEnclosure,
             setTcmActuators: setTcmActuators,
+            stripBreak: md.stripBreak, hideMillStrip: md.hideMillStrip,
             setRollChangerPose: setRollChangerPose,
             setRollChangerState: setRollChangerState,
             setStripGeometryByWeld: setStripGeometryByWeld,
