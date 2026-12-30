@@ -265,7 +265,8 @@
                 </label>
                 <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
                 <label class="check-wrap" data-for-line="pltcm cgl steel hsm" title="オンの間、次の材料をつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
-                <button type="button" id="btn-strip-break" class="btn-secondary" data-for-line="zrm pltcm" title="圧延中に板が切れた時の動きを、発生から再開まで見ます。終わると元の工程へ戻ります">板破断</button>
+                <button type="button" id="btn-strip-break" class="btn-secondary" data-for-line="zrm pltcm" title="高速で圧延している時に板が切れた動きを、発生から再開まで見ます。終わると元の工程へ戻ります">高速破断</button>
+                <button type="button" id="btn-strip-break-low" class="btn-secondary" data-for-line="zrm pltcm" title="低い速度で動かしている時に板が切れた動きを、発生から再開まで見ます。終わると元の工程へ戻ります">低速破断</button>
                 <button type="button" id="btn-roll-change" class="btn-secondary" data-for-line="zrm pltcm cgl hsm">ロール組替</button>
             </div>
         </div>

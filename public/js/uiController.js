@@ -488,7 +488,9 @@
         // ------------------------------------------------------------
         const btnPlay = $('btn-play-pause');
         const btnRollChange = $('btn-roll-change');
-        const btnStripBreak = $('btn-strip-break');
+        const breakButtons = [[$('btn-strip-break'), 'high'], [$('btn-strip-break-low'), 'low']].filter(function (b) { return b[0]; });
+        let breakView = null;           // 板破断を始めた時の視点
+        let breakNear = false;          // 板破断の視点を、折れ重なりへ寄せたか
         const speedSelect = $('speed-select');
         const passCountSelect = $('pass-count-select');
         const toggleRepeat = $('toggle-repeat');
@@ -567,6 +569,7 @@
                 prev: function () { return press('btn-prev'); }, next: function () { return press('btn-next'); },
                 slow: function () { return shift(-1); }, fast: function () { return shift(1); },
                 roll: function () { return press('btn-roll-change'); }, brk: function () { return press('btn-strip-break'); },
+                brkLow: function () { return press('btn-strip-break-low'); },
                 reset: function () { return press('btn-reset'); },
                 estop: function () { simEngine.setPlaying(false); updateUI(); return true; }
             }[key]();
@@ -576,14 +579,18 @@
             simEngine.reset();
             updateUI();
         });
-        on(btnStripBreak, 'click', function () {
-            if (typeof simEngine.startStripBreak !== 'function') return;
-            learn.tour.release();
-            if (!simEngine.startStripBreak()) return;
-            followedStep = simEngine.state.steps[simEngine.state.stepIndex];
-            goView(simEngine.stripBreak.getView());
-            switchRightTab('monitor');
-            updateUI();
+        breakButtons.forEach(function (b) {
+            on(b[0], 'click', function () {
+                if (typeof simEngine.startStripBreak !== 'function') return;
+                learn.tour.release();
+                if (!simEngine.startStripBreak(b[1])) return;
+                followedStep = simEngine.state.steps[simEngine.state.stepIndex];
+                breakNear = false;
+                breakView = simEngine.stripBreak.getView();
+                goView(breakView);
+                switchRightTab('monitor');
+                updateUI();
+            });
         });
         on(btnRollChange, 'click', function () {
             if (typeof simEngine.startRollChange !== 'function') return;
@@ -731,11 +738,20 @@
                 setText(btnRollChange, changing ? 'ロール組替中' : 'ロール組替');
             }
             const broken = st.mode === 'strip_break';
-            if (btnStripBreak) {
-                btnStripBreak.classList.toggle('is-active', broken);
-                btnStripBreak.disabled = st.mode !== 'rolling';
-                setText(btnStripBreak, broken ? '板破断中' : '板破断');
+            breakButtons.forEach(function (b) {
+                const on1 = broken && st.breakKind === b[1];
+                b[0].classList.toggle('is-active', on1);
+                b[0].disabled = st.mode !== 'rolling';
+                setText(b[0], simEngine.stripBreak ? Z.STRIP_BREAK.kindOf(b[1]).name + (on1 ? '中' : '') : b[0].textContent);
+            });
+            // 機械が止まって点検に入ったら、折れ重なりの所へ寄る。利用者が視点を動かしていた時と、機器を選んでいる時は動かさない
+            const near = broken && simEngine.stripBreak.phase().index >= 3;
+            if (near && !breakNear && breakView && st.isPlaying && !interactionMgr.getSelectedId()) {
+                const c = sceneMgr.camera.position;
+                if (Math.hypot(c.x - breakView.pos[0], c.y - breakView.pos[1], c.z - breakView.pos[2]) < 0.25) goView(simEngine.stripBreak.getView());
             }
+            if (!broken) breakView = null;
+            breakNear = near;
             updateSteps(st);
             if ($('btn-prev')) $('btn-prev').disabled = st.mode !== 'rolling' || st.stepIndex === 0;
             if ($('btn-next')) $('btn-next').disabled = st.mode !== 'rolling' || st.stepIndex >= st.steps.length - 1;

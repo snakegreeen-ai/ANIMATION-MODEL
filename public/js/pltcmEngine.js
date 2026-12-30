@@ -125,25 +125,37 @@
             line: 'pltcm', state: state,
             kit: function () { return model && model.stripBreak || null; },
             redraw: function (dt) { drawStep(dt); },
-            prepare: function () {},
+            prepare: function (kit) {
+                const p = model.getBreakPath();
+                kit.setPath(p.points, 1, p.reel);
+            },
+            fullMpm: function () { 
+                // 圧延機の入側の速さを、薄くなった分だけ速くした出側の速さ
+                const t = state.telemetry;
+                return global.ZRM.PLTCM_SPEED.LIMIT.mill * 60 * (t.hInMm > 0 && t.hOutMm > 0 ? t.hInMm / t.hOutMm : 1);
+            },
+            spin: function (ds) { if (model && ds > 0) model.rotateTr(1, model.getTrLine().mandrel, ds); },
             hide: function (flag) { if (model) model.hideMillStrip(flag); },
             // 開ける時は、ロール組替と同じように上下のロールを離す
             setGap: function (k) { if (model && k > 0) model.setTcmActuators({ hydRollGap: 0.6 - 0.15 * k, passlineWedge: 0.55, release: k }); },
             setCoolant: function (flag) { if (model) model.updateCoolantAndFume(0, flag); },
             done: function () {}
         });
-        /** 板破断の模擬を始める。圧延していない工程からは、圧延している工程へ移ってから始める */
-        function startStripBreak() {
+        /**
+         * 板破断の模擬を始める。kind: 'high'=高速破断、'low'=低速破断。
+         * 圧延していない時と、板が張力リールにつながっていない時（コイルの切替中）は、圧延している工程へ移ってから始める
+         */
+        function startStripBreak(kind) {
             if (state.mode !== 'rolling') return false;
             const d = brk.getInfo();
-            if (!(state.telemetry.rollingForceKn > 0 && state.telemetry.lineSpeedMpm > 0)) {
+            if (!(state.telemetry.rollingForceKn > 0 && state.telemetry.lineSpeedMpm > 0) || (model && !model.getTrLine().attached)) {
                 const i = state.steps.findIndex(function (s) { return s.type === d.step; });
                 if (i < 0 || !jumpToStep(i)) return false;
                 state.stepElapsed = state.steps[i].durationSec * d.at;
             }
             state.manualOverrides = {};
             applyVisualState(0);
-            brk.begin();
+            brk.begin(kind);
             applyVisualState(0);
             emitChange();
             return true;
