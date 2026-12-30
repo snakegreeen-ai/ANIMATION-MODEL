@@ -15,7 +15,7 @@
 
     const HIGH = F([
         P('snap', 2, '板破断の発生と圧下の開放', '圧延機のロールの真下で板が切れました。張力計の値が一瞬で落ちるので、制御装置は板破断と判断し、すぐに圧下を開けます。先に進んでいた板（先行材）は、リールに引かれて飛ぶように後ろへ抜けます。'),
-        P('stop', 7, 'リールの巻き取りと急停止', 'リールは重く、高速で回っているため、すぐには止まりません。先行材を端まで巻き取り、切れた端を振り回しながら回り続けます。後から来る板（後行材）は行き場を失い、大きく折れ重なります。'),
+        P('stop', 7, 'リールの巻き取りと急停止', 'リールは重く、高速で回っているため、すぐには止まりません。先行材を端まで巻き取り、切れた端を振り回しながら回り続けます。後から来る板（後行材）は次の設備の手前でつかえ、大きく折れ重なります。'),
         P('hold', 3, '停止と保持', '全部の駆動が止まりました。圧下は開けたまま、クーラントを止め、リールはブレーキで押さえます。'),
         CHECK,
         P('cut', 5, '折れ重なった板の切断', '後行材のかたまりを切り離します。先行材はもう巻き取られているので、リールをゆっくり回し、はね出した端をコイルへ押さえます。'),
@@ -37,35 +37,42 @@
     /**
      * mpm: 破断した時の速さの上限（null は、その工程の圧延速度のまま）
      * reel: 先行材の動き。reach=端がリールへ届くまでの秒数、または metres=止まるまでに動く長さ。hold=速さを保つ秒数、stop=リールが止まる秒数
-     * heap: 後行材の折れ重なり { w:流れ方向の幅, h:高さ, loop:1つの輪の大きさ, n:輪の数, slack:圧延機の手前のたるみ }（m）
+     * heap: 後行材の折れ重なり { fill:空いた場所の幅のうち使う割合, h:高さ, loop:1つの輪の大きさ, n:輪の数, slack:圧延機の手前のたるみ }（m）
      * whip: 切れた端の跳ね（m）、flap: 巻き取った後、コイルから飛び出す端の高さ（m）
      */
     const KINDS = F({
         high: F({
             key: 'high', name: '高速破断', PHASES: HIGH, TOTAL: total(HIGH), mpm: null,
-            reel: F({ reach: 2.0, hold: 3.6, stop: 8.4 }), heap: F({ w: 2.0, h: 1.55, loop: 0.27, n: 10.5, slack: 0.24 }), whip: 0.5, flap: 0.55
+            reel: F({ reach: 2.0, hold: 3.6, stop: 8.4 }), heap: F({ fill: 1, h: 1.55, loop: 0.27, n: 11.5, slack: 0.20 }), whip: 0.5, flap: 0.55
         }),
         low: F({
             key: 'low', name: '低速破断', PHASES: LOW, TOTAL: total(LOW), mpm: 60,
-            reel: F({ metres: 3.3, hold: 1.5, stop: 5 }), heap: F({ w: 1.05, h: 0.8, loop: 0.2, n: 5.5, slack: 0.08 }), whip: 0.10, flap: 0.10
+            reel: F({ metres: 4.35, hold: 1.5, stop: 5 }), heap: F({ fill: 0.72, h: 0.8, loop: 0.17, n: 5.5, slack: 0.08 }), whip: 0.10, flap: 0.10
         })
     });
     const LINES = F({
         // step: 圧延していない時に押された場合に移る工程、bite: 破断する位置（ロールの真下）、heap: 折れ重なりの始まり、
         // slack: 圧延機の手前でたるむ範囲、box: 屑箱 [x, z]（流れ方向のX。ZRMの逆転圧延では左右を反対にする）
+        // room: 折れ重なってよい場所 [高さY, 上流側X, 下流側X]。コブルガード・計測器・水切り・シャー・次の圧延機に当たらない範囲（高さの間は直線でつなぐ）
+        // free: 先行材の端がはね上がってよい場所 [上流側X, 下流側X, 高さ]。ほかの所では、設備のすき間を平らに通る
+        // reelRoom: リールの芯から、端がはね出してよい半径、press: 案内ロールなどに押し付けられる向き [中心の角度, 片側の幅]（度。0=下流、90=上）
         // reels: 巻き取り側のリールの機器ID [正転, 逆転]
         // view: 破断から停止まで（圧延機からリールまで入る）、near: 点検から後（折れ重なりに寄る）
         zrm: F({
-            step: 'rolling', at: 0.5, bite: 0, heap: 1.72, slack: F([-3.7, -1.75]), droop: 0.10, box: F([2.2, 3.5]),
+            step: 'rolling', at: 0.5, bite: 0, heap: 2.98, slack: F([-3.83, -2.98]), droop: 0.03, reelRoom: 1.05, press: F([F([-90, 45]), F([145, 40])]),
+            room: F([F([1.65, 2.98, 3.82]), F([2.34, 2.98, 3.82]), F([2.50, 2.55, 3.82])]),
+            free: F([F([2.98, 3.85, 0.35]), F([4.22, 4.52, 0.25]), F([5.35, 6.1, 0.20])]), box: F([2.2, 3.5]),
             view: F({ pos: F([8.4, 3.7, 7.9]), target: F([4.4, 1.2, 0]), xray: true }),
-            near: F({ pos: F([5.5, 3.5, 3.9]), target: F([2.5, 1.65, 0.1]), xray: true }),
+            near: F({ pos: F([6.1, 3.6, 3.9]), target: F([3.0, 1.85, 0.1]), xray: true }),
             ids: F(['mill_housing', 'wr_rolls', 'line_sensors', 'zrm_estop', 'operator_pulpit']), reels: F(['rtr', 'ltr']),
             place: 'ミルのロール直下'
         }),
         pltcm: F({
-            step: 'steady_and_prep2', at: 0.45, bite: 69, heap: 65.05, slack: F([61.2, 63.3]), droop: 0.12, box: F([66.75, 4.2]),
+            step: 'steady_and_prep2', at: 0.45, bite: 69, heap: 66.62, slack: F([62.15, 63.6]), droop: 0.03, reelRoom: 0.98, press: F([F([-90, 45])]),
+            room: F([F([1.65, 66.62, 68.12])]),
+            free: F([F([76.9, 77.4, 0.15]), F([78.0, 80.2, 0.45])]), box: F([66.75, 4.2]),
             view: F({ pos: F([89, 7.0, 8.0]), target: F([78.6, 1.2, 0]), xray: true }),
-            near: F({ pos: F([67.1, 3.5, 4.6]), target: F([65.9, 1.75, 0]), xray: true }),
+            near: F({ pos: F([66.6, 3.5, 4.4]), target: F([67.2, 2.0, 0]), xray: true }),
             ids: F(['pltcm_tcm', 'pltcm_tcm_cobble_guard', 'pltcm_pulpit']), reels: F(['pltcm_carousel_tr', 'pltcm_carousel_tr']),
             place: '5STDのロール直下'
         })

@@ -1,5 +1,5 @@
 /**
- * V31 追加テスト：板破断の作り直し（ロール直下での破断、圧下の即時開放、先行材のリールへの巻き取り、後行材の折れ重なり、高速・低速の2種類）
+ * V31・V32 追加テスト：設備を突き抜けないこと（V32 `N-272`）、板破断の作り直し（ロール直下での破断、圧下の即時開放、先行材のリールへの巻き取り、後行材の折れ重なり、高速・低速の2種類）
  * test_suite.js の runAllTests から呼ばれる（単独では動かない）
  */
 (function (global) {
@@ -128,8 +128,8 @@
                         size[k] = [b.max.x - b.min.x, b.max.y - b.min.y];
                         c.kit(l).group.traverse(function (o) { assert(!(o.userData.stripOverflow > 0), l + ': 帯鋼の点が足りません'); });
                     });
-                    assert(size.high[1] > 1.2 && size.high[0] > 1.3, l + ': 高速破断のたくれが小さいままです：' + size.high);
-                    assert(size.high[0] * size.high[1] > 1.8 * size.low[0] * size.low[1], l + ': 高速と低速の差がありません：' + JSON.stringify(size));
+                    assert(size.high[1] > 1.2 && size.high[0] > 1.0, l + ': 高速破断のたくれが小さいままです：' + size.high);
+                    assert(size.high[0] * size.high[1] > 1.6 * size.low[0] * size.low[1], l + ': 高速と低速の差がありません：' + JSON.stringify(size));
                     e.startStripBreak('high');
                 });
             });
@@ -160,6 +160,120 @@
                 Object.keys(S.KINDS).forEach(function (k) {
                     assert(S.KINDS[k].PHASES.map(function (p) { return p.key; }).join() === 'snap,stop,hold,check,cut,clear,roll,thread,resume', k + ': 段階の順が違います');
                     S.KINDS[k].PHASES.forEach(function (p) { assert(p.sec > 0 && p.name && p.text.length > 30, k + ': 説明が足りません：' + p.key); });
+                });
+            });
+        });
+
+        /**
+         * 板の線（側面から見た点列 pts）に、設備の面が tol より近づく所を探す。機器ID → [x, y] を返す
+         * zc・zh: 板の幅の中央と、幅の半分
+         */
+        const findHits = function (c, kit, pts, zc, zh) {
+            const T = c.T;
+            const tol = 0.018;
+            const size = 0.1;
+            const cell = {};
+            const b = [Infinity, -Infinity, Infinity, -Infinity];
+            pts.forEach(function (p) {
+                b[0] = Math.min(b[0], p[0]); b[1] = Math.max(b[1], p[0]); b[2] = Math.min(b[2], p[1]); b[3] = Math.max(b[3], p[1]);
+                for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = (Math.floor(p[0] / size) + i) + ',' + (Math.floor(p[1] / size) + j); (cell[k] = cell[k] || []).push(p); }
+            });
+            const v = [0, 1, 2].map(function () { return new T.Vector3(); });
+            const M = new T.Matrix4();
+            const B = new T.Box3();
+            const out = {};
+            const scene = c.app.sceneMgr.scene;
+            scene.updateMatrixWorld(true);
+            scene.traverseVisible(function (o) {
+                if (!o.isMesh || !o.geometry.attributes.position) return;
+                let id = null;
+                for (let q = o; q; q = q.parent) { if (q === kit.group) return; if (!id && q.userData.equipmentId) id = q.userData.equipmentId; }
+                if (/strip|arrow/.test(o.name) || /building/.test(id || '') || (o.material && o.material.transparent && !id)) return;
+                if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                const g = o.geometry.attributes.position;
+                const ix = o.geometry.index;
+                const m = ix ? ix.count : g.count;
+                for (let s = 0; s < (o.isInstancedMesh ? o.count : 1); s++) {
+                    if (o.isInstancedMesh) { o.getMatrixAt(s, M); M.premultiply(o.matrixWorld); } else M.copy(o.matrixWorld);
+                    B.copy(o.geometry.boundingBox).applyMatrix4(M);
+                    if (B.max.x < b[0] - tol || B.min.x > b[1] + tol || B.max.y < b[2] - tol || B.min.y > b[3] + tol || B.max.z < zc - zh || B.min.z > zc + zh) continue;
+                    for (let t = 0; t < m; t += 3) {
+                        for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(g, ix ? ix.getX(t + k) : t + k).applyMatrix4(M);
+                        if (Math.max(v[0].x, v[1].x, v[2].x) < b[0] - tol || Math.min(v[0].x, v[1].x, v[2].x) > b[1] + tol || Math.max(v[0].y, v[1].y, v[2].y) < b[2] - tol || Math.min(v[0].y, v[1].y, v[2].y) > b[3] + tol) continue;
+                        const n = Math.min(200, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / 0.025) + 1);
+                        for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
+                            const e = i / n; const f = j / n; const h = 1 - e - f;
+                            const z = v[0].z * e + v[1].z * f + v[2].z * h;
+                            if (z < zc - zh || z > zc + zh) continue;
+                            const x = v[0].x * e + v[1].x * f + v[2].x * h;
+                            const y = v[0].y * e + v[1].y * f + v[2].y * h;
+                            const near = cell[Math.floor(x / size) + ',' + Math.floor(y / size)];
+                            if (near && near.some(function (p) { return Math.hypot(p[0] - x, p[1] - y) < tol; })) out[id || o.name || '?'] = [x.toFixed(2), y.toFixed(2)];
+                        }
+                    }
+                }
+            });
+            return out;
+        };
+        /** 帯鋼の部品を、側面から見た 2 cm おきの点列にする */
+        const lineOf = function (c, mesh) {
+            const p = mesh.geometry.attributes.position;
+            const v = new c.T.Vector3();
+            const out = [];
+            mesh.updateWorldMatrix(true, false);
+            for (let i = 0; i < p.count / 8; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+                const a = out[out.length - 1];
+                const n = a ? Math.ceil(Math.hypot(v.x - a[0], v.y - a[1]) / 0.02) : 1;
+                for (let j = 1; j < n; j++) out.push([a[0] + (v.x - a[0]) * j / n, a[1] + (v.y - a[1]) * j / n]);
+                out.push([v.x, v.y]);
+            }
+            return out;
+        };
+
+        runCase('N-272', '正常系(V32 板が設備を突き抜けない)', '折れ重なり・たるみ・切れた端が、破断から搬出まで、コブルガードや計測器などの設備に触れないこと。わざと重ねた時は見つけられること', function () {
+            withContext(function (c) {
+                const none = function (h, why) { assert(Object.keys(h).length === 0, why + '：' + JSON.stringify(h)); };
+                [['zrm', 2, 'high'], ['zrm', 2, 'low'], ['zrm', 4, 'high'], ['zrm', 7, 'high'], ['pltcm', 2, 'high'], ['pltcm', 2, 'low']].forEach(function (q) {
+                    c.app.switchLine(q[0]);
+                    const e = c.engine(q[0]);
+                    const kit = c.kit(q[0]);
+                    const m = kit.getMeshes();
+                    const name = q.join(' ');
+                    e.reset();
+                    e.jumpToStep(q[1]);
+                    e.update(3);
+                    e.startStripBreak(q[2]);
+                    let n = 0;
+                    while (['snap', 'stop', 'hold', 'check'].indexOf(e.stripBreak.phase().key) >= 0) {
+                        e.update(0.05);
+                        n += 1;
+                        const t = e.state.breakElapsed;
+                        const above = function (p) { return p[1] > 1.65 + 0.045; };        // 平らに通っている所は、支えるロールに触れてよい
+                        if (n % 20 === 0 && t > 1.5) {
+                            none(findHits(c, kit, lineOf(c, m.heap), 0, 0.6), name + ' 折れ重なり ' + t.toFixed(1) + '秒');
+                            const u = lineOf(c, m.up).filter(above);
+                            if (u.length) none(findHits(c, kit, u, 0, 0.6), name + ' たるみ');
+                        }
+                        if (n % 3 === 0 && t < 8.5 && m.tail.visible) {
+                            const w = kit.getReel();
+                            const line = lineOf(c, m.tail);
+                            const far = function (p) { return Math.hypot(p[0] - w.c[0], p[1] - w.c[1]) - w.r; };
+                            const f = line.filter(far(line[0]) < 0.7 ? function (p) { return far(p) > 0.05; } : above);
+                            if (f.length) none(findHits(c, kit, f, 0, 0.6), name + ' 切れた端 ' + t.toFixed(1) + '秒');
+                        }
+                    }
+                    if (q[0] === 'pltcm' && q[2] === 'high') {
+                        // 確かめ方の確認：V31 の位置（4STDのコブルガードの上）へずらすと、必ず見つかる
+                        const old = lineOf(c, m.heap).map(function (p) { return [p[0] - 1.57, p[1]]; });
+                        assert(findHits(c, kit, old, 0, 0.6).pltcm_tcm_cobble_guard, 'コブルガードへの突き抜けを、見つけられません');
+                    }
+                    while (e.stripBreak.phase().key !== 'clear') e.update(0.05);
+                    while (e.stripBreak.phase().key === 'clear') {
+                        e.update(0.4);
+                        const h = m.heap.parent;
+                        if (h.visible) none(findHits(c, kit, lineOf(c, m.heap), h.position.z, 0.6 * h.scale.x), name + ' 搬出');
+                    }
                 });
             });
         });

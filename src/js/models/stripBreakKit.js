@@ -25,16 +25,32 @@
     /** 折れ重なった板。q: { w: 幅, h: 高さ, loop: 輪の大きさ, n: 輪の数 }、k: 0〜1 で大きくなる。[流れ方向, 高さ] の点列 */
     function tangle(q, k, n) {
         const out = [];
-        const w = q.w;
+        const w = 1;
         const h = q.h;
         const loops = q.n;
         for (let i = 0; i <= n; i++) {
             const u = i / n;
             const a = u * loops * Math.PI * 2;
             const env = Math.min(1, u * 5) * k;
-            out.push([w * u * (1 - 0.35 * k) + q.loop * env * Math.sin(a + 0.5 * Math.sin(u * 9)), 0.02 + env * (h * Math.sin(Math.PI * Math.min(1, u * 1.05)) * 0.55 + 0.85 * q.loop * (1 - Math.cos(a * 0.92)) + 0.05 * Math.sin(u * 31))]);
+            out.push([w * u * (1 - 0.35 * k) + q.loop * env * Math.sin(a + 0.5 * Math.sin(u * 9)), 0.02 + env * Math.max(0, h * Math.sin(Math.PI * Math.min(1, u * 1.05)) * 0.55 + 0.85 * q.loop * (1 - Math.cos(a * 0.92)) + 0.05 * Math.sin(u * 31))]);
         }
         return out;
+    }
+    /** はみ出しそうな所ほど強く押し戻し、0〜1 の中に収める */
+    function squash(s) {
+        const v = (s - 0.5) * 2;
+        return 0.5 + 0.5 * v / Math.pow(1 + Math.pow(Math.abs(v), 4), 0.25);
+    }
+    /** 高さ y での、折れ重なってよい範囲 [上流側X, 下流側X] */
+    function roomAt(room, y) {
+        const last = room[room.length - 1];
+        if (!(y > room[0][0])) return [room[0][1], room[0][2]];
+        for (let i = 1; i < room.length; i++) {
+            const a = room[i - 1];
+            const b = room[i];
+            if (y <= b[0]) { const k = (y - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+        }
+        return [last[1], last[2]];
     }
     /** ちぎれた端のぎざぎざ */
     function tornEdge(mats, width) {
@@ -110,6 +126,15 @@
             }
             return out.concat(Z.cutStripPath(pts, b, s1) || []);
         }
+        /** 位置 x で、先行材の端がはね上がってよい高さ */
+        const freeAt = function (x) {
+            const v = o.mirror ? x * dir : x;
+            for (let i = 0; i < D.free.length; i++) {
+                const q = D.free[i];
+                if (v > q[0] && v < q[1]) return q[2] * Math.sqrt(Math.sin(Math.PI * (v - q[0]) / (q[1] - q[0])));
+            }
+            return 0;
+        };
         const place = function (u, p, q, flip) {
             const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
             u.position.set(p[0], p[1], 0);
@@ -122,11 +147,18 @@
             const r = reel.r + 0.008;
             const a = Math.atan2(p[1] - reel.c[1], p[0] - reel.c[0]) + reel.spin * turned / r;
             const out = [];
+            const top = Math.max(0, D.reelRoom - r);         // 扉やテーブルに当たらない高さ
             const up1 = lift * clamp01(turned / 0.6) * (0.6 + 0.4 * shake);
             for (let i = 0; i <= 30; i++) {
                 const f = 1 - i / 30;
                 const q = a + reel.spin * 1.7 * (1 - f);
-                const d = r + f * f * (up1 + 0.10 * shake * lift * Math.sin(time * 23 - f * 4));
+                // 押えロールや案内ロールの所を通る間は、コイルに押し付けられる
+                const under = D.press.reduce(function (m, w) {
+                    const c = Math.cos(q) * (o.mirror ? dir : 1) * Math.cos(w[0] * Math.PI / 180) + Math.sin(q) * Math.sin(w[0] * Math.PI / 180);
+                    const off = Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI - w[1];
+                    return Math.min(m, clamp01(off / 25));
+                }, 1);
+                const d = r + Math.min(top, f * f * (up1 + 0.10 * shake * lift * Math.sin(time * 23 - f * 4))) * under;
                 out.push([reel.c[0] + d * Math.cos(q), reel.c[1] + d * Math.sin(q)]);
             }
             return out;
@@ -151,9 +183,16 @@
             const k = clamp01(q.pile);
             heapG.visible = k > 0.01 && lift < 0.97;
             if (heapG.visible) {
-                heap.setPoints(tangle(size, k, Math.min(220, Math.round(size.n * 20))).map(function (p) { return [p[0] * dir, p[1]]; }));
-                heapG.position.set(head[0], head[1] + 0.55 * clamp01(lift / 0.35), 2.3 * clamp01((lift - 0.3) / 0.6));
-                heapG.scale.setScalar(1 - 0.45 * clamp01((lift - 0.55) / 0.4));
+                const flip = o.mirror ? dir : 1;
+                heap.setPoints(tangle(size, k, Math.min(220, Math.round(size.n * 20))).map(function (p, i) {
+                    const y = head[1] + p[1];
+                    const e = roomAt(D.room, y);
+                    const x = e[0] + squash(p[0]) * size.fill * (e[1] - e[0]);
+                    return [i ? x * flip - head[0] : 0, p[1]];
+                }));
+                // 小さく切りながら持ち上げ、上がりきってから横へ出し、屑箱へ向けて下ろす
+                heapG.position.set(head[0], head[1] + 0.55 * clamp01(lift / 0.35) - 0.40 * clamp01((lift - 0.55) / 0.3), 2.0 * clamp01((lift - 0.36) / 0.55));
+                heapG.scale.setScalar(1 - 0.45 * clamp01(lift / 0.35));
             }
             box.visible = q.box !== false;
             scrap.mesh.visible = lift > 0.9;
@@ -172,7 +211,7 @@
                     const c = Z.cutStripPath(path, sT + R * i / n, end);
                     if (!c) break;
                     const f = 1 - i / n;
-                    pts.push([c[0][0], c[0][1] + f * f * whip * Math.sin(time * 17 - f * 2.5) - D.droop * f * f]);
+                    pts.push([c[0][0], c[0][1] + f * f * Math.min(whip, freeAt(c[0][0])) * (0.5 + 0.5 * Math.sin(time * 17 - f * 2.5)) - D.droop * f * f]);
                 }
                 const rest = Z.cutStripPath(path, sT + R, end);
                 free = rest ? pts.concat(rest) : pts;
@@ -190,6 +229,8 @@
         setPose({ up: 0, pile: 0.5, run: 1, whip: 0, lift: 0, time: 0 });
         return {
             group: g, setPath: setPath, setPose: setPose, leadLength: leadLength, getReel: function () { return reel; },
+            /** 帯鋼の部品（後行材・折れ重なり・先行材） */
+            getMeshes: function () { return { up: up.mesh, heap: heap.mesh, tail: tail.mesh }; },
             show: function (flag) { g.visible = Boolean(flag); },
             /** head: 先行材の切れた端 [x, y] */
             getState: function () { return { tailHead: tail.mesh.visible ? [edges[1].position.x, edges[1].position.y] : null, heapBox: heapG.visible ? new THREE.Box3().setFromObject(heapG) : null, shown: g.visible, heap: heapG.visible, tail: tail.mesh.visible, scrap: scrap.mesh.visible, up: up.mesh.visible }; }
