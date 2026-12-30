@@ -49,7 +49,7 @@
         const WY = L.WELD_Y;
         const mg = new THREE.Group();
         const mgF = new THREE.Group();
-        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'pltcm_strip_', cellId: 'pltcm_entry_pc', por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, group: mg, fixed: mgF });
+        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'pltcm_strip_', cellId: 'pltcm_entry_pc', tableId: 'pltcm_entry_table', lifterId: 'pltcm_loop_lifter', bridleX: L.BRIDLES[0], por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, group: mg, fixed: mgF });
 
         Z.compactGroup(mgF);
         mg.add(mgF);
@@ -90,6 +90,7 @@
             laneMarks: merge.marks,
             weldGap: merge.gap,
             photoCells: merge.photoCells,
+            entryTables: merge.tables,
             setEntryGap: merge.setEntryGap,
             setWeldLoops: merge.setWeldLoops
         });

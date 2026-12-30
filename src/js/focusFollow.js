@@ -37,7 +37,7 @@
     const near = function (a) { return Math.atan2(Math.sin(a), Math.cos(a)); };       // 近い回り方へ直す
 
     /**
-     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), weldPos()（溶接点がラインに無ければ null）, cutAgo()（出側で切ってからの秒数。無ければ null）, coilsOf(id)（台車に載るコイル）, setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
+     * @param {Object} o { meshesOf(id), equipmentOf(id), viewOf(key), weldPoint(), weldPos()（溶接点がラインに無ければ null）, stockPoint()（熱延で今圧延している板の中心 [x,y,z]。無ければ null）, cutAgo()（出側で切ってからの秒数。無ければ null）, coilsOf(id)（台車に載るコイル）, setSee({xray,floor,elec}), onShot(id|'weld'|null), getSide()（札でふさがる幅の割合 0〜0.5） }
      */
     function createFocusFollower(sceneMgr, o) {
         const cam = sceneMgr.camera;
@@ -103,7 +103,8 @@
                 up: shot.up > 0 ? shot.up : 0,
                 see: { xray: Boolean(shot.xray || eq.insideMill), floor: Boolean(shot.floor || eq.floorContext === 'basement'), elec: eq.floorContext === 'electrical' },
                 // 回る機器は、部品を追うと視点も一緒に回って酔うため、動かさない
-                fixed: Boolean(shot.fixed), spin: isSpin(eq.id)
+                fixed: Boolean(shot.fixed), spin: isSpin(eq.id),
+                stock: Boolean(shot.stock)          // 圧延している板そのものを追う
             };
         }
         function centerOf(mesh, out) {
@@ -140,7 +141,7 @@
         }
         /** 動いている部品を探す。追っている部品が動いているうちは替えない */
         function look(sec) {
-            if (!frame || frame.weld || frame.fixed || frame.spin || !frame.id) return;
+            if (!frame || frame.weld || frame.fixed || frame.spin || frame.stock || !frame.id) return;
             const now = new Map();
             if (lookCoil(sec, now)) { seen = now; part = null; return; }
             let best = null;
@@ -175,6 +176,9 @@
                 const low = frame.level === null && Boolean(w && w.y < -0.3);
                 frame.dip = low ? DIP : 0;
                 frame.see = { floor: frame.floor || low, xray: frame.xray || Boolean(w && w.xray), elec: false };
+            } else if (frame.stock) {
+                const p = o.stockPoint ? o.stockPoint() : null;
+                if (p) goal.fromArray(p);           // 仕上圧延へ移って無くなった時は、最後に見た所にとどまる
             } else if (coil) {
                 // 渡し終える瞬間の位置は、入れ物が動き出す前の値を残す
                 if (!parked && (!frame.loaded || isLoaded(coil))) coil.getWorldPosition(goal);
@@ -223,7 +227,7 @@
             if (!f) return false;
             said = list[i];
             // 同じ物を続けて見せるカットでは、動かさない
-            if (frame && !held && f.id !== null && f.id === frame.id && f.off.join() === frame.off.join() && f.level === frame.level) return true;
+            if (frame && !held && f.id !== null && f.id === frame.id && !f.stock === !frame.stock && f.off.join() === frame.off.join() && f.level === frame.level) return true;
             f.low = 0;
             frame = f;
             part = coil = null;

@@ -104,8 +104,13 @@
             return glow.at;
         }
 
+        // 今圧延している1本（炉から出すスラブ〜粗バー）の中心。「工程を追う」で、板そのものを追うために使う
+        let stock = null;
+        function setStock(x, y, z) { stock = isFinite(x + y + z) ? [x, y, z] : null; }
+
         const transparent = Z.setMeshesTransparent;
         return {
+            setStock: setStock, getStock: function () { return stock; },
             fluid: fluid,
             root: root,
             layout: L,

@@ -74,7 +74,7 @@
         const D = WY - 2.20;        // 架台の高さは、パスライン2.20 mの時の値からのずれで表す
         const mg = new THREE.Group();
         const mf = new THREE.Group();
-        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'cgl_strip_', cellId: 'cgl_entry_pc', por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, clampMat: mats.rubberBelt, group: mg, fixed: mf });
+        const merge = Z.buildEntryMerge(root, mats, U, L, { prefix: 'cgl_strip_', cellId: 'cgl_entry_pc', tableId: 'cgl_entry_table', lifterId: 'cgl_loop_lifter', bridleX: L.BRIDLES.b1, por: [por1Ctrl, por2Ctrl], rolls: ctx.entryRolls, clampMat: mats.rubberBelt, group: mg, fixed: mf });
         Z.compactGroup(mf);
         mg.add(mf);
         tag(mg, 'cgl_welder');
@@ -165,7 +165,7 @@
         return Object.assign({}, ch, {
             por1Ctrl: por1Ctrl, por2Ctrl: por2Ctrl, shear1: shear1, shear2: shear2,
             porMagnets: porMagnets, setPorMagnet: function (i, v) { return porMagnets[i ? 1 : 0].set(v); },
-            setWelder: setWelder, setReelStrip: merge.setReelStrip, laneMarks: merge.marks, weldGap: merge.gap, photoCells: merge.photoCells, setEntryGap: merge.setEntryGap, setWeldLoops: merge.setWeldLoops, entryLooper: looper, entryStrips: strips,
+            setWelder: setWelder, setReelStrip: merge.setReelStrip, laneMarks: merge.marks, weldGap: merge.gap, photoCells: merge.photoCells, entryTables: merge.tables, setEntryGap: merge.setEntryGap, setWeldLoops: merge.setWeldLoops, entryLooper: looper, entryStrips: strips,
             /** 払出しレーンの帯鋼 [尾端, 先端]（0〜1）。true=全長、なし=null */
             setLaneStrips: function (a, b) { merge.lanes[0].setRange(a); merge.lanes[1].setRange(b); },
             setLaneScale: function (i, w, t, c) { merge.lanes[i ? 1 : 0].setScale(w, t, c); }
