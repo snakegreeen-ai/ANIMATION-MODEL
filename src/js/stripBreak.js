@@ -1,5 +1,5 @@
 /**
- * V30 板破断の進行。圧延の工程を、その時の位置で止めたまま、発生から再開までを順に進める。
+ * V31 板破断の進行（高速破断・低速破断）。圧延の工程を、その時の位置で止めたまま、発生から再開までを順に進める。
  * 終わると、中断した工程の続きへ戻る（止めている間、工程の時刻は進めない）。
  */
 (function (global) {
@@ -8,53 +8,77 @@
     const Z = global.ZRM = global.ZRM || {};
     const clamp01 = function (v) { return v > 0 ? (v < 1 ? v : 1) : 0; };
     const ease = function (v) { const c = clamp01(v); return c * c * (3 - 2 * c); };
+    const GAP_OPEN_SEC = 0.6;       // 破断してから、圧下が開ききるまで
+
+    /** 先行材（リール）が t 秒間に動いた長さ。hold 秒まで一定の速さで、stop 秒に止まる */
+    function pulled(r, len, t) {
+        const v = r.metres ? r.metres / ((r.hold + r.stop) / 2) : len / r.reach;
+        const s = Math.max(0, Math.min(r.stop, t));
+        const d = Math.max(0, s - r.hold);
+        return v * (s - d * d / (2 * (r.stop - r.hold)));
+    }
 
     /**
-     * o: { line, state, kit: () => 造形, redraw(dt): 止めた工程を描き直す, prepare(): 造形へ通り道を渡す,
+     * o: { line, state, kit: () => 造形, redraw(dt): 止めた工程を描き直す, prepare(kit): 造形へ通り道を渡す,
+     *      fullMpm(): 今の工程の圧延速度, spin(ds): 巻き取り側のリールだけを ds(m) 回す,
      *      hide(flag): 元の板を隠す・戻す, setGap(k): 圧下の開き 0〜1, setCoolant(flag), done(): 終わった後の後片付け }
      */
     function createStripBreakControl(o) {
         const S = Z.STRIP_BREAK;
         const D = S.LINES[o.line];
         const st = o.state;
-        let base = { speed: 0, force: 0, tIn: 0, tOut: 0 };
+        let kind = S.kindOf();
+        let base = { speed: 0, full: 0, live: 0, force: 0, tIn: 0, tOut: 0 };
         let time = 0;
+        let wound = 0;              // 先行材が動いた長さ（前回描いた時）
         st.breakElapsed = 0;
-        st.breakDuration = S.TOTAL;
+        st.breakDuration = kind.TOTAL;
 
         const isOn = function () { return st.mode === 'strip_break'; };
         /** 今の段階と、その中での進み 0〜1 */
         function phase() {
             let s = 0;
-            for (let i = 0; i < S.PHASES.length; i++) {
-                const p = S.PHASES[i];
-                if (st.breakElapsed < s + p.sec || i === S.PHASES.length - 1) return { index: i, key: p.key, def: p, k: clamp01((st.breakElapsed - s) / p.sec) };
+            const list = kind.PHASES;
+            for (let i = 0; i < list.length; i++) {
+                const p = list[i];
+                if (st.breakElapsed < s + p.sec || i === list.length - 1) return { index: i, key: p.key, def: p, k: clamp01((st.breakElapsed - s) / p.sec) };
                 s += p.sec;
             }
             return null;
         }
-        /** 板が動く速さの割合 */
+        /** 板を送る速さ（m/min） */
         function speedOf(p) {
-            if (p.key === 'snap') return 1 - 0.25 * p.k;
-            if (p.key === 'stop') return 0.75 * (1 - p.k) * (1 - 0.3 * p.k);
-            if (p.key === 'thread') return p.k < 0.95 ? 0.06 : 0;
-            if (p.key === 'resume') return 0.06 + 0.24 * p.k;
+            if (p.key === 'snap') return base.speed * (1 - 0.25 * p.k);
+            if (p.key === 'stop') return base.speed * 0.75 * (1 - p.k) * (1 - 0.3 * p.k);
+            if (p.key === 'thread') return p.k < 0.95 ? base.full * 0.06 : 0;
+            if (p.key === 'resume') return base.full * (0.06 + 0.24 * p.k);
             return 0;
         }
-        function begin() {
+        /** kindKey: 'high'（高速破断）か 'low'（低速破断）。それ以外は高速破断として扱う */
+        function begin(kindKey) {
             const t = st.telemetry;
-            base = { speed: Number(t.lineSpeedMpm) || 0, force: Number(t.rollingForceKn) || 0, tIn: Number(t.tensionInKn) || 0, tOut: Number(t.tensionOutKn) || 0 };
+            kind = S.kindOf(kindKey);
+            const live = Number(t.lineSpeedMpm) || 0;
+            const full = Math.max(live, Number(o.fullMpm()) || 0);
+            base = {
+                live: live, full: full, speed: kind.mpm ? Math.min(full, kind.mpm) : full,
+                force: Number(t.rollingForceKn) || 0, tIn: Number(t.tensionInKn) || 0, tOut: Number(t.tensionOutKn) || 0
+            };
             st.mode = 'strip_break';
+            st.breakKind = kind.key;
             st.breakElapsed = 0;
+            st.breakDuration = kind.TOTAL;
             st.isPlaying = true;
             st.manualOverrides = {};
             time = 0;
+            wound = 0;
             const kit = o.kit();
             if (kit) { o.prepare(kit); kit.show(true); }
         }
         /** 造形を片付ける。工程を移る時や、組替を始める時にも呼ぶ */
         function clear() {
             st.breakElapsed = 0;
+            st.breakKind = null;
             st.telemetry.note = '';
             const kit = o.kit();
             if (kit) kit.show(false);
@@ -65,19 +89,27 @@
         function draw(dt) {
             const p = phase();
             const v = speedOf(p);
-            o.redraw(dt * v);
+            o.redraw(base.live > 0 ? dt * v / base.live : 0);
             time += dt;
             const i = p.index;
             const kit = o.kit();
             const after = function (n) { return i > n ? 1 : i === n ? p.k : 0; };     // 段階 n の進み
-            const gap = p.key === 'resume' ? 1 - ease(p.k * 2) : ease(after(2) * 1.6);
+            // 圧下は、破断した瞬間に開き始める。戻すのは再開の時だけ
+            const gap = p.key === 'resume' ? 1 - ease(p.k * 2) : ease(st.breakElapsed / GAP_OPEN_SEC);
             if (kit) {
                 o.hide(true);
+                // 先行材：破断から停止までリールが引き、切断の段階で残りを巻き取る
+                const len = kit.leadLength();
+                const stopAt = pulled(kind.reel, len, Infinity);
+                const run = pulled(kind.reel, len, st.breakElapsed) + ease(after(4)) * Math.max(0.9, len + 0.9 - stopAt);
+                if (i < 7) o.spin(Math.max(0, run - wound - dt * v / 60));
+                wound = run;
+                const moving = 1 - clamp01(st.breakElapsed / kind.reel.stop);
                 kit.setPose({
-                    up: ease(after(7)), torn: i < 5,
-                    pile: i >= 6 ? 0 : clamp01(0.18 * after(0) + 0.82 * (1 - Math.pow(1 - after(1), 2))),
-                    tail: 0.25 * clamp01(after(0) * 1.5) + 0.75 * ease(after(4)), whip: i < 2 ? (1 - after(1)) : 0,
-                    lift: after(5), time: time
+                    heap: kind.heap, up: ease(after(7)), torn: i < 5, showTail: i < 7,
+                    pile: i >= 6 ? 0 : clamp01(0.22 * after(0) + 0.78 * (1 - Math.pow(1 - after(1), 2))),
+                    run: run, whip: kind.whip * Math.sqrt(moving), flap: kind.flap * (1 - ease(after(4))), shake: moving,
+                    lift: after(5), box: i >= 4, time: time
                 });
             }
             o.setGap(gap);
@@ -85,34 +117,40 @@
             o.setCoolant(wet);
             const t = st.telemetry;
             const pull = i === 8 ? ease(p.k) * 0.5 : 0;
-            t.stageLabel = '板破断：' + p.def.name;
+            t.stageLabel = kind.name + '：' + p.def.name;
             t.stepShortLabel = p.def.name;
-            t.directionText = '板破断（' + D.place + '）：' + p.def.name;
+            t.directionText = kind.name + '（' + D.place + '）：' + p.def.name;
             t.note = p.def.text;
-            t.progressPct = Math.round(st.breakElapsed / S.TOTAL * 100);
-            t.lineSpeedMpm = Math.round(base.speed * v);
-            t.rollingForceKn = Math.round(base.force * (i < 2 ? 1.12 - 0.5 * after(1) : i === 2 ? 0.62 * (1 - gap) : i === 8 ? 0.5 * (1 - gap) : 0));
+            t.progressPct = Math.round(st.breakElapsed / kind.TOTAL * 100);
+            t.lineSpeedMpm = Math.round(v);
+            // 荷重は、圧下が開くのと一緒に抜ける
+            t.rollingForceKn = Math.round(base.force * (i === 0 ? 1 - gap : i === 8 ? 0.5 * (1 - gap) : 0));
             // 張力は切れた瞬間に抜ける
             const drop = i === 0 ? Math.max(0, 1 - p.k * 12) : 0;
             t.tensionInKn = Math.round(base.tIn * Math.max(drop, pull));
             t.tensionOutKn = Math.round(base.tOut * Math.max(drop, pull));
             t.coolantLpm = wet ? 1200 : 0;
-            t.activeEquipment = D.ids.slice();
+            t.activeEquipment = D.ids.concat(D.reels[o.isReverse && o.isReverse() ? 1 : 0]);
         }
         /** 進める。終わったら true */
         function step(dt) {
             st.breakElapsed += dt;
-            if (st.breakElapsed < S.TOTAL) { draw(dt); return false; }
+            if (st.breakElapsed < kind.TOTAL) { draw(dt); return false; }
             st.mode = 'rolling';
             clear();
             return true;
         }
-        return { isOn: isOn, begin: begin, clear: clear, draw: draw, step: step, phase: phase, 
-            /** 破断した所を見る視点。逆転圧延の時は、左右を反対にする */
+        return {
+            isOn: isOn, begin: begin, clear: clear, draw: draw, step: step, phase: phase,
+            getKind: function () { return kind; },
+            /** 段階に合った視点。停止まではリールまで広く、点検からは折れ重なりに寄る。逆転圧延の時は、左右を反対にする */
             getView: function () {
+                const v = phase().index < 3 ? D.view : D.near;
                 const flip = function (p) { return [-p[0], p[1], p[2]]; };
-                return o.isReverse && o.isReverse() ? Object.assign({}, D.view, { pos: flip(D.view.pos), target: flip(D.view.target) }) : D.view;
-            }, getInfo: function () { return D; } };
+                return o.isReverse && o.isReverse() ? Object.assign({}, v, { pos: flip(v.pos), target: flip(v.target) }) : v;
+            },
+            getInfo: function () { return D; }
+        };
     }
 
     Z.createStripBreakControl = createStripBreakControl;

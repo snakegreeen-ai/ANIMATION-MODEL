@@ -256,29 +256,43 @@
             return true;
         }
 
+        /** 今のパスで板が進む向き（板破断で使う） */
+        function breakDir() { const s = state.steps[state.stepIndex]; return s && s.passInfo && s.passInfo.dir < 0 ? -1 : 1; }
         const brk = global.ZRM.createStripBreakControl({
             line: 'zrm', state: state,
             kit: function () { return models && models.stripBreak || null; },
             redraw: function (dt) { applyRollingVisuals(dt); },
             prepare: function (kit) {
-                const p = state.steps[state.stepIndex].passInfo;
-                const d = p && p.dir < 0 ? -1 : 1;
-                kit.setPath([[0, PASSLINE_Y], [d * DEF_X, PASSLINE_Y]], d);
+                // 入側のデフロール → ロールの真下 → 出側のデフロール → 巻き取り側のコイル
+                const d = breakDir();
+                const r = calcCoilRadius(reelFrac[d < 0 ? 'ltr' : 'rtr']);
+                const x = d < 0 ? LTR_X : RTR_X;
+                const run = trRun(x, r);
+                const c = [x, LAYOUT.TR_Y];
+                kit.setPath([[-d * DEF_X, PASSLINE_Y]].concat(run.pts), d, { c: c, r: Math.hypot(run.end[0] - c[0], run.end[1] - c[1]), spin: d });
+            },
+            fullMpm: function () { const p = state.steps[state.stepIndex].passInfo; return p ? p.speedMpm : 0; },
+            spin: function (ds) {
+                const cs = models && models.coilAndStrip;
+                const er = models && models.entryAndReels;
+                const side = breakDir() < 0 ? 'ltr' : 'rtr';
+                if (cs && ds > 0) turnReel(cs[side + 'Coil'], er && er[side + 'Reel'], calcCoilRadius(reelFrac[side]), ds, breakDir(), 1);
             },
             hide: function (flag) {
                 const cs = models && models.coilAndStrip;
-                const p = state.steps[state.stepIndex] && state.steps[state.stepIndex].passInfo;
                 if (!cs || !flag) return;
-                (p && p.dir < 0 ? cs.segDefLToMill : cs.segMillToDefR).hide();
+                cs.segDefLToMill.hide();
+                cs.segMillToDefR.hide();
+                (breakDir() < 0 ? cs.segLtrToDefL : cs.segDefRToRtr).hide();
                 cs.updateFlowArrows(0, 0, 0, 0, 1);
             },
             setGap: function (k) { if (models && models.mill) models.mill.setRollGapOffset(0.055 * k); },
             setCoolant: function (flag) { if (models && models.mill) models.mill.setCoolantSpraysVisible(flag); },
-            isReverse: function () { const p = state.steps[state.stepIndex].passInfo; return Boolean(p && p.dir < 0); },
+            isReverse: function () { return breakDir() < 0; },
             done: function () {}
         });
-        /** 板破断の模擬を始める。圧延していない工程からは、圧延している工程へ移ってから始める */
-        function startStripBreak() {
+        /** 板破断の模擬を始める。kind: 'high'=高速破断、'low'=低速破断。圧延していない工程からは、圧延している工程へ移ってから始める */
+        function startStripBreak(kind) {
             if (state.mode !== 'rolling') return false;
             const d = brk.getInfo();
             if (!(state.steps[state.stepIndex].type === 'rolling')) {
@@ -288,7 +302,7 @@
             }
             state.manualOverrides = {};
             applyVisualState(0);
-            brk.begin();
+            brk.begin(kind);
             applyVisualState(0);
             emitChange();
             return true;

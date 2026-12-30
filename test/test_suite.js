@@ -1118,6 +1118,7 @@
         global.runV28Tests(runCase, assert, getApp);
         global.runV29Tests(runCase, assert, getApp);
         global.runV30Tests(runCase, assert, getApp);
+        global.runV31Tests(runCase, assert, getApp);
     }
 
     function renderSummary() {

@@ -490,6 +490,7 @@
         const deflRoll = RL(D.x, D.y, DR + HT, -1);
 
         const trimPath = Z.trimStripPath;
+        let trLine = null;          // 今の、デフロール〜コイルの帯鋼（板破断で使う）
         /**
          * デフロール〜コイルの帯鋼。o: { mandrel:0|1, radius, angle, head }
          * head(0〜1) は新しい先端が通板されている割合（1=巻付き済み）、tail(0〜1) は切断した尾端が抜けた割合
@@ -510,6 +511,7 @@
             const a0 = list.findIndex(function (p) { return Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - r - 0.004) < 1e-4; });
             const cutList = a0 >= 0 ? list.slice(0, Math.min(list.length - 1, a0 + 4)) : list;
             const k = Number(q.tail);
+            trLine = { mandrel: i, attached: !(k > 0) && !(Number(q.head) < 0.999), points: cutList, c: c, r: r + 0.004 };
             if (k > 0) tail.setPoints(trimPath(cutList.slice().reverse(), 1 - clamp01(k)).reverse());
             else tail.setPoints(trimPath(cutList, isFinite(q.head) ? q.head : 1));
             return cutList;
@@ -552,7 +554,13 @@
             setTrLine: setTrLine,
             /** 板破断の造形。kit の表示中は、圧延機の中の元の板を隠す */
             stripBreak: Z.createStripBreak(root, mats, { line: 'pltcm', path: millPath, width: 1.2 }),
-            hideMillStrip: function (flag) { mill.mesh.visible = !flag; },
+            hideMillStrip: function (flag) { mill.mesh.visible = !flag; if (flag) tail.mesh.visible = false; },
+            /** 張力リールへ向かう帯鋼。mandrel: 巻き取っている軸、attached: 板がコイルにつながっている時 true */
+            getTrLine: function () { return { mandrel: trLine.mandrel, attached: trLine.attached && tail.mesh.visible }; },
+            /** 圧延機の手前から、巻き取り中のコイルに触れる所までの通り道と、そのリール */
+            getBreakPath: function () {
+                return { points: millPath.concat(trLine.points.slice(1)), reel: { c: trLine.c, r: trLine.r, spin: -1 } };
+            },
             setTailVisible: function (v) { tail.mesh.visible = Boolean(v); }
         });
     }

@@ -491,7 +491,7 @@
             setTcmShutters: setTcmShutters,
             getClosedEnclosure: getClosedEnclosure,
             setTcmActuators: setTcmActuators,
-            stripBreak: md.stripBreak, hideMillStrip: md.hideMillStrip,
+            stripBreak: md.stripBreak, hideMillStrip: md.hideMillStrip, getTrLine: md.getTrLine, getBreakPath: md.getBreakPath,
             setRollChangerPose: setRollChangerPose,
             setRollChangerState: setRollChangerState,
             setStripGeometryByWeld: setStripGeometryByWeld,

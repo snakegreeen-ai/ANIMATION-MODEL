@@ -53,14 +53,15 @@
         slow: Object.freeze({ label: '速度を下げる', color: '#e2a93b', role: '進む速さを1段下げます' }),
         fast: Object.freeze({ label: '速度を上げる', color: '#e2a93b', role: '進む速さを1段上げます' }),
         roll: Object.freeze({ label: 'ロール組替', color: '#8f7bd6', role: 'ロール組替を始めます' }),
-        brk: Object.freeze({ label: '板破断（模擬）', color: '#e07b1f', role: '板が切れた時の動きを始めます' }),
+        brk: Object.freeze({ label: '高速破断（模擬）', color: '#e07b1f', role: '高速で圧延中に、板が切れた時の動きを始めます' }),
+        brkLow: Object.freeze({ label: '低速破断（模擬）', color: '#e0a21f', role: '低い速度で、板が切れた時の動きを始めます' }),
         reset: Object.freeze({ label: '最初から', color: '#d5dadd', role: '最初の工程へ戻します' }),
         estop: Object.freeze({ label: '非常停止', color: '#c8322b', role: 'ラインをすぐに止めます', big: true })
     });
     const COMMON = ['start', 'stop', 'prev', 'next', 'slow', 'fast', 'reset'];
     const LINE_KEYS = Object.freeze({
-        zrm: Object.freeze(['start', 'stop', 'prev', 'next', 'slow', 'fast', 'roll', 'brk', 'reset', 'estop']),
-        pltcm: Object.freeze(['start', 'stop', 'prev', 'next', 'slow', 'fast', 'roll', 'brk', 'reset', 'estop']),
+        zrm: Object.freeze(['start', 'stop', 'prev', 'next', 'slow', 'fast', 'roll', 'brk', 'brkLow', 'reset', 'estop']),
+        pltcm: Object.freeze(['start', 'stop', 'prev', 'next', 'slow', 'fast', 'roll', 'brk', 'brkLow', 'reset', 'estop']),
         cgl: Object.freeze(COMMON.slice(0, 6).concat(['roll', 'reset', 'estop'])),
         hsm: Object.freeze(COMMON.slice(0, 6).concat(['roll', 'reset', 'estop'])),
         steel: Object.freeze(COMMON.concat(['estop']))

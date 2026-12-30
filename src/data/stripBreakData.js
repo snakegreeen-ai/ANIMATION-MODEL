@@ -1,6 +1,6 @@
 /**
- * V30 板破断の進み方と説明（ZRM・PLTCM の圧延機）
- * 秒数は見やすさのために縮めたモデル値。実際の復旧は、傷み方により数十分から数時間かかる。
+ * V31 板破断の進み方と説明（ZRM・PLTCM の圧延機）。高速破断と低速破断の2種類
+ * 秒数と動きは見やすさのためのモデル値。実際の復旧は、傷み方により数十分から数時間かかる。
  */
 (function (global) {
     'use strict';
@@ -8,31 +8,71 @@
     global.ZRM = global.ZRM || {};
     const F = Object.freeze;
     /** key: 動きの種類、sec: 秒、name: 画面に出す短い名前、text: 説明 */
-    const PHASES = F([
-        F({ key: 'snap', sec: 2.5, name: '板破断の発生', text: '圧延機の出側で板が切れました。引っ張り合っていた力が一瞬で消えるため、張力計の値が急に落ちます。制御装置はこの変化で板破断と判断します。' }),
-        F({ key: 'stop', sec: 4.5, name: '急停止', text: '圧延機とリールを同時に急減速します。止まるまでに送り込まれた板は、行き場を失って折れ重なります。止めるのが遅いほど、かたまりは大きくなります。' }),
-        F({ key: 'open', sec: 4, name: '圧下を開放', text: '折れ重なった板をかみ込み続けるとロールが傷むため、油圧で圧下を開けます。クーラントと電動機を止め、リールはブレーキで押さえます。' }),
-        F({ key: 'check', sec: 6, name: '安全の確認と点検', text: '電源と油圧を切って鍵を掛け、残っている張力や圧力が無いことを確かめてから近づきます。切れた板の端は鋭く、急に跳ねることもあります。' }),
-        F({ key: 'cut', sec: 5, name: '折れ重なった板の切断', text: 'かたまりの前後を切り離します。リール側に残った板は、低速で巻き取ります。' }),
-        F({ key: 'clear', sec: 7, name: '屑板の搬出', text: 'かたまりを取り出して屑箱へ入れます。小さな破片が残ると、次の板やロールを傷付けるため、受け皿まで調べます。' }),
-        F({ key: 'roll', sec: 5, name: 'ロールと計器の点検', text: 'ロールの表面に傷や焼き付きが無いかを見ます。傷があれば、ここでロール組替をします。板厚計や形状計、光電センサーにも板が当たっていないかを確かめます。' }),
-        F({ key: 'thread', sec: 8, name: '通板のやり直し', text: '残った板の先端を平らに切りそろえ、圧延機を開けたまま、低速で出側のリールまで通します。' }),
-        F({ key: 'resume', sec: 5, name: '低速で再開', text: '圧下を戻し、張力を少しずつ掛けて低速で動かします。異常が無ければ、中断した所から運転を続けます。' })
+    const P = function (key, sec, name, text) { return F({ key: key, sec: sec, name: name, text: text }); };
+    const CHECK = P('check', 6, '安全の確認と点検', '電源と油圧を切って鍵を掛け、残っている張力や圧力が無いことを確かめてから近づきます。切れた板の端は鋭く、急に跳ねることもあります。');
+    const THREAD = P('thread', 8, '通板のやり直し', '残った板の先端を平らに切りそろえ、圧延機を開けたまま、低速で出側のリールまで通します。');
+    const RESUME = P('resume', 5, '低速で再開', '圧下を戻し、張力を少しずつ掛けて低速で動かします。異常が無ければ、中断した所から運転を続けます。');
+
+    const HIGH = F([
+        P('snap', 2, '板破断の発生と圧下の開放', '圧延機のロールの真下で板が切れました。張力計の値が一瞬で落ちるので、制御装置は板破断と判断し、すぐに圧下を開けます。先に進んでいた板（先行材）は、リールに引かれて飛ぶように後ろへ抜けます。'),
+        P('stop', 7, 'リールの巻き取りと急停止', 'リールは重く、高速で回っているため、すぐには止まりません。先行材を端まで巻き取り、切れた端を振り回しながら回り続けます。後から来る板（後行材）は行き場を失い、大きく折れ重なります。'),
+        P('hold', 3, '停止と保持', '全部の駆動が止まりました。圧下は開けたまま、クーラントを止め、リールはブレーキで押さえます。'),
+        CHECK,
+        P('cut', 5, '折れ重なった板の切断', '後行材のかたまりを切り離します。先行材はもう巻き取られているので、リールをゆっくり回し、はね出した端をコイルへ押さえます。'),
+        P('clear', 8, '屑板の搬出', '高速で切れた時は、かたまりが大きくなります。何回かに分けて切り、取り出して屑箱へ入れます。小さな破片が残ると、次の板やロールを傷付けるため、受け皿まで調べます。'),
+        P('roll', 5, 'ロールと計器の点検', 'ロールに傷や焼き付きが無いかを見ます。高速で切れた時は傷みやすく、ここでロール組替をすることが多くあります。板厚計や形状計、光電センサーに板の端が当たっていないかも確かめます。'),
+        THREAD, RESUME
     ]);
-    const LINES = F({
-        // step: 圧延していない時に押された場合に移る工程、x: 圧延機の出口・折れ重なりの始まり・切れた端が止まる位置（流れ方向）
-        zrm: F({
-            step: 'rolling', at: 0.5, x: F([0, 1.72, 3.95]), pile: 0.85, droop: 0.10, box: F([2.2, 3.5]),
-            view: F({ pos: F([5.5, 3.5, 3.9]), target: F([2.5, 1.65, 0.1]), xray: true }),
-            ids: F(['mill_housing', 'wr_rolls', 'line_sensors', 'zrm_estop', 'operator_pulpit']),
-            place: '圧延機の出側'
+    const LOW = F([
+        P('snap', 2.5, '板破断の発生と圧下の開放', '低い速度で動かしている時に、圧延機のロールの真下で板が切れました。張力が抜けたことを見つけ、すぐに圧下を開けます。先行材は、リールに引かれてゆっくり後ろへ離れます。'),
+        P('stop', 3.5, '停止', '速度が低いので、短い距離で止まります。先行材の端は、リールへ届く前に、パスラインの上で止まります。後行材の折れ重なりも小さくて済みます。'),
+        P('hold', 3, '停止と保持', '全部の駆動が止まりました。圧下は開けたまま、クーラントを止め、リールはブレーキで押さえます。'),
+        CHECK,
+        P('cut', 6, '切断と、先行材の巻き取り', '折れ重なった所を切り離します。途中に残った先行材は、低速でリールへ巻き取ります。'),
+        P('clear', 5, '屑板の搬出', 'かたまりが小さいので、短い時間で取り出せます。小さな破片が残っていないか、受け皿まで調べます。'),
+        P('roll', 4, 'ロールと計器の点検', 'ロールの表面に傷や焼き付きが無いかを見ます。低速でも、板の端がロールに押し付けられると傷が付くことがあります。'),
+        THREAD, RESUME
+    ]);
+    const total = function (list) { return list.reduce(function (a, p) { return a + p.sec; }, 0); };
+    /**
+     * mpm: 破断した時の速さの上限（null は、その工程の圧延速度のまま）
+     * reel: 先行材の動き。reach=端がリールへ届くまでの秒数、または metres=止まるまでに動く長さ。hold=速さを保つ秒数、stop=リールが止まる秒数
+     * heap: 後行材の折れ重なり { w:流れ方向の幅, h:高さ, loop:1つの輪の大きさ, n:輪の数, slack:圧延機の手前のたるみ }（m）
+     * whip: 切れた端の跳ね（m）、flap: 巻き取った後、コイルから飛び出す端の高さ（m）
+     */
+    const KINDS = F({
+        high: F({
+            key: 'high', name: '高速破断', PHASES: HIGH, TOTAL: total(HIGH), mpm: null,
+            reel: F({ reach: 2.0, hold: 3.6, stop: 8.4 }), heap: F({ w: 2.0, h: 1.55, loop: 0.27, n: 10.5, slack: 0.24 }), whip: 0.5, flap: 0.55
         }),
-        pltcm: F({
-            step: 'steady_and_prep2', at: 0.45, x: F([64.5, 65.05, 67.75]), pile: 0.85, droop: 0.12, box: F([66.75, 4.2]),
-            view: F({ pos: F([67.1, 3.5, 4.6]), target: F([65.9, 1.75, 0]), xray: true }),
-            ids: F(['pltcm_tcm', 'pltcm_tcm_cobble_guard', 'pltcm_pulpit']),
-            place: '4STDと5STDの間'
+        low: F({
+            key: 'low', name: '低速破断', PHASES: LOW, TOTAL: total(LOW), mpm: 60,
+            reel: F({ metres: 3.3, hold: 1.5, stop: 5 }), heap: F({ w: 1.05, h: 0.8, loop: 0.2, n: 5.5, slack: 0.08 }), whip: 0.10, flap: 0.10
         })
     });
-    global.ZRM.STRIP_BREAK = F({ PHASES: PHASES, LINES: LINES, TOTAL: PHASES.reduce(function (a, p) { return a + p.sec; }, 0) });
+    const LINES = F({
+        // step: 圧延していない時に押された場合に移る工程、bite: 破断する位置（ロールの真下）、heap: 折れ重なりの始まり、
+        // slack: 圧延機の手前でたるむ範囲、box: 屑箱 [x, z]（流れ方向のX。ZRMの逆転圧延では左右を反対にする）
+        // reels: 巻き取り側のリールの機器ID [正転, 逆転]
+        // view: 破断から停止まで（圧延機からリールまで入る）、near: 点検から後（折れ重なりに寄る）
+        zrm: F({
+            step: 'rolling', at: 0.5, bite: 0, heap: 1.72, slack: F([-3.7, -1.75]), droop: 0.10, box: F([2.2, 3.5]),
+            view: F({ pos: F([8.4, 3.7, 7.9]), target: F([4.4, 1.2, 0]), xray: true }),
+            near: F({ pos: F([5.5, 3.5, 3.9]), target: F([2.5, 1.65, 0.1]), xray: true }),
+            ids: F(['mill_housing', 'wr_rolls', 'line_sensors', 'zrm_estop', 'operator_pulpit']), reels: F(['rtr', 'ltr']),
+            place: 'ミルのロール直下'
+        }),
+        pltcm: F({
+            step: 'steady_and_prep2', at: 0.45, bite: 69, heap: 65.05, slack: F([61.2, 63.3]), droop: 0.12, box: F([66.75, 4.2]),
+            view: F({ pos: F([89, 7.0, 8.0]), target: F([78.6, 1.2, 0]), xray: true }),
+            near: F({ pos: F([67.1, 3.5, 4.6]), target: F([65.9, 1.75, 0]), xray: true }),
+            ids: F(['pltcm_tcm', 'pltcm_tcm_cobble_guard', 'pltcm_pulpit']), reels: F(['pltcm_carousel_tr', 'pltcm_carousel_tr']),
+            place: '5STDのロール直下'
+        })
+    });
+    global.ZRM.STRIP_BREAK = F({
+        KINDS: KINDS, DEFAULT: 'high', LINES: LINES,
+        /** 知らない種類を渡された時は、既定（高速）を返す */
+        kindOf: function (key) { return typeof key === 'string' && Object.prototype.hasOwnProperty.call(KINDS, key) ? KINDS[key] : KINDS.high; }
+    });
 })(window);

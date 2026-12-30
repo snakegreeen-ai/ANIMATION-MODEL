@@ -144,13 +144,14 @@
                     const e = c.engine(l);
                     const st = e.state;
                     const S = c.Z.STRIP_BREAK;
+                    const K = S.KINDS.high;
                     e.reset();
                     const i = st.steps.findIndex(function (s) { return s.type === S.LINES[l].step; });
                     e.jumpToStep(i);
                     e.update(3);
                     const t0 = st.stepElapsed;
                     e.startStripBreak();
-                    assert(st.mode === 'strip_break' && st.breakDuration === S.TOTAL, l + ': 始まりません');
+                    assert(st.mode === 'strip_break' && st.breakDuration === K.TOTAL, l + ': 始まりません');
                     const seen = [];
                     let guard = 0;
                     while (st.mode === 'strip_break' && guard++ < 2000) {
@@ -160,10 +161,10 @@
                         if (st.mode !== 'strip_break') break;
                         const T = st.telemetry;
                         assert([T.lineSpeedMpm, T.rollingForceKn, T.tensionInKn, T.tensionOutKn].every(function (v) { return isFinite(v) && v >= 0; }), l + ': 値が不正です');
-                        if (st.breakElapsed > 1 && k !== 'resume' && st.breakElapsed < 40) assert(T.tensionOutKn === 0, l + ': 切れた後も張力が残っています');
+                        if (st.breakElapsed > 1 && k !== 'resume' && k !== 'thread') assert(T.tensionOutKn === 0, l + ': 切れた後も張力が残っています');
                         if (['check', 'cut', 'clear', 'roll'].indexOf(e.stripBreak.phase().key) >= 0) assert(T.lineSpeedMpm === 0, l + ': 人が近づく間に動いています');
                     }
-                    assert(seen.join() === S.PHASES.map(function (p) { return p.key; }).join(), l + ': 段階の順が違います：' + seen);
+                    assert(seen.join() === K.PHASES.map(function (p) { return p.key; }).join(), l + ': 段階の順が違います：' + seen);
                     assert(st.mode === 'rolling' && st.stepIndex === i && near(st.stepElapsed, t0, 0.3), l + ': 元の工程へ戻りません：' + [st.mode, st.stepIndex, st.stepElapsed, t0]);
                     const kit = l === 'zrm' ? c.app.models.stripBreak : c.app.pltcmModel.stripBreak;
                     assert(kit.group.visible === false && st.telemetry.note === '', l + ': 破断の造形か表示が残っています');
