@@ -121,8 +121,13 @@
             const cv = c.app.sceneMgr.renderer.domElement;
             const env = c.app.sceneMgr.scene.environment;
             const guard = c.app.gpuGuard;
+            let restoreAway = function () {};
             withStorage(c, function () {
                 pl.setQuality('standard');
+                // 試験の重い処理で時計が飛び「離れていた」と扱われるのを防ぐ（離れていた時の扱いは N-267 で確かめる）
+                const isAway = c.app.away.isAway;
+                c.app.away.isAway = function () { return false; };
+                restoreAway = function () { c.app.away.isAway = isAway; };
                 // 描画ライブラリには伝えず、アプリの見張りだけを動かす
                 const fire = function (type) {
                     const ev = new c.win.Event(type, { cancelable: true });
@@ -139,6 +144,7 @@
                 assert(c.win.localStorage.getItem('zrm.renderQuality') === 'standard', '利用者の画質の設定を書き換えました');
                 assert(!c.doc.getElementById('app-notice').hidden && c.doc.getElementById('quality-select').value === 'low', '知らせが出ません');
             });
+            restoreAway();
             assert(cv.isConnected, '描画先が失われました');
             pl.setQuality(before);
             if (saved === null) c.win.localStorage.removeItem('zrm.renderQuality'); else c.win.localStorage.setItem('zrm.renderQuality', saved);

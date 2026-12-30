@@ -11,7 +11,7 @@
         const ENGINES = { zrm: 'simEngine', pltcm: 'pltcmEngine', cgl: 'cglEngine', hsm: 'hsmEngine' };
         const MODELS = { zrm: 'models', pltcm: 'pltcmModel', cgl: 'cglModel', hsm: 'hsmModel' };
         const NEW_IDS = {
-            zrm: ['zrm_interleave', 'zrm_pendant', 'zrm_coil_shuttle'],
+            zrm: ['zrm_interleave', 'zrm_signal_lamp', 'zrm_coil_shuttle'],
             pltcm: ['pltcm_weld_treatment', 'pltcm_pickling_cover', 'pltcm_exit_cover', 'pltcm_coil_shuttle'],
             cgl: ['cgl_furnace_frame', 'cgl_entry_bridge', 'cgl_coil_shuttle'],
             hsm: ['hsm_dc_gallery']
@@ -158,29 +158,21 @@
             close(c);
         });
 
-        runCase('N-116', '正常系(V15 旋回操作盤)', 'ロール組替の扉が動く間は操作盤が振り分けられ、信号灯が運転に合わせて変わること', function () {
+        runCase('N-116', '正常系(V15 信号灯・V30 現場の操作盤を撤去)', '信号灯が運転に合わせて変わり、現場に操作用のモニターと旋回操作盤が残っていないこと', function () {
             const c = open('zrm');
-            const calls = { swing: 0, lamp: '' };
-            const real = [c.m.pendants.setSwing, c.m.pendants.setLamp];
-            c.m.pendants.setSwing = function (k) { calls.swing = k; return real[0](k); };
-            c.m.pendants.setLamp = function (n) { calls.lamp = n; return real[1](n); };
-            const door = c.m.mill.setDoorOpenRatio;
-            let ratio = 0;
-            c.m.mill.setDoorOpenRatio = function (v) { ratio = v; return door.apply(c.m.mill, arguments); };
-            try {
-                pose(c, typeAt(c, 'loading'), 0.5, 0);
-                assert(calls.lamp === 'amber' && calls.swing === 0, '段取り中の表示が違います: ' + calls.lamp);
-                pose(c, typeAt(c, 'rolling'), 0.5, 0);
-                assert(calls.lamp === 'green', '圧延中の表示が違います: ' + calls.lamp);
-                c.e.startRollChange();
-                let opened = 0;
-                for (let p = 0; p < 0.999; p += 0.004) {
-                    c.e.state.rollChangeElapsed = c.e.state.rollChangeDuration * p;
-                    c.e.update(1e-5);
-                    if (ratio > 0.02) { opened += 1; assert(calls.swing > 0.97, '扉が動いている間に操作盤が戻っています: ' + p.toFixed(3) + ' ' + calls.swing); }
-                }
-                assert(opened > 50 && calls.lamp === 'red', '組替の動きを確認できません');
-            } finally { c.m.pendants.setSwing = real[0]; c.m.pendants.setLamp = real[1]; c.m.mill.setDoorOpenRatio = door; }
+            const lamp = function () { return c.m.signal.getLamp(); };
+            pose(c, typeAt(c, 'loading'), 0.5, 0);
+            assert(lamp() === 'amber', '段取り中の表示が違います: ' + lamp());
+            pose(c, typeAt(c, 'rolling'), 0.5, 0);
+            assert(lamp() === 'green', '圧延中の表示が違います: ' + lamp());
+            c.e.startStripBreak();
+            c.e.update(0.1);
+            assert(lamp() === 'red', '板破断中の表示が違います: ' + lamp());
+            c.e.startRollChange();
+            c.e.state.rollChangeElapsed = c.e.state.rollChangeDuration * 0.5;
+            c.e.update(1e-5);
+            assert(lamp() === 'red', 'ロール組替中の表示が違います: ' + lamp());
+            assert(!c.m.pendants && !c.Z.EQUIPMENT_MAP.zrm_pendant && !c.Z.EQUIPMENT_MAP.mill_operator_desk, '現場の操作盤が残っています');
             close(c);
         });
 

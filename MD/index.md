@@ -33,10 +33,10 @@
 | `src/js/materials.js` | 約1013行 | PBR質感、CAD機械要素の部品、銘板・計量表示器・運転監視画面のテクスチャ。 |
 | `src/js/geometryKit.js` | 約484行 | V5 面取り箱/円柱、静止部品の結合（`compactGroup`/`mergeDirect`）、小物の影の除外、ホース・はしご・グレーチング・ポンプ・タンク等の共通部品。 |
 | `src/js/materialRealism.js` | 約567行 | V5 質感調整。汚れ・塗装剥がれシェーダー、昼間工場の環境反射、標識・コンクリート・折板壁などの生成テクスチャ。 |
-| `src/js/lineLayout.js` | 約500行 | 5ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`/`STEEL_LAYOUT`/`HSM_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
+| `src/js/lineLayout.js` | 約523行 | 5ラインの配置座標の唯一の定義元（`ZRM_LAYOUT`/`PLTCM_LAYOUT`/`CGL_LAYOUT`/`STEEL_LAYOUT`/`HSM_LAYOUT`、実行中は変更不可）。床の穴分割 `tileFloor`、接線計算。 |
 | `src/js/detailCulling.js` | 約110行 | V6 見えない部品の描画省略（遠方の小部品、閉じた防音カバーの内側）。 |
 | `src/js/renderQuality.js` | 約323行 | 画質4段階（極低画質/軽量/標準/高画質）と描画パイプライン。画質ごとに省略する部品の大きさも定義。V26 で、止まった後に下げた画質の引き継ぎと、描き方の種類（`getForm`）を追加。 |
-| `src/js/gpuPrepare.js` | 約231行 | V26 描画装置への送り込み（描画プログラム・形状・画像）と手放しを小分けにする。ライン切替・画質変更・描画装置の復帰の直後に動く。 |
+| `src/js/gpuPrepare.js` | 約291行 | V26 描画装置への送り込み（描画プログラム・形状・画像）と手放しを小分けにする。ライン切替・画質変更・描画装置の復帰の直後に動く。 |
 | `src/js/sceneManager.js` | 約345行 | Three.jsシーン、照明、注視点に追従する影、カメラ移動、描画省略の呼び出し（`setCullingScope`）。V26 で、描画先の大きさを変えた直後に黒くしない処理（`fillBlank`）を追加。 |
 | `src/js/models/machineKit.js` | 約453行 | V6 機械の共通部品（拡縮マンドレル・先端支持・減速機・シリンダー等）。 |
 | `src/js/models/coilHandlingKit.js` | 約578行 | V6 コイル搬送の共通部品（多段昇降コイルカー・ピット・ウォーキングビーム・Cフッククレーン・シャトル台車）。 |
@@ -185,7 +185,17 @@
 | `src/js/linePaint.js` | 約64行 | V15 ラインごとの塗装色。V16 で製銑・製鋼と、熱間ラインの煤と錆の汚れを追加。 |
 | `src/js/zrmInterleave.js` | 約108行 | V15 ZRM の合紙の計算（紙ロールの残量・交換・昇降台での補充）。 |
 | `src/js/models/zrmInterleaveBuilder.js` | 約391行 | V15 合紙装置の3Dモデル（紙ロール・案内ロール・旋回クレーン・昇降台）。V23 紙を板とコイルのすき間へ導く可動ガイド。 |
-| `src/js/models/zrmPendantBuilder.js` | 約80行 | V15 ミル正面の旋回アーム式操作盤と信号灯。 |
+| `src/js/models/zrmSignalLampBuilder.js` | 約49行 | V15・V30 ZRM ミル正面の信号灯（旧 `zrmPendantBuilder.js`。操作盤はV30で撤去）。 |
+| `src/js/models/operatorRoomKit.js` | 約253行 | V30 運転室の透過、操作デスクのボタン、通信箱、光ケーブル（5ライン共用）。 |
+| `src/js/models/fieldPanelKit.js` | 約168行 | V30 現場の機側操作盤とリモートI/O盤（5ライン共用）。 |
+| `src/js/models/motorLubeBuilder.js` | 約98行 | V30 大型モーターの軸受給油装置（ZRM・PLTCM）。 |
+| `src/js/models/elecCoolingKit.js` | 約42行 | V30 大容量ドライブの純水冷却装置の配管。 |
+| `src/js/models/reelPhotoKit.js` | 約90行 | V30 コイル装入用の PHOTO CELL（高さ・幅・奥行き）。 |
+| `src/js/models/stripBreakKit.js` | 約147行 | V30 板破断の造形（折れ重なり・切れた端・屑箱）。 |
+| `src/js/stripBreak.js` | 約119行 | V30 板破断の進行（段階・速度・張力・元の工程への復帰）。 |
+| `src/js/stopLog.js` | 約103行 | V30 停止の記録と、画面を離れていた時間の見張り。画面は `uiStopLog.js`（約64行）。 |
+| `src/js/theoryDriveModels.js` | 約154行 | V30 モーターの加減速トルク・トルク電流の計算。 |
+| `src/js/uiSystemMap.js` | 約105行 | V30 システム構成図の画面。 |
 | `src/js/models/pltcmPhotoUnitsBuilder.js` | 約200行 | V15 PLTCM の酸洗槽カバー、溶接部の熱処理・検査装置、圧延機出側の防音カバー。 |
 | `src/js/models/accessKit.js` | 約85行 | V15 階段・歩廊・階段塔の共通部品。 |
 | `src/js/models/cglPhotoUnitsBuilder.js` | 約145行 | V15 CGL の炉の鉄骨・歩廊と、入側の渡りデッキ。 |
@@ -194,6 +204,10 @@
 | `src/js/models/hsmMillDressBuilder.js` | 約135行 | V16 熱延の圧延機まわり（仕上の歩廊と縦配管、粗の歩廊・階段・機側盤・柵、溝付き鋼板の床）。 |
 | `src/js/models/steelDressBuilder.js` | 約128行 | V16 製銑・製鋼の外まわり（高炉の送風支管、転炉の耐熱壁と炉口の地金、二次冷却室と出口フード）。 |
 | `src/data/photoEquipmentData.js` | 約111行 | V15・V16 追加機器15点の解説・視点・単独動作。 |
+| `src/data/electricEquipmentData.js` | 約90行 | V30 追加機器24点（軸受給油・PHOTO CELL・通信箱・光ケーブル・RIO・操作盤）の解説・視点。 |
+| `src/data/lessonElectricalData.js` | 約139行 | V30 電気・制御の授業（5ライン各11か所）。 |
+| `src/data/systemMapData.js` | 約84行 | V30 システム構成図の段（LEVEL 3〜0）と、該当する機器。 |
+| `src/data/stripBreakData.js` | 約38行 | V30 板破断の段階・秒数・説明・視点。 |
 | `src/data/entryTableEquipmentData.js` | 約70行 | V29 入側の通板テーブル・ループ押上げロール（PLTCM・CGL 各2）の解説・視点・単独動作。 |
 | `src/data/reelGuideEquipmentData.js` | 約99行 | V27 リールまわりの追加機器13点（ZRM 4・PLTCM 5・CGL 4）の解説・視点・単独動作。 |
 | `src/js/viewControls.js` | 約530行 | V17 視点の操作（つかんだ場所を中心に回転、平行移動、カーソルの向きへ拡大、2本指、歩く視点）。V19 で移動と拡大の量を画面全体の奥行きから決めるように変更。 |
@@ -233,6 +247,7 @@
 | `test/test_suite_v27.js` | V27 追加分（通板テーブル、スナバーロール、マグネットガイド、スリーブ挿入装置）15件。 |
 | `test/test_suite_v28.js` | V28 追加分（隠したラインの計算、仕上圧延機の視点）2件。 |
 | `test/test_suite_v29.js` | V29 追加分（入側の通板テーブル、センサーの光の通り道、ループ押上げロール、熱延の抽出の視点）6件。 |
+| `test/test_suite_v30.js` | V30 追加分（STD表記、運転室の透過とデスク、板破断、加減速、光ケーブル、構成図、電気学習、停止の記録）13件。 |
 | `test/run_tests.ps1` | 静的チェックおよび自動テスト実行用のPowerShellスクリプト。`-TargetDir public` で配布版を試験する。 |
 | `test/test_results.md` | テスト実施結果および検出バグの原因・対策・再発防止記録。 |
 
@@ -289,3 +304,4 @@
 - 2026-12-29: V27 ZRM・CGLのテンションリールに通板テーブルを追加。ZRMに下側から押さえるスナバーロール、CGLに各リール3個のスナバーロールを追加。CGLのリール（入側・出側）にマグネットガイドを追加。PLTCMの巻取側リールにスリーブ挿入装置（ラック・フィーダー・供給台車・クランプ・プッシャー）と、専用の安全ドアを追加。CGLの手動操作にも範囲の検査を入れた。ZRM 158・PLTCM 227・CGL 226機器。テスト408件（想定外167件）。
 - 2026-12-29: V28 隠したラインの位置の計算が毎コマ行われていた不具合（V13から）を直した。熱延の「工程を追う」を、仕上圧延機（F1・ロール・油圧圧下・F7）を主役にした視点と説明に変え、通板を20秒、仕上圧延・巻取りを30秒に延ばした。テスト410件（想定外167件）。
 - 2026-12-29: V29 PLTCM・CGLの入側で、板が宙に浮いていた区間へ通板テーブルとサイドガイドを追加。溶接機の入側と出側に、板を下から押し上げてループを作る押上げロールを追加し、「工程を追う」にも場面を足した。テスト415件。 熱延の抽出・脱スケールの視点を、抽出機ではなくスラブそのものを追う形へ変更（`getStock`・カットの `stock` 指定、`N-256`）。
+- 2026-12-30: V30 PLTCMの圧延機を1STD〜5STDの表記へ統一。電気学習コース（5ライン各11か所）とシステム構成図（LEVEL 3〜0）を追加。運転室の透過・押せる操作デスク・光変換器とHUB・光ケーブル、現場の機側操作盤とリモートI/O盤、大型モーターの軸受給油装置、純水冷却装置、装入用 PHOTO CELL、板破断の実行（ZRM・PLTCM）、加減速トルクの計算を追加。ZRMの現場の操作盤は撤去。描画プログラムの並列作成と「停止の記録」を追加。ZRM 164・PLTCM 237・CGL 235・製銑・製鋼 214・熱延 216機器。テスト429件（想定外169件）。

@@ -59,7 +59,7 @@
             brain('zrm_er', 'rolling', '板厚・張力・形状の制御は、とくに速い計算が要るので、専用の高速制御PLCが受け持ちます。', ['c_gauge', 'c_shape']),
             U('pulpit_monitor', 'rolling', '運転室：見て、判断する',
                 '2階の運転室から、圧延機と左右のリールを見渡します。画面で荷重・張力・板厚・形状を見て、自動制御に任せながら、外れた時に手で直します。',
-                ['operator_pulpit', 'mill_operator_desk', 'line_sensors'],
+                ['operator_pulpit', 'zrm_estop', 'line_sensors'],
                 ['画面の数字だけでなく、音・振動・板の見た目も確かめます。センサーが壊れていることもあります。', '起動の前に、ラインに人がいないことを確かめ、警報を鳴らしてから動かします。'],
                 { control: ['c_gauge', 'c_tension'] })
         ]),

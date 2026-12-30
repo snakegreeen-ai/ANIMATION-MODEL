@@ -26,6 +26,8 @@
         const elec = Z.buildElecRooms(root, mats, 'steel', L);
 
         const transparent = Z.setMeshesTransparent;
+        Z.operatorRooms.addFiberRoutes(root, L, 'steel');
+        Z.addFieldPanels(root, L, 'steel');
         return {
             root: root,
             layout: L,

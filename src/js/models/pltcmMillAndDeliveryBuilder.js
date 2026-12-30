@@ -480,7 +480,8 @@
         const cut = 75.6;
         const mill = Z.createStrip(mats, 200);
         mill.mesh.name = 'pltcm_strip_mill';
-        mill.setPoints(Z.solveStripPath([P(L.LOOPERS.pre.x1, 0.25), ctx.riserCorner].concat(tcm.br6, [P(cut, PASS)])));
+        const millPath = Z.solveStripPath([P(L.LOOPERS.pre.x1, 0.25), ctx.riserCorner].concat(tcm.br6, [P(cut, PASS)]));
+        mill.setPoints(millPath);
         const tail = Z.createStrip(mats, 110);
         tail.mesh.name = 'pltcm_strip_tr';
         root.add(mill.mesh, tail.mesh);
@@ -549,6 +550,9 @@
             exitCrane: crane,
             carrier: carrier,
             setTrLine: setTrLine,
+            /** 板破断の造形。kit の表示中は、圧延機の中の元の板を隠す */
+            stripBreak: Z.createStripBreak(root, mats, { line: 'pltcm', path: millPath, width: 1.2 }),
+            hideMillStrip: function (flag) { mill.mesh.visible = !flag; },
             setTailVisible: function (v) { tail.mesh.visible = Boolean(v); }
         });
     }

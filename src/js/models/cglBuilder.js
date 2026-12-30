@@ -238,6 +238,8 @@
         setStripEmphasis(true);
         updateProcess(0, false);
 
+        Z.operatorRooms.addFiberRoutes(root, L, 'cgl');
+        Z.addFieldPanels(root, L, 'cgl');
         return {
             fluid: fluid,
             root: root,

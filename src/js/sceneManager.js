@@ -266,6 +266,9 @@
             frameNo = 0;
         }
 
+        /** 画面を離れて戻った時。影を作り直し、描画先に古い絵や空白が残らないようにする */
+        function wake() { frameNo = 0; dirty = true; }
+
         let cameraTween = null;
 
         function flyTo(posArr, targetArr, durationMs) {
@@ -331,6 +334,7 @@
             resize: resize,
             render: render,
             restoreGpu: restoreGpu,
+            wake: wake,
             pipeline: pipeline,
             culler: culler,
             setCullingScope: setCullingScope,

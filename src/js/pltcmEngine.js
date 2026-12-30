@@ -106,6 +106,7 @@
             if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= steps.length) {
                 return false;
             }
+            if (brk.isOn()) { brk.clear(); state.mode = 'rolling'; }
             if (state.mode === 'roll_change') {
                 state.mode = 'rolling';
                 state.steps = steps;
@@ -120,7 +121,36 @@
             emitChange();
             return true;
         }
+        const brk = global.ZRM.createStripBreakControl({
+            line: 'pltcm', state: state,
+            kit: function () { return model && model.stripBreak || null; },
+            redraw: function (dt) { drawStep(dt); },
+            prepare: function () {},
+            hide: function (flag) { if (model) model.hideMillStrip(flag); },
+            // 開ける時は、ロール組替と同じように上下のロールを離す
+            setGap: function (k) { if (model && k > 0) model.setTcmActuators({ hydRollGap: 0.6 - 0.15 * k, passlineWedge: 0.55, release: k }); },
+            setCoolant: function (flag) { if (model) model.updateCoolantAndFume(0, flag); },
+            done: function () {}
+        });
+        /** 板破断の模擬を始める。圧延していない工程からは、圧延している工程へ移ってから始める */
+        function startStripBreak() {
+            if (state.mode !== 'rolling') return false;
+            const d = brk.getInfo();
+            if (!(state.telemetry.rollingForceKn > 0 && state.telemetry.lineSpeedMpm > 0)) {
+                const i = state.steps.findIndex(function (s) { return s.type === d.step; });
+                if (i < 0 || !jumpToStep(i)) return false;
+                state.stepElapsed = state.steps[i].durationSec * d.at;
+            }
+            state.manualOverrides = {};
+            applyVisualState(0);
+            brk.begin();
+            applyVisualState(0);
+            emitChange();
+            return true;
+        }
+
         function startRollChange() {
+            if (brk.isOn()) brk.clear();
             if (state.mode !== 'roll_change') resumeAt = { index: state.stepIndex, elapsed: state.stepElapsed, held: heldAtEnd };
             state.mode = 'roll_change';
             state.steps = buildRcSteps();
@@ -147,6 +177,7 @@
             emitChange();
         }
         function reset() {
+            if (brk.isOn()) brk.clear();
             state.mode = 'rolling';
             state.steps = buildSteps();
             state.isPlaying = false;
@@ -259,6 +290,12 @@
         }
 
         function applyVisualState(simDt) {
+            if (brk.isOn()) { brk.draw(simDt); if (model) applyManualOverrides(); return; }
+            drawStep(simDt);
+            if (model) applyManualOverrides();
+        }
+        /** 今の工程を描く（手動操作の上書きは含まない） */
+        function drawStep(simDt) {
             const step = state.steps[state.stepIndex];
             const t = Math.max(0, Math.min(1, state.stepElapsed / step.durationSec));
             const tel = state.telemetry;
@@ -269,7 +306,6 @@
             tel.progressPct = Math.round(t * 100);
             tel.activeEquipment = step.activeEquipment.slice();
             sequence.apply(state, step, t, simDt, isSamplingInspectionCycle());
-            if (model) applyManualOverrides();
         }
 
         function update(dt) {
@@ -285,6 +321,10 @@
             }
 
             const simDt = safeDt * state.speedMultiplier;
+            if (brk.isOn()) {
+                if (brk.step(simDt)) { applyVisualState(0); emitChange(); } else if (model) applyManualOverrides();
+                return;
+            }
             state.stepElapsed += simDt;
             const curStep = state.steps[state.stepIndex];
             if (state.stepElapsed >= curStep.durationSec) {
@@ -329,6 +369,8 @@
             setSamplingInspectionMode: setSamplingInspectionMode,
             isSamplingInspectionCycle: isSamplingInspectionCycle,
             startRollChange: startRollChange,
+            startStripBreak: startStripBreak,
+            stripBreak: brk,
             setSpeedMultiplier: setSpeedMultiplier,
             setPassCount: setPassCount,
             jumpToStep: jumpToStep,

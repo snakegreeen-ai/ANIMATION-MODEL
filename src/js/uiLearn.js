@@ -34,8 +34,11 @@
         const control = Z.uiTheory.create($('control-dialog'), {
             getLine: opt.getLine, pages: Z.control.PAGES, name: 'control',
             nameOf: function (line, id) { const e = LISTS[line].find(function (q) { return q.id === id; }); return e ? Z.UI_PROFILES[line].shortName + '：' + (e.shortName || e.name) : ''; },
-            onWhere: function (line, id) { if (opt.getLine().id === line) opt.select(id); else goLine(line, function () { opt.select(id); }); }
+            onWhere: function (line, id) { goEquipment(line, id); }
         });
+
+        const goEquipment = function (line, id) { if (opt.getLine().id === line) opt.select(id); else goLine(line, function () { opt.select(id); }); };
+        const system = Z.createSystemMap($('system-dialog'), { getLine: function () { return opt.getLine().id; }, lists: LISTS, onPick: goEquipment });
 
         function openDialog(d) {
             if (!d || typeof d.showModal !== 'function') return false;
@@ -104,7 +107,7 @@
             goLine: goLine, goView: opt.goView, goStep: opt.goStepType, follow: opt.follow,
             getEquipment: function (id) { const m = opt.getLine().map; return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null; },
             onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
-            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); },
+            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); }, onSystem: function () { system.open(); },
             getFloor: function () { const f = document.querySelector('.viewport-foot'); return f ? f.getBoundingClientRect().top : NaN; },
             onMove: function (p) {
                 write(PLACE_KEY, p ? JSON.stringify(p) : '');
@@ -126,7 +129,7 @@
         function continueLast() {
             const p = lastPlace();
             if (!p) return false;
-            setMode(p.kind === 'study' ? 'study' : 'visit');
+            setMode(p.kind === 'study' || p.kind === 'elec' ? 'study' : 'visit');
             return tour.resume(p, false);
         }
         /** 「前回の続きから」のボタンに、場所の名前を入れる。続きが無い時と、案内の最中は出さない */
@@ -160,6 +163,7 @@
         const startBox = $('map-start');
         const visit = function (line) { setMode('visit'); return tour.start(line); };
         const study = function (line) { setMode('study'); return tour.startStudy(line); };
+        const elec = function (line) { setMode('study'); return tour.startElec(line); };
         const course = function () { setMode('visit'); return tour.startCourse(); };
         function buildMap() {
             const box = $('map-body');
@@ -336,6 +340,8 @@
         go('learn-course', course);
         go('learn-tour', function () { visit(opt.getLine().id); });
         go('learn-study', function () { study(opt.getLine().id); });
+        go('learn-elec', function () { elec(opt.getLine().id); });
+        go('learn-system', system.open);
         go('learn-control', function () { control.open(); });
         go('learn-glossary', function () { openGlossary(); });
         go('learn-theory', function () { theory.open(); });
@@ -343,7 +349,7 @@
         go('learn-safety', openSafety);
 
         return {
-            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, tour: tour, marks: marks,
+            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, system: system, tour: tour, marks: marks,
             closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, lastPlace: lastPlace, continueLast: continueLast, capture: capture, restore: restore, renderText: renderText,
             /** 起動時に呼ぶ。続きからの再開でなければ、全体の流れを出す */
             showStart: function () { return read(MAP_KEY) === 'off' ? false : openMap(); },
@@ -355,6 +361,7 @@
                 const name = Z.UI_PROFILES[line.id].shortName;
                 setText($('learn-tour-name'), 'このラインを見学する（' + name + '）');
                 setText($('learn-study-name'), 'このラインを学習する（' + name + '）');
+                setText($('learn-elec-name'), '電気学習コース（' + name + '）');
             },
             /** 工程の説明。やさしい説明が無い時は null */
             stepText: function (lineId, type, mode) { return level === 'easy' ? Z.easyText.step(lineId, type, mode) : null; }

@@ -844,13 +844,14 @@
     }
 
     function addRollRotationMark(rollMesh, radius, zEnd, mat) {
-        const markGeo = new THREE.BoxGeometry(radius * 1.75, radius * 0.16, 0.015);
-        const mark1 = new THREE.Mesh(markGeo, mat);
-        mark1.position.set(0, 0, zEnd);
-        rollMesh.add(mark1);
-        const mark2 = new THREE.Mesh(markGeo, mat);
-        mark2.position.set(0, 0, -zEnd);
-        rollMesh.add(mark2);
+        // 両端の目印は同じ動きをするので、1つの部品にして描画の数を減らす
+        const ends = new THREE.Group();
+        [1, -1].forEach(function (s) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.75, radius * 0.16, 0.015), mat);
+            m.position.z = s * zEnd;
+            ends.add(m);
+        });
+        rollMesh.add(global.ZRM.compactGroup(ends).children[0]);
     }
 
     /**

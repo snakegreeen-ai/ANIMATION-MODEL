@@ -160,7 +160,7 @@
         const inputs = {};
         const axis = {};
         // 制御のページ（simple）は、時間の動きの図から見せる
-        PAGES.forEach(function (p) { inputs[p.id] = K.clean(p, null); axis[p.id] = { x: p.axis.x, y: p.axis.y, chart: p.simple ? p.charts[0].id : p.id === 'motor' ? 'wave' : '' }; });
+        PAGES.forEach(function (p) { inputs[p.id] = K.clean(p, null); axis[p.id] = { x: p.axis.x, y: p.axis.y, chart: p.simple ? p.charts[0].id : p.id === 'motor' ? 'wave' : p.id === 'accel' ? 'profile' : '' }; });
         let page = PAGES[0];
         let ui = null;
         let stands = [];
@@ -427,7 +427,7 @@
             if (!ui) return;
             const x = inputs[page.id];
             const o = page.calc(x);
-            page.outputs.forEach(function (f) { setText(ui.out[f.key], f.key === 'settle' && o.ok === false ? '落ち着かない' : K.fmt(o[f.key], f.digits) + (f.unit ? ' ' + f.unit : '')); });
+            page.outputs.forEach(function (f) { setText(ui.out[f.key], f.key === 'settle' && o.ok === false ? '落ち着かない' : f.key === 'tMin' && o.canAccel === false ? '加速できない' : K.fmt(o[f.key], f.digits) + (f.unit ? ' ' + f.unit : '')); });
             ui.warn.textContent = '';
             o.warn.forEach(function (w) { ui.warn.appendChild(make('p', '', w)); });
             ui.subs.forEach(function (s) { setText(s[0], '今の値：' + s[1].sub(x, o)); });

@@ -155,17 +155,18 @@
         });
         // 2Fフロアデッキ（Y = 3.55）＋斜め筋交い
         pulpitGroup.add(makeBox(4.8, 0.22, 2.9, mats.darkSteel, 0, 3.55, 0));
-        // キャビン腰壁＆屋根（軒庇ひさし付）
-        pulpitGroup.add(makeBox(4.6, 0.95, 0.16, mats.panelCabinet, 0, 4.12, -1.35));
-        pulpitGroup.add(makeBox(4.6, 2.35, 0.16, mats.panelCabinet, 0, 4.82, 1.35));
-        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, -2.25, 4.82, 0));
-        pulpitGroup.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, 2.25, 4.82, 0));
-        pulpitGroup.add(makeBox(5.1, 0.18, 3.5, mats.frameBlue, 0, 6.08, -0.15)); // ひさし付屋根
+        // キャビン腰壁＆屋根（軒庇ひさし付）。壁・屋根・窓は、まとめて透かせるように分ける
+        const pulpitShell = new THREE.Group();
+        pulpitShell.add(makeBox(4.6, 0.95, 0.16, mats.panelCabinet, 0, 4.12, -1.35));
+        pulpitShell.add(makeBox(4.6, 2.35, 0.16, mats.panelCabinet, 0, 4.82, 1.35));
+        pulpitShell.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, -2.25, 4.82, 0));
+        pulpitShell.add(makeBox(0.16, 2.35, 2.7, mats.panelCabinet, 2.25, 4.82, 0));
+        pulpitShell.add(makeBox(5.1, 0.18, 3.5, mats.frameBlue, 0, 6.08, -0.15)); // ひさし付屋根
         // 窓サッシマリオン（縦桟）
         [-1.4, 0, 1.4].forEach(function (mx) {
             const mul = makeBox(0.07, 1.48, 0.09, mats.darkSteel, mx, 5.25, -1.25);
             mul.rotation.x = 0.14;
-            pulpitGroup.add(mul);
+            pulpitShell.add(mul);
         });
         // 背面エアコン室外機
         pulpitGroup.add(makeBox(0.85, 0.65, 0.35, mats.panelCabinet, -1.2, 4.35, 1.62));
@@ -174,23 +175,21 @@
         // ラインを見下ろす大型傾斜フロントガラス窓
         const frontGlass = makeBox(4.3, 1.45, 0.06, mats.glassPanel, 0, 5.25, -1.25);
         frontGlass.rotation.x = 0.14;
-        pulpitGroup.add(frontGlass);
+        pulpitShell.add(frontGlass);
 
-        // 運転室内部：操作デスク・操縦レバー・多連HMIモニター・運転椅子
-        pulpitGroup.add(makeBox(3.4, 0.88, 0.65, mats.darkSteel, 0, 4.08, -0.78));
-        [-1.1, 1.1].forEach(function (lx) {
-            pulpitGroup.add(makeCylinderBetween([lx, 4.52, -0.72], [lx, 4.72, -0.78], 0.018, mats.chromeRoll, 8));
+        // 運転室内部：操作デスク・ボタン盤・操縦レバー・多連HMIモニター・運転椅子
+        const rooms = global.ZRM.operatorRooms;
+        pulpitGroup.add(makeBox(3.4, 0.74, 0.70, mats.darkSteel, 0, 4.03, -0.76));
+        [-1.35, 1.35].forEach(function (lx) {
+            pulpitGroup.add(makeCylinderBetween([lx, 4.39, -0.60], [lx, 4.60, -0.66], 0.018, mats.chromeRoll, 8));
             pulpitGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), mats.safetyOrange));
-            pulpitGroup.children[pulpitGroup.children.length - 1].position.set(lx, 4.73, -0.78);
+            pulpitGroup.children[pulpitGroup.children.length - 1].position.set(lx, 4.61, -0.66);
         });
         ['shape', 'mill', 'trend'].forEach(function (page, i) {
-            global.ZRM.millMonitor.addPanel(pulpitGroup, mats, { line: 'zrm', page: page, w: 0.74, h: 0.46, at: [(i - 1) * 0.85, 4.80, -0.84] });
+            global.ZRM.millMonitor.addPanel(pulpitGroup, mats, { line: 'zrm', page: page, w: 0.74, h: 0.46, at: [(i - 1) * 0.85, 4.84, -0.93] });
         });
         // 運転椅子 × 2
-        [-0.65, 0.65].forEach(function (cx) {
-            pulpitGroup.add(makeBox(0.48, 0.12, 0.48, mats.rubberBelt, cx, 4.15, -0.05));
-            pulpitGroup.add(makeBox(0.46, 0.62, 0.12, mats.rubberBelt, cx, 4.5, 0.18));
-        });
+        [-0.65, 0.65].forEach(function (cx) { rooms.addChair(pulpitGroup, mats, cx, 3.66, 0.10, 0); });
 
         // 2Fアクセス階段（運転室右横）＋安全手すり
         for (let st = 0; st < 12; st++) {
@@ -202,6 +201,9 @@
 
         global.ZRM.compactGroup(pulpitGroup);
         tag(pulpitGroup, 'operator_pulpit');
+        rooms.addShell(pulpitGroup, pulpitShell, 'operator_pulpit');
+        rooms.addDeskPanel(pulpitGroup, mats, { line: 'zrm', id: 'operator_pulpit', w: 2.2, at: [0, 4.51, -0.60], ry: 0 });
+        rooms.addRoomNet(scene, mats, { line: 'zrm', at: [2.0 - 2.17, 5.0, 9.5 + 0.55], ry: Math.PI / 2 });
         scene.add(pulpitGroup);
 
         // 主要重量機器の接地影デカール（1F & 地下B1F）

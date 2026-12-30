@@ -182,3 +182,19 @@
 .unit-card .theory-table th:first-child { text-align: right; }
 .unit-table th, .unit-table td { padding: 5px 3px; font-size: 12px; }
 .is-pair th:nth-child(3), .is-pair td:nth-child(3) { border-left: 1px solid var(--border); }
+
+/* システム構成図 */
+.sys-map { list-style: none; display: grid; gap: 0; }
+.sys-level { display: grid; grid-template-columns: 210px 1fr; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-inset); }
+.sys-head { padding: 12px 14px; border-right: 1px solid var(--border-strong); }
+.sys-no { display: inline-block; padding: 0 10px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.help-dialog .sys-head h3 { margin: 6px 0 4px; font-size: 15px; line-height: 1.4; color: var(--text); }
+.sys-head p { font-size: 13px; line-height: 1.6; }
+.sys-cycle { margin-top: 4px; color: var(--text-muted); }
+.sys-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; padding: 10px; }
+.sys-item { display: flex; flex-direction: column; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised); }
+.sys-item h4 { font-size: 14px; }
+.sys-item p { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.sys-item .tour-chips { margin-top: auto; padding-top: 8px; }
+.sys-link { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 32px; padding: 6px 0; font-size: 13px; color: var(--info); }
+@media (max-width: 760px) { .sys-level { grid-template-columns: 1fr; } .sys-head { border-right: 0; border-bottom: 1px solid var(--border-strong); } }

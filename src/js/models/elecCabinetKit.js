@@ -120,7 +120,7 @@
         else if (type === 'prot') { f('prelay', 0.155, 0.186, -0.18, plateY - 0.20, 0.03); f('prelay', 0.155, 0.186, 0.02, plateY - 0.20, 0.03); f('mmeter', 0.12, 0.12, 0.20, plateY - 0.17, 0.02); }
         else if (type === 'dist' || type === 'dist100' || type === 'dcps') { f('vm', 0.12, 0.12, -0.08, plateY - 0.16, 0.02); f('am', 0.12, 0.12, 0.08, plateY - 0.16, 0.02); }
         else if (type === 'vvvf') [[-0.16, -0.16], [0.04, -0.16], [-0.16, -0.32], [0.04, -0.32]].forEach(function (p) { f('mmeter', 0.12, 0.12, p[0], plateY + p[1], 0.016); });
-        else if ((type === 'drv_conv' || type === 'drv_inv') && main) f('mmeter', 0.13, 0.13, 0, plateY - 0.18, 0.02);
+        else if ((type === 'drv_conv' || type === 'drv_inv' || type === 'drv_wcu') && main) f('mmeter', 0.13, 0.13, 0, plateY - 0.18, 0.02);
         else if (type === 'safety') { f('estop', 0.12, 0.12, 0, plateY - 0.20, 0.03); }
         f('lamps', 0.21, 0.07, cx, plateY - 0.46);
         if (type.indexOf('drv') === 0 || type === 'vvvf') { m.face('warnlv', 0.12, 0.06, 0, 0.16, z + 0.0008); louver(-dh / 2 + 0.26, 0.34); louver(-0.18, 0.24); } else louver(-dh / 2 + 0.18, 0.18);

@@ -65,24 +65,27 @@
             });
             // 斜め筋交いブレース
             g.add(makeCylinderBetween([-hw, 0.3, hd], [hw, yDeck - 0.2, hd], 0.045, mats.frameBlue, 8));
-            // キャビン床・腰壁・屋根・柱
+            // キャビン床・腰壁・屋根・柱（壁・屋根・窓は、まとめて透かせるように分ける）
+            const shell = new THREE.Group();
             g.add(makeBox(w, 0.22, d, mats.darkSteel, 0, yDeck, 0));
-            g.add(makeBox(w, 0.92, 0.24, mats.frameTeal, 0, yDeck + 0.55, (d * 0.5 - 0.12) * -viewDirZ));
-            g.add(makeBox(w, 0.92, 0.24, mats.frameTeal, 0, yDeck + 0.55, (d * 0.5 - 0.12) * viewDirZ));
-            g.add(makeBox(0.24, 2.35, d, mats.frameTeal, -w * 0.5 + 0.12, yDeck + 1.25, 0));
-            g.add(makeBox(0.24, 2.35, d, mats.frameTeal, w * 0.5 - 0.12, yDeck + 1.25, 0));
-            g.add(makeBox(w + 0.3, 0.26, d + 0.3, mats.darkSteel, 0, yDeck + 2.55, 0));
+            shell.add(makeBox(w, 0.92, 0.24, mats.frameTeal, 0, yDeck + 0.55, (d * 0.5 - 0.12) * -viewDirZ));
+            shell.add(makeBox(w, 0.92, 0.24, mats.frameTeal, 0, yDeck + 0.55, (d * 0.5 - 0.12) * viewDirZ));
+            shell.add(makeBox(0.24, 2.35, d, mats.frameTeal, -w * 0.5 + 0.12, yDeck + 1.25, 0));
+            shell.add(makeBox(0.24, 2.35, d, mats.frameTeal, w * 0.5 - 0.12, yDeck + 1.25, 0));
+            shell.add(makeBox(w + 0.3, 0.26, d + 0.3, mats.darkSteel, 0, yDeck + 2.55, 0));
             // ガラス窓（ライン向き側 Z = viewDirZ * d*0.5）
             const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.26, depthWrite: false, roughness: 0.12 });
-            g.add(makeBox(w - 0.5, 1.48, 0.05, glassMat, 0, yDeck + 1.70, (d * 0.5 - 0.10) * viewDirZ));
+            shell.add(makeBox(w - 0.5, 1.48, 0.05, glassMat, 0, yDeck + 1.70, (d * 0.5 - 0.10) * viewDirZ));
             // 内部コンソール＋マルチ監視画面
-            g.add(makeBox(w * 0.72, 0.82, 0.68, mats.panelCabinet, 0, yDeck + 0.52, (d * 0.25) * viewDirZ));
+            g.add(makeBox(w * 0.72, 0.70, 0.68, mats.panelCabinet, 0, yDeck + 0.46, (d * 0.25) * viewDirZ));
+            const scr = d * 0.25 + 0.17;        // 画面の位置。手前にボタン盤を置く
+            [-0.75, 0.75].forEach(function (cx) { global.ZRM.operatorRooms.addChair(g, mats, cx, yDeck + 0.11, (d * 0.25 - 0.80) * viewDirZ, viewDirZ < 0 ? 0 : Math.PI); });
             // 圧延機のあるラインは、運転と連動する圧延モニターを付ける
             const monitor = Boolean(global.ZRM.millMonitor.MILLS[String(eqId).split('_')[0]]);
             for (let m = -1; m <= 1; m++) {
                 // 画面は運転者（ライン反対側）へ向け、背面は筐体とする
-                if (!monitor) g.add(makeBox(0.62, 0.40, 0.05, mats.hoseRubber, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ), makeBox(0.56, 0.34, 0.012, mats.screenMat, m * 0.78, yDeck + 1.17, (d * 0.25) * viewDirZ - viewDirZ * 0.03));
-                g.add(makeBox(0.08, 0.12, 0.08, mats.darkSteel, m * 0.78, yDeck + 0.96, (d * 0.25) * viewDirZ));
+                if (!monitor) g.add(makeBox(0.62, 0.40, 0.05, mats.hoseRubber, m * 0.78, yDeck + 1.21, scr * viewDirZ), makeBox(0.56, 0.34, 0.012, mats.screenMat, m * 0.78, yDeck + 1.21, scr * viewDirZ - viewDirZ * 0.03));
+                g.add(makeBox(0.08, 0.12, 0.08, mats.darkSteel, m * 0.78, yDeck + 0.92, scr * viewDirZ));
             }
             // アクセス階段
             // （蹴上げ約0.2m・側桁＋両側手すり＋踊り場）
@@ -104,12 +107,16 @@
             global.ZRM.compactGroup(g);
             tag(g, eqId);
             root.add(g);
+            const rooms = global.ZRM.operatorRooms;
+            const line = String(eqId).split('_')[0];
+            rooms.addShell(g, shell, eqId);
+            rooms.addDeskPanel(g, mats, { line: line, id: eqId, w: 2.0, at: [0, yDeck + 0.93, (d * 0.25 - 0.13) * viewDirZ], ry: viewDirZ < 0 ? 0 : Math.PI });
+            rooms.addRoomNet(root, mats, { line: line, at: [x - w * 0.5 + 0.24, yDeck + 1.42, z - 0.62 * viewDirZ], ry: Math.PI / 2 });
             if (monitor) {
-                const line = String(eqId).split('_')[0];
                 const mill = eqId === 'pltcm_pulpit' || line === 'hsm';
                 const ry = viewDirZ < 0 ? 0 : Math.PI;
                 (mill ? ['shape', 'mill', 'trend'] : ['track', 'mill', 'trend']).forEach(function (page, i) {
-                    global.ZRM.millMonitor.addPanel(root, mats, { line: line, page: page, w: 0.72, h: 0.45, at: [x + (i - 1) * 0.80, yDeck + 1.19, z + (d * 0.25 - 0.07) * viewDirZ], ry: ry, id: eqId });
+                    global.ZRM.millMonitor.addPanel(root, mats, { line: line, page: page, w: 0.72, h: 0.45, at: [x + (i - 1) * 0.80, yDeck + 1.23, z + scr * viewDirZ], ry: ry, id: eqId });
                 });
                 // 側壁の大型モニター
                 global.ZRM.millMonitor.addPanel(root, mats, { line: line, page: mill ? 'track' : 'mill', w: 1.60, h: 1.0, at: [x + w * 0.5 - 0.27, yDeck + 1.70, z], ry: -Math.PI / 2, id: eqId });

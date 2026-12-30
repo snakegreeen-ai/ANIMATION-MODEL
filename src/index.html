@@ -44,8 +44,10 @@
                     <div data-learn-for="study" hidden>
                         <p class="learn-note">機器の用途・動作の注意点・理論式・制御を詳しく学ぶ</p>
                         <button type="button" id="learn-study" class="btn-menu"><b id="learn-study-name">このラインを学習する</b><span>板の流れに沿って、機器を細かく学ぶ</span></button>
+                        <button type="button" id="learn-elec" class="btn-menu"><b id="learn-elec-name">電気学習コース</b><span>運転室・電気室・モーター・センサーなど、電気の機器だけを学ぶ</span></button>
+                        <button type="button" id="learn-system" class="btn-menu"><b>システム構成図</b><span>LEVEL 3〜0 のつながり。選んだ機器の場所へ移動</span></button>
                         <button type="button" id="learn-control" class="btn-menu"><b>制御のしくみ</b><span>張力・板厚・形状・めっき付着量・流量・温度</span></button>
-                        <button type="button" id="learn-theory" class="btn-menu"><b>理論式と関係グラフ</b><span>圧延・張力・電動機（d-q軸）</span></button>
+                        <button type="button" id="learn-theory" class="btn-menu"><b>理論式と関係グラフ</b><span>圧延・張力・電動機（d-q軸）・加減速トルク</span></button>
                         <button type="button" id="learn-units" class="btn-menu"><b>単位の変換</b><span>荷重・張力・圧力・速度・I-unitなど15種類</span></button>
                     </div>
                     <h2>調べる</h2>
@@ -70,6 +72,7 @@
                     <label class="switch-row"><input type="checkbox" id="toggle-xray"><span>圧延機のハウジングを透かす</span><kbd>X</kbd></label>
                     <label class="switch-row" data-for-line="pltcm"><input type="checkbox" id="toggle-exit-cover" checked><span>圧延機出側の防音カバーを出す</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-floor1"><span>床を透かす（地下設備）</span></label>
+                    <label class="switch-row"><input type="checkbox" id="toggle-room"><span>運転室の壁を透かす</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-elec"><span>電気室の壁を透かす</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-elec-doors"><span>盤の扉をすべて開く</span></label>
                     <label class="switch-row" data-for-line="zrm"><input type="checkbox" id="toggle-split-housing"><span>分割ハウジング型にする</span></label>
@@ -107,6 +110,7 @@
                             <option value="fast">速い</option>
                         </select>
                     </label>
+                    <button type="button" id="btn-stop-log" class="btn-menu"><b>停止の記録</b><span>画面が止まった・読み直した時の理由を確かめる</span></button>
                 </div>
             </div>
             <button type="button" id="btn-help" class="btn-top" title="操作方法（?）">操作方法</button>
@@ -261,6 +265,7 @@
                 </label>
                 <label class="check-wrap" data-for-line="pltcm" title="オンにすると毎回、検査台で抜取検査をします。オフの時は1本おきです。" hidden><input type="checkbox" id="toggle-inspection"><span>毎回検査</span></label>
                 <label class="check-wrap" data-for-line="pltcm cgl steel hsm" title="オンの間、次の材料をつないで運転を続けます" hidden><input type="checkbox" id="toggle-repeat" checked><span>連続運転</span></label>
+                <button type="button" id="btn-strip-break" class="btn-secondary" data-for-line="zrm pltcm" title="圧延中に板が切れた時の動きを、発生から再開まで見ます。終わると元の工程へ戻ります">板破断</button>
                 <button type="button" id="btn-roll-change" class="btn-secondary" data-for-line="zrm pltcm cgl hsm">ロール組替</button>
             </div>
         </div>
@@ -318,6 +323,12 @@
         <div id="glossary-list" class="learn-scroll"></div>
     </dialog>
 
+    <dialog id="stoplog-dialog" class="help-dialog learn-dialog" aria-labelledby="stoplog-title">
+        <form method="dialog"><button class="btn-icon" aria-label="停止の記録を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="stoplog-title">停止の記録</h2>
+        <div id="stoplog-body" class="learn-body"></div>
+    </dialog>
+
     <dialog id="units-dialog" class="help-dialog learn-dialog" aria-labelledby="units-title">
         <form method="dialog"><button class="btn-icon" aria-label="単位の変換を閉じる"><svg><use href="#i-close"/></svg></button></form>
         <h2 id="units-title">単位の変換</h2>
@@ -328,6 +339,13 @@
         <form method="dialog"><button class="btn-icon" aria-label="安全の基本を閉じる"><svg><use href="#i-close"/></svg></button></form>
         <h2 id="safety-title">安全の基本</h2>
         <div id="safety-body" class="learn-body"></div>
+    </dialog>
+
+    <dialog id="system-dialog" class="help-dialog learn-dialog is-wide" aria-labelledby="system-title">
+        <form method="dialog"><button class="btn-icon" aria-label="システム構成図を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="system-title">システム構成図（LEVEL 3〜0）</h2>
+        <div class="theory-tabs" role="tablist" aria-label="ラインの切替"></div>
+        <div class="learn-body"></div>
     </dialog>
 
     <dialog id="theory-dialog" class="help-dialog learn-dialog is-wide" aria-labelledby="theory-title">
@@ -373,7 +391,11 @@
     <script src="data/photoEquipmentData.js"></script>
     <script src="data/reelGuideEquipmentData.js"></script>
     <script src="data/entryTableEquipmentData.js"></script>
+    <script src="data/electricEquipmentData.js"></script>
+    <script src="data/stripBreakData.js"></script>
     <script src="data/electricalData.js"></script>
+    <script src="data/systemMapData.js"></script>
+    <script src="data/lessonElectricalData.js"></script>
     <script src="js/geometryKit.js"></script>
     <script src="js/materialRealism.js"></script>
     <script src="js/materials.js"></script>
@@ -397,10 +419,13 @@
     <script src="js/models/stripPathKit.js"></script>
     <script src="js/models/weldMarkKit.js"></script>
     <script src="js/models/photoCellKit.js"></script>
+    <script src="js/models/reelPhotoKit.js"></script>
     <script src="js/models/entryShearKit.js"></script>
     <script src="js/models/entryTableKit.js"></script>
     <script src="js/models/entryMergeKit.js"></script>
     <script src="js/models/mistKit.js"></script>
+    <script src="js/models/operatorRoomKit.js"></script>
+    <script src="js/models/fieldPanelKit.js"></script>
     <script src="js/models/lineUnitsKit.js"></script>
     <script src="js/models/stripGuideKit.js"></script>
     <script src="js/models/coilTransferKit.js"></script>
@@ -433,13 +458,16 @@
     <script src="js/models/elecCabinetKit.js"></script>
     <script src="js/models/elecCableKit.js"></script>
     <script src="js/models/elecHmiKit.js"></script>
+    <script src="js/models/elecCoolingKit.js"></script>
     <script src="js/models/elecRoomBuilder.js"></script>
     <script src="js/models/facilityBuilder.js"></script>
     <script src="js/models/zrmLogisticsBuilder.js"></script>
     <script src="js/models/zrmDetailBuilder.js"></script>
     <script src="js/models/zrmInterleaveBuilder.js"></script>
-    <script src="js/models/zrmPendantBuilder.js"></script>
+    <script src="js/models/zrmSignalLampBuilder.js"></script>
+    <script src="js/models/stripBreakKit.js"></script>
     <script src="js/models/millFluidPowerBuilder.js"></script>
+    <script src="js/models/motorLubeBuilder.js"></script>
     <script src="js/models/pltcmTcmDetailBuilder.js"></script>
     <script src="js/models/pltcmTcmGuardBuilder.js"></script>
     <script src="js/models/pltcmFluidPowerBuilder.js"></script>
@@ -482,6 +510,7 @@
     <script src="js/zrmThreading.js"></script>
     <script src="js/zrmFinishSequence.js"></script>
     <script src="js/zrmInterleave.js"></script>
+    <script src="js/stripBreak.js"></script>
     <script src="js/simulationEngine.js"></script>
     <script src="js/sequenceKit.js"></script>
     <script src="js/entryPayoff.js"></script>
@@ -509,15 +538,19 @@
     <script src="js/focusCoils.js"></script>
     <script src="js/focusFollow.js"></script>
     <script src="js/viewTools.js"></script>
+    <script src="js/theoryDriveModels.js"></script>
     <script src="js/theoryModels.js"></script>
     <script src="js/controlModels.js"></script>
     <script src="js/uiTheory.js"></script>
     <script src="js/uiTour.js"></script>
     <script src="js/uiSafety.js"></script>
     <script src="js/uiUnits.js"></script>
+    <script src="js/uiSystemMap.js"></script>
     <script src="js/uiLearn.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/sessionResume.js"></script>
+    <script src="js/stopLog.js"></script>
+    <script src="js/uiStopLog.js"></script>
     <script src="js/gpuGuard.js"></script>
     <script src="js/gpuRelease.js"></script>
     <script src="js/main.js"></script>

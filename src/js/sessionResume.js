@@ -13,7 +13,7 @@
     const RUN_KEY = 'steelLineSim.run';
     const LINES = Object.freeze(['zrm', 'pltcm', 'cgl', 'steel', 'hsm']);
     const SPEEDS = Object.freeze([0.5, 1, 2, 5, 10]);   // 画面で選べる速度
-    const SEE_KEYS = Object.freeze(['xray', 'floor', 'elec']);
+    const SEE_KEYS = Object.freeze(['xray', 'floor', 'elec', 'room']);
     const MAX_LEN = 4000;          // 保存文字列の上限。これより長い値は読まない
     const MAX_FAILS = 3;           // 続けて落ちた回数がこれに達したら、再開をやめて最初から始める
     const STABLE_SEC = 60;         // この時間だけ動き続けたら、落ちた回数を0へ戻す

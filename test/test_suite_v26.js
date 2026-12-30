@@ -14,7 +14,9 @@
         const engineOf = function (app, line) { return line === 'zrm' ? app.simEngine : app[line + 'Engine']; };
         function drain(c) {
             let n = 0;
-            while (c.pre.step()) { n += 1; assert(n < 5000, '準備が終わりません'); }
+            const until = Date.now() + 20000;
+            // 描画プログラムを並列に作っている間は待つだけなので、回数に数えない
+            while (c.pre.step()) { if (!c.pre.isWaiting()) n += 1; assert(n < 5000 && Date.now() < until, '準備が終わりません'); }
             return n;
         }
         function go(c, line) {

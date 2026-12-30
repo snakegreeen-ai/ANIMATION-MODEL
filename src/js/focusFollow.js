@@ -92,7 +92,7 @@
             if (shot.view) {
                 const w = o.viewOf(shot.view);
                 return w && isPoint(w.pos) && isPoint(w.target)
-                    ? { id: null, weld: false, target: w.target, off: w.pos.map(function (p, i) { return p - w.target[i]; }), see: { xray: Boolean(w.xray), floor: Boolean(w.floor), elec: Boolean(w.elec) }, fixed: true } : null;
+                    ? { id: null, weld: false, target: w.target, off: w.pos.map(function (p, i) { return p - w.target[i]; }), see: { xray: Boolean(w.xray), floor: Boolean(w.floor), elec: Boolean(w.elec), room: Boolean(w.room) }, fixed: true } : null;
             }
             const eq = o.equipmentOf(shot.id);
             if (!eq || !isPoint(eq.cameraPos) || !isPoint(eq.cameraTarget)) return null;
@@ -101,7 +101,7 @@
                 id: eq.id, weld: false, target: at,
                 off: isPoint(shot.off) ? shot.off : eq.cameraPos.map(function (p, i) { return p - eq.cameraTarget[i]; }),
                 up: shot.up > 0 ? shot.up : 0,
-                see: { xray: Boolean(shot.xray || eq.insideMill), floor: Boolean(shot.floor || eq.floorContext === 'basement'), elec: eq.floorContext === 'electrical' },
+                see: { xray: Boolean(shot.xray || eq.insideMill), floor: Boolean(shot.floor || eq.floorContext === 'basement'), elec: eq.floorContext === 'electrical', room: global.ZRM.operatorRooms.hasRoom(shot.id) },
                 // 回る機器は、部品を追うと視点も一緒に回って酔うため、動かさない
                 fixed: Boolean(shot.fixed), spin: isSpin(eq.id),
                 stock: Boolean(shot.stock)          // 圧延している板そのものを追う
@@ -175,7 +175,7 @@
                 if (!lost) frame.met = true;
                 const low = frame.level === null && Boolean(w && w.y < -0.3);
                 frame.dip = low ? DIP : 0;
-                frame.see = { floor: frame.floor || low, xray: frame.xray || Boolean(w && w.xray), elec: false };
+                frame.see = { floor: frame.floor || low, xray: frame.xray || Boolean(w && w.xray), elec: false, room: false };
             } else if (frame.stock) {
                 const p = o.stockPoint ? o.stockPoint() : null;
                 if (p) goal.fromArray(p);           // 仕上圧延へ移って無くなった時は、最後に見た所にとどまる
@@ -216,7 +216,7 @@
         }
         function see() {
             const n = frame.see;
-            const key = [n.xray, n.floor, n.elec].map(Boolean).join();
+            const key = [n.xray, n.floor, n.elec, n.room].map(Boolean).join();
             if (key !== seeKey) { seeKey = key; o.setSee(n); }
         }
         /** 手前をふさぐ機器を薄くする。追うのをやめたら元へ戻す */

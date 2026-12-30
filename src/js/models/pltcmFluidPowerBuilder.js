@@ -65,7 +65,7 @@
         const VZ = -3.45;
         F.forEach(function (x, i) {
             // 高圧：サーボ弁 → 圧下シリンダー・ベンディング・ロールシフト
-            const hv = FP.addValveStand(hiG, hiP, mats, { kind: 'high', x: x - 0.95, y: B1, z: VZ, front: -1, n: 6, label: (i + 1) + '号機 高圧' });
+            const hv = FP.addValveStand(hiG, hiP, mats, { kind: 'high', x: x - 0.95, y: B1, z: VZ, front: -1, n: 6, label: (i + 1) + 'STD 高圧' });
             hiP.pipe('high', [[hv.in[0] - 0.16, HY.high, HZ], [hv.in[0] - 0.16, HY.high, VZ], [hv.in[0] - 0.16, hv.in[1], VZ], hv.in], 0.032);
             hiP.pipe('ret', [hv.ret, [hv.ret[0] - 0.26, hv.ret[1], VZ], [hv.ret[0] - 0.26, HY.ret, VZ], [hv.ret[0] - 0.26, HY.ret, HZ]], 0.034);
             const U = -1.10;                                // ミルの下を通す高さ
@@ -96,7 +96,7 @@
             });
 
             // 低圧：電磁弁 → BURバランス・ロールクランプ・ウェッジ・コブルガード
-            const lv = FP.addValveStand(loG, loP, mats, { kind: 'low', x: x + 0.75, y: B1, z: VZ, front: -1, n: 6, label: (i + 1) + '号機 低圧' });
+            const lv = FP.addValveStand(loG, loP, mats, { kind: 'low', x: x + 0.75, y: B1, z: VZ, front: -1, n: 6, label: (i + 1) + 'STD 低圧' });
             const lx = x + 0.75 + lv.width / 2;
             loP.pipe('low', [[lx + 0.16, HY.low, HZ], [lx + 0.16, HY.low, VZ], [lx + 0.16, lv.in[1], VZ], [lx, lv.in[1], VZ]], 0.030);
             loP.pipe('ret', [[lx, lv.ret[1], VZ], [lx + 0.27, lv.ret[1], VZ], [lx + 0.27, HY.ret - 0.28, VZ], [lx + 0.27, HY.ret - 0.28, HZ]], 0.030);

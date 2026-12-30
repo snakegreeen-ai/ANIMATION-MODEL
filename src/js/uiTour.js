@@ -2,6 +2,7 @@
  * V20 見学と学習の進行役。決めた順に、視点と工程を合わせながら札で説明する
  *  visit  … 見学（TOURS）。1つのライン、または主要設備の通し（COURSE）。概要だけを短く
  *  study  … 学習（LESSONS）。1つのライン。機器の用途・注意点・理論式・制御まで
+ *  elec   … 電気学習コース（ELEC_LESSONS）。1つのライン。札の作りは学習と同じ
  */
 (function (global) {
     'use strict';
@@ -21,7 +22,7 @@
         let mode = null;
         let route = [];              // [{ line, s: 説明する場所, say: ラインの始めの一言 }]
         let whole = false;           // 通し見学
-        let kind = null;             // 'visit'（1つのライン）・'course'（通し見学）・'study'（学習）
+        let kind = null;             // 'visit'（1つのライン）・'course'（通し見学）・'study'（学習）・'elec'（電気学習）
         let line = null;             // 今いる（移動中なら、これから行く）ライン
         let index = -1;
         let hold = null;             // 説明している間、くり返し見せる工程の種類
@@ -102,7 +103,7 @@
                 Z.COURSE.forEach(function (c) { c.stops.forEach(function (n, i) { list.push({ line: c.line, s: Z.TOURS[c.line][n], say: i ? '' : c.say }); }); });
                 return list;
             }
-            const all = k === 'visit' ? Z.TOURS : k === 'study' ? Z.LESSONS : null;
+            const all = k === 'visit' ? Z.TOURS : k === 'study' ? Z.LESSONS : k === 'elec' ? Z.ELEC_LESSONS : null;
             return all && own(all, id) ? all[id].map(function (s) { return { line: id, s: s, say: '' }; }) : null;
         }
         /** 用意だけして、まだ動かさない */
@@ -111,7 +112,7 @@
             if (!list) return false;
             stop();
             kind = k;
-            mode = k === 'study' ? 'study' : 'visit';
+            mode = k === 'study' || k === 'elec' ? 'study' : 'visit';
             route = list;
             whole = k === 'course';
             opt.onStart();
@@ -125,7 +126,7 @@
             const list = p && typeof p === 'object' ? routeOf(p.kind, p.line) : null;
             if (!list || !Number.isInteger(p.index) || p.index < 0 || p.index >= list.length) return null;
             const at = list[p.index];
-            return (p.kind === 'study' ? '学習 ' : p.kind === 'course' ? '通し見学 ' : '見学 ') + nameOf(at.line) + '　' + (p.index + 1) + ' / ' + list.length + '　' + at.s.title.replace(/^\d+\.\s*/, '');
+            return (p.kind === 'study' ? '学習 ' : p.kind === 'elec' ? '電気学習 ' : p.kind === 'course' ? '通し見学 ' : '見学 ') + nameOf(at.line) + '　' + (p.index + 1) + ' / ' + list.length + '　' + at.s.title.replace(/^\d+\.\s*/, '');
         }
         /**
          * 続きから始める。inPlace は、視点と工程がもう戻してある時（ページの読み直しの後）で、札だけを出す
@@ -169,7 +170,7 @@
             root.classList.toggle('is-study', mode === 'study');
             const add = function (el) { if (el) root.appendChild(el); };
             const head = make('div', 'tour-head');
-            head.appendChild(make('span', 'tour-count', (mode === 'study' ? '学習' : whole ? '通し見学' : '見学') + '　' + (index + 1) + ' / ' + total));
+            head.appendChild(make('span', 'tour-count', (kind === 'elec' ? '電気学習' : mode === 'study' ? '学習' : whole ? '通し見学' : '見学') + '　' + (index + 1) + ' / ' + total));
             if (whole) head.appendChild(make('span', 'tour-line', nameOf(at.line)));
             head.appendChild(button('btn-ghost-sm', '終わる', stop));
             add(head);
@@ -241,6 +242,7 @@
                 const page = Z.theory.PAGES.find(function (p) { return p.id === s.theory; });
                 if (page) add(button('btn-secondary study-link', '値を変えて確かめる（' + page.title + '）', function () { opt.onTheory(page.id); }));
             }
+            if (s.system) add(button('btn-secondary study-link', 'システム構成図で位置を見る（LEVEL 3〜0）', opt.onSystem));
             const ctl = s.control.map(function (id) { return Z.control.PAGES.find(function (p) { return p.id === id; }); }).filter(Boolean);
             if (ctl.length) {
                 add(make('h3', '', '関係する制御'));
@@ -296,6 +298,8 @@
             start: function (id) { return begin('visit', id); },
             /** 学習（1つのライン） */
             startStudy: function (id) { return begin('study', id); },
+            /** 電気学習コース（1つのライン） */
+            startElec: function (id) { return begin('elec', id); },
             /** 見学（主要設備の通し） */
             startCourse: function () { return begin('course', null); },
             resume: resume, describe: describe, getPlace: getPlace, stop: stop, isOn: isOn, tick: tick,
