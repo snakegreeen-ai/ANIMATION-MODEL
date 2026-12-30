@@ -259,6 +259,8 @@
             m.setGlow(lit);
             const x0 = segs.length ? segs[0][0] : 0;
             const x1 = segs.length ? segs[segs.length - 1][1] : 0;
+            const slabZ = tau < SWAP ? (tau >= at('extract', 0.31) ? tip + 0.72 : LASTZ) : 0;      // 降ろす前は、抽出機の腕の先
+            if (fin) m.setStock(NaN); else m.setStock(tau < SWAP ? F.x : (x0 + x1) / 2, T + L.SLAB_T / 2, slabZ);
             const over = function (a, b) { return segs.length > 0 && x1 > a && x0 < b; };
 
             // --- 粗圧延機 ---

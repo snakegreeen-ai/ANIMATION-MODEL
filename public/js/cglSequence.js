@@ -180,7 +180,7 @@
                 p.loops = [0.95 * d, 0.90 * d];
                 if (h.joined) { p.up = A; p.down = A; if (!running) p.weld = S.welder; p.mark = sec > w1; }
                 p.say = sec < THREAD_GO ? '#1リール 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (h.cutting ? '先端を2回に分けて切断。切れ端は、シャーの下のガイド → ベルトコンベヤ → スクラップバケットへ' : (!h.joined ? '切った先端を溶接機へ通板' :
-                    (sec < w1 ? '溶接機の入側と出側にループを作り、ライン内に残る帯鋼と溶接中' : (running ? '板が張った → 立上げ。めっきの連続運転へ' : releaseText(rel, '上段#1'))))));
+                    (sec < w1 ? '押上げロールで板を下から押し上げ、溶接機の入側と出側にループを作って、ライン内に残る帯鋼と溶接中' : (running ? '板が張った → 立上げ。めっきの連続運転へ' : releaseText(rel, '上段#1'))))));
                 PREP.ready(p, 1, 0);
                 // 空いた台車0へ、すぐに次のコイルを渡しておく
                 receive(p, 0, seg(sec, 0.4, 0.4 + RETURN_SEC), A.w);
@@ -243,7 +243,7 @@
                     p.up = ch.joined ? B : A;
                     if (ch.joined) p.mark = sec > w1;
                     p.say = sec < ch.go ? '前のコイルの尾端をPHOTO CELLが見つけて減速 → シャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リールの先端がすぐ後を追う' :
-                        (sec < w1 ? '溶接機の入側と出側にループを作って溶接中。入側ルーパーが帯鋼を払い出し、炉とめっきは止めない' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
+                        (sec < w1 ? '押上げロールで溶接機の入側と出側にループを作り、溶接中。入側ルーパーが帯鋼を払い出し、炉とめっきは止めない' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
                     if (pr) p.say += nextText(pr, lead);
                 } else if (type === 'refill') {
                     lane(fol, true);

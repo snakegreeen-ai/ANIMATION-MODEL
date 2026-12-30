@@ -8,6 +8,7 @@
  *                ghost: 手前をふさぐため、薄く見せる機器
  *                x・y: 溶接点がここまで進んだら、このカットへ移る / cut: 出側で切ってから、この秒数がたったら移る（どちらも、進み具合の条件と両方がそろった時）
  *                level: 溶接点の高さを追わず、この高さで横へだけ追う / name・say: 画面の下に出す、設備の名前と説明
+ *                stock: 熱延で、今圧延している板そのものを追う（機器の部品は探さない）
  *                省くと、機器データの視点（cameraPos・cameraTarget）の向きと距離を使う
  */
 (function (global) {
@@ -30,6 +31,8 @@
     const SLEEVE = Object.assign(V(5.6, 34, 26), { at3: Object.freeze([80.75, 0.85, 1.9]) });
     /** 説明の付いたカット。name: 設備の名前、say: やさしい説明（画面の下に出す）。live: 説明を、今の動きの文章（cglExitCut.js）で出す */
     const G = function (at, id, view, name, say, more) { return C(at, id, Object.assign({}, view || {}, { name: name, say: say }, more || {})); };
+    /** 溶接ループの押上げ：入側のロールを斜め前から見る。奥に溶接機と出側のロールも入る */
+    const LOOP_LIFT = function (at, line) { return G(at, line + '_loop_lifter', Object.assign(V(6.4, -38, 16), { at3: Object.freeze(line === 'cgl' ? [-28.6, 1.55, 0] : [-28.2, 1.75, 0]) }), 'ループ押上げロール', '板の端が溶接機に着くと、溶接機の前と後ろのロールが、板を下から押し上げてたるみ（ループ）を作ります。引っ張る力がかからないので、きれいに溶接できます。', { fixed: true }); };
     /** 出側シャーと、操作側のサンプル検査台が、いっしょに収まる注目点 */
     const AT_CUT = Object.freeze([97.6, 3.5, 0.35]);
     /** めっきポットの中の、沈んでいるロールとエアナイフの間 */
@@ -54,6 +57,9 @@
     const HSM_ROLLS = HSM_VIEW(V(5.6, -60, 12), [30.5, 1.7, 0]);
     const HSM_AGC = HSM_VIEW(V(6, -35, 6), [30.5, 3.0, 0.6]);
     const HSM_ALL = HSM_VIEW(V(14, -38, 16), [29, 1.7, 0]);
+    // 抽出：主役は板。スラブを炉の中から粗圧延機の手前まで、同じ側から追い続ける
+    const HSM_SLAB = Object.freeze(Object.assign(V(9, 36, 8), { stock: true }));
+    const HSM_SLAB_RUN = Object.freeze(Object.assign(V(9, 36, 24), { stock: true, ghost: Object.freeze(['hsm_descaler1']) }));
     // 通板と圧延の2つの工程にまたがるカット
     const HSM_TRAIN = function (at, say) { return G(at, 'hsm_f4', HSM_ALL, '仕上圧延機 F1〜F7', say); };
     const steps = function (o) { Object.keys(o).forEach(function (k) { Object.freeze(o[k]); }); return Object.freeze(o); };
@@ -87,7 +93,8 @@
                 G(0.17, 'pltcm_entry_pc', null, 'PHOTO CELL', '光で板の先端を見つけ、切る位置で止める合図を出します。'),
                 G(0.26, 'pltcm_shear1', V(6.5, 58, 16), '入側シャー', '形の悪い先端を、2回に分けて切り落とします。'),
                 G(0.36, 'pltcm_entry_scrap', SCRAP, 'スクラップコンベヤ', '切れ端は、ガイドからベルトコンベヤへ落ち、バケットに集まります。'),
-                G(0.50, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
+                LOOP_LIFT(0.50, 'pltcm'),
+                G(0.61, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
                 G(0.82, 'weld', Object.assign(V(8, 0, 20), { x: -25.4 }), '溶接点の出発', '赤い線が溶接点です。板が1本につながり、止めずに流し続けられるようになりました。')],
             steady_and_prep2: [
                 G(0, 'pltcm_entry_wb', null, '入側コンベヤ', '順番を待つコイルを、1つずつ前へ送ります。空いた所へは、クレーンが次のコイルを置きます。'),
@@ -96,7 +103,8 @@
                 G(0.75, 'pltcm_entry_pc', null, 'PHOTO CELL', '次のコイルの先端は、合流する所の手前で止まって待っています。今の板の終わりも、ここで見つけます。')],
             weld_with_looper: [
                 G(0, ['pltcm_shear1', 'pltcm_shear2'], V(6.5, 10, 20), '入側シャー', '前のコイルの終わりを止めて、2回に分けて切り、形の悪い所を落とします。'),
-                G(0.30, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
+                LOOP_LIFT(0.30, 'pltcm'),
+                G(0.57, 'pltcm_welder', null, '溶接機', '前の板の終わりと、次の板の始まりをレーザーでつなぎます。つないだ所が「溶接点」です。'),
                 G(0.60, 'weld', Object.assign(V(8, 0, 20), { x: -25.4 }), '溶接点の出発', '赤い線が溶接点です。ここから、溶接点といっしょに入側から順に見ていきます。')],
             looper_refill: [
                 IN_LOOPER(0),
@@ -143,7 +151,8 @@
                 G(0.17, 'cgl_entry_pc', null, 'PHOTO CELL', '光で板の先端を見つけ、切る位置で止める合図を出します。'),
                 G(0.27, 'cgl_entry_shear', V(7, 58, 16), '入側シャー', '形の悪い先端を、2回に分けて切り落とします。'),
                 G(0.37, 'cgl_entry_scrap', SCRAP, 'スクラップコンベヤ', '切れ端は、ガイドからベルトコンベヤへ落ち、バケットに集まります。'),
-                G(0.51, 'cgl_welder', null, '溶接機', '前の板の終わりと、次の板の始まりを重ねて溶接します。つないだ所が「溶接点」です。'),
+                LOOP_LIFT(0.51, 'cgl'),
+                G(0.60, 'cgl_welder', null, '溶接機', '前の板の終わりと、次の板の始まりを重ねて溶接します。つないだ所が「溶接点」です。'),
                 G(0.80, 'weld', Object.assign(V(9, -18, 16), { x: -26.7 }), '溶接点の出発', '赤い線が溶接点です。ここから、溶接点といっしょに入側から順に見ていきます。')],
             steady: [
                 G(0, ['cgl_por1', 'cgl_por2'], V(4.6, -34, 24), 'ペイオフリール', 'コイルをほどいて、板を送り出しています。もう1台のリールでは、次のコイルが出番を待っています。'),
@@ -151,7 +160,8 @@
                 G(0.66, 'cgl_entry_looper', null, '入側ルーパー', '溶接の間は入側が止まります。その間も炉へ送れるように、ここに板をためておきます。')],
             weld: [
                 G(0, 'cgl_entry_shear', V(7, 10, 20), '入側シャー', '前のコイルの終わりを止めて切り、形の悪い所を落とします。'),
-                G(0.30, 'cgl_welder', null, '溶接機', '前の板の終わりと、次の板の始まりを重ねて溶接します。つないだ所が「溶接点」です。'),
+                LOOP_LIFT(0.30, 'cgl'),
+                G(0.52, 'cgl_welder', null, '溶接機', '前の板の終わりと、次の板の始まりを重ねて溶接します。つないだ所が「溶接点」です。'),
                 G(0.60, 'weld', Object.assign(V(9, -18, 16), { x: -26.7 }), '溶接点の出発', '赤い線が溶接点です。ここから、溶接点といっしょに入側から順に見ていきます。')],
             refill: [
                 G(0, 'weld', Object.assign(V(12.5, -14, 4), { level: 5.4 }), '入側ルーパー', '溶接点が、縦に並んだロールを上下に回りながら進みます。溶接の間に減った板を、速く送ってため直しています。'),
@@ -200,9 +210,11 @@
         }),
         hsm: steps({
             charge: [C(0, 'hsm_slab_crane'), C(0.50, 'hsm_slab', V(10, -20, 46)), C(0.70, 'hsm_pusher', V(8, 80, 24))],
-            extract: [C(0, 'hsm_extractor'), C(0.58, 'hsm_strip', V(8, -20, 32))],
+            extract: [
+                G(0, 'hsm_strip', HSM_SLAB, 'スラブの抽出', '約1,200℃に熱した厚い板（スラブ）を、抽出機の腕ですくい上げて、炉の外のローラーへ降ろします。'),
+                G(0.60, 'hsm_strip', HSM_SLAB_RUN, 'スラブと1次デスケーラー', 'スラブがローラーの上を進み、高圧の水をくぐります。表面の黒い酸化物（スケール）をはがしてから、粗圧延機へ向かいます。')],
             rough1: [C(0, 'hsm_r1', Object.assign(V(8, 76, 10), { at3: [-50, 1.4, 0.8] })), C(0.30, 'hsm_walking_beam', V(7, 40, 10)), C(0.60, 'hsm_r1', Object.assign(V(8, -76, 18), { at3: [-50, 1.4, 0.8] }))],
-            rough2: [C(0, 'hsm_r2', Object.assign(V(7, 78, 10), { at3: [-26, 1.4, 0.8] })), C(0.50, 'hsm_r2_roll'), C(0.76, 'hsm_strip', V(8, -76, 32))],
+            rough2: [C(0, 'hsm_r2', Object.assign(V(7, 78, 10), { at3: [-26, 1.4, 0.8] })), C(0.50, 'hsm_r2_roll'), C(0.76, 'hsm_strip', Object.assign(V(8, -76, 32), { stock: true }))],
             thread: [
                 G(0, 'hsm_crop_shear', null, 'クロップシャー', '圧延機へ入れる前に、舌のように伸びた板の先端を、回る刃で切り落とします。'),
                 G(0.24, 'hsm_descaler2', null, '2次デスケーラー', '圧延機のすぐ手前で、高圧の水を当て、表面の酸化物をはがします。'),

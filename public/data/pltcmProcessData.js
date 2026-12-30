@@ -45,7 +45,7 @@
                 label: '先端の位置決め → 口出し → 先端をシャーで2回に分けて切断 → 溶接機へ通板・溶接 → ループを吸収し、PORで張力を入れてから立上げ → 地下4層ルーパーへ貯蔵',
                 durationSec: 33.0,
                 activeEquipment: [
-                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_welder', 'pltcm_bridle1',
+                    'pltcm_por1', 'pltcm_proc1', 'pltcm_shear1', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_entry_table', 'pltcm_loop_lifter', 'pltcm_welder', 'pltcm_bridle1',
                     'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
                     'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',
@@ -76,10 +76,10 @@
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
                 shortLabel: '4.尾端切断・溶接＆次コイル装入',
-                label: '前のコイルの尾端をシャーで切断（2カット）して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後にループを作ってレーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
+                label: '前のコイルの尾端をシャーで切断（2カット）して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後で、押上げロールが板を下から押してループを作り、レーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
                 durationSec: 23.0,
                 activeEquipment: [
-                    'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_welder',
+                    'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_entry_table', 'pltcm_loop_lifter', 'pltcm_welder',
                     'pltcm_sleeve_rack', 'pltcm_sleeve_feeder', 'pltcm_sleeve_car',
                     'pltcm_bridle1', 'pltcm_looper_entry', 'pltcm_bridle2', 'pltcm_tension_leveler',
                     'pltcm_bridle3', 'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4',
@@ -96,7 +96,7 @@
                 label: '張力を入れ終えた入側を 600 m/min まで上げ、地下ルーパーを追い込み（空になったルーパーへ板をためる）。溶接点もルーパーへ入る。空いたPORでは口出しを終え、台車が次のコイルを受け取る',
                 durationSec: 12.0,
                 activeEquipment: [
-                    'pltcm_por2', 'pltcm_proc2', 'pltcm_welder', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_bridle1', 'pltcm_looper_entry',
+                    'pltcm_por2', 'pltcm_proc2', 'pltcm_entry_table', 'pltcm_loop_lifter', 'pltcm_welder', 'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_bridle1', 'pltcm_looper_entry',
                     'pltcm_bridle2', 'pltcm_tension_leveler', 'pltcm_bridle3',
                     'pltcm_pickling', 'pltcm_pickling_fume', 'pltcm_bridle4', 'pltcm_looper_mid',
                     'pltcm_notcher', 'pltcm_trimmer', 'pltcm_bridle5',

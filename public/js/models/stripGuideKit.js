@@ -146,7 +146,7 @@
         const DF = 3.85;
         const DY = L.DECK_PASS_Y;
         const wpd = [
-            [L.BRIDLES[0] - 1.14, L.WELD_Y, 0], [E.entry.x1 + 0.42, DY, DF], [L.BRIDLES[3] - 0.86, DY, DF], [E.mid.x1 + 0.62, DY, DF],
+            [L.WELD_WPD_X, L.WELD_Y, 0], [E.entry.x1 + 0.42, DY, DF], [L.BRIDLES[3] - 0.86, DY, DF], [E.mid.x1 + 0.62, DY, DF],
             [L.BRIDLES[4] - 0.86, DY, DF], [L.ENCLOSURE.x0 - 0.42, L.PASS_Y, 0], [L.SHEAR_PINCH_X - 0.62, L.PASS_Y, 0]
         ].map(function (p, i) {
             const u = createWpd(mats, { x: p[0], y: p[1], floorY: p[2], no: i + 1 });

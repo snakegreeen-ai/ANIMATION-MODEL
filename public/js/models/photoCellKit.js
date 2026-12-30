@@ -113,4 +113,5 @@
     }
 
     global.ZRM.createEntryPhotoCells = createEntryPhotoCells;
+    global.ZRM.entryPhotoPoint = pointFromEnd;
 })(window);

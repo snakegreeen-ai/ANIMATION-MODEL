@@ -277,7 +277,7 @@
             weldStations: weldStations, weldTravel: tracker.weldTravel, setWeldPosition: setWeldPosition, getWeldPosition: tracker.getWeldPosition,
             getWeldPoint: tracker.getWeldPoint, weldMark: tracker.mark.group,
             setStripEmphasis: setStripEmphasis, getStripEmphasis: tracker.getEmphasis,
-            laneMarks: ep.laneMarks, weldGap: ep.weldGap, photoCells: ep.photoCells, setEntryGap: ep.setEntryGap, setWeldLoops: ep.setWeldLoops,
+            laneMarks: ep.laneMarks, weldGap: ep.weldGap, photoCells: ep.photoCells, entryTables: ep.entryTables, setEntryGap: ep.setEntryGap, setWeldLoops: ep.setWeldLoops,
             guides: guides,
             exitShear: de.exitShear,
             sampleTable: de.sampleTable,

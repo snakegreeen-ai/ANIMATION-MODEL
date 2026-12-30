@@ -274,6 +274,7 @@
             viewOf: viewOf,
             weldPoint: function () { const m = weldModel(); return m ? m.getWeldPoint() : null; },
             weldPos: function () { const p = simEngine.state.telemetry.weldPos; return typeof p === 'number' ? p : null; },
+            stockPoint: function () { const m = Z.app && currentLineId === 'hsm' ? Z.app.hsmModel : null; return m ? m.getStock() : null; },
             cutAgo: function () { const c = simEngine.state.telemetry.exitCutAgo; return typeof c === 'number' ? c : null; },
             coilsOf: function (id) { return Z.app ? Z.focusCoils(currentLineId, id, currentLineId === 'zrm' ? Z.app.models : Z.app[currentLineId + 'Model']) : []; },
             setSee: applySeeThrough,

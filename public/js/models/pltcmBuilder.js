@@ -452,6 +452,7 @@
             laneMarks: ep.laneMarks,
             weldGap: ep.weldGap,
             photoCells: ep.photoCells,
+            entryTables: ep.entryTables,
             wrapper: md.wrapper,
             setEntryGap: ep.setEntryGap,
             setStripEmphasis: setStripEmphasis,

@@ -273,7 +273,7 @@
                 p.flap[0] = h.flap;
                 p.por[0] = running ? FLOW.coilAfter(0, f) : FLOW.coilBefore(0, h.on ? h.fed : 0);
                 p.text = sec < THREAD.GO ? '#1POR 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (h.cutting ? '先端を2回に分けて切断。切れ端は、シャーの下のガイド → ベルトコンベヤ → スクラップバケットへ' : (!h.joined ? '切った先端を溶接機へ通板' :
-                    (sec < w1 ? '溶接機の入側と出側にループを作り、ライン内の帯鋼と溶接中' : (running ? '板が張った → 立上げ。地下ルーパーへ貯蔵しながら連続運転へ' : releaseText(rel, '上段#1'))))));
+                    (sec < w1 ? '押上げロールで板を下から押し上げ、溶接機の入側と出側にループを作って、ライン内の帯鋼と溶接中' : (running ? '板が張った → 立上げ。地下ルーパーへ貯蔵しながら連続運転へ' : releaseText(rel, '上段#1'))))));
                 p.peel[0] = pulse(sec, 1.6, 3.5, 7.0, 8.6);
                 p.pinch[0] = ease(sec, 6.0, 6.8);
                 p.cut[0] = h.cut;
@@ -349,7 +349,7 @@
                 const pr = PREP.run(p, lead, sec - ch.go, cyc + 1);
                 p.reel = sec >= ch.headGo ? fol : lead;
                 p.text = sec < ch.go ? '前のコイルの尾端をPHOTO CELLが見つけて減速 → シャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リール（POR）の先端がすぐ後を追う' :
-                    (sec < w1 ? '溶接機の入側と出側にループを作ってレーザー溶接中。入側は停止、ルーパー吐出で圧延は継続' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
+                    (sec < w1 ? '押上げロールで溶接機の入側と出側にループを作り、レーザー溶接中。入側は停止、ルーパー吐出で圧延は継続' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
                 if (pr) p.text += nextText(pr, lead);
             } else if (step.type === 'looper_refill') {
                 lane(fol, true);

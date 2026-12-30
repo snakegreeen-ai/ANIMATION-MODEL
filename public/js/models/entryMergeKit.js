@@ -4,6 +4,7 @@
  * ・下段（#2）のパスラインは溶接機と同じ高さで、まっすぐ溶接機へ入る
  * ・上段（#1）は下りロールで折れ、案内板に沿って下りて合流する
  * ・溶接機の入側と出側に、上向きのループを作る場所と、板を固定するクランプロールを置く
+ * ・板を下から支える通板テーブルと、ループを押し上げるロールは entryTableKit.js（V29）
  */
 (function (global) {
     'use strict';
@@ -11,7 +12,7 @@
     global.ZRM = global.ZRM || {};
 
     /**
-     * o: { prefix: 帯鋼の名前の頭, por: [上段, 下段], rolls: 回転させるロールの一覧, cellId: PHOTO CELLの機器ID, group, fixed, clampMat: 上側クランプロールの材質 }
+     * o: { prefix: 帯鋼の名前の頭, por: [上段, 下段], rolls: 回転させるロールの一覧, cellId: PHOTO CELLの機器ID, tableId: 通板テーブルの機器ID, lifterId: ループ押上げロールの機器ID, bridleX: #1ブライドルの芯, group, fixed, clampMat: 上側クランプロールの材質 }
      * レーンの終わり（合流部）は、入側ループの始まり L.LOOP_IN[0]
      */
     function buildEntryMerge(root, mats, U, L, o) {
@@ -137,7 +138,9 @@
             l.setRange(null);
         });
 
-        /** 上向きフリーループ（端部は水平につながる余弦形） */
+        const tables = Z.buildEntryTables(root, mats, { L: L, path1: paths[0], bridleX: o.bridleX, rolls: o.rolls, tableId: o.tableId, lifterId: o.lifterId });
+
+        /** 上向きループ（端部は水平につながる余弦形）。頂点を、下から押上げロールが支える */
         function loopPoints(span, depth) {
             const d = Z.clamp01(depth) * rise;
             const list = [];
@@ -156,6 +159,8 @@
             if (key === last) return;
             last = key;
             strips.loopOut.setPoints(loopPoints(L.LOOP_OUT, b));
+            tables.setLift(1, Z.clamp01(b) * rise);
+            tables.setLift(0, gap ? 0 : Z.clamp01(a) * rise);
             if (!gap) { strips.weld.setPoints(WELD_FULL); strips.loopIn.setPoints(loopPoints(L.LOOP_IN, a)); return; }
             strips.weld.setPoints([[join + gap.tail, WY], WELD_FULL[1]]);
             if (gap.head > 0.02) strips.loopIn.setPoints([[join, WY], [join + gap.head, WY]]);
@@ -172,7 +177,7 @@
             cells.setGap(gap);
         }
         setWeldLoops(0, 0);
-        return { strips: strips, lanes: lanes, marks: marks, gap: L.WELDER_X - join, photoCells: cells, setReelStrip: setReelStrip, setEntryGap: setEntryGap, setWeldLoops: setWeldLoops };
+        return { strips: strips, lanes: lanes, marks: marks, gap: L.WELDER_X - join, photoCells: cells, tables: tables, setReelStrip: setReelStrip, setEntryGap: setEntryGap, setWeldLoops: setWeldLoops };
     }
 
     global.ZRM.buildEntryMerge = buildEntryMerge;

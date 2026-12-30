@@ -168,6 +168,8 @@
             shear1Cut: function (v) { model.shear1.setCut(v); },
             shear2Cut: function (v) { model.shear2.setCut(v); },
             welderPos: function (v) { model.setWelder(v, v > 0 && v < 1); },
+            weldLoopIn: function () { model.setWeldLoops(ov('weldLoopIn', 0), ov('weldLoopOut', 0)); },
+            weldLoopOut: function () { MANUAL.weldLoopIn(); },
             entryLooperPos: function (v) { model.entryLooper.setPos(v); },
             midLooperPos: function (v) { model.midLooper.setPos(v); },
             exitLooperPos: function (v) { model.exitLooper.setPos(v); },
