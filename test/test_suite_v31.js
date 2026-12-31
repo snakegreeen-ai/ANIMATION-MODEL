@@ -149,7 +149,7 @@
                         const b = c.doc.getElementById(q[0]);
                         assert(b && !b.disabled && b.textContent === S.KINDS[q[1]].name, l + ': ボタンがありません：' + q[0]);
                         b.click();
-                        assert(e.state.mode === 'strip_break' && e.state.breakKind === q[1] && e.state.breakDuration === S.KINDS[q[1]].TOTAL, l + ': 種類が違います');
+                        assert(e.state.mode === 'strip_break' && e.state.breakKind === q[1] && e.state.breakDuration === S.planOf(l, q[1]).TOTAL, l + ': 種類が違います');
                         assert(b.disabled && b.classList.contains('is-active') && b.textContent === S.KINDS[q[1]].name + '中', l + ': 進行中の表示がありません');
                         assert(e.state.telemetry.stageLabel.indexOf(S.KINDS[q[1]].name) === 0, l + ': 種類が表示されません');
                         mpm[q[1]] = e.state.telemetry.lineSpeedMpm;

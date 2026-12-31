@@ -32,7 +32,7 @@
 
     /**
      * コイルカー。原点は走行中心(X)・床面(Y=0)。車体はピット内、サドルが床上へ昇降する。
-     * opts: { pit, saddleLen, reach(最大昇降時のサドル谷高さ) }
+     * opts: { pit, saddleLen, reach(最大昇降時のサドル谷高さ), top(細いコイルを受ける時の上限。省略時は reach) }
      */
     function createCoilCar(mats, opts) {
         const o = opts || {};
@@ -129,7 +129,7 @@
             table: table,
             /** サドル谷の高さを直接指定 */
             setTable: function (y) {
-                const v = Math.max(LOW, Math.min(reach, isFinite(y) ? y : LOW));
+                const v = Math.max(LOW, Math.min(o.top > reach ? o.top : reach, isFinite(y) ? y : LOW));
                 table.position.y = v;
                 const under = v - 0.26;
                 for (let k = 0; k < stages; k++) {
@@ -436,10 +436,10 @@
             bridge: bridge,
             hook: hook,
             coil: coil,
-            /** x: 橋形のX、lift: 0=受渡し高さ〜1=走行高さ、dz: Cフックの抜き差し量 */
-            setPose: function (x, lift, hasCoil, dz) {
+            /** x: 橋形のX、lift: 0=受渡し高さ〜1=走行高さ、dz: Cフックの抜き差し量、down: 細いコイルを置く時に、さらに下げる量（m） */
+            setPose: function (x, lift, hasCoil, dz, down) {
                 if (isFinite(x)) bridge.position.x = x;
-                const y = o.yLow + (o.yHigh - o.yLow) * Z.clamp01(lift);
+                const y = o.yLow + (o.yHigh - o.yLow) * Z.clamp01(lift) - (down > 0 ? Math.min(0.6, down) : 0);
                 hook.position.y = y + 0.185;
                 trolley.position.z = o.z + (isFinite(dz) ? dz : 0);
                 const y0 = hook.position.y + 1.90;

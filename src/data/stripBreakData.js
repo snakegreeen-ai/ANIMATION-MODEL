@@ -34,6 +34,13 @@
         THREAD, RESUME
     ]);
     const total = function (list) { return list.reduce(function (a, p) { return a + p.sec; }, 0); };
+    /** PLTCM だけの段階（V33）。before: この段階の前に入れる（null は最後）、same: 同じ種類の段階と入れ替える */
+    const PLTCM_EXTRA = F([
+        F({ before: 'thread', phase: P('eject', 10, '途中のコイルの払い出し', '先行材を巻き取ったコイルは、コイルカー側（払出側）のリールにあります。板が切れて続きを巻けないので、次の板を通す前に、コイルカーで受けて抜き出します。') }),
+        F({ same: 'thread', phase: P('thread', 8, '通板とラッパーでの巻き付け', '残った板の先端を平らに切りそろえ、圧延機を開けたまま低速で送ります。先端は、ベルトラッパー側の空いたリールへ入れ、ラッパーのベルトで抱え込んで巻き付けます。') }),
+        F({ same: 'resume', phase: P('resume', 5, '低速で再開', 'ラッパー側のリールに数回巻き付いて張力が掛かったら、圧下を戻し、ラッパーを開いてピットへ下げます。') }),
+        F({ before: null, phase: P('turn', 20, '公転と加速', 'カローゼルを180°回し、巻き始めたコイルをコイルカー側へ移します。空いたリールには次のスリーブを入れます。ここは時間を縮め、破断の前と同じ太さまで巻いた所から運転を続けます。') })
+    ]);
     /**
      * mpm: 破断した時の速さの上限（null は、その工程の圧延速度のまま）
      * reel: 先行材の動き。reach=端がリールへ届くまでの秒数、または metres=止まるまでに動く長さ。hold=速さを保つ秒数、stop=リールが止まる秒数
@@ -57,6 +64,8 @@
         // free: 先行材の端がはね上がってよい場所 [上流側X, 下流側X, 高さ]。ほかの所では、設備のすき間を平らに通る
         // reelRoom: リールの芯から、端がはね出してよい半径、press: 案内ロールなどに押し付けられる向き [中心の角度, 片側の幅]（度。0=下流、90=上）
         // reels: 巻き取り側のリールの機器ID [正転, 逆転]
+        // extra: そのラインだけの段階
+        // wind: 払い出しと公転（コイルカー側に寄る）、wrap: 巻き付け（ベルトラッパー側に寄る）。extra がある時だけ
         // view: 破断から停止まで（圧延機からリールまで入る）、near: 点検から後（折れ重なりに寄る）
         zrm: F({
             step: 'rolling', at: 0.5, bite: 0, heap: 2.98, slack: F([-3.83, -2.98]), droop: 0.03, reelRoom: 1.05, press: F([F([-90, 45]), F([145, 40])]),
@@ -68,16 +77,31 @@
             place: 'ミルのロール直下'
         }),
         pltcm: F({
-            step: 'steady_and_prep2', at: 0.45, bite: 69, heap: 66.62, slack: F([62.15, 63.6]), droop: 0.03, reelRoom: 0.98, press: F([F([-90, 45])]),
+            step: 'steady_and_prep2', at: 0.62, extra: PLTCM_EXTRA, bite: 69, heap: 66.62, slack: F([62.15, 63.6]), droop: 0.03, reelRoom: 0.98, press: F([F([-90, 45])]),
             room: F([F([1.65, 66.62, 68.12])]),
             free: F([F([76.9, 77.4, 0.15]), F([78.0, 80.2, 0.45])]), box: F([66.75, 4.2]),
             view: F({ pos: F([89, 7.0, 8.0]), target: F([78.6, 1.2, 0]), xray: true }),
             near: F({ pos: F([66.6, 3.5, 4.4]), target: F([67.2, 2.0, 0]), xray: true }),
+            wind: F({ pos: F([85.6, 6.4, 10.4]), target: F([83.0, 1.2, 1.5]), xray: true }),
+            wrap: F({ pos: F([78.2, 4.4, 3.4]), target: F([80.9, 0.9, 0]), xray: true }),
             ids: F(['pltcm_tcm', 'pltcm_tcm_cobble_guard', 'pltcm_pulpit']), reels: F(['pltcm_carousel_tr', 'pltcm_carousel_tr']),
             place: '5STDのロール直下'
         })
     });
+    const PLANS = {};
+    Object.keys(LINES).forEach(function (l) {
+        Object.keys(KINDS).forEach(function (k) {
+            const list = KINDS[k].PHASES.slice();
+            (LINES[l].extra || []).forEach(function (x) {
+                const i = list.findIndex(function (p) { return p.key === (x.same || x.before); });
+                list.splice(i < 0 ? list.length : i, x.same ? 1 : 0, x.phase);
+            });
+            PLANS[l + ' ' + k] = F({ PHASES: F(list), TOTAL: total(list) });
+        });
+    });
     global.ZRM.STRIP_BREAK = F({
+        /** そのラインでの段階の並びと、合計の秒数 */
+        planOf: function (line, key) { return PLANS[line + ' ' + global.ZRM.STRIP_BREAK.kindOf(key).key]; },
         KINDS: KINDS, DEFAULT: 'high', LINES: LINES,
         /** 知らない種類を渡された時は、既定（高速）を返す */
         kindOf: function (key) { return typeof key === 'string' && Object.prototype.hasOwnProperty.call(KINDS, key) ? KINDS[key] : KINDS.high; }

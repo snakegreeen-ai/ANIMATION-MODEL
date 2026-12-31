@@ -137,20 +137,20 @@
             });
         });
 
-        runCase('N-261', '正常系(V30 板破断)', '板破断が9段階を順に進み、張力がすぐに抜けて速度が0になり、終わると中断した工程の続きへ戻ること', function () {
+        runCase('N-261', '正常系(V30 板破断)', '板破断が決められた段階（ZRM 9、PLTCM 11）を順に進み、張力がすぐに抜けて速度が0になり、終わると中断した工程の続きへ戻ること', function () {
             withContext(function (c) {
                 ['zrm', 'pltcm'].forEach(function (l) {
                     c.app.switchLine(l);
                     const e = c.engine(l);
                     const st = e.state;
                     const S = c.Z.STRIP_BREAK;
-                    const K = S.KINDS.high;
+                    const K = S.planOf(l, 'high');
                     e.reset();
                     const i = st.steps.findIndex(function (s) { return s.type === S.LINES[l].step; });
                     e.jumpToStep(i);
                     e.update(3);
-                    const t0 = st.stepElapsed;
                     e.startStripBreak();
+                    const t0 = st.stepElapsed;          // PLTCMは、カローゼルの段取りが済んだ所へ移ってから始まる
                     assert(st.mode === 'strip_break' && st.breakDuration === K.TOTAL, l + ': 始まりません');
                     const seen = [];
                     let guard = 0;
@@ -161,8 +161,8 @@
                         if (st.mode !== 'strip_break') break;
                         const T = st.telemetry;
                         assert([T.lineSpeedMpm, T.rollingForceKn, T.tensionInKn, T.tensionOutKn].every(function (v) { return isFinite(v) && v >= 0; }), l + ': 値が不正です');
-                        if (st.breakElapsed > 1 && k !== 'resume' && k !== 'thread') assert(T.tensionOutKn === 0, l + ': 切れた後も張力が残っています');
-                        if (['check', 'cut', 'clear', 'roll'].indexOf(e.stripBreak.phase().key) >= 0) assert(T.lineSpeedMpm === 0, l + ': 人が近づく間に動いています');
+                        if (st.breakElapsed > 1 && ['resume', 'thread', 'turn'].indexOf(k) < 0) assert(T.tensionOutKn === 0, l + ': 切れた後も張力が残っています');
+                        if (['check', 'cut', 'clear', 'roll', 'eject'].indexOf(e.stripBreak.phase().key) >= 0) assert(T.lineSpeedMpm === 0, l + ': 人が近づく間に動いています');
                     }
                     assert(seen.join() === K.PHASES.map(function (p) { return p.key; }).join(), l + ': 段階の順が違います：' + seen);
                     assert(st.mode === 'rolling' && st.stepIndex === i && near(st.stepElapsed, t0, 0.3), l + ': 元の工程へ戻りません：' + [st.mode, st.stepIndex, st.stepElapsed, t0]);

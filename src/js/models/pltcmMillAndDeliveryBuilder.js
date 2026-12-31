@@ -337,19 +337,20 @@
         Z.addCarPit(ecPit, mats, EX, -1.05, L.EXIT_PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W, { z0: L.EXIT_WB_Z - 0.62, z1: L.EXIT_WB_Z + 0.62, y: -0.52 }, { side: -1, z1: L.MANDREL_PIT.z1, y: -L.MANDREL_PIT.depth });
         Z.compactGroup(ecPit);
         const reach = Z.saddleApexFor(EY, R);
-        const exitCar = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.0, reach: reach, low: -0.55 });   // 旋回する空マンドレルの下で待てる低さ
+        const exitCar = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.0, reach: reach, top: Z.saddleApexFor(EY, L.SLEEVE.R), low: -0.55 });   // 旋回する空マンドレルの下で待てる低さ
         exitCar.group.position.x = EX;
         ecRoot.add(ecPit, exitCar.group);
         tag(ecRoot, 'pltcm_exit_coil_car');
         root.add(ecRoot);
         const exitCarCoil = Z.addCoilSleeve(mats, coilAt(root, EX, EY, 0), L.SLEEVE.R);
-        const HALF_C = R / Math.cos(Z.SADDLE_ANGLE);
-        /** 台車位置(0=巻取機下 / 1=検査リール)と昇降量(0=最下降 / 1=リール芯高さ)。戻り値はコイル芯高さ */
-        function setExitCarPose(_x, zNorm, liftNorm) {
+        /** 扱うコイルの半径。省略時や壊れた値は、満巻の大きさ */
+        const carR = function (r) { return r > 0 && r < R ? Math.max(L.SLEEVE.R, r) : R; };
+        /** 台車位置(0=巻取機下 / 1=検査リール)と昇降量(0=最下降 / 1=半径 coilR のコイルがリール芯高さ)。戻り値はコイル芯高さ */
+        function setExitCarPose(_x, zNorm, liftNorm, coilR) {
             const z = L.INSPECTION_Z * clamp01(zNorm);
             exitCar.setZ(z);
-            const table = exitCar.setTable(exitCar.low + (reach - exitCar.low) * clamp01(liftNorm));
-            const y = table + HALF_C;
+            const table = exitCar.setTable(exitCar.low + (Z.saddleApexFor(EY, carR(coilR)) - exitCar.low) * clamp01(liftNorm));
+            const y = table + carR(coilR) / Math.cos(Z.SADDLE_ANGLE);
             exitCarCoil.group.position.set(EX, y, z);
             // コイル（または上げたサドル）が抜出し口を通る間は、安全ドアを閉められない
             carBlocks = table > exitCar.low + 0.05 && z < L.CAR_CLEAR_Z;
@@ -357,8 +358,8 @@
             updateDoors();
             return y;
         }
-        /** コイル芯高さcyに対応する昇降量 */
-        function exitLiftFor(cy) { return clamp01((Z.saddleApexFor(cy, R) - exitCar.low) / (reach - exitCar.low)); }
+        /** コイル芯高さcyに対応する昇降量。coilR: コイルの半径（省略時は満巻） */
+        function exitLiftFor(cy, coilR) { return clamp01((Z.saddleApexFor(cy, carR(coilR)) - exitCar.low) / (Z.saddleApexFor(EY, carR(coilR)) - exitCar.low)); }
 
         const ST = L.EXIT_STATIONS;
         const WZ = L.EXIT_WB_Z;
