@@ -20,7 +20,8 @@
     const ZRM_LAYOUT = Object.freeze({
         PASS_Y: PASS_Y,
         REEL_Y: PASS_Y - POR_DROP - 0.88,       // ペイオフリールの芯（上巻き）。満巻コイルの上端が、パスラインの少し下になる高さ
-        REEL_PHOTO: Object.freeze({ height: 1.90, width: 3.40 }),        // リール装入用 PHOTO CELL の光を通すZ（下ろし終える位置、幅・奥行き用）
+        REEL_PHOTO: Object.freeze({ height: 3.40, width: 1.90 }),        // リール装入用 PHOTO CELL の光を通すZ。手前（操作側）が高さ用で、台車はここで一時停止する。奥が幅・奥行き用
+        POR_PANEL: Object.freeze([-12.60, 4.20]),     // PORのタッチパネル付き自立操作盤 [x, z]。操作側（+Z）を向く
         LIFT_Y: 1.10,           // コイルカーが、スキッドを越える時のコイル芯の高さ
         POR_DRIVE_DX: 0.45,     // ペイオフリールの電動機を、リール芯から上流へずらす量（軸後端の油圧シリンダーを避ける）
         TR_Y: 0.75,             // 左右テンションリールの芯（下巻き。デフロールの芯より約0.6 m低い）
@@ -88,7 +89,7 @@
         TOP_ROLL_X: -31.72, MERGE_X: -30.35, HOLD_X: -31.80,
         TABLE_X: Object.freeze([-37.45, -36.35, -35.25, -34.15]),       // 上段のプロセッサーからシャーまで、板を支えるテーブルロール
         DECK: Object.freeze({ x0: -42.45, x1: -33.55, y: 2.55, half: 1.62, cols: Object.freeze([-41.90, -40.05, -36.05, -33.95]) }),     // 上段の床
-        REEL_PHOTO: Object.freeze({ height: 2.88, width: 1.95 }),        // リール装入用 PHOTO CELL の光を通すZ（高さ用＝待機位置、幅・奥行き用）
+        REEL_PHOTO: Object.freeze({ height: 2.88, width: 1.95 }),        // リール装入用 PHOTO CELL の光を通すZ（手前が高さ用＝台車が一時停止する待機位置、奥が幅・奥行き用）
         WAIT_GAP: 0.57,         // 次のコイルの先端が待つ位置（合流ロール=DEFロールの芯から上流へ m）
         // PHOTO CELL。lanes: 各レーンの [プロセッサーの前, 後, シャーの出側] のX、stopE: DEFロールの手前（合流部の終わりから上流へ m。待つ先端が光を0.13 mさえぎる）
         PHOTO_CELLS: Object.freeze({ lanes: Object.freeze([Object.freeze([-40.80, -38.00, -32.06]), Object.freeze([-35.60, -33.42, -32.08])]), stopE: 1.05 })
@@ -126,7 +127,8 @@
         WELD_Y: ENTRY_LINE.PASS2,
         LOOP_IN: Object.freeze([-30.0, -27.3]),
         LOOP_OUT: Object.freeze([-24.7, -21.95]),
-        LOOP_RISE: 1.55,
+        LOOP_RISE: 0.78,        // ループの高さ（V37 利用者の指定で、1.55 の半分）
+        LOOP_ASSIST: 0.15,      // 押上げロールが上がる高さ。板が上へふくらむ向きを決めるだけ
         WELD_WPD_X: -22.04,     // #1ブライドルの手前の WPD（溶接点検出器）。通板テーブルは、ここだけ切り欠く
         DECK_PASS_Y: 4.55,      // 2F酸洗デッキのパスライン
         // 地下ルーパー（x0:下降位置 / x1:上昇位置 / x2:台車の走行路の下流端 / n:貯蔵ストランド数）
@@ -267,7 +269,8 @@
         WELD_Y: ENTRY_LINE.PASS2,
         LOOP_IN: Object.freeze([-30.0, -28.0]),     // 溶接機の入側・出側のループ
         LOOP_OUT: Object.freeze([-26.0, -23.92]),
-        LOOP_RISE: 0.90,
+        LOOP_RISE: 0.45,        // ループの高さ（V37 利用者の指定で、0.90 の半分）
+        LOOP_ASSIST: 0.10,      // 押上げロールが上がる高さ。板が上へふくらむ向きを決めるだけ
         SPM_SHIFT: CGL_MID,     // 中間ルーパーの分だけ、SPM以降を下流へずらした長さ
         // 縦型ルーパー（x0:最初の上昇ストランド / n:ストランド数 / pitch:間隔 / r:ロール半径 / y:入出側パスライン）
         LOOPERS: Object.freeze({

@@ -1,6 +1,6 @@
 /**
  * ZRM ミル正面の信号灯
- * 運転は2階の運転室で行うため、現場には操作盤もモニターも置かない。運転の状態だけを、離れた所からも見える灯で知らせる。
+ * 運転の状態を、離れた所からも見える灯で知らせる。支柱は旋回アーム式操作盤（zrmPendantBuilder.js）と共用する。
  */
 (function (global) {
     'use strict';
@@ -23,7 +23,7 @@
         [-1, 1].forEach(function (sx) {
             const f = new THREE.Group();
             const x = sx * P.X;
-            f.add(post(0.045, P.TOP, mats.frameTeal, x, P.TOP / 2, P.Z, 20), Z.makeBox(0.30, 0.03, 0.30, mats.darkSteel, x, 0.015, P.Z));
+            f.add(post(0.065, P.TOP, mats.frameTeal, x, P.TOP / 2, P.Z, 20), Z.makeBox(0.36, 0.03, 0.36, mats.darkSteel, x, 0.015, P.Z));
             f.add(post(0.014, 0.16, mats.galvSteel, x, P.TOP + 0.08, P.Z, 10), post(0.05, 0.03, mats.darkSteel, x, P.TOP + 0.16, P.Z, 18));
             Z.finishDetail(scene, f, ID);
             [['green', 0.22], ['amber', 0.31], ['red', 0.40]].forEach(function (l) {

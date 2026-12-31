@@ -63,7 +63,7 @@
                     zrm: ['zrm_position_sensors', 'line_sensors', 'left_xray', 'zrm_por_photo'], pltcm: ['pltcm_entry_pc', 'pltcm_wpd', 'pltcm_thickness_gauges', 'pltcm_tension_meters', 'pltcm_tcm_sensors'],
                     cgl: ['cgl_entry_pc', 'cgl_wpd', 'cgl_coating_gauge', 'cgl_elongation_meter', 'cgl_cpc'], steel: ['steel_stockhouse', 'steel_mold'], hsm: ['hsm_gauge', 'hsm_mill_sensors', 'hsm_looper']
                 }, ['inst1']),
-                item('panel', '機側操作盤・非常停止', '機械のそばで、1台ずつ動かしたり止めたりします。', { zrm: ['zrm_estop'], pltcm: ['pltcm_local_panel'], cgl: ['cgl_local_panel'], steel: ['steel_local_panel'], hsm: ['hsm_local_panel'] })
+                item('panel', '機側操作盤・非常停止', '機械のそばで、1台ずつ動かしたり止めたりします。', { zrm: ['zrm_pendant', 'zrm_por_panel', 'zrm_estop'], pltcm: ['pltcm_local_panel'], cgl: ['cgl_local_panel'], steel: ['steel_local_panel'], hsm: ['hsm_local_panel'] })
             ]
         }
     ].map(function (l) { return freeze(Object.assign({}, l, { items: freeze(l.items) })); }));

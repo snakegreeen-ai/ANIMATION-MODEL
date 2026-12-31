@@ -58,7 +58,7 @@
                 type: 'loading',
                 label: sleeveR ? '1. スリーブ装着＆正面コイル搬入（計量スキッド → 正面コイルカー → POR）' : '1. 正面コイル搬入（計量スキッド → 正面コイルカー → POR）',
                 shortLabel: sleeveR ? 'スリーブ/正面搬入' : '正面搬入',
-                durationSec: 24.0,
+                durationSec: 28.0,
                 activeEquipment: [
                     'entry_skid_scale', 'entry_coil_car', 'por', 'por_outboard', 'por_snubber',
                     'aux_valve_stand', 'hpu_unit', 'zrm_er_mcc1', 'zrm_overhead_crane'

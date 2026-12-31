@@ -47,7 +47,7 @@
             enName: 'Entry Front-Loading Coil Car with Lift',
             shortName: '入側コイルカー',
             floorContext: '1f',
-            description: 'スキッドから母材コイルを油圧シザー/シリンダー高さ調整機構で持ち上げ、POR正面（+Z）からZ軸ピットレールに沿って水平挿入する台車です。',
+            description: 'スキッドから母材コイルを油圧シザー/シリンダー高さ調整機構で持ち上げ、POR正面（+Z）からZ軸ピットレールに沿って水平挿入する台車です。手前の高さ用PHOTO CELLで一時停止し、コイルを上げて外径を測り、中心をドラムの高さに合わせてから挿入します。',
             specs: [
                 { label: '挿入方式', value: '正面（操作側 +Z）Z軸走行挿入' },
                 { label: '高さ調整機構', value: '油圧リフトシリンダー＋ガイド（ストローク 750mm）' },

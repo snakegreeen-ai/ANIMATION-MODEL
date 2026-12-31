@@ -65,6 +65,9 @@
     }
 
     /** 区間 [a, b] を 0..1 に正規化（範囲外は端で止める） */
+    /** コイル搬入の時間割（工程の長さに対する割合）。STOP: 高さ用 PHOTO CELL で一時停止、SCAN: 上げて外径を測る、GO: 挿入 */
+    const LOAD = Object.freeze({ STOP: 0.32, SCAN: Object.freeze([0.35, 0.44]), GO: Object.freeze([0.46, 0.61]) });
+    global.ZRM.ZRM_LOAD = LOAD;
     function span(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
 
     function thicknessToVisual(hMm) {
@@ -481,6 +484,7 @@
                 const w = { remain: 0.15, web: 0, swap: Math.max(0, Math.min(1, ov.zrmPaperSwap)) };
                 models.interleave.setPose({ ltr: w, rtr: w }, {});
             }
+            if (ov.zrmPendantSwing !== undefined && models.pendants) models.pendants.setSwing(ov.zrmPendantSwing);
             if (mill) {
                 if (ov.splitHousingLift !== undefined) mill.setSplitHousingLift(ov.splitHousingLift);
                 if (ov.millDoorOpen !== undefined) mill.setDoorOpenRatio(ov.millDoorOpen);
@@ -695,7 +699,8 @@
             if (step.type === 'loading') {
                 tel.currentPass = 0;
                 tel.directionText = slvR ? '正面搬入＆RTRスリーブ装着' : '正面搬入中';
-                tel.note = t >= 0.60 && t < 0.92 ? 'ペイオフリール：' + (t < 0.72 ? '先端支持を閉じて、軸の先を支える' : (t < 0.79 ? '先端支持が閉じたので、ドラムを拡げてコイルを内側から押さえる' : 'リールがコイルの重さを受けたので、台車の受け台を下げて戻る')) : '';
+                tel.note = t >= LOAD.STOP && t < 0.60 ? 'コイルカー：' + (t < LOAD.SCAN[0] ? 'コイルを低く構え、高さ用PHOTO CELLの下で一時停止' : (t < LOAD.SCAN[1] ? 'コイルを上げ、頂点が光をさえぎった高さから外径を測る' :
+                    (t < LOAD.GO[0] ? 'コイルの中心を、ドラムの中心の高さに合わせて停止' : '高さを保ったまま前進 → 幅用PHOTO CELLで幅を測りながら挿入'))) : t >= 0.60 && t < 0.92 ? 'ペイオフリール：' + (t < 0.72 ? '先端支持を閉じて、軸の先を支える' : (t < 0.79 ? '先端支持が閉じたので、ドラムを拡げてコイルを内側から押さえる' : 'リールがコイルの重さを受けたので、台車の受け台を下げて戻る')) : '';
                 tel.lineSpeedMpm = 0;
                 tel.hInMm = 3.00;
                 tel.hOutMm = 3.00;
@@ -727,15 +732,18 @@
                         lerp(0, 1, span(t, 0.30, 0.52)) * (1 - lerp(0, 1, span(t, 0.56, 0.72)))
                     );
 
-                    // POR装入：サドル上昇でコイルを受け取り→リール芯高さのまま挿入→先端支持を閉じる→ドラム拡→下降・後退
-                    const lift = lerp(0, 1, span(t, 0.04, 0.20)) * (1 - lerp(0, 1, span(t, 0.80, 0.90)));
-                    const travel = lerp(0, 1, span(t, 0.22, 0.60)) * (1 - lerp(0, 1, span(t, 0.90, 1)));
+                    // POR装入：サドル上昇でコイルを受け取り→高さ用 PHOTO CELL で一時停止→上げて頂点で光をさえぎり、外径を測る→リール芯高さのまま挿入→先端支持を閉じる→ドラム拡→下降・後退
+                    const lift = lerp(0, 1, span(t, 0.04, 0.16)) * (1 - lerp(0, 1, span(t, 0.80, 0.90)));
+                    const stopAt = 1 - global.ZRM.ZRM_LAYOUT.REEL_PHOTO.height / global.ZRM.ZRM_LAYOUT.SKID_Z;
+                    const travel = (stopAt * lerp(0, 1, span(t, 0.17, LOAD.STOP)) + (1 - stopAt) * lerp(0, 1, span(t, LOAD.GO[0], LOAD.GO[1]))) * (1 - lerp(0, 1, span(t, 0.90, 1)));
                     const seated = t >= 0.62;
                     er.porReel.setOutboardOpen(lerp(0, 1, span(t, 0, 0.14)) * (1 - lerp(0, 1, span(t, 0.62, 0.72))));
                     er.porReel.setExpand(span(t, 0.72, 0.79));
                     er.setPorSnubber(lerp(0, 1, span(t, 0.70, 0.80)), MAX_OUTER_R);
-                    // スキッドを越える高さで運び出し、リールの手前で芯の高さまで下ろす
-                    const raise = lerp(0, 1, span(t, 0.04, 0.20)) * (1 - lerp(0, 1, span(t, 0.33, 0.46)));
+                    // スキッドを越える高さで運び出し、スキッドを離れたら測り始めの高さまで下げる。一時停止した所で、芯の高さまで上げる
+                    const ZL = global.ZRM.ZRM_LAYOUT;
+                    const down = lerp(0, 1, span(ZL.REEL_PHOTO.height + 1.55 - ZL.SKID_Z * (1 - travel), 0, 0.85));
+                    const raise = lerp(lerp(0, 1, span(t, 0.04, 0.16)), global.ZRM.REEL_PHOTO_SCAN / (ZL.LIFT_Y - ZL.REEL_Y), down) * (1 - lerp(0, 1, span(t, LOAD.SCAN[0], LOAD.SCAN[1])));
                     const pose = er.entryCoilCar.setPose(travel, lift, undefined, undefined, raise);
                     porFrac = seated ? 1.0 : 0;
                     if (cs) {
@@ -1078,6 +1086,7 @@
             if (models && models.signal) {
                 models.signal.setLamp(tel.lineSpeedMpm >= 100 ? 'green' : 'amber');
             }
+            if (models && models.pendants) models.pendants.setSwing(0);
         }
 
         /**
@@ -1121,6 +1130,8 @@
             const rc = models.rollChanger;
             const cs = models.coilAndStrip;
             if (models.signal) models.signal.setLamp('red');
+            // 扉を開ける前に操作盤を振り分け、扉が閉まってから戻す
+            if (models.pendants) models.pendants.setSwing(p > 0.975 ? lerp(1, 0, span(p, 0.975, 1)) : lerp(0, 1, span(p, 0.02, 0.12)));
 
             // 帯鋼は通板したまま張力をかけて止め、ワークロールだけを入れ替える
             if (cs) cs.updateFlowArrows(0, 0, 0, 0, 1);

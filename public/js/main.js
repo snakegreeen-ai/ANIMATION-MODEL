@@ -92,6 +92,8 @@
             facility: Z.buildZrmFacility(zrmRoot, mats),
             interleave: Z.buildZrmInterleave(zrmRoot, mats),
             signal: Z.buildZrmSignalLamps(zrmRoot, mats),
+            pendants: Z.buildZrmPendants(zrmRoot, mats),
+            porPanel: Z.buildZrmPorPanel(zrmRoot, mats),
             elec: Z.buildElecRooms(zrmRoot, mats, 'zrm', Z.ZRM_LAYOUT)
         };
         models.reelPhoto = Z.createReelPhotoCells(zrmRoot, mats, {
@@ -400,6 +402,7 @@
             sceneMgr.setHotGlow(active.getGlow ? active.getGlow(sceneMgr.controls.target.x) : null);
             Z.fluidPower.update(dt, getActiveState());
             Z.updateReelPhotoCells();
+            if (activeLineId === 'zrm') models.porPanel.update(simEngine.state, models.reelPhoto.getState(), sceneMgr.camera);
             Z.millMonitor.update(dt, sceneMgr.camera, activeLineId, getActiveState());
             sceneMgr.render();
 

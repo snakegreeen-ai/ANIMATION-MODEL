@@ -32,7 +32,7 @@
     /** 説明の付いたカット。name: 設備の名前、say: やさしい説明（画面の下に出す）。live: 説明を、今の動きの文章（cglExitCut.js）で出す */
     const G = function (at, id, view, name, say, more) { return C(at, id, Object.assign({}, view || {}, { name: name, say: say }, more || {})); };
     /** 溶接ループの押上げ：入側のロールを斜め前から見る。奥に溶接機と出側のロールも入る */
-    const LOOP_LIFT = function (at, line) { return G(at, line + '_loop_lifter', Object.assign(V(6.4, -38, 16), { at3: Object.freeze(line === 'cgl' ? [-28.6, 1.55, 0] : [-28.2, 1.75, 0]) }), 'ループ押上げロール', '板の端が溶接機に着くと、溶接機の前と後ろのロールが、板を下から押し上げてたるみ（ループ）を作ります。引っ張る力がかからないので、きれいに溶接できます。', { fixed: true }); };
+    const LOOP_LIFT = function (at, line) { return G(at, line + '_loop_lifter', Object.assign(V(6.4, -38, 16), { at3: Object.freeze(line === 'cgl' ? [-28.6, 1.42, 0] : [-28.2, 1.50, 0]) }), 'ループ押上げロール', '板の端が溶接機に着くと、溶接機の前と後ろのロールが、板を少しだけ持ち上げます。上向きに決まった板が、そのままふくらんで、たるみ（ループ）になります。引っ張る力がかからないので、きれいに溶接できます。', { fixed: true }); };
     /** 出側シャーと、操作側のサンプル検査台が、いっしょに収まる注目点 */
     const AT_CUT = Object.freeze([97.6, 3.5, 0.35]);
     /** めっきポットの中の、沈んでいるロールとエアナイフの間 */
@@ -87,7 +87,7 @@
         pltcm: steps({
             entry_wb_transfer_load1: [
                 G(0, 'pltcm_skid_transfer', CAR(8, 20, 32), '横行台車', '次のコイルを、リールの正面まで運びます。'),
-                G(0.16, 'pltcm_entry_cars', CAR(8, -10, 32), 'コイルカー', 'コイルを持ち上げて前へ進み、中心をリールの軸に合わせて差し込みます。'),
+                G(0.16, 'pltcm_entry_cars', CAR(8, -10, 32), 'コイルカー', '手前のPHOTO CELLで一時停止し、コイルを上げて頂点で光をさえぎり、外径を測ります。中心をドラムの高さに合わせてから差し込みます。'),
                 G(0.56, 'pltcm_band_cutter', null, 'バンドカッター', 'コイルをしばっている帯を切ります。切ると先端がはねるので、押さえてから切ります。'),
                 G(0.72, 'pltcm_skid_transfer', CAR(8, 20, 32), '横行台車', '空いた台車へ、その次のコイルを送って待たせます。')],
             por_peeler_thread: [
@@ -145,7 +145,7 @@
         cgl: steps({
             load_first: [
                 G(0, 'cgl_entry_transfer', CAR(8, 20, 32), '横行台車', '次のコイルを、リールの正面まで運びます。'),
-                G(0.16, 'cgl_entry_cars', CAR(8, -10, 32), 'コイルカー', 'コイルを持ち上げて前へ進み、中心をリールの軸に合わせて差し込みます。'),
+                G(0.16, 'cgl_entry_cars', CAR(8, -10, 32), 'コイルカー', '手前のPHOTO CELLで一時停止し、コイルを上げて頂点で光をさえぎり、外径を測ります。中心をドラムの高さに合わせてから差し込みます。'),
                 G(0.56, 'cgl_band_cutter', null, 'バンドカッター', 'コイルをしばっている帯を切ります。切ると先端がはねるので、押さえてから切ります。'),
                 G(0.72, 'cgl_entry_transfer', CAR(8, 20, 32), '横行台車', '空いた台車へ、その次のコイルを送って待たせます。')],
             thread_first: [

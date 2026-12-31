@@ -46,17 +46,30 @@
     // リールへコイルを渡した後の順番。先端支持を閉じる → ドラムを拡げる → 受け台を下げる → 台車が戻る
     // （片持ちのまま拡げて受け台を下げると、コイルの重さでドラムがたわむ）
     const SEAT = Object.freeze({ on: 0.50, support: 0.61, expand: 0.68, down: 0.83 });
-    /** 装入の今の動きの説明。k: loadReel の区間の進み。装入の前後は空文字 */
-    function loadNote(k) {
-        if (k < SEAT.on || k >= SEAT.down) return '';
+    // リールの手前の高さ用 PHOTO CELL で一時停止 → 上げながら頂点で光をさえぎり、外径を測る → 芯の高さで止める → 挿入
+    const FROM_STOP = Object.freeze({ up: 0, go: 0, scan: [0.03, 0.18], insert: [0.20, 0.47] });      // 一時停止の位置から始める時
+    const FROM_FAR = Object.freeze({ up: 0.10, go: 0.22, scan: [0.24, 0.34], insert: [0.35, 0.48] });  // 受取りの位置から始める時
+    /** 装入の今の動きの説明。k: loadReel の区間の進み。q: 時間割。装入の前後は空文字 */
+    function loadNote(k, q) {
+        if (k <= 0 || k >= SEAT.down) return '';
+        if (k < q.go) return '';
+        if (k < q.scan[0]) return 'コイルを低く構え、高さ用PHOTO CELLの下で一時停止';
+        if (k < q.scan[1]) return 'コイルを上げ、頂点が光をさえぎった高さから外径を測る';
+        if (k < q.insert[0]) return 'コイルの中心を、ドラムの中心の高さに合わせて停止';
+        if (k < SEAT.on) return '高さを保ったまま前進 → 幅用PHOTO CELLで幅を測りながら挿入';
         return k < SEAT.support ? '先端支持を閉じ中（片持ちのドラムの先を支える）' : (k < SEAT.expand ? '先端支持が閉じた → ドラムを拡げ、コイルの内側をつかむ' : 'コイルの重さを先端支持とドラムで受けた → 台車の受け台を下げる');
     }
-    /** 待機位置から後続リールへの装入。戻り値は {car:[pos,lift,coil], reel:bool, expand, support, note} */
-    function loadReel(t, a, b, from) {
+    /**
+     * 後続リールへの装入。from: 始める位置、stop: 一時停止する位置（省略時は from）、touch: 始める時の昇降量（from が0の時）
+     * 戻り値は {car:[pos,lift,coil,align], reel:bool, expand, support, note}。align は芯の高さへ合わせた割合
+     */
+    function loadReel(t, a, b, from, stop, touch) {
         const k = seg(t, a, b);
-        const pos = k < 0.62 ? mix(from, 1, ease(k, 0.10, 0.45)) : 1 - ease(k, SEAT.down, 1);
-        const lift = k < SEAT.on ? mix(from > 0 ? 1 : 0, 1, ease(k, 0, 0.10)) : 1 - ease(k, SEAT.expand, SEAT.down);
-        return { car: [pos, lift, k < SEAT.on], reel: k >= SEAT.on, expand: ease(k, SEAT.support, SEAT.expand), support: ease(k, SEAT.on, SEAT.support), note: loadNote(k) };
+        const q = from > 0 ? FROM_STOP : FROM_FAR;
+        const mid = isFinite(stop) ? stop : from;
+        const pos = k < 0.62 ? mix(mix(from, mid, ease(k, q.up, q.go)), 1, ease(k, q.insert[0], q.insert[1])) : 1 - ease(k, SEAT.down, 1);
+        const lift = k < SEAT.on ? (from > 0 ? 1 : mix(touch || 0, 1, ease(k, 0, q.up))) : 1 - ease(k, SEAT.expand, SEAT.down);
+        return { car: [pos, lift, k < SEAT.on, ease(k, q.scan[0], q.scan[1])], reel: k >= SEAT.on, expand: ease(k, SEAT.support, SEAT.expand), support: ease(k, SEAT.on, SEAT.support), note: loadNote(k, q) };
     }
 
     /**
