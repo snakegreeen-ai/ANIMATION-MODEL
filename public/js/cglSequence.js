@@ -18,7 +18,7 @@
 
     // w,t: 板幅・板厚の倍率 / mm: 板幅 / h: 板厚 / c: 色分けの色（PLTCM と同じ組合せ）
     const WIDE = Object.freeze({ w: 1.0, t: 1.0, mm: 1240, h: 0.80, c: Object.freeze([0.10, 0.50, 0.88]) });
-    const NARROW = Object.freeze({ w: 0.84, t: 0.85, mm: 1040, h: 0.65, c: Object.freeze([0.98, 0.50, 0.05]) });
+    const NARROW = Object.freeze({ w: 0.84, t: 0.85, mm: 1040, h: 0.50, c: Object.freeze([0.98, 0.50, 0.05]) });
     const THREAD_GO = 3.6;         // 初回の口出しを始める時刻（秒）
     const PREP_SEC = 18;           // コンベヤ送りとクレーン補給の長さ（秒）
     const RETURN_SEC = 14;         // 溶接の後に、次のコイルを待機位置へ運ぶ段取りの長さ（秒）

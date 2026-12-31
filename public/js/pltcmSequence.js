@@ -20,7 +20,7 @@
     const pulse = K.pulse;
 
     // w,t: 板幅・板厚の倍率 / mm: 入側の板厚 / out: 圧延後の板厚 / mesh: テンションレベラーのかみ合い量（薄い板ほど深く曲げる） / c: 色分けの色
-    const WIDE = Object.freeze({ w: 1.0, t: 1.25, mm: 3.60, out: 0.80, mesh: 0.50, c: Object.freeze([0.10, 0.50, 0.88]) });      // 板幅1240mm
+    const WIDE = Object.freeze({ w: 1.0, t: 1.25, mm: 3.00, out: 0.80, mesh: 0.50, c: Object.freeze([0.10, 0.50, 0.88]) });      // 板幅1240mm
     const NARROW = Object.freeze({ w: 0.78, t: 0.85, mm: 2.40, out: 0.50, mesh: 0.82, c: Object.freeze([0.98, 0.50, 0.05]) });   // 板幅967mm
     const trimHalf = function (q) { return 0.62 * q.w - 0.02; };   // 刃の位置（板中心からの距離）。片側20mmを切り落とす
 

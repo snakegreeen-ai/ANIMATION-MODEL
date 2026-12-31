@@ -134,7 +134,7 @@
                 type: 'rotary_shear_carousel',
                 shortLabel: '9.切断→巻付→満巻コイル払出し',
                 label: '溶接点を低速のまま走間切断 → 下から上がって待つベルトラッパーが新先端を巻付 → 満巻コイルをコイルカーで払出し → 安全ドア閉',
-                durationSec: 14,
+                durationSec: 15,
                 activeEquipment: [
                     'pltcm_por2', 'pltcm_looper_entry', 'pltcm_pickling', 'pltcm_tcm', 'pltcm_tcm_bur_balance', 'pltcm_tcm_splash_guard', 'pltcm_hpu_high', 'pltcm_hpu_low', 'pltcm_tcm_air', 'pltcm_tcm_sensors',
                     'pltcm_tcm_drives', 'pltcm_tcm_coolant_sys', 'pltcm_tcm_fume',
