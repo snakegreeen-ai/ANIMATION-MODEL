@@ -854,6 +854,8 @@
             '+': function () { sceneMgr.controls.zoomBy(-2); },
             '-': function () { sceneMgr.controls.zoomBy(2); },
             '/': function () { setPanelVisible('left', true); if (searchInput) searchInput.focus(); },
+            PageDown: function () { return learn.turn(1); },
+            PageUp: function () { return learn.turn(-1); },
             '?': help.open,
             Escape: function (el) {
                 if (popover.close(true) || learn.closeMenu(true)) return;

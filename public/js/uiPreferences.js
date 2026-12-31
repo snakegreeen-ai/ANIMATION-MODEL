@@ -108,8 +108,7 @@
             const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
             if (key === 'digit' || !Object.prototype.hasOwnProperty.call(actions, key)) return;
             if (e.repeat && key !== 'ArrowLeft' && key !== 'ArrowRight') return;
-            actions[key](el);
-            e.preventDefault();
+            if (actions[key](el) !== false) e.preventDefault();      // false は「今は使わない」。画面の送りなど、本来の動きに任せる
         });
     }
 

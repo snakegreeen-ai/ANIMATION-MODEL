@@ -50,12 +50,16 @@
                         <button type="button" id="learn-theory" class="btn-menu"><b>理論式と関係グラフ</b><span>圧延・張力・電動機（d-q軸）・加減速トルク</span></button>
                         <button type="button" id="learn-units" class="btn-menu"><b>単位の変換</b><span>荷重・張力・圧力・速度・I-unitなど15種類</span></button>
                     </div>
+                    <button type="button" id="learn-quiz" class="btn-menu"><b>確認問題</b><span>ラインごとに5問。間違えた所は3Dで見直せる</span></button>
                     <h2>調べる</h2>
-                    <button type="button" id="learn-figures" class="btn-menu"><b>工程の断面図</b><span>高炉や圧延機の中で、何が起きているか</span></button>
-                    <button type="button" id="learn-size" class="btn-menu"><b>大きさ比べ</b><span>高炉の高さ、板の厚さと長さ</span></button>
-                    <button type="button" id="learn-glossary" class="btn-menu"><b>用語集</b><span>現場で使う言葉を、やさしく説明</span></button>
-                    <button type="button" id="learn-safety" class="btn-menu"><b>安全の基本</b><span>工場にある危険と、防ぎ方</span></button>
+                    <div class="menu-grid">
+                    <button type="button" id="learn-figures" class="btn-menu" title="高炉や圧延機の中で、何が起きているか"><b>工程の断面図</b></button>
+                    <button type="button" id="learn-size" class="btn-menu" title="高炉の高さ、板の厚さと長さ"><b>大きさ比べ</b></button>
+                    <button type="button" id="learn-glossary" class="btn-menu" title="現場で使う言葉を、やさしく説明"><b>用語集</b></button>
+                    <button type="button" id="learn-safety" class="btn-menu" title="工場にある危険と、防ぎ方"><b>安全の基本</b></button>
+                    </div>
                     <h2>見せ方</h2>
+                    <label class="switch-row" title="文字を大きくし、見学の札に話すポイントと問いかけを出します。PageDown・PageUpで次へ・前へ進みます"><input type="checkbox" id="toggle-teacher"><span>講師モード（文字を大きく）</span></label>
                     <label class="switch-row"><input type="checkbox" id="toggle-hazard"><span>危険な場所を3D画面に出す</span></label>
                     <div class="setting-row"><span>説明の文</span>
                         <div class="segmented" role="group" aria-label="説明の文">
@@ -305,6 +309,7 @@
                     <dt><kbd>E</kbd> / <kbd>M</kbd></dt><dd>機器一覧 / 運転モニタ</dd>
                     <dt><kbd>/</kbd></dt><dd>機器を検索</dd>
                     <dt><kbd>L</kbd> / <kbd>X</kbd></dt><dd>機器名 / ハウジング透過</dd>
+                    <dt><kbd>PageDown</kbd> / <kbd>PageUp</kbd></dt><dd>講師モード：次へ / 前へ</dd>
                     <dt><kbd>Esc</kbd></dt><dd>選択を解除</dd>
                 </dl>
             </section>
@@ -336,6 +341,13 @@
         <form method="dialog"><button class="btn-icon" aria-label="工程の断面図を閉じる"><svg><use href="#i-close"/></svg></button></form>
         <h2 id="figure-title">工程の断面図と大きさ比べ</h2>
         <div class="theory-tabs" role="tablist" aria-label="図の種類"></div>
+        <div class="learn-body"></div>
+    </dialog>
+
+    <dialog id="quiz-dialog" class="help-dialog learn-dialog is-narrow" aria-labelledby="quiz-title">
+        <form method="dialog"><button class="btn-icon" aria-label="確認問題を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="quiz-title">確認問題</h2>
+        <div class="theory-tabs" role="tablist" aria-label="ラインの切替"></div>
         <div class="learn-body"></div>
     </dialog>
 
@@ -388,6 +400,8 @@
     <script src="data/tourData.js"></script>
     <script src="data/materialStoryData.js"></script>
     <script src="data/sectionFigureData.js"></script>
+    <script src="data/guideData.js"></script>
+    <script src="data/quizData.js"></script>
     <script src="js/fuzzySearch.js"></script>
     <script src="data/areaEnglishData.js"></script>
     <script src="data/glossaryData.js"></script>
@@ -558,6 +572,7 @@
     <script src="js/materialArt.js"></script>
     <script src="js/sectionArt.js"></script>
     <script src="js/uiFigures.js"></script>
+    <script src="js/uiQuiz.js"></script>
     <script src="js/uiTour.js"></script>
     <script src="js/uiSafety.js"></script>
     <script src="js/uiUnits.js"></script>

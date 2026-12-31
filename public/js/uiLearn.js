@@ -9,6 +9,7 @@
     const MAP_KEY = 'zrm.startMap';          // 'off' の時は、起動時に全体の流れを出さない
     const LEVEL_KEY = 'zrm.textLevel';
     const MODE_KEY = 'zrm.learnMode';
+    const TEACHER_KEY = 'zrm.teacher';       // 'on' の時は、講師モード
     const PLACE_KEY = 'zrm.learnPlace';      // 見学・学習の最後の場所。ブラウザを閉じても残す
     const MODES = Object.freeze({ visit: 'easy', study: 'expert' });      // モードと、それに合わせる説明の文
     const LEVELS = Object.freeze(['easy', 'expert']);
@@ -28,7 +29,7 @@
         const button = function (cls, text, fn) { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 
         const menu = Z.uiPreferences.createPopover($('btn-learn'), $('learn-popover'));
-        const dialogs = { map: $('map-dialog'), glossary: $('glossary-dialog'), safety: $('safety-dialog'), units: $('units-dialog'), figures: $('figure-dialog') };
+        const dialogs = { map: $('map-dialog'), glossary: $('glossary-dialog'), safety: $('safety-dialog'), units: $('units-dialog'), figures: $('figure-dialog'), quiz: $('quiz-dialog') };
         const theory = Z.uiTheory.create($('theory-dialog'), { getLine: opt.getLine });
         const LISTS = { zrm: Z.EQUIPMENT_LIST, pltcm: Z.PLTCM_EQUIPMENT_LIST, cgl: Z.CGL_EQUIPMENT_LIST, steel: Z.STEEL_EQUIPMENT_LIST, hsm: Z.HSM_EQUIPMENT_LIST };
         const control = Z.uiTheory.create($('control-dialog'), {
@@ -47,7 +48,9 @@
         }
         Object.keys(dialogs).forEach(function (k) { on(dialogs[k], 'click', function (e) { if (e.target === dialogs[k]) dialogs[k].close(); }); });
 
-        const figures = Z.createFigures(dialogs.figures, { openDialog: openDialog, onVisit: function (line, index) { setMode('visit'); tour.resume({ kind: 'visit', line: line, index: index }, false); } });
+        const visitAt = function (line, index) { setMode('visit'); tour.resume({ kind: 'visit', line: line, index: index }, false); };
+        const figures = Z.createFigures(dialogs.figures, { openDialog: openDialog, onVisit: visitAt });
+        const quiz = Z.createQuiz(dialogs.quiz, { openDialog: openDialog, onVisit: visitAt });
 
         // ------------------------------------------------------------
         // 説明のやさしさ
@@ -90,6 +93,7 @@
         // ------------------------------------------------------------
         // 見学と学習の進行
         // ------------------------------------------------------------
+        let teacher = read(TEACHER_KEY) === 'on';
         let pending = 0;
         function goLine(id, then) {
             const btn = document.querySelector('.btn-line[data-line="' + id + '"]');
@@ -109,7 +113,7 @@
             goLine: goLine, goView: opt.goView, goStep: opt.goStepType, follow: opt.follow,
             getEquipment: function (id) { const m = opt.getLine().map; return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null; },
             onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
-            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); }, onSystem: function () { system.open(); }, figureFor: figures.forStop, onFigure: figures.open,
+            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); }, onSystem: function () { system.open(); }, figureFor: figures.forStop, onFigure: figures.open, onQuiz: quiz.open, isTeacher: function () { return teacher; },
             getFloor: function () { const f = document.querySelector('.viewport-foot'); return f ? f.getBoundingClientRect().top : NaN; },
             onMove: function (p) {
                 write(PLACE_KEY, p ? JSON.stringify(p) : '');
@@ -118,6 +122,26 @@
             isMoving: function () { return document.body.classList.contains('is-building'); },
             isBusy: function () { return document.hidden || Boolean(document.querySelector('dialog[open]')); }
         });
+
+        // ------------------------------------------------------------
+        // 講師モード
+        // ------------------------------------------------------------
+        const teacherBox = $('toggle-teacher');
+        function setTeacher(v) {
+            teacher = v === true;
+            write(TEACHER_KEY, teacher ? 'on' : 'off');
+            document.body.classList.toggle('is-teacher', teacher);
+            if (teacherBox) teacherBox.checked = teacher;
+            tour.refresh();
+        }
+        on(teacherBox, 'change', function () { setTeacher(teacherBox.checked); });
+        setTeacher(teacher);
+        /** 講師モードの時だけ、キーやリモコンで見学・学習を送る。使わなかった時は false */
+        function turn(d) {
+            if (!teacher || !tour.isOn()) return false;
+            if (d > 0) tour.next(); else tour.back();
+            return true;
+        }
 
         // ------------------------------------------------------------
         // 前回の続き
@@ -368,6 +392,7 @@
         go('learn-elec', function () { elec(opt.getLine().id); });
         go('learn-system', system.open);
         go('learn-control', function () { control.open(); });
+        go('learn-quiz', function () { quiz.open(quiz.getState().at ? undefined : opt.getLine().id); });
         go('learn-figures', function () { figures.open(figures.getPage() === 'size' ? 'bf' : undefined); });
         go('learn-size', function () { figures.open('size'); });
         go('learn-glossary', function () { openGlossary(); });
@@ -376,7 +401,7 @@
         go('learn-safety', openSafety);
 
         return {
-            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, system: system, figures: figures, tour: tour, marks: marks,
+            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, system: system, figures: figures, quiz: quiz, setTeacher: setTeacher, isTeacher: function () { return teacher; }, turn: turn, tour: tour, marks: marks,
             closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, lastPlace: lastPlace, continueLast: continueLast, capture: capture, restore: restore, renderText: renderText,
             /** 起動時に呼ぶ。続きからの再開でなければ、全体の流れを出す */
             showStart: function () { return read(MAP_KEY) === 'off' ? false : openMap(); },
