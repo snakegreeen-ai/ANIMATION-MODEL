@@ -222,3 +222,36 @@
 .sys-item .tour-chips { margin-top: auto; padding-top: 8px; }
 .sys-link { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 32px; padding: 6px 0; font-size: 13px; color: var(--info); }
 @media (max-width: 760px) { .sys-level { grid-template-columns: 1fr; } .sys-head { border-right: 0; border-bottom: 1px solid var(--border-strong); } }
+
+/* V35 工程の断面図・大きさ比べ */
+.fig-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.fig-pic { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
+.fig-pic .material-art { max-height: min(640px, calc(100vh - 270px)); }
+.fig-no { fill: #ffffff; stroke: #0c1015; }
+.material-art .fig-num { fill: #0c1015; font-weight: 700; }
+.fig-notes { list-style: none; }
+.fig-notes li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.fig-notes li > div { flex: 1; min-width: 0; }
+.fig-notes p { font-size: 14px; line-height: 1.65; }
+.fig-side .fig-facts { display: block; margin: 12px 0; }
+.theory-tabs [data-figure] { flex: 1 0 auto; padding: 0 10px; white-space: nowrap; }
+.fig-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; }
+.fig-facts dt { color: var(--text-muted); }
+.fig-facts dd { margin: 0; font-weight: 700; color: var(--accent); text-align: right; }
+.fig-go { display: grid; gap: 8px; }
+.fig-go button { min-height: 34px; height: auto; padding: 6px 10px; text-align: left; }
+.fig-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; }
+.fig-size { padding: 10px 14px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
+.fig-size h3 { margin: 0 0 8px; font-size: 15px; color: var(--text); }
+.fig-size p { margin-top: 8px; font-size: 14px; line-height: 1.7; }
+.material-art .fig-word { font-size: 17px; }
+.material-art .fig-big { font-size: 24px; font-weight: 700; }
+.material-art .fig-dark { fill: #14110a; font-size: 24px; font-weight: 700; }
+.material-art .fig-dark-s { fill: #14110a; font-size: 17px; }
+@media (max-width: 760px) { .fig-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* V35 見学の札の「もし無かったら？」 */
+.tour-if { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
+.tour-if summary { min-height: 30px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tour-if p { padding: 0 10px 8px; font-size: 13px; }
+.tour-figure { width: 100%; margin-top: 8px; }
