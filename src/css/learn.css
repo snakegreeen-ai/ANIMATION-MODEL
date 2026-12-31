@@ -255,3 +255,50 @@
 .tour-if summary { min-height: 30px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tour-if p { padding: 0 10px 8px; font-size: 13px; }
 .tour-figure { width: 100%; margin-top: 8px; }
+
+/* V36 「調べる」は2列にし、メニューを短くする */
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; }
+
+/* V36 ねらい */
+.tour-aim { margin: 4px 0 8px; padding: 5px 10px; border-left: 4px solid var(--info); background: var(--bg-raised); font-size: 13px; line-height: 1.6; }
+.tour-aim b { margin-right: 8px; color: var(--info); }
+.tour-aim ul { margin: 2px 0 0; padding-left: 1.3em; }
+
+/* V36 確認問題 */
+.theory-tabs [data-quiz] { flex: 1 0 auto; padding: 0 10px; white-space: nowrap; }
+.quiz { padding: 12px 2px; font-size: 15px; line-height: 1.7; }
+.quiz-count { font-weight: 700; color: var(--accent); }
+.quiz h3 { margin: 4px 0 14px; font-size: 19px; line-height: 1.5; color: var(--text); }
+.quiz-options { display: grid; gap: 10px; }
+.quiz-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-raised); color: var(--text); font-size: 16px; text-align: left; }
+.quiz-option:hover:not(:disabled) { background: var(--bg-hover); }
+.quiz-option:disabled { opacity: 1; cursor: default; }
+.quiz-option b { flex: none; width: 1.4em; text-align: center; }
+.quiz-option.is-right { border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 700; }
+.quiz-option.is-wrong { border: 2px dashed var(--text-muted); }
+.quiz-why { margin-top: 14px; padding: 8px 14px; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+.quiz-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.quiz-score { font-size: 24px; font-weight: 700; color: var(--accent); }
+.quiz-list { margin-top: 10px; list-style: none; }
+.quiz-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.quiz-list li > div { flex: 1; min-width: 0; }
+.quiz-list li > b { flex: none; width: 1.4em; font-size: 18px; text-align: center; }
+.quiz-list p { font-size: 13px; color: var(--text-muted); }
+
+/* V36 講師モード：文字を大きくし、話すポイントと問いかけを出す */
+.tour-teach { margin-top: 8px; border: 2px solid var(--info); border-radius: 8px; background: var(--bg-raised); }
+.tour-teach > summary { min-height: 34px; padding: 5px 10px; font-weight: 700; color: var(--info); cursor: pointer; }
+.tour-teach h3 { margin: 0; }
+.tour-teach > div { padding: 0 12px 10px; }
+.tour-teach ul { margin: 2px 0 8px; padding-left: 1.3em; line-height: 1.65; }
+.tour-teach details summary { min-height: 30px; cursor: pointer; }
+.is-teacher .tour-card, .is-teacher .tour-card.is-study { width: min(480px, 100%); font-size: 17px; }
+.is-teacher .tour-card h2 { font-size: 23px; }
+.is-teacher .tour-card p, .is-teacher .tour-aim, .is-teacher .tour-if summary { font-size: 17px; line-height: 1.65; }
+.is-teacher .tour-card h3, .is-teacher .tour-chips, .is-teacher .tour-card .chip, .is-teacher .tour-change figcaption { font-size: 15px; }
+.is-teacher .tour-card .tour-teach p, .is-teacher .tour-teach ul { font-size: 15px; line-height: 1.55; }
+.is-teacher .caption { font-size: 19px; }
+.is-teacher .fig-notes p, .is-teacher .fig-facts > div, .is-teacher .fig-size p, .is-teacher .story-card p { font-size: 17px; }
+.is-teacher .quiz { font-size: 18px; }
+.is-teacher .quiz h3 { font-size: 25px; }
+.is-teacher .quiz-option { font-size: 20px; }

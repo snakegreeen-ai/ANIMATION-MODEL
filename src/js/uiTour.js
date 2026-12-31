@@ -31,6 +31,7 @@
         let around = 0;              // 今の場所の見どころを、ひととおり見せるのにかかる秒数
         let now = { id: null, held: false };     // 今見せている機器と、利用者が視点を動かして止めたか
         let marks = {};              // 機器ID → 札の中の、その機器の表示
+        let notes = true;            // 講師モードの話すポイントを開いておくか
         let chaseBox = null;
         let chaseText = null;
         let shownAt = 0;
@@ -176,7 +177,9 @@
             add(head);
             if (at.say) add(make('p', 'tour-say', at.say));
             add(make('h2', '', s.title));
+            add(aimBox(at));
             add(make('p', '', s.text));
+            add(teachBox(at));
             add(changeRow(at));
             add(figureButton(at));
             add(whatIf(at));
@@ -186,6 +189,7 @@
             if (mode === 'study') renderStudy(s, items, add);
             else add(chips('見どころ', items.map(function (eq) { return [Z.nameLang.shortOf(eq), function () { opt.onPick(eq.id); }, eq.id]; })));
             add(chips('用語', Z.findTerms(s.title + '。' + s.text, 5).map(function (g) { return [Z.nameLang.termOf(g), function () { opt.onTerm(g); }]; })));
+            if (index === total - 1 && kind !== 'elec') add(button('btn-secondary tour-figure', whole ? '確認問題で振り返る' : '確認問題で振り返る（' + nameOf(at.line) + '）', function () { opt.onQuiz(whole ? route[0].line : at.line); }));
             add(navigation(total));
             root.hidden = false;
             fit();
@@ -211,6 +215,49 @@
                 f.appendChild(cap);
                 box.appendChild(f);
             });
+            return box;
+        }
+        /** 今の場所のねらい。文字列か、ラインの紹介では3つの配列。無ければ null */
+        function aimOf(at) {
+            if (!Z.AIMS) return null;
+            if (kind === 'elec') return (Z.AIMS.elec || [])[index] || null;
+            const all = Z.AIMS[mode];
+            const list = all && own(all, at.line) ? all[at.line] : null;
+            return list && list[(mode === 'study' ? Z.LESSONS : Z.TOURS)[at.line].indexOf(at.s)] || null;
+        }
+        function aimBox(at) {
+            const a = aimOf(at);
+            const many = Array.isArray(a);
+            if (!many && typeof a !== 'string') return null;
+            const box = make('div', 'tour-aim');
+            box.appendChild(make('b', '', many ? 'このラインでわかること' : 'ねらい'));
+            if (!many) { box.appendChild(make('span', '', a)); return box; }
+            const ul = make('ul');
+            a.forEach(function (t) { ul.appendChild(make('li', '', t)); });
+            box.appendChild(ul);
+            return box;
+        }
+        /** 講師モードの、話すポイントと問いかけ。答えは閉じておく */
+        function teachBox(at) {
+            const list = mode === 'visit' && opt.isTeacher() && own(Z.TEACH, at.line) ? Z.TEACH[at.line] : null;
+            const t = list && list[Z.TOURS[at.line].indexOf(at.s)];
+            if (!t || !Array.isArray(t.points)) return null;
+            const box = make('details', 'tour-teach');
+            box.open = notes;
+            box.addEventListener('toggle', function () { if (box.isConnected) notes = box.open; });
+            box.appendChild(make('summary', '', '講師メモ'));
+            const w = make('div', '');
+            w.appendChild(make('h3', '', '話すポイント'));
+            const ul = make('ul');
+            t.points.forEach(function (p) { ul.appendChild(make('li', '', p)); });
+            w.appendChild(ul);
+            w.appendChild(make('h3', '', '問いかけ'));
+            w.appendChild(make('p', '', t.ask));
+            const d = make('details', '');
+            d.appendChild(make('summary', '', '答えの例'));
+            d.appendChild(make('p', '', t.answer));
+            w.appendChild(d);
+            box.appendChild(w);
             return box;
         }
         /** 中の様子が見える断面図を開くボタン。図の無い場所と、学習の時は null */
@@ -295,7 +342,7 @@
             const back = button('btn-secondary', '前へ', function () { show(index - 1); });
             back.disabled = index === 0;
             nav.appendChild(back);
-            if (mode === 'visit') {
+            if (mode === 'visit' && !opt.isTeacher()) {               // 講師モードでは、話の長さに合わせて講師が送る
                 const w = make('label', 'tour-auto');
                 const c = make('input');
                 c.type = 'checkbox';
@@ -327,13 +374,13 @@
             const t = typeof clock === 'number' && isFinite(clock) ? clock : performance.now() / 1000;
             const dt = last ? Math.max(0, Math.min(1, t - last)) : 0;      // 画面が隠れていた間の分は、まとめて数えない
             last = t;
-            if (!auto || mode !== 'visit' || opt.isBusy()) return;
+            if (!auto || mode !== 'visit' || opt.isTeacher() || opt.isBusy()) return;
             spent += dt;
             const s = route[index].s;
             // 見どころをひととおり見せ終えてから進む（読む時間の方が長ければ、そちらに合わせる）
             if (spent < (chase && !now.held ? around : 0)) return;
             const c = changeOf(route[index]);
-            const words = s.text.length + route[index].say.length + (c ? c.from.text.length + c.to.text.length : 0);
+            const words = s.text.length + route[index].say.length + (c ? c.from.text.length + c.to.text.length : 0) + String(aimOf(route[index]) || '').length;
             if (index < route.length - 1 && spent > READ_BASE + words / READ_RATE) show(index + 1);
         }
         return {
