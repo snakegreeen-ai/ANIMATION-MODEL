@@ -51,6 +51,8 @@
                         <button type="button" id="learn-units" class="btn-menu"><b>単位の変換</b><span>荷重・張力・圧力・速度・I-unitなど15種類</span></button>
                     </div>
                     <h2>調べる</h2>
+                    <button type="button" id="learn-figures" class="btn-menu"><b>工程の断面図</b><span>高炉や圧延機の中で、何が起きているか</span></button>
+                    <button type="button" id="learn-size" class="btn-menu"><b>大きさ比べ</b><span>高炉の高さ、板の厚さと長さ</span></button>
                     <button type="button" id="learn-glossary" class="btn-menu"><b>用語集</b><span>現場で使う言葉を、やさしく説明</span></button>
                     <button type="button" id="learn-safety" class="btn-menu"><b>安全の基本</b><span>工場にある危険と、防ぎ方</span></button>
                     <h2>見せ方</h2>
@@ -330,6 +332,13 @@
         <div id="stoplog-body" class="learn-body"></div>
     </dialog>
 
+    <dialog id="figure-dialog" class="help-dialog learn-dialog is-wide" aria-labelledby="figure-title">
+        <form method="dialog"><button class="btn-icon" aria-label="工程の断面図を閉じる"><svg><use href="#i-close"/></svg></button></form>
+        <h2 id="figure-title">工程の断面図と大きさ比べ</h2>
+        <div class="theory-tabs" role="tablist" aria-label="図の種類"></div>
+        <div class="learn-body"></div>
+    </dialog>
+
     <dialog id="units-dialog" class="help-dialog learn-dialog" aria-labelledby="units-title">
         <form method="dialog"><button class="btn-icon" aria-label="単位の変換を閉じる"><svg><use href="#i-close"/></svg></button></form>
         <h2 id="units-title">単位の変換</h2>
@@ -378,6 +387,7 @@
     <script src="data/uiProfileData.js"></script>
     <script src="data/tourData.js"></script>
     <script src="data/materialStoryData.js"></script>
+    <script src="data/sectionFigureData.js"></script>
     <script src="js/fuzzySearch.js"></script>
     <script src="data/areaEnglishData.js"></script>
     <script src="data/glossaryData.js"></script>
@@ -546,6 +556,8 @@
     <script src="js/controlModels.js"></script>
     <script src="js/uiTheory.js"></script>
     <script src="js/materialArt.js"></script>
+    <script src="js/sectionArt.js"></script>
+    <script src="js/uiFigures.js"></script>
     <script src="js/uiTour.js"></script>
     <script src="js/uiSafety.js"></script>
     <script src="js/uiUnits.js"></script>

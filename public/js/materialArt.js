@@ -172,14 +172,18 @@
     const KINDS = Object.freeze({ plate: plate, coil: roll, pot: pot, heap: heap, loop: loop, section: section, span: span, bend: bend, rolls: rolls, strand: strand });
 
     /** 絵の文字列を、画面に置ける svg にする。inner は、このファイルの中で組み立てた物だけを渡す */
-    function toSvg(w, h, inner) {
+    function wrap(b, inner) {
         serial += 1;
         const box = document.createElement('template');
-        box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" class="material-art" aria-hidden="true" focusable="false">' + (DEFS + inner).replace(/@/g, 'art' + serial + '-') + '</svg>';
+        box.innerHTML = '<svg viewBox="' + b.join(' ') + '" class="material-art" aria-hidden="true" focusable="false">' + (DEFS + inner).replace(/@/g, 'art' + serial + '-') + '</svg>';
         return box.content.firstChild;
     }
+    const toSvg = function (w, h, inner) { return wrap([0, 0, w, h], inner); };
     const own = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
     global.ZRM.materialArt = Object.freeze({
+        dice: dice,
+        /** 断面図（sectionArt.js）と共用。b: [x, y, 幅, 高さ] */
+        wrap: wrap,
         /** 変身絵巻の1枚。知らない名前は null */
         story: function (key) { return own(STORY, key) ? toSvg(350, 244, STORY[key]()) : null; },
         /** 前後の小さな絵の1枚。spec: { kind, … }。知らない種類は null。厚さは 1〜40 px に収める */

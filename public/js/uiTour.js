@@ -178,6 +178,8 @@
             add(make('h2', '', s.title));
             add(make('p', '', s.text));
             add(changeRow(at));
+            add(figureButton(at));
+            add(whatIf(at));
             add(followRow());
             const map = opt.getLine() === at.line ? opt.getEquipment : function () { return null; };
             const items = s.eq.map(map).filter(Boolean);
@@ -209,6 +211,21 @@
                 f.appendChild(cap);
                 box.appendChild(f);
             });
+            return box;
+        }
+        /** 中の様子が見える断面図を開くボタン。図の無い場所と、学習の時は null */
+        function figureButton(at) {
+            const f = mode === 'visit' ? opt.figureFor(at.line, Z.TOURS[at.line].indexOf(at.s)) : null;
+            return f ? button('btn-secondary tour-figure', '断面図で中を見る（' + f.name + '）', function () { opt.onFigure(f.id); }) : null;
+        }
+        /** 「もし無かったら？」。先に考えてもらうため、答えは閉じておく */
+        function whatIf(at) {
+            const list = mode === 'visit' && own(Z.WHAT_IF, at.line) ? Z.WHAT_IF[at.line] : null;
+            const text = list ? list[Z.TOURS[at.line].indexOf(at.s)] : null;
+            if (typeof text !== 'string' || !text) return null;
+            const box = make('details', 'tour-if');
+            box.appendChild(make('summary', '', '考えてみよう：もし無かったら？'));
+            box.appendChild(make('p', '', text));
             return box;
         }
         /** 動きを追うかの切替と、今見せている所 */

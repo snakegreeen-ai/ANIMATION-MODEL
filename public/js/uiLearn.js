@@ -28,7 +28,7 @@
         const button = function (cls, text, fn) { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 
         const menu = Z.uiPreferences.createPopover($('btn-learn'), $('learn-popover'));
-        const dialogs = { map: $('map-dialog'), glossary: $('glossary-dialog'), safety: $('safety-dialog'), units: $('units-dialog') };
+        const dialogs = { map: $('map-dialog'), glossary: $('glossary-dialog'), safety: $('safety-dialog'), units: $('units-dialog'), figures: $('figure-dialog') };
         const theory = Z.uiTheory.create($('theory-dialog'), { getLine: opt.getLine });
         const LISTS = { zrm: Z.EQUIPMENT_LIST, pltcm: Z.PLTCM_EQUIPMENT_LIST, cgl: Z.CGL_EQUIPMENT_LIST, steel: Z.STEEL_EQUIPMENT_LIST, hsm: Z.HSM_EQUIPMENT_LIST };
         const control = Z.uiTheory.create($('control-dialog'), {
@@ -46,6 +46,8 @@
             return true;
         }
         Object.keys(dialogs).forEach(function (k) { on(dialogs[k], 'click', function (e) { if (e.target === dialogs[k]) dialogs[k].close(); }); });
+
+        const figures = Z.createFigures(dialogs.figures, { openDialog: openDialog, onVisit: function (line, index) { setMode('visit'); tour.resume({ kind: 'visit', line: line, index: index }, false); } });
 
         // ------------------------------------------------------------
         // 説明のやさしさ
@@ -107,7 +109,7 @@
             goLine: goLine, goView: opt.goView, goStep: opt.goStepType, follow: opt.follow,
             getEquipment: function (id) { const m = opt.getLine().map; return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null; },
             onPick: opt.select, onTerm: function (g) { openGlossary(g.term); }, onMap: openMap, onStart: opt.onTourStart,
-            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); }, onSystem: function () { system.open(); },
+            onTheory: function (id) { theory.open(id); }, onControl: function (id) { control.open(id); }, onSystem: function () { system.open(); }, figureFor: figures.forStop, onFigure: figures.open,
             getFloor: function () { const f = document.querySelector('.viewport-foot'); return f ? f.getBoundingClientRect().top : NaN; },
             onMove: function (p) {
                 write(PLACE_KEY, p ? JSON.stringify(p) : '');
@@ -366,13 +368,15 @@
         go('learn-elec', function () { elec(opt.getLine().id); });
         go('learn-system', system.open);
         go('learn-control', function () { control.open(); });
+        go('learn-figures', function () { figures.open(figures.getPage() === 'size' ? 'bf' : undefined); });
+        go('learn-size', function () { figures.open('size'); });
         go('learn-glossary', function () { openGlossary(); });
         go('learn-theory', function () { theory.open(); });
         go('learn-units', openUnits);
         go('learn-safety', openSafety);
 
         return {
-            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, system: system, tour: tour, marks: marks,
+            openMap: openMap, openGlossary: openGlossary, openSafety: openSafety, openUnits: openUnits, theory: theory, control: control, system: system, figures: figures, tour: tour, marks: marks,
             closeMenu: menu.close, setLevel: setLevel, getLevel: function () { return level; }, setMode: setMode, getMode: function () { return mode; }, savedMode: savedMode, lastPlace: lastPlace, continueLast: continueLast, capture: capture, restore: restore, renderText: renderText,
             /** 起動時に呼ぶ。続きからの再開でなければ、全体の流れを出す */
             showStart: function () { return read(MAP_KEY) === 'off' ? false : openMap(); },

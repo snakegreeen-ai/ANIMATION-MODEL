@@ -13,7 +13,7 @@
         entry_looper: { short: '入側ルーパー', name: '溶接機・入側ルーパー', pos: [-20.5, 6.0, 17.0], target: [-20.0, 5.2, 0] },
         cleaning: { short: '洗浄', name: 'クリーニング・電解', pos: [-12.5, 9.4, 13.5], target: [-1.5, 3.4, 0] },
         furnace: { short: '焼鈍炉', name: '縦型焼鈍炉', pos: [11.5, 12, 24], target: [21.5, 6.4, 0] },
-        pot: { short: 'めっき', name: '亜鉛ポット・エアナイフ', pos: [35.3, 1.95, 5.4], target: [35.7, 1.0, 0], xray: true, floor: true },
+        pot: { short: 'めっき', name: '亜鉛ポット・エアナイフ', pos: [35.3, 5.2, 8.5], target: [35.5, 1.2, 0], xray: true, floor: true },
         tower: { short: '冷却塔', name: '合金化炉・冷却塔', pos: [27.5, 16.5, 23], target: [39, 9.4, 0] },
         mid_looper: { short: '中間ルーパー', name: '中間ルーパー（SPMの手前）', pos: [44.6, 6.6, 15.5], target: [52.6, 5, 0] },
         finishing: { short: '調質圧延', name: '調質圧延・レベラー', pos: [56.2, 5.4, 12.5], target: [62.2, 1.7, 0] },
