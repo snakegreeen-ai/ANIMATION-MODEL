@@ -170,6 +170,9 @@
             p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1; p.tr.expand = [1, 1]; p.tr.sleeve = [true, true];
         }
 
+        /** 板破断の後の、途中のコイルの払い出しと、ラッパー側への巻き付け */
+        const breakReel = Z.createPltcmBreakReel({ revolve: revolve, refill: refillSleeve, CORE: CORE, WAIT: SLEEVE_WAIT, model: model, radius: function (v) { return calcR(v, TR_CORE, L.COIL_R); } });
+
         /** 溶接を終えてから発進するまでの説明。reel: 払出し中のリール */
         function releaseText(rel, reel) {
             return rel.absorbing ? '溶接完了 → 入側と出側のループを吸収（' + reel + 'PORを巻き戻す向きに回し、たるみを取る）' : reel + 'PORに張力を入れ、板がぴんと張るのを確かめる（張るまで発進しない）';
@@ -534,7 +537,7 @@
             m.setTcmActuators(p.actuators);
             m.setEntryCranePose(p.crane[0], p.crane[1], p.crane[2], p.crane[3], p.craneInW);
             m.setCarrierPose(0, p.agvIn[0], p.agvIn[1], p.agvInW);
-            m.setCarrierPose(1, p.agvOut[0], p.agvOut[1], p.craneW);
+            m.setCarrierPose(1, p.agvOut[0], p.agvOut[1], p.craneW, p.agvOutR);
             m.setEntryConveyor(p.wb, p.wbCoils, p.wbW);
             m.setBandCutterPose(p.cutter);
             m.setTransferPose(p.transfer);
@@ -580,7 +583,7 @@
                 h.group.scale.z = i ? (p.trB || 1) : p.trW;
                 m.mandrels[i].setExpand(c.expand[i]);
             });
-            m.setExitCarPose(0, p.exitCar[0], p.exitCar[1]);     // 先に台車を動かし、公転できる位置かを判定する
+            m.setExitCarPose(0, p.exitCar[0], p.exitCar[1], p.exitCarR);     // 先に台車を動かし、公転できる位置かを判定する
             m.setTrSleeves(c.sleeve);
             m.setCarouselDoors(p.doors[0], p.doors[1], p.doors[2]);
             // スリーブの台車を扉の外へ出した状態で公転の姿勢を決め、その後で台車を進める
@@ -599,10 +602,13 @@
             m.shearUnits.setShearPinch(p.shearPinch);
             m.shearUnits.setMillShear(0, 0);
 
-            m.exitCarCoil.setRadius(p.exitCar[2] ? R : 0);
+            m.exitCarCoil.setRadius(p.exitCar[2] ? p.exitCarR || R : 0);
             m.exitCarCoil.group.scale.z = p.exitCarW || 1;
             m.setExitConveyor(p.exitWb, p.exitCoils, p.exitW);
-            m.setExitCranePose(p.exitCrane[0], p.exitCrane[1], p.exitCrane[2], p.exitCrane[3], p.craneW);
+            const ca = p.craneAt;
+            m.exitCrane.coil.setRadius(ca ? ca.r : R);
+            if (ca) { m.exitCrane.setPose(ca.x, ca.lift, ca.has, ca.slide, ca.down); m.exitCrane.coil.group.scale.z = ca.w; }
+            else m.setExitCranePose(p.exitCrane[0], p.exitCrane[1], p.exitCrane[2], p.exitCrane[3], p.craneW);
             m.inspPorCoil.setRadius(p.insp[0] ? R * Math.sqrt(1 - 0.02 * p.insp[1]) : 0);
             m.inspPorCoil.group.scale.z = p.exitCarW || 1;
             m.setInspectionPose(p.insp[1], p.insp[2]);
@@ -655,6 +661,7 @@
                 return;
             }
             const p = rolling(step, t, st, doInspect);
+            if (st.mode === 'strip_break' && st.breakReel) breakReel(p, st.breakReel);
             tel.directionText = p.text;
             tel.lineSpeedMpm = Math.round(p.out * MPM);
             tel.rollingForceKn = p.force || 0;

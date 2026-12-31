@@ -124,7 +124,7 @@
         const brk = global.ZRM.createStripBreakControl({
             line: 'pltcm', state: state,
             kit: function () { return model && model.stripBreak || null; },
-            redraw: function (dt) { drawStep(dt); },
+            redraw: function (dt, reel) { state.breakReel = reel; drawStep(dt); state.breakReel = null; },
             prepare: function (kit) {
                 const p = model.getBreakPath();
                 kit.setPath(p.points, 1, p.reel);
@@ -143,15 +143,20 @@
         });
         /**
          * 板破断の模擬を始める。kind: 'high'=高速破断、'low'=低速破断。
-         * 圧延していない時と、板が張力リールにつながっていない時（コイルの切替中）は、圧延している工程へ移ってから始める
+         * 始める姿勢は、必ず「コイルカー側で巻き取り中、ラッパー側は空で待機」にそろえる。
+         * そうでない時（圧延の前、切断・公転・スリーブの挿入・前の製品の搬出の途中）は、その段取りが済んだ所へ移ってから始める
          */
         function startStripBreak(kind) {
             if (state.mode !== 'rolling') return false;
             const d = brk.getInfo();
-            if (!(state.telemetry.rollingForceKn > 0 && state.telemetry.lineSpeedMpm > 0) || (model && !model.getTrLine().attached)) {
-                const i = state.steps.findIndex(function (s) { return s.type === d.step; });
-                if (i < 0 || !jumpToStep(i)) return false;
-                state.stepElapsed = state.steps[i].durationSec * d.at;
+            const i = state.steps.findIndex(function (s) { return s.type === d.step; });
+            if (i < 0) return false;
+            const cut = state.steps.findIndex(function (s) { return s.type === 'rotary_shear_carousel'; });
+            const ready = state.steps[i].durationSec * d.at;
+            if (state.stepIndex < i || state.stepIndex >= cut || (state.stepIndex === i && state.stepElapsed < ready)) {
+                if (state.stepIndex >= cut) state.cycleCount += 1;      // 切断した後は、次のコイルを巻いている
+                jumpToStep(i);
+                state.stepElapsed = ready;
             }
             state.manualOverrides = {};
             applyVisualState(0);

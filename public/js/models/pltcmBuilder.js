@@ -226,12 +226,12 @@
             md.exitCrane.coil.group.scale.z = Math.max(0.3, Math.min(1.2, safeNum(width, 1)));
         }
         /** シャトル台車。i=0:入側 1:出側、away 0=受渡し位置〜1=建屋外（建屋外では表示しない） */
-        function setCarrierPose(i, away, hasCoil, width) {
+        function setCarrierPose(i, away, hasCoil, width, coilR) {
             const c = i === 1 ? md.carrier : ep.carrier;
             const k = clamp01(safeNum(away, 0));
             const x0 = i === 1 ? L.CARRIER_OUT_X : L.CARRIER_IN_X;
             const x1 = i === 1 ? L.BUILDING.xMax + 1.6 : L.BUILDING.xMin - 1.6;
-            c.setPose(x0 + (x1 - x0) * k, hasCoil, Math.max(0.3, Math.min(1.2, safeNum(width, 1))));
+            c.setPose(x0 + (x1 - x0) * k, hasCoil, Math.max(0.3, Math.min(1.2, safeNum(width, 1))), coilR);
             c.group.visible = k < 0.995;
         }
 
@@ -421,7 +421,7 @@
             mandrels: md.mandrels,
             mandrelCenter: md.mandrelCenter,
             exitCarCoil: md.exitCarCoil,
-            exitLiftFor: md.exitLiftFor,
+            exitLiftFor: md.exitLiftFor, exitCar: md.exitCar, exitCrane: md.exitCrane, carrier: md.carrier,
             inspPorCoil: md.inspPorCoil,
             exitWbCoils: md.exitWbCoils,
             rollChangerUnits: md.rollChangerUnits,
