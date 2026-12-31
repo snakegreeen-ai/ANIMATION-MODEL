@@ -165,6 +165,28 @@
         const study = function (line) { setMode('study'); return tour.startStudy(line); };
         const elec = function (line) { setMode('study'); return tour.startElec(line); };
         const course = function () { setMode('visit'); return tour.startCourse(); };
+        /** 変身絵巻：鉄鉱石から製品までの、材料の姿と厚さ・温度 */
+        function buildStory() {
+            const box = make('section', 'story');
+            box.appendChild(make('h3', '', Z.MATERIAL_STORY.title));
+            const list = make('ol', 'story-flow');
+            Z.MATERIAL_STORY.steps.forEach(function (s, i) {
+                const li = make('li', 'story-card');
+                const head = make('div', 'story-head');
+                head.appendChild(make('span', 'map-no', String(i + 1)));
+                if (s.by) head.appendChild(make('span', 'story-by', '→ ' + s.by));
+                li.appendChild(head);
+                const pic = Z.materialArt.story(s.art);
+                if (pic) li.appendChild(pic);
+                li.appendChild(make('h4', '', s.name));
+                li.appendChild(make('p', 'story-fact', s.fact));
+                li.appendChild(make('p', '', s.say));
+                list.appendChild(li);
+            });
+            box.appendChild(list);
+            box.appendChild(make('p', 'learn-note', Z.MATERIAL_STORY.note));
+            return box;
+        }
         function buildMap() {
             const box = $('map-body');
             if (!box || box.childElementCount) return;
@@ -179,6 +201,7 @@
             whole.appendChild(button('btn-primary', '通しで見学する', function () { dialogs.map.close(); course(); }));
             whole.appendChild(make('span', '', '5つのラインの主要設備 ' + places + 'か所を、工程の順に回ります。「自動で進む」を選ぶと、見ているだけで先へ進みます。'));
             box.appendChild(whole);
+            box.appendChild(buildStory());
             const flow = make('ol', 'map-flow');
             Z.PLANT_MAP.stages.forEach(function (s) {
                 const li = make('li', 'map-stage');

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>イメージ画像の見本</title>
+<!-- 自作の線画の見本（V34の検討用）。アプリからは読み込まない。外部の画像・通信は使わない -->
+<style>
+:root { --bg:#12171e; --card:#1b222b; --line:#3a4654; --ink:#eef2f6; --sub:#aab6c2; --accent:#f2a93b; --edge:#0c1015; --steel1:#dfe6ec; --steel2:#8795a3; --brick:#8a5a44; --shell:#5d6b79; }
+[data-theme="light"] { --bg:#f5f6f8; --card:#ffffff; --line:#c3ccd5; --ink:#18202a; --sub:#4d5a67; --accent:#b86a00; --edge:#2b3440; --steel1:#f2f5f8; --steel2:#8f9dab; --brick:#b98468; --shell:#7b8996; }
+* { box-sizing:border-box; }
+body { margin:0; padding:20px; background:var(--bg); color:var(--ink); font-family:"Yu Gothic UI","Meiryo",sans-serif; }
+header { display:flex; gap:16px; align-items:center; justify-content:space-between; max-width:1240px; margin:0 auto 12px; }
+h1 { font-size:20px; margin:0; }
+button { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 14px; cursor:pointer; }
+figure { max-width:1240px; margin:0 auto 28px; }
+figcaption { color:var(--sub); font-size:14px; line-height:1.7; margin-top:8px; }
+svg { display:block; width:100%; height:auto; }
+svg text { fill:var(--ink); font-family:inherit; }
+.card { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+.name { font-size:25px; font-weight:700; }
+.fact { font-size:20px; fill:var(--accent); font-weight:700; }
+.say { font-size:18px; fill:var(--sub); }
+.num { font-size:19px; font-weight:700; fill:var(--card); }
+.no { fill:var(--accent); }
+.proc { font-size:17px; font-weight:700; }
+.arrow { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
+.o { stroke:var(--edge); stroke-width:2; stroke-linejoin:round; }
+.lead { fill:none; stroke:var(--sub); stroke-width:1.8; }
+.h { font-size:23px; font-weight:700; }
+.t { font-size:18px; fill:var(--sub); }
+.temp { font-size:21px; font-weight:700; }
+</style>
+</head>
+<body>
+<header><h1>イメージ画像の見本</h1><button type="button" id="theme">背景を白にする</button></header>
+<figure><div id="story"></div><figcaption>見本A「材料の変身絵巻」。「全体の流れ」の一番上に置く想定です。厚さと温度は、今のアプリの表示値と代表的な値です。大きさの比率は実物どおりではありません。</figcaption></figure>
+<figure><div id="furnace"></div><figcaption>見本B「高炉の中で起きていること」。見学の「高炉」の場面に添える想定です。温度は代表的な値で、しくみを分かりやすくするために単純にしています。</figcaption></figure>
+<script>
+(function () {
+    'use strict';
+    const DEFS = '<defs>' +
+        '<linearGradient id="hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#ee5a1c"/></linearGradient>' +
+        '<linearGradient id="slab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb545"/><stop offset="1" stop-color="#d9431a"/></linearGradient>' +
+        '<linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8792"/><stop offset=".35" stop-color="#4c555f"/><stop offset="1" stop-color="#2d343c"/></linearGradient>' +
+        '<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c3ced8"/><stop offset=".6" stop-color="#8b99a7"/><stop offset="1" stop-color="#66747f"/></linearGradient>' +
+        '<linearGradient id="zinc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#cfe3ee"/><stop offset="1" stop-color="#83a5b8"/></linearGradient>' +
+        '<linearGradient id="pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b5662"/><stop offset=".4" stop-color="#8593a1"/><stop offset="1" stop-color="#3e4852"/></linearGradient>' +
+        '<radialGradient id="glow"><stop offset="0" stop-color="#ffd36b" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a1c" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="race"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff8a1c" stop-opacity="0"/></radialGradient></defs>';
+    const text = function (x, y, cls, s, anchor) { return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + s + '</text>'; };
+    /** 決まった並びの乱数（何度描いても同じ絵にする） */
+    const dice = function (seed) { let s = seed; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+    const rock = function (x, y, r, color, rnd) {
+        const p = [];
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.3; const q = r * (0.78 + 0.3 * rnd()); p.push((x + q * Math.cos(a)).toFixed(1) + ',' + (y + q * 0.85 * Math.sin(a)).toFixed(1)); }
+        return '<polygon class="o" points="' + p.join(' ') + '" fill="' + color + '"/><path d="M' + (x - r * 0.4) + ' ' + (y - r * 0.3) + 'l' + r * 0.5 + ' ' + -r * 0.2 + '" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/>';
+    };
+    const pile = function (cx, base, colors, seed) {
+        const rnd = dice(seed);
+        let s = '';
+        [2, 3, 4].forEach(function (n, row) { for (let i = 0; i < n; i++) s += rock(cx + (i - (n - 1) / 2) * 36, base - (2 - row) * 27, 21, colors[Math.floor(rnd() * colors.length)], rnd); });
+        return s;
+    };
+    /** 横に寝かせたコイル。端面に巻きの線を出す */
+    const coil = function (cx, cy, r, fill, len) {
+        let s = '<path class="o" fill="url(#' + fill + ')" d="M' + cx + ' ' + (cy - r) + 'h' + len + 'a' + r * 0.42 + ' ' + r + ' 0 0 1 0 ' + r * 2 + 'h' + -len + 'z"/><ellipse class="o" cx="' + cx + '" cy="' + cy + '" rx="' + r * 0.42 + '" ry="' + r + '" fill="url(#' + fill + ')"/>';
+        for (let k = 0.88; k > 0.42; k -= 0.11) s += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r * 0.42 * k + '" ry="' + r * k + '" fill="none" stroke="#1a222b" stroke-opacity=".5" stroke-width="1.6"/>';
+        return s + '<ellipse class="o" cx="' + cx + '" cy="' + cy + '" rx="' + r * 0.15 + '" ry="' + r * 0.36 + '" fill="#12171e"/>';
+    };
+    const ladle = function (cx, y) {
+        return '<circle cx="' + cx + '" cy="' + (y + 8) + '" r="100" fill="url(#glow)"/><path class="o" fill="url(#pot)" d="M' + (cx - 74) + ' ' + y + 'l12 100q62 20 124 0l12 -100z"/><rect class="o" x="' + (cx - 88) + '" y="' + (y + 34) + '" width="176" height="13" rx="5" fill="#59656f"/><ellipse class="o" cx="' + cx + '" cy="' + y + '" rx="74" ry="19" fill="url(#hot)"/>';
+    };
+
+    // ------------------------------------------------------------ A 材料の変身絵巻
+    const W = 350;
+    const H = 385;
+    const STEPS = [
+        { name: '鉄鉱石と石炭', fact: '地面から掘った石', say: ['鉱石の中の鉄は、酸素と', '結び付いた「さび」の仲間'], art: function () { return pile(100, 190, ['#a4472f', '#b9593b', '#8c3a29'], 7) + pile(252, 190, ['#343a42', '#4a525c', '#272c33'], 11) + text(100, 236, 'say', '鉄鉱石', 'middle') + text(252, 236, 'say', '石炭', 'middle'); } },
+        { by: '高炉', name: '溶けた鉄（溶銑）', fact: '約1,500 ℃・炭素 4.5 %', say: ['酸素が取れて、鉄になる。', '炭素が多く、固まるともろい'], art: function () { return ladle(212, 112) + '<path class="o" fill="url(#hot)" d="M34 66h72q44 0 60 44l-20 5q-12 -25 -42 -25h-70z"/><path class="o" fill="#6a5848" d="M34 90h70q14 0 22 8l-6 12h-86z"/>'; } },
+        { by: '転炉', name: '溶けた鋼（溶鋼）', fact: '約1,600 ℃・炭素 0.04 %', say: ['酸素を吹き付けて炭素を', '燃やすと、粘り強い鋼になる'], art: function () { return '<circle cx="175" cy="135" r="112" fill="url(#glow)"/><path class="o" fill="url(#pot)" d="M130 72l-42 48v78q0 32 44 38h86q44 -6 44 -38v-78l-42 -48z"/><path class="o" fill="#8a5a44" d="M140 84l-36 42v70q0 24 34 27h74q34 -3 34 -27v-70l-36 -42z"/><path fill="url(#hot)" d="M104 158q36 -13 71 0t71 0v38q0 24 -34 27h-74q-34 -3 -34 -27z"/><rect class="o" x="168" y="36" width="14" height="88" fill="#c9d4de"/><path d="M175 128v18M165 128l-8 16M185 128l8 16" stroke="#8fd0ff" stroke-width="4" stroke-linecap="round"/><text x="194" y="54" class="say">酸素</text>'; } },
+        { by: '連続鋳造', name: 'スラブ', fact: '厚さ 250 mm', say: ['水で冷やして固めた、', '長い鋼のかたまり'], art: function () { return '<ellipse cx="170" cy="150" rx="160" ry="70" fill="url(#glow)"/><path class="o" fill="#ffd27a" d="M34 128l70 -44h212l-70 44z"/><path class="o" fill="url(#slab)" d="M34 128h212v58h-212z"/><path class="o" fill="#c23c17" d="M246 128l70 -44v58l-70 44z"/><path d="M22 128v58M16 128h12M16 186h12" class="lead"/><text x="60" y="216" class="say">辞書を何冊も重ねた厚さ</text>'; } },
+        { by: '熱間圧延', name: '熱延コイル', fact: '厚さ 約3 mm・表面は黒い', say: ['赤く熱して延ばして巻く。', '表面は黒いさびで覆われる'], art: function () { return coil(118, 138, 86, 'dark', 132); } },
+        { by: '酸洗・冷間圧延', name: '冷延コイル', fact: '厚さ 0.8 mm・光る', say: ['黒いさびを酸で落とし、', '常温のまま、さらに薄くする'], art: function () { return coil(118, 138, 86, 'shine', 132); } },
+        { by: '焼鈍・めっき', name: 'めっき鋼板', fact: '亜鉛の膜でさびを防ぐ', say: ['炉で軟らかくしてから、', '溶けた亜鉛にくぐらせる'], art: function () { return '<path class="o" fill="url(#zinc)" d="M30 92l66 -48h224l-66 48z"/><path class="o" fill="#e6f4fb" d="M30 92h224v7h-224z"/><circle class="o" cx="178" cy="172" r="60" fill="var(--card)"/><clipPath id="lens"><circle cx="178" cy="172" r="58"/></clipPath><g clip-path="url(#lens)"><rect x="110" y="152" width="136" height="42" fill="#7d8b98"/><rect x="110" y="138" width="136" height="14" fill="#cfe9f7"/><rect x="110" y="194" width="136" height="14" fill="#cfe9f7"/></g><path class="lead" d="M150 100l10 16"/><text x="178" y="180" text-anchor="middle" style="font-size:18px;font-weight:700;fill:#fff">鋼</text><text x="250" y="150" class="say">亜鉛</text><text x="250" y="212" class="say">亜鉛</text>'; } },
+        { by: '加工', name: '身近な製品', fact: '車・家電・屋根', say: ['曲げたり、型で押したりして、', '使う形に仕上げる'], art: function () { return '<rect class="o" x="190" y="82" width="134" height="112" fill="#d9c9a8"/><path class="o" fill="#3d8bd4" d="M28 176q0 -24 30 -28l30 -4 28 -34q8 -8 22 -8h44q14 0 22 10l24 32q22 2 22 32v12h-222z"/><path class="o" fill="#d5ecfb" d="M102 142l22 -26q5 -5 13 -5h10v31zM156 111h22q9 0 14 7l16 24h-52z"/><circle class="o" cx="80" cy="190" r="22" fill="#262c33"/><circle cx="80" cy="190" r="9" fill="#c3ced8"/><circle class="o" cx="202" cy="190" r="22" fill="#262c33"/><circle cx="202" cy="190" r="9" fill="#c3ced8"/><rect class="o" x="264" y="100" width="70" height="110" rx="6" fill="url(#zinc)"/><circle class="o" cx="299" cy="162" r="23" fill="#2f3b47"/><circle cx="299" cy="162" r="14" fill="#7fb6da"/><circle cx="279" cy="114" r="4" fill="#33404c"/><path class="o" fill="#b4553a" d="M176 84l58 -46 66 0 34 46z"/><path d="M196 84l50 -46M222 84l40 -46M252 84l26 -46M284 84l6 -46" stroke="#0c1015" stroke-opacity=".5" stroke-width="2"/>'; } }
+    ];
+    function story() {
+        const GAP = 46;
+        const w = W * 4 + GAP * 3 + 4;
+        const TOP = 40;
+        const ROW = H + 74;
+        let s = '<svg viewBox="0 0 ' + w + ' ' + (TOP + ROW + H + 6) + '" role="img" aria-label="鉄鉱石から製品まで、材料が変わっていく8つの段階">' + DEFS;
+        STEPS.forEach(function (q, i) {
+            const x = 2 + (i % 4) * (W + GAP);
+            const y = TOP + Math.floor(i / 4) * ROW;
+            s += '<g transform="translate(' + x + ' ' + y + ')"><rect class="card" width="' + W + '" height="' + H + '" rx="12"/><svg x="0" y="14" width="350" height="244" viewBox="0 0 350 244">' + q.art() + '</svg>' +
+                '<circle class="no" cx="28" cy="28" r="17"/>' + text(28, 35, 'num', i + 1, 'middle') + text(20, 288, 'name', q.name) + text(20, 317, 'fact', q.fact) + text(20, 345, 'say', q.say[0]) + text(20, 368, 'say', q.say[1]) + '</g>';
+            if (q.by && i !== 4) s += '<path class="arrow" d="M' + (x - GAP + 8) + ' ' + (y + 130) + 'h28m-11 -11l11 11l-11 11"/>';
+            if (q.by && i !== 4) s += text(x - GAP / 2, y - 14, 'proc', q.by, 'middle');
+        });
+        // 1段目の終わりから2段目の始まりへ
+        const y1 = TOP + H;
+        s += '<path class="arrow" d="M' + (w - W / 2) + ' ' + (y1 + 8) + 'v18H' + (W / 2) + 'v22m-11 -11l11 11l11 -11"/><rect x="' + (w / 2 - 74) + '" y="' + (y1 + 10) + '" width="148" height="32" rx="8" fill="var(--bg)"/>' + text(w / 2, y1 + 33, 'proc', '熱間圧延', 'middle');
+        return s + '</svg>';
+    }
+
+    // ------------------------------------------------------------ B 高炉の断面図
+    function furnace() {
+        const C = 620;
+        // 内側の形 [高さ, 半幅]
+        const IN = [[150, 118], [215, 118], [560, 205], [640, 205], [715, 172], [900, 172]];
+        const half = function (y) { for (let i = 1; i < IN.length; i++) if (y <= IN[i][0]) { const a = IN[i - 1]; const b = IN[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); } return 172; };
+        const shape = function (g) { return 'M' + IN.map(function (p) { return (C - p[1] - g) + ' ' + p[0]; }).join('L') + 'L' + (C - 172 - g) + ' ' + (900 + g) + 'L' + (C + 172 + g) + ' ' + (900 + g) + 'L' + IN.slice().reverse().map(function (p) { return (C + p[1] + g) + ' ' + p[0]; }).join('L') + 'z'; };
+        const rnd = dice(23);
+        let s = '<svg viewBox="0 0 1240 1000" role="img" aria-label="高炉の断面図。上から鉄鉱石とコークスを入れ、下から熱風を吹き込み、底に溶けた鉄がたまる">' + DEFS + '<clipPath id="bf"><path d="' + shape(0) + '"/></clipPath>';
+        s += '<path class="o" d="' + shape(40) + '" fill="var(--shell)"/><path class="o" d="' + shape(30) + '" fill="var(--brick)"/><path d="' + shape(0) + '" fill="#241d1c"/><g clip-path="url(#bf)">';
+        // 鉱石とコークスの層（中央が低い）。下ほど薄くなり、温まって赤みを帯びる
+        let y = 210;
+        let ore = true;
+        const N = 13;
+        for (let i = 0; i < N; i++) {
+            const h = ore ? 25 : 21;
+            const heat = i / N;
+            const fill = ore ? 'rgb(' + Math.round(150 + 70 * heat) + ',' + Math.round(62 + 20 * heat) + ',' + Math.round(44 - 10 * heat) + ')' : 'rgb(' + Math.round(48 + 52 * heat) + ',' + Math.round(52 - 6 * heat) + ',' + Math.round(60 - 28 * heat) + ')';
+            s += '<path d="M380 ' + y + 'L' + C + ' ' + (y + 26) + 'L860 ' + y + 'V' + (y + h + 2) + 'L' + C + ' ' + (y + h + 28) + 'L380 ' + (y + h + 2) + 'z" fill="' + fill + '"/>';
+            for (let j = 0; j < 17; j++) { const x = C - 200 + j * 25 + rnd() * 8; const yy = y + h / 2 + 26 * (1 - Math.abs(x - C) / 240) + rnd() * 5 - 2; s += '<circle cx="' + x.toFixed(0) + '" cy="' + yy.toFixed(0) + '" r="' + (ore ? 5 : 7) + '" fill="' + (ore ? '#e08a63' : '#8c95a0') + '" fill-opacity=".38"/>'; }
+            y += h;
+            ore = !ore;
+        }
+        // 下部：残ったコークスのすき間を、溶けた鉄が滴り落ちる
+        s += '<path d="M380 640V545L' + C + ' 420L860 545V900H380z" fill="#4a2c22"/>';
+        for (let j = 0; j < 150; j++) { const x = C - 200 + rnd() * 400; const yy = 470 + rnd() * 345; if (yy > 480 + Math.abs(x - C) * 0.52) s += '<circle cx="' + x.toFixed(0) + '" cy="' + yy.toFixed(0) + '" r="' + (8 + rnd() * 5).toFixed(1) + '" fill="#2b2523" stroke="#a5532c" stroke-width="1.5"/>'; }
+        // 軟らかくなって溶け始める帯（山形）
+        s += '<path d="M400 562L' + C + ' 432L840 562" fill="none" stroke="#ff9d3c" stroke-width="30" stroke-linejoin="round" stroke-opacity=".92"/><path d="M400 562L' + C + ' 432L840 562" fill="none" stroke="#ffe08a" stroke-width="7" stroke-linejoin="round" stroke-dasharray="18 12"/>';
+        for (let j = 0; j < 34; j++) { const x = C - 165 + rnd() * 330; const yy = 530 + Math.abs(x - C) * 0.4 + rnd() * 215; if (yy < 800) s += '<path d="M' + x.toFixed(0) + ' ' + yy.toFixed(0) + 'q7 12 0 17q-7 -5 0 -17" fill="#ffcf4d"/>'; }
+        s += '<circle cx="' + (C - 150) + '" cy="708" r="62" fill="url(#race)"/><circle cx="' + (C + 150) + '" cy="708" r="62" fill="url(#race)"/>';
+        // 炉底：スラグ（軽い）と溶けた鉄（重い）
+        s += '<rect x="400" y="800" width="440" height="34" fill="#c9782f"/><rect x="400" y="834" width="440" height="70" fill="url(#hot)"/></g><path class="o" d="' + shape(0) + '" fill="none"/>';
+        // 炉頂：入れる物
+        s += '<path class="o" fill="var(--shell)" d="M' + (C - 72) + ' 28h144l-34 70v32h-76v-32z"/><path fill="#a4472f" d="M' + (C - 58) + ' 40h58v56h-30z"/><path fill="#3b434c" d="M' + C + ' 40h58l-28 56h-30z"/><path class="arrow" d="M' + C + ' 140v42m-11 -11l11 11l11 -11"/>';
+        // ガス抜き
+        s += '<path class="o" fill="var(--shell)" d="M' + (C - 128) + ' 152l-62 -60h-64v26h52l50 52z"/>';
+        // 羽口と熱風
+        [-1, 1].forEach(function (d) {
+            const x = C + d * 172;
+            s += '<path class="o" fill="#8fa0af" d="M' + x + ' 700l' + d * 92 + ' -8v32l' + -d * 92 + ' -8z"/><path d="M' + (C + d * 330) + ' 708h' + -d * 52 + 'm' + d * 12 + ' -11l' + -d * 12 + ' 11l' + d * 12 + ' 11" fill="none" stroke="#ff6a4d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+        });
+        // 上へ抜けるガス
+        [[-105, 640], [105, 640], [-88, 410], [88, 410]].forEach(function (p) { s += '<path d="M' + (C + p[0]) + ' ' + p[1] + 'q14 -18 0 -36t0 -36m-10 12l10 -12l10 12" fill="none" stroke="#9fdcff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; });
+        // 出銑口
+        s += '<path class="o" fill="url(#hot)" d="M' + (C + 168) + ' 862h62l40 34v66h-26v-54l-24 -20h-52z"/><path class="o" fill="url(#pot)" d="M' + (C + 214) + ' 944h88l-10 42h-68z"/><ellipse class="o" cx="' + (C + 258) + '" cy="944" rx="44" ry="8" fill="url(#hot)"/>';
+        // 左：温度
+        s += text(40, 52, 'h', '中の温度');
+        [[215, '約200 ℃', '入口'], [390, '約900 ℃', '酸素が取れていく所'], [555, '約1,200〜1,400 ℃', '溶け始める所'], [660, '約2,000 ℃以上', '熱風が当たる所'], [852, '約1,500 ℃', '溶けた鉄']].forEach(function (q, i) {
+            const col = ['#6fb7e8', '#e8b53b', '#ef8a2c', '#ff5a3c', '#ef8a2c'][i];
+            s += '<rect x="40" y="' + (q[0] - 20) + '" width="9" height="46" rx="4" fill="' + col + '"/>' + text(62, q[0], 'temp', q[1]) + text(62, q[0] + 24, 't', q[2]) + '<path class="lead" stroke-dasharray="4 5" d="M' + (i === 2 ? 250 : 236) + ' ' + (q[0] - 6) + (i === 3 ? 'L' + (C - 152) + ' 694' : 'H' + (C - half(q[0]) + 14)) + '"/>';
+        });
+        // 右：何が起きているか
+        const R = 905;
+        const NOTE = [
+            [70, '上から入れる', ['鉄鉱石とコークスを、', '交互に層にして入れる'], C + 62, 70],
+            [240, '酸素が取れる', ['下から来たガス（CO）が、鉱石の', '酸素を奪い、鉱石が鉄に変わる'], C + 122, 300],
+            [420, '溶けて落ちる', ['鉄が溶け、コークスの', 'すき間を滴り落ちる'], C + 96, 486],
+            [600, 'コークスが燃える', ['約1,150 ℃の熱風で燃え、', '熱とガス（CO）を生み出す'], C + 172, 672],
+            [790, '底にたまる', ['重い鉄が下、軽いスラグ（かす）', 'が上。穴を開けて取り出す'], C + 150, 822]
+        ];
+        NOTE.forEach(function (n, i) {
+            s += '<path class="lead" d="M' + (R - 24) + ' ' + (n[0] - 6) + 'L' + n[3] + ' ' + n[4] + '"/><circle cx="' + n[3] + '" cy="' + n[4] + '" r="6" class="no"/><circle class="no" cx="' + (R - 6) + '" cy="' + (n[0] - 7) + '" r="18"/>' + text(R - 6, n[0], 'num', i + 1, 'middle') + text(R + 24, n[0], 'h', n[1]) + text(R + 24, n[0] + 30, 't', n[2][0]) + text(R + 24, n[0] + 56, 't', n[2][1]);
+        });
+        s += text(C - 345, 748, 't', '熱風', 'middle') + text(C - 266, 100, 't', 'ガスは燃料に使う', 'end') + '<path d="M' + (C - 196) + ' 105h-44m12 -10l-12 10l12 10" fill="none" stroke="#9fdcff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+        // 凡例
+        [['#a4472f', '鉄鉱石'], ['#4a525c', 'コークス（石炭を蒸し焼きにした物）'], ['#9fdcff', '上へ抜けるガス']].forEach(function (q, i) { s += '<rect class="o" x="40" y="' + (930 + i * 27 - 15) + '" width="18" height="18" rx="4" fill="' + q[0] + '"/>' + text(68, 930 + i * 27, 't', q[1]); });
+        return s + '</svg>';
+    }
+    document.getElementById('story').innerHTML = story();
+    document.getElementById('furnace').innerHTML = furnace();
+    const root = document.documentElement;
+    const b = document.getElementById('theme');
+    b.addEventListener('click', function () { const w = root.dataset.theme === 'dark'; root.dataset.theme = w ? 'light' : 'dark'; b.textContent = w ? '背景を黒にする' : '背景を白にする'; });
+    if (location.hash === '#light') b.click();
+})();
+</script>
+</body>
+</html>

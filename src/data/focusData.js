@@ -57,6 +57,8 @@
     const HSM_ROLLS = HSM_VIEW(V(5.6, -60, 12), [30.5, 1.7, 0]);
     const HSM_AGC = HSM_VIEW(V(6, -35, 6), [30.5, 3.0, 0.6]);
     const HSM_ALL = HSM_VIEW(V(14, -38, 16), [29, 1.7, 0]);
+    // 粗圧延機：出側から、階段を避けて、板がロールから出てくる所を見る
+    const HSM_R1 = Object.freeze(Object.assign(V(7, 104, 16), { at3: Object.freeze([-49.5, 1.4, 0]) }));
     // 抽出：主役は板。スラブを炉の中から粗圧延機の手前まで、同じ側から追い続ける
     const HSM_SLAB = Object.freeze(Object.assign(V(9, 36, 8), { stock: true }));
     const HSM_SLAB_RUN = Object.freeze(Object.assign(V(9, 36, 24), { stock: true, ghost: Object.freeze(['hsm_descaler1']) }));
@@ -66,9 +68,9 @@
 
     const FOCUS_SHOTS = Object.freeze({
         zrm: steps({
-            loading: [C(0, 'entry_coil_car', CAR(7, 0, 20)), C(0.70, 'por_outboard')],
+            loading: [C(0, 'entry_coil_car', CAR(6, 32, 24)), C(0.70, 'por_outboard')],
             threading: [C(0, 'por_peeler'), C(0.232, 'por_bender'), C(0.36, 'pinch_roll'), C(0.50, 'mill_strip_guide', V(5, 0, 20)), C(0.58, 'rtr_thread_table'), C(0.66, 'rtr', GRIP(1)), C(0.86, 'rtr')],
-            rolling: [C(0, 'mill_housing', Object.assign(V(7.4, 14, 14), { at3: [0, 1.6, 1.4] })), C(0.26, 'wr_rolls', V(2.6, 40, 8)), C(0.52, 'ltr'), C(0.76, 'rtr')],
+            rolling: [C(0, 'mill_housing', Object.assign(V(6.2, 14, 12), { at3: [0, 1.6, 1.2], xray: true })), C(0.26, 'wr_rolls', V(2.6, 40, 8)), C(0.52, 'ltr'), C(0.76, 'rtr')],
             tail_transfer: [C(0, 'ltr'), C(0.36, 'ltr_sleeve_inserter'), C(0.66, 'left_belt_wrapper')],
             dividing: [C(0, 'right_shear'), C(0.40, 'ltr'), C(0.70, 'rtr_snubber')],
             unload_small: [C(0, 'left_coil_car', CAR(7, -20, 26)), C(0.34, 'ltr_stripper'), C(0.56, 'left_coil_car', CAR(7, -20, 32))],
@@ -159,7 +161,7 @@
                 G(0.34, 'cgl_entry_leveler', null, '入側レベラー', '巻きぐせの付いた板を、ロールの間で何度も曲げて平らにします。'),
                 G(0.66, 'cgl_entry_looper', null, '入側ルーパー', '溶接の間は入側が止まります。その間も炉へ送れるように、ここに板をためておきます。')],
             weld: [
-                G(0, 'cgl_entry_shear', V(7, 10, 20), '入側シャー', '前のコイルの終わりを止めて切り、形の悪い所を落とします。'),
+                G(0, 'cgl_entry_shear', V(5.2, 24, 14), '入側シャー', '前のコイルの終わりを止めて切り、形の悪い所を落とします。'),
                 LOOP_LIFT(0.30, 'cgl'),
                 G(0.52, 'cgl_welder', null, '溶接機', '前の板の終わりと、次の板の始まりを重ねて溶接します。つないだ所が「溶接点」です。'),
                 G(0.60, 'weld', Object.assign(V(9, -18, 16), { x: -26.7 }), '溶接点の出発', '赤い線が溶接点です。ここから、溶接点といっしょに入側から順に見ていきます。')],
@@ -198,14 +200,14 @@
         }),
         steel: steps({
             coking: [C(0, 'steel_charging_car')],
-            push: [C(0, 'steel_pusher', V(9, 180, 26)), C(0.34, 'steel_quench_car', V(10, 0, 12))],
-            bf_charge: [C(0, 'steel_skip'), C(0.40, 'steel_bf_top'), C(0.68, 'steel_bf_tuyere')],
+            push: [C(0, 'steel_hot_coke', Object.assign(V(8, -30, 16), { fixed: true })), C(0.50, 'steel_quench_car', V(10, 0, 12))],
+            bf_charge: [C(0, 'steel_bf_shell'), C(0.52, 'steel_bf_top'), C(0.76, 'steel_bf_tuyere')],
             tap: [C(0, 'steel_tap_machine'), C(0.28, 'steel_iron_runner', V(7, -40, 34)), C(0.56, 'steel_torpedo'), C(0.76, 'steel_mud_gun')],
             hotmetal: [C(0, 'steel_torpedo'), C(0.44, 'steel_hotmetal_pit'), C(0.64, 'steel_desulf')],
             bof_charge: [C(0, 'steel_scrap_car'), C(0.34, 'steel_hotmetal_ladle')],
             blow: [C(0, 'steel_lance'), C(0.34, 'steel_bof')],
             bof_tap: [C(0, 'steel_bof'), C(0.40, 'steel_ladle'), C(0.62, 'steel_rh')],
-            cast: [C(0, 'steel_ladle'), C(0.46, 'steel_mold', V(5, 60, 30)), C(0.72, 'steel_strand_guide')],
+            cast: [C(0, 'steel_tundish'), C(0.30, 'steel_mold', V(5, 60, 30)), C(0.52, 'steel_strand_guide', V(10, -20, 10))],
             slab: [C(0, 'steel_slab'), C(0.24, 'steel_torch'), C(0.62, 'steel_slab')]
         }),
         hsm: steps({
@@ -213,7 +215,7 @@
             extract: [
                 G(0, 'hsm_strip', HSM_SLAB, 'スラブの抽出', '約1,200℃に熱した厚い板（スラブ）を、抽出機の腕ですくい上げて、炉の外のローラーへ降ろします。'),
                 G(0.60, 'hsm_strip', HSM_SLAB_RUN, 'スラブと1次デスケーラー', 'スラブがローラーの上を進み、高圧の水をくぐります。表面の黒い酸化物（スケール）をはがしてから、粗圧延機へ向かいます。')],
-            rough1: [C(0, 'hsm_r1', Object.assign(V(8, 76, 10), { at3: [-50, 1.4, 0.8] })), C(0.30, 'hsm_walking_beam', V(7, 40, 10)), C(0.60, 'hsm_r1', Object.assign(V(8, -76, 18), { at3: [-50, 1.4, 0.8] }))],
+            rough1: [C(0, 'hsm_r1', HSM_R1)],
             rough2: [C(0, 'hsm_r2', Object.assign(V(7, 78, 10), { at3: [-26, 1.4, 0.8] })), C(0.50, 'hsm_r2_roll'), C(0.76, 'hsm_strip', Object.assign(V(8, -76, 32), { stock: true }))],
             thread: [
                 G(0, 'hsm_crop_shear', null, 'クロップシャー', '圧延機へ入れる前に、舌のように伸びた板の先端を、回る刃で切り落とします。'),
@@ -248,10 +250,12 @@
         pltcm_tcm_hagc: Object.assign(V(2.4, -90, 10), { at3: [55.5, -0.6, 1.7], floor: true }), pltcm_hpu_high: V(8, 80, 22), pltcm_hpu_low: V(8, 80, 22),
         pltcm_wpd: V(4.5, 24, 48), pltcm_tension_meters: V(4, 6, 34), pltcm_shape_rolls: V(4, -10, 34),
         cgl_atmosphere_gas: V(8, 110, 24),
+        cgl_zinc_pot: Object.assign(V(6, -4, 4), { at3: Object.freeze([35.3, 1.0, 0]), fixed: true, floor: true, ghost: Object.freeze(['cgl_zinc_pot', 'cgl_cooling_tower', 'cgl_mobile_cooler']) }),
+        cgl_air_knife: Object.assign(V(5.4, -4, 10), { at3: Object.freeze([35.3, 2.0, 0]), fixed: true, floor: true, ghost: Object.freeze(['cgl_zinc_pot', 'cgl_cooling_tower', 'cgl_mobile_cooler']) }),
         steel_coke_chamber: V(10, 24, 24), steel_hot_stove: V(15, -56, 22), steel_iron_runner: V(9, -38, 32),
         steel_oscillator: V(7, -30, 2), steel_secondary_cooling: V(9, 160, 20),
         hsm_finish_entry: V(8, 0, 24), hsm_hydraulic_unit: V(7.5, 10, 14), hsm_hpu_low: V(8, -100, 20),
-        hsm_dc_gate: V(7, 16, 8), hsm_mandrel: V(6, -20, 30), hsm_wrapper: V(6, -40, 32), hsm_coil_car: CAR(9, 20, 46), hsm_r1: V(10, 62, 32),
+        hsm_dc_gate: V(7, 16, 8), hsm_mandrel: V(6, -20, 30), hsm_wrapper: V(6, -40, 32), hsm_coil_car: CAR(9, 20, 46), hsm_r1: HSM_R1,
         hsm_f1: HSM_F1, hsm_f4: HSM_F4, hsm_f7: HSM_F7, hsm_finish_wr: HSM_ROLLS, hsm_finish_bur: HSM_ROLLS, hsm_finish_agc: HSM_AGC
     });
 

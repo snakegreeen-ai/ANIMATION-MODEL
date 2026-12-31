@@ -177,6 +177,7 @@
             if (at.say) add(make('p', 'tour-say', at.say));
             add(make('h2', '', s.title));
             add(make('p', '', s.text));
+            add(changeRow(at));
             add(followRow());
             const map = opt.getLine() === at.line ? opt.getEquipment : function () { return null; };
             const items = s.eq.map(map).filter(Boolean);
@@ -186,6 +187,29 @@
             add(navigation(total));
             root.hidden = false;
             fit();
+        }
+        /** 見学の場所の「入る前 → 出た後」。無い場所と、学習の時は null */
+        function changeOf(at) {
+            const list = mode === 'visit' && own(Z.MATERIAL_CHANGES, at.line) ? Z.MATERIAL_CHANGES[at.line] : null;
+            return list && list[Z.TOURS[at.line].indexOf(at.s)] || null;
+        }
+        /** 材料が、ここを通る前と後でどう変わるかの絵 */
+        function changeRow(at) {
+            const c = changeOf(at);
+            if (!c) return null;
+            const box = make('div', 'tour-change');
+            [['前', c.from], ['後', c.to]].forEach(function (q, i) {
+                if (i) box.appendChild(make('b', 'tour-change-arrow', '→')).setAttribute('aria-hidden', 'true');
+                const f = make('figure', '');
+                const pic = Z.materialArt.small(q[1].art);
+                if (pic) f.appendChild(pic);
+                const cap = make('figcaption', '');
+                cap.appendChild(make('b', '', q[0]));
+                cap.appendChild(make('span', '', q[1].text));
+                f.appendChild(cap);
+                box.appendChild(f);
+            });
+            return box;
         }
         /** 動きを追うかの切替と、今見せている所 */
         function followRow() {
@@ -291,7 +315,9 @@
             const s = route[index].s;
             // 見どころをひととおり見せ終えてから進む（読む時間の方が長ければ、そちらに合わせる）
             if (spent < (chase && !now.held ? around : 0)) return;
-            if (index < route.length - 1 && spent > READ_BASE + (s.text.length + route[index].say.length) / READ_RATE) show(index + 1);
+            const c = changeOf(route[index]);
+            const words = s.text.length + route[index].say.length + (c ? c.from.text.length + c.to.text.length : 0);
+            if (index < route.length - 1 && spent > READ_BASE + words / READ_RATE) show(index + 1);
         }
         return {
             /** 見学（1つのライン） */

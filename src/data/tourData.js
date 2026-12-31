@@ -27,7 +27,7 @@
         steel: Object.freeze([
             T('overview', null, '鉄をつくるライン', '鉄鉱石から鋼のスラブを作るまでの流れです。手前左のコークス炉から、高炉、転炉、右の連続鋳造へと進みます。', []),
             T('coke', 'coking', 'コークス炉：石炭を蒸し焼きにする', '石炭を空気に触れさせずに蒸し焼きにして、固くてすき間の多い「コークス」にします。コークスは、高炉で燃料になり、鉄鉱石から酸素を奪う役もします。', ['steel_coke_battery', 'steel_charging_car']),
-            T('coke_push', 'push', 'コークスを押し出して冷やす', '赤く焼けたコークスを炉から押し出し、消火塔で一気に冷やします。', ['steel_pusher', 'steel_quench_tower']),
+            T('coke_push', 'push', 'コークスを押し出して冷やす', '赤く焼けたコークスを炉から押し出し、消火塔で一気に冷やします。', ['steel_hot_coke', 'steel_quench_car', 'steel_quench_tower']),
             T('bf', 'bf_charge', '高炉：鉄鉱石を鉄にする', '上から鉄鉱石とコークスを交互に入れ、下から熱風を吹き込みます。鉱石の酸素が取れて溶け、底に鉄がたまります。', ['steel_bf_shell', 'steel_bf_top', 'steel_bf_tuyere']),
             T('casthouse', 'tap', '出銑：溶けた鉄を取り出す', '炉の底に穴を開け、約1,500 ℃の溶けた鉄（溶銑）を流し出します。軽いスラグ（かす）は途中で分けます。', ['steel_tap_machine', 'steel_iron_runner', 'steel_torpedo']),
             T('hotmetal', 'hotmetal', '予備処理：不純物を減らす', '鋼をもろくする硫黄を、転炉へ入れる前に取り除きます。', ['steel_desulf', 'steel_hotmetal_ladle']),
@@ -63,7 +63,7 @@
             T('overview', null, '硬い板を往復で薄くするライン', '中央の圧延機の左右にリールがあり、板を右へ左へと往復させて少しずつ薄くします。', []),
             T('entry', 'loading', '入側：コイルを載せる', 'コイルカーがコイルを運び、リール（POR）へ差し込みます。リールは中から広がって、コイルをつかみます。', ['entry_coil_car', 'por']),
             T('entry', 'threading', '口出しと通板', '巻かれた板の先端をはがし、テーブルで支えながら圧延機の向こう側のリールまで通します。', ['por_peeler', 'por_bender', 'pinch_roll']),
-            T('mill_cluster', 'rolling', '20本のロール', '硬い板は、細いロールの方が小さな力で薄くできます。ただし細いロールは曲がりやすいため、残りの18本で支えます。', ['wr_rolls', 'imr1_rolls', 'bub_rolls']),
+            T('mill_cluster', 'rolling', '20本のロール', '硬い板は、細いロールの方が小さな力で薄くできます。ただし細いロールは曲がりやすいため、残りの18本で支えます。', ['wr_rolls', 'imr1_rolls', 'bub_rolls'], 'eq'),
             T('front', 'rolling', '圧延：張力を掛けながらつぶす', '前後のリールで板を強く引きながら圧延します。引くほど、つぶす力が小さくて済みます。「学ぶ」の理論式で確かめられます。', ['mill_housing', 'screwdown_asu', 'ltr', 'rtr']),
             T('left_reel', 'tail_transfer', '向きを変えて、もう一度', '1回通すごとに向きを変えます。5回なら、3.0 mmの板が0.4 mmになります。', ['ltr', 'left_belt_wrapper']),
             T('pulpit_view', 'rolling', '運転室：形と厚さを見張る', '板厚計と形状計の値を見ながら、板厚と平らさを調整します。', ['operator_pulpit', 'left_xray', 'left_shape_roll']),
