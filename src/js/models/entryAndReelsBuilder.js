@@ -38,13 +38,13 @@
         }
 
         /** minR: 受け取るコイルの最小半径（小さいほどサドルを高く上げる） */
-        function createReelCar(x, id, reelY, minR) {
+        function createReelCar(x, id, reelY, minR, low) {
             const root = new THREE.Group();
             const pit = new THREE.Group();
             Z.addCarPit(pit, mats, x, L.PIT_Z0, L.PIT_Z1, L.PIT_DEPTH, L.PIT_HALF_W);
             Z.compactGroup(pit);
             root.add(pit);
-            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(L.LIFT_Y, minR || L.COIL_R) });     // 低いリールの台車も、スキッドを越える高さまで上げる
+            const car = Z.createCoilCar(mats, { pit: L.PIT_DEPTH, saddleLen: 1.02, reach: Z.saddleApexFor(L.LIFT_Y, minR || L.COIL_R), low: low });     // 低いリールの台車も、スキッドを越える高さまで上げる
             car.group.position.x = x;
             root.add(car.group);
             tag(root, id);
@@ -56,7 +56,7 @@
                 /**
                  * zNorm 0=スキッド / 1=リール、liftNorm 0=最下降 / 1=リール芯高さ
                  * coilR: 載せるコイルの半径（省略時は最大径）、onSkid=false: スキッドに載らず台車の上に残る
-                 * raise: リール芯高さから、スキッドを越える高さまで上げる割合（0〜1）
+                 * raise: リール芯高さから、スキッドを越える高さまで上げる割合（0〜1）。負の値は、リール芯より下げる
                  */
                 setPose: function (zNorm, liftNorm, coilR, onSkid, raise) {
                     const r = isFinite(coilR) && coilR > 0 ? Math.min(L.COIL_R, coilR) : L.COIL_R;
@@ -66,7 +66,7 @@
                     const ln = clamp01(liftNorm);
                     const z = L.SKID_Z * (1 - zn);
                     car.setZ(z);
-                    const table = car.setTable(car.low + (Z.saddleApexFor(reelY, r) - car.low) * ln + (L.LIFT_Y - reelY) * clamp01(raise || 0));
+                    const table = car.setTable(car.low + (Z.saddleApexFor(reelY, r) - car.low) * ln + (L.LIFT_Y - reelY) * Math.max(-1, Math.min(1, raise || 0)));
                     const carried = table + r / Math.cos(Z.SADDLE_ANGLE);
                     // スキッド上では、サドルが接触するまでコイルはスキッドに載ったまま
                     const coilY = zn < 0.02 && onSkid !== false ? Math.max(rest, carried) : carried;
@@ -374,7 +374,7 @@
         // ------------------------------------------------------------
         const entryScaleSkid = createScaleSkid(L.POR_X, 'entry_skid_scale');
         const exitScaleSkid = createScaleSkid(L.RTR_X, 'exit_skid_scale');
-        const entryCoilCar = createReelCar(L.POR_X, 'entry_coil_car', REEL_Y);
+        const entryCoilCar = createReelCar(L.POR_X, 'entry_coil_car', REEL_Y, undefined, -0.60);      // 外径を測るため、リールの芯より低い所まで下げる
         const leftCoilCar = createReelCar(L.LTR_X, 'left_coil_car', TR_Y, 0.32);     // 分割後の小コイルも受ける
         const rightCoilCar = createReelCar(L.RTR_X, 'right_coil_car', TR_Y, 0.32);
         const leftSkid = Z.compactGroup(Z.buildScaleSkid(mats, L.LTR_X, L.SKID_Z, L.SKID_CY, L.COIL_R, false));

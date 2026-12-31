@@ -2,8 +2,8 @@
  * V29 入側の通板テーブルと、溶接ループの押上げロール（PLTCM / CGL 共用）
  * ・リールの出口から#1ブライドルまで、ロールとロールの間の板を、下からテーブルで支える（両側に、板の横ずれを止めるサイドガイド）
  *   PHOTO CELL の光が通る所だけは、テーブルを切り欠く
- * ・溶接機の入側と出側では、ループの真ん中のロールを油圧で上げ、板を下から押し上げてループを作る
- *   ロールの高さは、板のループの頂点（entryMergeKit.js の loopPoints）と同じ値から決める
+ * ・溶接機の入側と出側では、ループの真ん中のロールを油圧で少しだけ上げ、板が上へふくらむ向きを決める（V37）
+ *   ロールは LOOP_ASSIST で止まり、その先は、送り込まれた板が自分でふくらむ。高さは、板のループの高さ（entryMergeKit.js の loopHeight）から決める
  */
 (function (global) {
     'use strict';
@@ -19,7 +19,7 @@
         MIN: 0.09                   // これより短い所は、前後のロールだけで足りる
     });
     const LR = 0.14;                // 押上げロールの半径。ループの頂点の曲がり（半径0.22 m以上）より小さくする
-    const CYL = Object.freeze({ z: 0.34, y0: 0.04, top: 0.82 });       // 2段に伸びるシリンダーの筒
+    const CYL = Object.freeze({ z: 0.34, y0: 0.04, top: 0.82 });       // シリンダーの筒
 
     /** 区間 [x0, x1] から、cuts（X）の光の通り道を抜いた残り */
     function split(x0, x1, cuts) {
@@ -155,6 +155,7 @@
         const lf = new THREE.Group();
         const LOW = WY - HT - LR;                           // 下げた時のロールの芯。板の下面にちょうど触れ、通板の支えも兼ねる
         const BEAM = 0.26;                                  // ロールの芯から、受けばりまで
+        const RAIL = LOW + L.LOOP_ASSIST + 0.16;            // 案内レールの上端
         const lifters = [L.LOOP_IN, L.LOOP_OUT].map(function (s) {
             const x = (s[0] + s[1]) / 2;
             const lift = new THREE.Group();                 // 昇降する枠（受けばり・軸受・案内シュー）
@@ -168,24 +169,21 @@
             const r = Z.addLineRoll(lift, null, mats, 0, 0, LR, { len: 1.42, mat: mats.rubberBelt });
             lift.add(h);
             lift.position.set(x, LOW, 0);
-            const mid = new THREE.Group();                  // シリンダーの中段
             const rod = new THREE.Group();                  // シリンダーの棒（受けばりに付く）
             both(function (k) {
                 const z = k * CYL.z;
                 lf.add(post(0.080, CYL.top - CYL.y0, mats.safetyOrange, x, (CYL.top + CYL.y0) / 2, z, 22), post(0.092, 0.05, mats.darkSteel, x, CYL.top - 0.025, z, 22), box(0.30, 0.04, 0.30, mats.darkSteel, x, 0.02, z));
-                mid.add(post(0.058, 0.80, mats.galvSteel, x, CYL.top + 0.01 - 0.40, z, 20), post(0.066, 0.03, mats.galvSteel, x, CYL.top - 0.002, z, 20));
                 rod.add(post(0.036, 0.85, mats.chromeRoll, x, LOW - BEAM - 0.06 - 0.425, z, 18));
                 // 門形の柱の内側に付けた、昇降の案内レール
-                lf.add(box(0.13, WY + L.LOOP_RISE - 0.60, 0.030, mats.darkSteel, x, (WY + L.LOOP_RISE + 0.60) / 2, k * 0.843));
+                lf.add(box(0.13, RAIL - 0.60, 0.030, mats.darkSteel, x, (RAIL + 0.60) / 2, k * 0.843));
                 lf.add(Z.makeHose([[x + 0.08, 0.16, z], [x + 0.22, 0.10, z - 0.10], [x + 0.24, 0.10, -0.90], [x + 0.24, 0.30, -1.20]], 0.016, mats.darkSteel, 18));
             });
             lf.add(box(0.34, 0.30, 0.20, mats.safetyOrange, x + 0.24, 0.35, -1.24), box(0.10, 0.20, 0.10, mats.darkSteel, x + 0.24, 0.10, -1.24));       // 油圧の切替弁
             both(function (k) { lf.add(box(0.07, 0.07, 0.14, mats.darkSteel, x + 0.24 + k * 0.09, 0.53, -1.24)); });
-            Z.compactGroup(mid);
             Z.compactGroup(rod);
-            lg.add(lift, mid, rod);
+            lg.add(lift, rod);
             o.rolls.push({ mesh: r, radius: LR, inverted: false });
-            return { x: x, lift: lift, mid: mid, rod: rod, d: 0 };
+            return { x: x, lift: lift, rod: rod, d: 0 };
         });
         Z.compactGroup(lf);
         lg.add(lf);
@@ -194,12 +192,11 @@
 
         return {
             spans: spans,
-            /** i: 0=入側 / 1=出側、d: ループの高さ（m）。ロールの上端を、板の頂点の下面に合わせる */
+            /** i: 0=入側 / 1=出側、d: ループの高さ（m）。ロールは板の頂点の下面に付いて上がり、LOOP_ASSIST で止まる */
             setLift: function (i, d) {
                 const q = lifters[i ? 1 : 0];
-                q.d = typeof d === 'number' && isFinite(d) ? Math.max(0, Math.min(L.LOOP_RISE, d)) : 0;
+                q.d = typeof d === 'number' && isFinite(d) ? Math.max(0, Math.min(L.LOOP_ASSIST, d)) : 0;
                 q.lift.position.y = LOW + q.d;
-                q.mid.position.y = q.d / 2;
                 q.rod.position.y = q.d;
             },
             /** [{ x: ロールの芯, top: ロールの上端の高さ, lift: 上げた量 }] */

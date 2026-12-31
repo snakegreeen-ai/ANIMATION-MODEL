@@ -140,9 +140,19 @@
 
         const tables = Z.buildEntryTables(root, mats, { L: L, path1: paths[0], bridleX: o.bridleX, rolls: o.rolls, tableId: o.tableId, lifterId: o.lifterId });
 
-        /** 上向きループ（端部は水平につながる余弦形）。頂点を、下から押上げロールが支える */
+        /**
+         * ループの高さ（m）。v=0〜1 の始めの ASSIST_PART で、押上げロールが板を少し持ち上げて向きを決め、
+         * 残りで、送り込まれた板が自分でふくらむ
+         */
+        const ASSIST_PART = 0.35;
+        const smooth = function (t) { const k = Z.clamp01(t); return k * k * (3 - 2 * k); };
+        function loopHeight(v) {
+            const k = Z.clamp01(v);
+            return L.LOOP_ASSIST * smooth(k / ASSIST_PART) + (rise - L.LOOP_ASSIST) * smooth((k - ASSIST_PART) / (1 - ASSIST_PART));
+        }
+        /** 上向きループ（端部は水平につながる余弦形） */
         function loopPoints(span, depth) {
-            const d = Z.clamp01(depth) * rise;
+            const d = loopHeight(depth);
             const list = [];
             for (let i = 0; i <= 25; i++) {
                 const t = i / 25;
@@ -159,8 +169,8 @@
             if (key === last) return;
             last = key;
             strips.loopOut.setPoints(loopPoints(L.LOOP_OUT, b));
-            tables.setLift(1, Z.clamp01(b) * rise);
-            tables.setLift(0, gap ? 0 : Z.clamp01(a) * rise);
+            tables.setLift(1, loopHeight(b));
+            tables.setLift(0, gap ? 0 : loopHeight(a));
             if (!gap) { strips.weld.setPoints(WELD_FULL); strips.loopIn.setPoints(loopPoints(L.LOOP_IN, a)); return; }
             strips.weld.setPoints([[join + gap.tail, WY], WELD_FULL[1]]);
             if (gap.head > 0.02) strips.loopIn.setPoints([[join, WY], [join + gap.head, WY]]);

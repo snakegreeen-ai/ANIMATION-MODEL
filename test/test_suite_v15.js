@@ -158,7 +158,7 @@
             close(c);
         });
 
-        runCase('N-116', '正常系(V15 信号灯・V30 現場の操作盤を撤去)', '信号灯が運転に合わせて変わり、現場に操作用のモニターと旋回操作盤が残っていないこと', function () {
+        runCase('N-116', '正常系(V15 信号灯)', '信号灯が運転に合わせて変わること', function () {
             const c = open('zrm');
             const lamp = function () { return c.m.signal.getLamp(); };
             pose(c, typeAt(c, 'loading'), 0.5, 0);
@@ -172,7 +172,6 @@
             c.e.state.rollChangeElapsed = c.e.state.rollChangeDuration * 0.5;
             c.e.update(1e-5);
             assert(lamp() === 'red', 'ロール組替中の表示が違います: ' + lamp());
-            assert(!c.m.pendants && !c.Z.EQUIPMENT_MAP.zrm_pendant && !c.Z.EQUIPMENT_MAP.mill_operator_desk, '現場の操作盤が残っています');
             close(c);
         });
 

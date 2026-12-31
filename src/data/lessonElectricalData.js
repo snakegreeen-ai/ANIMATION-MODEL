@@ -33,7 +33,7 @@
             valveText: '高圧のサーボ弁台は圧下に、低圧の電磁弁台はコイルカーや扉などに使います。どちらも地下にあります。',
             sensors: ['zrm_position_sensors', 'line_sensors', 'zrm_por_photo', 'left_xray', 'left_shape_roll'],
             sensorText: '圧延機の左右に、板厚計と形状計が1組ずつあります。往復のたびに、入側と出側の役目が入れ替わるためです。',
-            panels: ['zrm_estop', 'zrm_signal_lamp', 'zrm_rio'], panelText: 'このラインの現場には、非常停止ボタンと、運転の状態を知らせる信号灯だけを置きます。', control: ['c_gauge', 'c_shape', 'c_tension']
+            panels: ['zrm_pendant', 'zrm_por_panel', 'zrm_estop', 'zrm_signal_lamp', 'zrm_rio'], panelText: 'ミルの正面にはアーム式の操作盤、ペイオフリールの近くにはタッチパネル付きの自立操作盤があり、通板やコイルの装入を、動きを見ながら操作する時に使います。ほかに、非常停止ボタンと、運転の状態を知らせる信号灯があります。', control: ['c_gauge', 'c_shape', 'c_tension']
         },
         pltcm: {
             layout: Z.PLTCM_LAYOUT, pulpit: Z.PLTCM_LAYOUT.PULPIT, side: 1, main: 'pltcm_er2',
@@ -127,7 +127,7 @@
                 ['ポンプを止めても、配管と蓄圧器には圧力が残ります。圧力を抜いたことを圧力計で確かめてから、配管を外します。', 'サーボ弁は、油の中の細かいごみで詰まります。油の清浄度を定期的に調べます。', '電磁弁を手で押すと、機械が急に動きます。まわりに人がいないことを確かめ、許可を得てから行います。'], { fx: [FX.push], system: true }),
             S('センサーと計測器', c.sensorText + '近づいたことを知る近接スイッチ、光をさえぎったことを知る光電センサー、回転を数えるエンコーダなど、目的に合わせて使い分けます。ON／OFFの信号はリモートI/O盤へ、細かな値は計装盤へ送ります。', equipView(line, c.sensors[0]), c.sensors,
                 ['レンズの汚れや位置のずれで、板が無いのに「ある」と判断することがあります。定期的に掃除し、動きを確かめます。', 'センサーを仮に短絡して運転すると、保護が働かず事故になります。必ず直してから運転します。', 'X線の計測器のまわりは管理区域です。表示灯が点いている間は近づきません。'], { fx: [FX.pulse, FX.loop], control: c.control, system: true }),
-            S('現場の盤：操作盤とリモートI/O', (c.panels.indexOf(line + '_local_panel') === -1 ? 'ふだんの操作は、すべて運転室から行います。' : '機側操作盤は、機械の動きを目で見ながら、1台ずつゆっくり動かすための盤です。点検や調整の時に使います。') + c.panelText + 'リモートI/O盤は、まわりのセンサーや電磁弁の信号を集め、1本の通信線で電気室へ送ります。現場から電気室まで引く電線を、大きく減らせます。', equipView(line, c.panels[0]), c.panels,
+            S('現場の盤：操作盤とリモートI/O', (c.panels.indexOf(line + '_local_panel') === -1 ? 'ふだんの操作は、運転室から行います。' : '機側操作盤は、機械の動きを目で見ながら、1台ずつゆっくり動かすための盤です。点検や調整の時に使います。') + c.panelText + 'リモートI/O盤は、まわりのセンサーや電磁弁の信号を集め、1本の通信線で電気室へ送ります。現場から電気室まで引く電線を、大きく減らせます。', equipView(line, c.panels[0]), c.panels,
                 ['「機側」に切り替えている間は、運転室から動かせません。作業が終わったら、人がいないことを確かめて「中央」へ戻します。', '非常停止ボタンの前に物を置きません。押して止まることを、決めた周期で確かめます。', '盤の扉は閉めて使います。水や粉じん、油の霧が入ると、端子がさびて誤動作します。'], { system: true })
         ];
         return freeze(list.map(function (s, i) { return freeze(Object.assign(s, { title: (i + 1) + '. ' + s.title })); }));

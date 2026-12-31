@@ -105,7 +105,7 @@
         function nextText(pr, i) {
             if (!pr) return '';
             const name = i ? '下段#2' : '上段#1';
-            return pr.waiting ? '。' + name + 'は、DEFロール手前のPHOTO CELLが先端を見つけて停止・待機' : (pr.loading ? '。空いた' + name + 'へ、すぐに次のコイルを装入中' : '。' + name + 'は次のコイルを口出し中');
+            return pr.waiting ? '。' + name + 'は、DEFロール手前のPHOTO CELLが先端を見つけて停止・待機' : (pr.loading ? '。空いた' + name + 'へ、すぐに次のコイルを装入中' + (pr.note ? '（' + pr.note + '）' : '') : '。' + name + 'は次のコイルを口出し中');
         }
 
         /** 電極輪が a〜b で溶接しながら横行し、c までに待機側へ戻る */
@@ -149,10 +149,9 @@
                 p.supports[0] = 1 - ease(t, 0.04, 0.13);
                 if (t < 0.175) p.car[0] = [0, TOUCH[0] * seg(t, 0.135, 0.175), false];
                 else {
-                    // 受取位置で十分に上昇してから前進する
-                    const r = K.loadReel(t, 0.175, 0.72, 0);
-                    const k = seg(t, 0.175, 0.72);
-                    p.car[0] = [k < 0.62 ? ease(k, 0.16, 0.45) : r.car[0], k < 0.5 ? mix(TOUCH[0], 1, ease(k, 0, 0.16)) : r.car[1], r.car[2]];
+                    // 受取位置で十分に上昇してから前進し、高さ用の PHOTO CELL で一時停止する
+                    const r = K.loadReel(t, 0.175, 0.92, 0, WAIT, TOUCH[0]);
+                    p.car[0] = r.car;
                     p.por[0] = r.reel ? 1 : 0;
                     p.expands[0] = r.expand;
                     p.supports[0] = r.support;
@@ -180,7 +179,7 @@
                 p.loops = [0.95 * d, 0.90 * d];
                 if (h.joined) { p.up = A; p.down = A; if (!running) p.weld = S.welder; p.mark = sec > w1; }
                 p.say = sec < THREAD_GO ? '#1リール 先端の位置決め → 口出し' : (sec < h.cutAt ? '口出しした先端（巻きぐせで少し曲がっている）をシャーへ送り中' : (h.cutting ? '先端を2回に分けて切断。切れ端は、シャーの下のガイド → ベルトコンベヤ → スクラップバケットへ' : (!h.joined ? '切った先端を溶接機へ通板' :
-                    (sec < w1 ? '押上げロールで板を下から押し上げ、溶接機の入側と出側にループを作って、ライン内に残る帯鋼と溶接中' : (running ? '板が張った → 立上げ。めっきの連続運転へ' : releaseText(rel, '上段#1'))))));
+                    (sec < w1 ? '押上げロールで板を少し持ち上げて向きを決め、溶接機の入側と出側に上向きのループを作って、ライン内に残る帯鋼と溶接中' : (running ? '板が張った → 立上げ。めっきの連続運転へ' : releaseText(rel, '上段#1'))))));
                 PREP.ready(p, 1, 0);
                 // 空いた台車0へ、すぐに次のコイルを渡しておく
                 receive(p, 0, seg(sec, 0.4, 0.4 + RETURN_SEC), A.w);
@@ -243,7 +242,7 @@
                     p.up = ch.joined ? B : A;
                     if (ch.joined) p.mark = sec > w1;
                     p.say = sec < ch.go ? '前のコイルの尾端をPHOTO CELLが見つけて減速 → シャーの位置で止めて切断' : (!ch.joined ? '切った尾端を溶接機へ通板。' + (fol ? '下段#2' : '上段#1') + 'リールの先端がすぐ後を追う' :
-                        (sec < w1 ? '押上げロールで溶接機の入側と出側にループを作り、溶接中。入側ルーパーが帯鋼を払い出し、炉とめっきは止めない' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
+                        (sec < w1 ? '押上げロールで板の向きを決め、溶接機の入側と出側にループを作り、溶接中。入側ルーパーが帯鋼を払い出し、炉とめっきは止めない' : (go ? '板が張った → 入側を発進' : releaseText(rel, fol ? '下段#2' : '上段#1'))));
                     if (pr) p.say += nextText(pr, lead);
                 } else if (type === 'refill') {
                     lane(fol, true);
@@ -476,7 +475,7 @@
             const rp = [0, 1].map(function (i) { return p.por[i] > EMPTY ? calcR(p.por[i], 0.28, R) : 0; });
             [0, 1].forEach(function (i) {
                 const c = p.car[i];
-                m.setCarPose(i, c[0], c[1]);
+                m.setCarPose(i, c[0], c[1], c[3]);
                 m.carCoils[i].setRadius(c[2] ? R : 0);
                 m.carCoils[i].group.scale.z = p.carW[i];
                 ctrl[i].coil.setRadius(rp[i]);

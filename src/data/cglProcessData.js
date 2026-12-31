@@ -43,7 +43,7 @@
 
     function buildCglFlowSteps() {
         const s = [
-            step('cgl_step_1', 'load_first', '1.コイル搬入・装入', '横行台車のコイルを上段#1リールへ装入（下段#2は装入済みで、先端がDEFロールの手前で待機）。同時にクレーン搬入・バンド切断・コンベヤ送りで、次のコイルを前へ詰める', 18, [LOAD]),
+            step('cgl_step_1', 'load_first', '1.コイル搬入・装入', '横行台車のコイルを上段#1リールへ装入（下段#2は装入済みで、先端がDEFロールの手前で待機）。同時にクレーン搬入・バンド切断・コンベヤ送りで、次のコイルを前へ詰める', 24, [LOAD]),
             step('cgl_step_2', 'thread_first', '2.口出し・溶接・立上げ', '口出し → 先端をシャーで2回に分けて切断 → 溶接機の入側と出側にループを作り、ライン内に残る帯鋼と溶接 → ループを吸収し、リールで張力を入れてから立ち上げる', 32, [['cgl_por1', 'cgl_magnet_por', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_entry_table', 'cgl_loop_lifter', 'cgl_welder', 'cgl_entry_crane', 'cgl_entry_cars', 'cgl_entry_transfer'], ENTRY, PROCESS]),
             step('cgl_step_3', 'steady', '3.連続めっき（次コイルは先端待機）', '洗浄 → 焼鈍 → めっき → 冷却 → 調質圧延を連続運転。払い出していないリールは装入済みで、先端がDEFロールの手前で待機', 26, [PROCESS, ENTRY, LOAD, EXIT, REELS]),
             step('cgl_step_4', 'weld', '4.尾端切断・溶接＋次コイル装入', '先行材の尾端をシャーで切断（2カット）して溶接機へ通板 → 後続材の先端が後を追う → 入側と出側にループを作って溶接 → ループを吸収し、リールで張力を入れてから入側を動かす。空いたリールへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする。その間は入側ルーパーが帯鋼を払い出し、炉とめっきは止めない', 22, [['cgl_entry_table', 'cgl_loop_lifter', 'cgl_welder', 'cgl_entry_shear', 'cgl_entry_scrap', 'cgl_entry_pc', 'cgl_entry_cars', 'cgl_entry_leveler', 'cgl_por1', 'cgl_por2', 'cgl_magnet_por', 'cgl_pulpit_entry'], PROCESS, EXIT, REELS]),

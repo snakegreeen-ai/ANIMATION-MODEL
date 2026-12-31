@@ -64,7 +64,7 @@
                     c.e.setManualOverride(q[0], 1);
                     c.e.update(0);
                     const s = c.m.entryTables.getState();
-                    assert(Math.abs(s[q[1]].lift - c.L.LOOP_RISE) < 1e-6 && s[1 - q[1]].lift === 0, c.line + ' ' + q[0] + ' で、押上げロールが手動で動きません：' + JSON.stringify(s));
+                    assert(Math.abs(s[q[1]].lift - c.L.LOOP_ASSIST) < 1e-6 && s[1 - q[1]].lift === 0, c.line + ' ' + q[0] + ' で、押上げロールが手動で動きません：' + JSON.stringify(s));
                 });
             });
         });
@@ -133,12 +133,13 @@
             });
         });
 
-        runCase('N-255', '正常系(V29 ループの押上げロール)', '溶接の間、押上げロールが板のループの頂点を下から支え、板とロールがいつも触れていて、通板中と運転中は下がっていること', function () {
+        runCase('N-255', '正常系(V29 ループの押上げロール)', '溶接の間、押上げロールは少しだけ上がって板の向きを決め、その先は板だけがふくらみ、通板中と運転中は下がっていること', function () {
             each(function (c) {
                 const pre = c.line + '_strip_';
                 const types = c.line === 'cgl' ? ['thread_first', 'weld'] : ['por_peeler_thread', 'weld_with_looper'];
                 types.forEach(function (type) {
                     let up = 0;
+                    const free = [0, 0];
                     let last = null;
                     for (let sec = 0; sec < c.dur(type); sec += 0.25) {
                         c.at(type, sec);
@@ -149,12 +150,16 @@
                             const top = crest(c, q[0]);
                             assert(top && Math.abs(top.x - r.x) < 0.08, type + ' ' + sec + '秒：ロールが、ループの頂点の真下にありません');
                             const gap = top.y - r.top;
-                            assert(gap > 0 && gap < 0.04, type + ' ' + sec + '秒：板とロールの間が ' + gap.toFixed(3) + ' m です');
+                            assert(gap > 0, type + ' ' + sec + '秒：ロールが板を突き抜けています ' + gap.toFixed(3));
+                            if (r.lift < c.L.LOOP_ASSIST - 1e-6) assert(gap < 0.04, type + ' ' + sec + '秒：板とロールの間が ' + gap.toFixed(3) + ' m です');
+                            assert(r.lift <= c.L.LOOP_RISE * 0.25, type + ' ' + sec + '秒：ロールが上がりすぎです ' + r.lift);
+                            free[q[1]] = Math.max(free[q[1]], top.y - c.L.WELD_Y);
                         });
-                        if (s[0].lift > c.L.LOOP_RISE * 0.9 && s[1].lift > c.L.LOOP_RISE * 0.85) up += 1;
-                        if (last !== null) assert(Math.abs(s[0].lift - last) < c.L.LOOP_RISE * 0.5, type + ' ' + sec + '秒：ロールの高さが急に変わりました');
+                        if (s[0].lift > c.L.LOOP_ASSIST * 0.99 && s[1].lift > c.L.LOOP_ASSIST * 0.99) up += 1;
+                        if (last !== null) assert(Math.abs(s[0].lift - last) < c.L.LOOP_ASSIST, type + ' ' + sec + '秒：ロールの高さが急に変わりました');
                         last = s[0].lift;
                     }
+                    assert(free.every(function (v) { return v > c.L.LOOP_RISE * 0.9 && v < c.L.LOOP_RISE + 0.03; }), type + ' で、ループの高さが違います：' + free);
                     assert(up >= 20, type + ' で、上がり切っている時間が足りません：' + up);
                     assert(last < 0.05, type + ' の終わりに、ロールが下がっていません');
                 });
@@ -168,7 +173,7 @@
                 [NaN, Infinity, -Infinity, -9, 99, 'x', null, undefined, {}, []].forEach(function (v) {
                     [v, 0, 1].forEach(function (i) { c.m.entryTables.setLift(i, v); });
                     c.m.setWeldLoops(v, v);
-                    c.m.entryTables.getState().forEach(function (s) { assert(isFinite(s.top) && s.lift >= 0 && s.lift <= c.L.LOOP_RISE, String(v) + ' で、高さが範囲を外れました：' + s.lift); });
+                    c.m.entryTables.getState().forEach(function (s) { assert(isFinite(s.top) && s.lift >= 0 && s.lift <= c.L.LOOP_ASSIST, String(v) + ' で、高さが範囲を外れました：' + s.lift); });
                 });
                 ['weldLoopIn', 'weldLoopOut'].forEach(function (k) {
                     c.e.setManualOverride(k, 'x');

@@ -25,7 +25,7 @@
     const MAP = Object.freeze({
         // 5ライン共通の電気の機器（V30）
         zrm_fiber: 'ray', pltcm_fiber: 'ray', cgl_fiber: 'ray', steel_fiber: 'ray', hsm_fiber: 'ray',
-        zrm_room_net: 'ray elec', pltcm_room_net: 'ray elec', cgl_room_net: 'ray elec', steel_room_net: 'ray elec', hsm_room_net: 'ray elec', zrm_rio: 'elec', pltcm_rio: 'elec', cgl_rio: 'elec', steel_rio: 'elec', hsm_rio: 'elec',
+        zrm_room_net: 'ray elec', pltcm_room_net: 'ray elec', cgl_room_net: 'ray elec', steel_room_net: 'ray elec', hsm_room_net: 'ray elec', zrm_rio: 'elec', zrm_pendant: 'pinch', zrm_por_panel: 'pinch load', pltcm_rio: 'elec', cgl_rio: 'elec', steel_rio: 'elec', hsm_rio: 'elec',
         pltcm_local_panel: 'pinch', cgl_local_panel: 'pinch', steel_local_panel: 'pinch', hsm_local_panel: 'pinch', zrm_motor_lube: 'oil roll', pltcm_motor_lube: 'oil roll', zrm_por_photo: 'load pinch', pltcm_por_photo: 'load pinch', cgl_por_photo: 'load pinch',
         // ZRM
         entry_coil_car: 'load pinch', por: 'roll load', por_peeler: 'cut pinch', por_bender: 'roll', pinch_roll: 'roll', ltr: 'roll cut', rtr: 'roll cut', left_belt_wrapper: 'pinch roll', right_belt_wrapper: 'pinch roll', ltr_thread_table: 'pinch cut', rtr_thread_table: 'pinch cut', ltr_snubber: 'roll pinch', rtr_snubber: 'roll pinch',

@@ -39,7 +39,7 @@
             if (t >= CROP_CLEAR) { p.cut[i] = h.cut; p.flap[i] = h.flap; }
             if (h.scrap.length) p.scrap[i] = h.scrap;
             if (h.on) { p.laneStrip[i] = { tail: null, head: h.e }; p.lanes[i + 1] = h.v; }
-            return { waiting: t >= h.arrive, loading: t < LOAD[1] * LOAD_SEC, arrive: h.arrive };
+            return { waiting: t >= h.arrive, loading: t < LOAD[1] * LOAD_SEC, note: r.note, arrive: h.arrive };
         }
         /** 装入が済み、先端が合流部の手前で待っている姿勢。台車も次のコイルを載せて待つ */
         function ready(p, i, cyc) {

@@ -32,7 +32,7 @@
                 type: 'entry_wb_transfer_load1',
                 shortLabel: '1.WB矩形・バンド切・上POR装入',
                 label: '横行台車のコイルを上段#1PORへ装入（下段#2は装入済みで、先端がDEFロールの手前で待機）。同時にクレーン搬入・バンド切断・WBの1区画送りで、次のコイルを前へ詰める',
-                durationSec: 18.0,
+                durationSec: 24.0,
                 activeEquipment: [
                     'pltcm_entry_crane', 'pltcm_entry_wb', 'pltcm_band_cutter',
                     'pltcm_skid_transfer', 'pltcm_entry_cars', 'pltcm_por1', 'pltcm_por2', 'pltcm_entry_pc', 'pltcm_pulpit_entry'
@@ -76,7 +76,7 @@
                 id: 'pltcm_step_4',
                 type: 'weld_with_looper',
                 shortLabel: '4.尾端切断・溶接＆次コイル装入',
-                label: '前のコイルの尾端をシャーで切断（2カット）して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後で、押上げロールが板を下から押してループを作り、レーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
+                label: '前のコイルの尾端をシャーで切断（2カット）して溶接機へ通板 → もう一方のPOR（リール）の先端がすぐ後を追う → 溶接機の前後で、押上げロールが板を少し持ち上げて向きを決め、上向きのループを作り、レーザー溶接 → ループを吸収し、PORで張力を入れてから発進。空いたPORへは、尾端の切断が終わるとすぐに次のコイルを入れて口出しする（停止中も地下ルーパーの吐出で圧延は継続）',
                 durationSec: 23.0,
                 activeEquipment: [
                     'pltcm_por1', 'pltcm_por2', 'pltcm_proc1', 'pltcm_proc2', 'pltcm_shear1', 'pltcm_shear2', 'pltcm_entry_scrap', 'pltcm_entry_pc', 'pltcm_entry_cars', 'pltcm_entry_table', 'pltcm_loop_lifter', 'pltcm_welder',

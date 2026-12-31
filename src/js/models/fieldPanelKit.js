@@ -1,6 +1,6 @@
 /**
  * V30 現場の盤：機側操作盤（機械のそばで1台ずつ動かす）と、リモートI/O盤（近くのセンサーや電磁弁の信号を集める）
- * 置き場所は lineLayout.js の FIELD_PANELS。ZRM は運転室で操作するため、機側操作盤を置かない
+ * 置き場所は lineLayout.js の FIELD_PANELS。ZRM は、専用の盤（zrmPendantBuilder.js・zrmPorPanelBuilder.js）を使う
  */
 (function (global) {
     'use strict';
