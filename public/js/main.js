@@ -62,13 +62,15 @@
         const run = R.createRunGuard();
         const saved = R.load();
         const away = Z.stopLog.createAwayWatch();
+        const trace = Z.reloadTrace.take();                 // 前のページが閉じる直前の操作
+        const inputs = Z.reloadTrace.createWatch(window);
         const place = function () { return saved ? { line: saved.line, step: saved.step } : {}; };
         const discarded = document.wasDiscarded === true;
         if (discarded) Z.stopLog.add(Object.assign({ kind: 'discard' }, place()));
         else if (run.crashed) Z.stopLog.add(Object.assign({ kind: 'crash' }, place()));
         else if (saved) {
             const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-            Z.stopLog.add(Object.assign({ kind: 'reopen', how: nav ? nav.type : null, tour: Boolean(saved.learn && saved.learn.tour) }, place()));
+            Z.stopLog.add(Object.assign({ kind: 'reopen', how: nav ? nav.type : null, tour: Boolean(saved.learn && saved.learn.tour), by: trace.by, idle: trace.idle }, place()));
         }
         if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
         const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
@@ -254,6 +256,7 @@
             R.save(record);
         }
         window.addEventListener('pagehide', function () {
+            inputs.save();
             saveRecord();
             if (!gpu || !gpu.isLost()) run.close();         // 描画が止まったままの読み直しは、正常な終了に数えない
         });
