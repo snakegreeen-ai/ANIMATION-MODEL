@@ -366,7 +366,7 @@
             const mandrel = Z.createMandrel(mats, { radius: RB, length: 1.36, backLen: 0.62, gripper: false });
             mandrel.group.position.set(x, P.y, 0);
             g.add(mandrel.group);
-            const support = SH < 0.9 ? Z.createOutboardSupport(mats, SH, -1, 0, 1.55, 1.10) : Z.createOutboardSupport(mats, SH, -1);
+            const support = SH < 0.9 ? Z.createOutboardSupport(mats, SH, -1, 0, 1.55, 1.10, mandrel.journalR) : Z.createOutboardSupport(mats, SH, -1, 0, undefined, undefined, mandrel.journalR);
             support.group.position.set(x, baseY, 0.90);
             g.add(support.group);
 
@@ -489,6 +489,7 @@
                 setSnubber: setSnubber,
                 setSnubberForRadius: function (r) { return setSnubber(r > 0.26 ? 1 : 0, r); },
                 /** 先端支持 0=開（コイル装入） / 1=閉（マンドレル先端を支持） */
+                outboard: support,
                 setSupport: function (v) { support.setOpen(1 - clamp01(v)); },
                 setExpand: mandrel.setExpand
             };

@@ -113,7 +113,7 @@
             tag(g, id);
             scene.add(g);
 
-            const support = Z.createOutboardSupport(mats, reelY, opts.supportDir, opts.supportReach, opts.supportOpen, opts.supportPivot);
+            const support = Z.createZrmOutboard(mats, reelY, opts.supportDir, mandrel.journalR, function () { return drumGroup.rotation.z; });
             support.group.position.set(x, 0, 0.90);
             tag(support.group, opts.outboardId);
             scene.add(support.group);
@@ -155,6 +155,7 @@
                 setExpand: mandrel.setExpand,
                 setGripper: mandrel.setGripper,
                 setOutboardOpen: support.setOpen,
+                outboard: support,
                 /** 0=後退限 / 1=前進限（ストローク1.45m） */
                 setStripper: function (v) { if (pusher) pusher.position.z = clamp01(v) * 1.45; },
                 /** 押出しプレート前面のZ（コイル後端が当たる位置） */
@@ -381,9 +382,9 @@
         tag(leftSkid, 'left_coil_car');
         leftCoilCar.root.add(leftSkid);
 
-        const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, supportOpen: 1.50, supportPivot: 1.10, gripper: false });
-        const ltrReel = createReel(L.LTR_X, 'ltr', { gripDir: -1, reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'ltr_stripper', gripper: true });
-        const rtrReel = createReel(L.RTR_X, 'rtr', { gripDir: 1, reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, supportReach: L.SUPPORT_REACH, supportOpen: L.SUPPORT_OPEN, stripperId: 'rtr_stripper', gripper: true });
+        const porReel = createReel(L.POR_X, 'por', { reelY: REEL_Y, outboardId: 'por_outboard', supportDir: -1, gripper: false });
+        const ltrReel = createReel(L.LTR_X, 'ltr', { gripDir: -1, reelY: TR_Y, outboardId: 'ltr_outboard', supportDir: 1, stripperId: 'ltr_stripper', gripper: true });
+        const rtrReel = createReel(L.RTR_X, 'rtr', { gripDir: 1, reelY: TR_Y, outboardId: 'rtr_outboard', supportDir: -1, stripperId: 'rtr_stripper', gripper: true });
 
         // ------------------------------------------------------------
         // 7. 通板テーブルと、コイルを下から押さえるスナバーロール（V27。左右のテンションリール）

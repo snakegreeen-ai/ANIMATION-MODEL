@@ -278,7 +278,6 @@
 
         runCase('N-53', '正常系(V8 先端支持)', '左右リールの先端支持が全開しても、デフレクターの架台に当たらないこと', function () {
             const c = open('zrm');
-            const L = c.win.ZRM.ZRM_LAYOUT;
             const er = c.app.models.entryAndReels;
             const v = new c.win.THREE.Vector3();
             const edge = function (id, inner, pick) {
@@ -300,7 +299,6 @@
                     assert(gap > 0, k[0] + ' の先端支持（開度' + o + '）がデフレクターに当たります: ' + gap.toFixed(3));
                 });
             });
-            assert(L.SUPPORT_OPEN > 0.9, '先端支持の開き角が足りません');
             close(c);
         });
 

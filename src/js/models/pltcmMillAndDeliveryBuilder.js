@@ -247,10 +247,13 @@
         cf.add(zroll(0.14, 0.30, mats.brass, CX, CY + 0.62, -4.24, 24));
         [-1, 1].forEach(function (s) { cf.add(Z.makeHose([[CX + s * 0.12, CY + 0.62, -4.34], [CX + s * 0.5, CY + 0.55, -4.50], [CX + s * 0.9, 1.9, -4.28], [CX + s * 0.95, 1.2, -4.16]], 0.022, mats.hoseRubber, 18)); });
 
-        // 先端支持（操作側スイング軸受）
-        const support = Z.createOutboardSupport(mats, WY, -1, 0.45);
+        // 先端支持（操作側）。巻取側と、コイルカー側（払出側）に1台ずつ
+        const support = Z.createOutboardSupport(mats, WY, -1, 0.45, undefined, undefined, mandrels[0].journalR);
         support.group.position.set(L.WIND_X, 0, 0.90);
-        cr.add(support.group);
+        // コイルカー側は、コイルカーのピットと抜き出すコイルをよけて、支点を外へ離す
+        const exitSupport = Z.createOutboardSupport(mats, EY, 1, 0, 1.55, 1.26, mandrels[0].journalR);
+        exitSupport.group.position.set(L.EXIT_X, 0, 0.90);
+        cr.add(support.group, exitSupport.group);
 
         // ベルトラッパー
         // 巻取側の真下のピットから上がり、左右のアームでマンドレルを抱き込む
@@ -271,12 +274,26 @@
         root.add(cr);
 
         /**
-         * カローゼル姿勢。angle 0〜1 で時計回り180°、belt 0〜0.5:上昇 0.5〜1:抱込、tip 1:先端支持閉。
+         * カローゼル姿勢。angle 0〜1 で時計回り180°、belt 0〜0.5:上昇 0.5〜1:抱込、tip 1:巻取側の先端支持閉（コイルカー側は setExitTip）。
          * 旋回中はラッパーを退避・先端支持を開へ、太いコイルが巻取位置にあるときはラッパー上昇を禁止（インターロック）
          * コイルカーが払出し範囲から離れるまでは旋回しない（carBlocks）
          */
         let carBlocks = false;
-        const cpose = { angle: 0, belt: 0, tip: 1, wrapperAllowed: true };
+        let carPulling = false;             // コイルカーが、上げたままリールの下から離れている
+        const cpose = { angle: 0, belt: 0, tip: 1, exitTip: 0, wrapperAllowed: true };
+        let exitTipWant = 0;
+        /** コイルカー側の先端支持。旋回中と、コイルカーがコイルを抜き出している間は、必ず開いておく */
+        function updateExitTip() {
+            const moving = cpose.angle > 0.002 && cpose.angle < 0.998;
+            cpose.exitTip = moving || carPulling ? 0 : exitTipWant;
+            exitSupport.setOpen(1 - cpose.exitTip);
+        }
+        /** コイルカー側の先端支持 0=開（公転・払出し） / 1=閉（軸の先を下から支える） */
+        function setExitTip(v) {
+            exitTipWant = clamp01(v);
+            updateExitTip();
+            return cpose.exitTip;
+        }
         // 安全ドア。指令 cmd と、動作から決まる条件（旋回中・ラッパー上昇中・コイル通過中）から開度を決める
         const doors = Z.buildPltcmCarouselDoors(root, mats);
         const doorCmd = [0, 0, 0];
@@ -309,6 +326,7 @@
             support.setOpen(1 - t);
             wrapper.setPose(Math.min(1, b * 2), Math.max(0, b * 2 - 1), b, rw);
             cpose.angle = a; cpose.belt = b; cpose.tip = t; cpose.wrapperAllowed = allowed;
+            updateExitTip();
             updateDoors();
             return cpose;
         }
@@ -354,6 +372,8 @@
             exitCarCoil.group.position.set(EX, y, z);
             // コイル（または上げたサドル）が抜出し口を通る間は、安全ドアを閉められない
             carBlocks = table > exitCar.low + 0.05 && z < L.CAR_CLEAR_Z;
+            carPulling = carBlocks && z > 0.02;
+            updateExitTip();
             coilInDoor = table > -0.25 && Math.abs(z - L.SAFETY_DOOR.car.z) < 0.70;
             updateDoors();
             return y;
@@ -528,6 +548,8 @@
             mandrels: mandrels,
             trCoils: trCoils,
             support: support,
+            exitSupport: exitSupport,
+            setExitTip: setExitTip,
             wrapper: wrapper,
             setSnubber: setSnubber,
             snRoll: snRoll,

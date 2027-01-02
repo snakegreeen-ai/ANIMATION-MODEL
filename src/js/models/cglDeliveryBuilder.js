@@ -246,7 +246,7 @@
             [-0.36, 0.36].forEach(function (dx) { cf.add(zroll(0.035, 0.44, mats.workRoll, X + dx, Y + 0.22, -1.02, 14)); });
             const mandrel = Z.createMandrel(mats, { radius: RB, length: 1.36, backLen: 0.62, gripper: true });
             mandrel.group.position.set(X, Y, 0);
-            const support = Z.createOutboardSupport(mats, Y, -1, 0.45);
+            const support = Z.createOutboardSupport(mats, Y, -1, 0.45, undefined, undefined, mandrel.journalR);
             support.group.position.set(X, 0, 0.90);
             g.add(mandrel.group, support.group);
             done(g, cf, i ? 'cgl_tr2' : 'cgl_tr1');
@@ -291,7 +291,7 @@
             mg.add(mf, magnet.group);
             Z.tagEquipment(mg, 'cgl_magnet_tr');
             root.add(mg);
-            const unit = { x: X, y: Y, mandrel: mandrel, coil: coil, wrapper: wrapper, support: 1, belt: 0, allowed: true };
+            const unit = { x: X, y: Y, mandrel: mandrel, coil: coil, wrapper: wrapper, outboard: support, support: 1, belt: 0, allowed: true };
             /** belt 0〜0.5:前進 0.5〜1:抱込み、tip 1:先端支持閉。太いコイルがある間はラッパーを前進させない */
             unit.setPose = function (belt, tip) {
                 const r = coil.getRadius();

@@ -55,6 +55,7 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    overscroll-behavior: none;          /* 引っぱっての再読み込みと、横へ払っての「戻る」を防ぐ */
     background: var(--bg-panel);
     color: var(--text);
     font-family: "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;

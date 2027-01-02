@@ -66,6 +66,10 @@
         const discarded = document.wasDiscarded === true;
         if (discarded) Z.stopLog.add(Object.assign({ kind: 'discard' }, place()));
         else if (run.crashed) Z.stopLog.add(Object.assign({ kind: 'crash' }, place()));
+        else if (saved) {
+            const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+            Z.stopLog.add(Object.assign({ kind: 'reopen', how: nav ? nav.type : null, tour: Boolean(saved.learn && saved.learn.tour) }, place()));
+        }
         if (saved && saved.quality) sceneMgr.pipeline.setQuality(saved.quality, true);
         const lowered = run.crashed && sceneMgr.pipeline.lowerQuality();
         const sharedMats = Z.createMaterials();
@@ -164,6 +168,8 @@
         };
         let activeLineId = 'zrm';
         let active = LINES.zrm;
+        const reopened = Boolean(saved) && !discarded && !run.crashed;      // 止まった記録が無いのに、ページが読み直された
+        let prepareKnown = true;            // 次の描画の準備が、起動・ラインの切替・描画装置の復帰によるものか
         let previousId = null;              // すぐ戻ることが多い、1つ前のライン
 
         function switchLine(lineId) {
@@ -198,6 +204,7 @@
             uiCtrl.setLineContext({ id: lineId, areas: next.areas, equipmentList: next.list, equipmentMap: next.map, cameraPresets: next.cameras, engine: next.engine });
             next.engine.setPlaying(true);
             sceneMgr.setCullingScope(next.enclosure);
+            prepareKnown = true;
             sceneMgr.preparer.start();
             uiCtrl.updateUI();
             Z.lineMemory.save(lineId);
@@ -273,6 +280,7 @@
         const loweredText = '負荷を下げるため、画質を1段軽くしました（「表示設定」で戻せます）。';
         if (saved && !run.giveUp()) {
             if (resume(saved) && discarded) uiCtrl.showNotice('ブラウザがメモリーの節約のために休ませていた画面を読み直し、続きから再開しました。');
+            else if (reopened && saved.learn && saved.learn.tour) uiCtrl.showNotice('ページが読み直されたため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : ''));
             else if (run.crashed) uiCtrl.showNotice('画面が止まったため、続きから再開しました。' + (uiCtrl.learn.tour.isOn() ? '見学・学習も同じ場所から続きます。' : '') + (lowered ? loweredText : ''));
         } else {
             const last = Z.lineMemory.load();               // 工程の記録が無い時は、ラインだけを引き継ぐ
@@ -301,7 +309,7 @@
         /** 止まった時の記録。後から「表示設定」の「停止の記録」で確かめられる */
         function logStop(kind, sec) {
             const st = active.engine.state;
-            return Z.stopLog.add({ kind: kind, line: activeLineId, step: st.mode === 'rolling' ? st.stepIndex : null, away: away.seconds(), sec: sec === undefined ? null : sec });
+            return Z.stopLog.add({ kind: kind, line: activeLineId, step: st.mode === 'rolling' ? st.stepIndex : null, away: away.seconds(), sec: sec === undefined ? null : sec, tour: uiCtrl.learn.tour.isOn() });
         }
         away.onBack(function () { sceneMgr.wake(); });
         gpu = Z.createGpuGuard(sceneMgr.renderer.domElement, {
@@ -314,6 +322,7 @@
                 document.body.classList.add('is-gpu-lost');
             },
             onRestored: function () {
+                prepareKnown = true;
                 sceneMgr.restoreGpu();
                 logStop('restored', (Date.now() - lostAt) / 1000);
                 // 離れている間の停止（スリープや画面の消灯）は、描画の重さが原因ではない。画質を下げても防げないので、そのまま続ける
@@ -346,6 +355,7 @@
             if (flag && prepareText) prepareText.textContent = '画面を準備しています… ' + Math.floor(sceneMgr.preparer.getProgress() * 100) + '%';
             if (flag === preparing) return;
             preparing = flag;
+            if (flag && !prepareKnown) logStop('prepare');
             document.body.classList.toggle('is-preparing', flag);
         }
 
@@ -385,6 +395,7 @@
                 if (frameErrors === 30) active.engine.jumpToStep(active.engine.state.stepIndex);
             }
             showPreparing(false);
+            prepareKnown = false;
             run.tick(dt);
             saveAccum += dt;
             if (saveAccum >= 1) { saveAccum = 0; saveRecord(); }
