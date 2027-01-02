@@ -122,7 +122,8 @@
             const simDt = Math.min(0.1, dt) * state.speedMultiplier;
             state.stepElapsed += simDt;
             const cur = state.steps[state.stepIndex];
-            if (state.stepElapsed >= cur.durationSec) {
+            if (state.stepElapsed >= cur.durationSec && global.ZRM.stepStop.check(state)) emitChange();      // 見学で説明中の工程は、終わりの姿勢で止める
+            else if (state.stepElapsed >= cur.durationSec) {
                 state.stepElapsed -= cur.durationSec;
                 if (state.stepIndex + 1 < state.steps.length) state.stepIndex += 1;
                 else if (state.mode === 'roll_change') {
