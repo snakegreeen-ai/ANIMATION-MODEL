@@ -420,7 +420,9 @@
             if (!step) return;
 
             state.stepElapsed += simDt;
-            if (state.stepElapsed >= step.durationSec) {
+            if (!state.isPlaying) { applyVisualState(0); return; }
+            if (state.stepElapsed >= step.durationSec && global.ZRM.stepStop.check(state)) emitChange();      // 見学で説明中の工程は、終わりの姿勢で止める
+            else if (state.stepElapsed >= step.durationSec) {
                 state.stepElapsed = 0;
                 state.stepIndex += 1;
                 if (state.stepIndex >= state.steps.length) {

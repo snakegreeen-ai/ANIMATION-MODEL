@@ -345,7 +345,8 @@
             }
             state.stepElapsed += simDt;
             const curStep = state.steps[state.stepIndex];
-            if (state.stepElapsed >= curStep.durationSec) {
+            if (state.stepElapsed >= curStep.durationSec && global.ZRM.stepStop.check(state)) emitChange();      // 見学で説明中の工程は、終わりの姿勢で止める
+            else if (state.stepElapsed >= curStep.durationSec) {
                 state.stepElapsed -= curStep.durationSec;
                 if (state.stepIndex + 1 < state.steps.length) {
                     state.stepIndex += 1;

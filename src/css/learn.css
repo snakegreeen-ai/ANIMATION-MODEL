@@ -254,6 +254,8 @@
 .tour-if { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
 .tour-if summary { min-height: 30px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tour-if p { padding: 0 10px 8px; font-size: 13px; }
+.tour-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.tour-end[hidden] { display: none; }
 .tour-figure { width: 100%; margin-top: 8px; }
 
 /* V36 「調べる」は2列にし、メニューを短くする */

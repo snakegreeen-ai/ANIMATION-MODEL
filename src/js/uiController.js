@@ -344,7 +344,7 @@
         }
         /** 毎コマ呼ぶ。地下では床を、圧延機の中ではハウジングを自動で透かす */
         function updateFollow(dt) {
-            if (!follower.isOn()) { focus.update(dt, stepProgress(simEngine.state), simEngine.state.isPlaying); return; }
+            if (!follower.isOn()) { focus.update(dt, stepProgress(simEngine.state), simEngine.state.isPlaying || learn.tour.isEnded()); return; }      // 工程の終わりで止めた後も、見どころは順に見せる
             const m = weldModel();
             const p = m ? m.getWeldPoint() : null;
             if (!p) return;
@@ -576,6 +576,7 @@
             showNotice('操作デスク「' + info.label + '」：' + (done ? info.role : 'いまは働きません') + '。');
         });
         on($('btn-reset'), 'click', function () {
+            learn.tour.release();
             simEngine.reset();
             updateUI();
         });
@@ -668,6 +669,7 @@
                 if (toggleFollow) toggleFollow.checked = false;             // ツアーの視点を、工程に合わせて動かさない
                 return goView(key);
             },
+            play: function () { simEngine.setPlaying(true); },
             follow: { start: followPlace, stop: focus.stop, go: function () { if (interactionMgr.getSelectedId()) interactionMgr.selectEquipment(null, false); return focus.go(); } },
             onTourStart: function () {
                 setPanelVisible('left', false);

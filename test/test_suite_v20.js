@@ -212,7 +212,7 @@
             assert(!bad.length, bad.slice(0, 8).join(' / '));
         });
 
-        runCase('N-163', '正常系(V20 ツアー)', '解説ツアー：5ラインとも、最後まで進め、視点と工程が合い、説明中の工程をくり返すこと', function () {
+        runCase('N-163', '正常系(V20 ツアー)', '解説ツアー：5ラインとも、最後まで進め、視点と工程が合い、説明中の工程が終わったら止まること', function () {
             LINES.forEach(function (line) {
                 const c = open(line);
                 try {
@@ -225,16 +225,16 @@
                         if (s.step) assert(c.e.state.steps[c.e.state.stepIndex].type === s.step, line + ' の' + (i + 1) + 'か所目の工程が違います');
                     });
                     assert(c.L.tour.next() === false && c.L.tour.back() === true, line + ' の端の扱いが違います');
-                    // くり返し：説明中の工程が終わったら、その工程の頭へ戻る
+                    // 説明中の工程が終わったら、頭へ戻らず、終わりの姿勢で止まる
                     const at = stops.findIndex(function (s) { return s.step; });
                     c.L.tour.start(line);
                     for (let k = 0; k < at; k++) c.L.tour.next();
                     const own = c.e.state.stepIndex;
-                    c.e.jumpToStep(own + 1);
-                    c.e.setPlaying(true);
+                    for (let n = 0; n < 4000 && c.e.state.isPlaying; n++) c.e.update(0.1);
                     c.ui.updateUI();
-                    assert(c.e.state.steps[c.e.state.stepIndex].type === stops[at].step, line + ' で、説明中の工程をくり返しません');
-                    // 利用者が工程を選んだら、くり返しをやめる
+                    const last = c.e.state.steps[c.e.state.stepIndex];
+                    assert(!c.e.state.isPlaying && last.type === stops[at].step && Math.abs(c.e.state.stepElapsed - last.durationSec) < 1e-6, line + ' で、説明中の工程の終わりで止まりません');
+                    // 利用者が工程を選んだら、そこから動く
                     c.ui.goStep(own + 1, false);
                     c.ui.updateUI();
                     assert(c.e.state.stepIndex === own + 1, line + ' で、利用者が選んだ工程が戻されます');
