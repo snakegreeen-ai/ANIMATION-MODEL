@@ -36,6 +36,7 @@
     // カローゼルの公転が終わってからの秒：スリーブの挿入 → 先端支持 → ラッパーの抱込み
     const SLEEVE_IN = Object.freeze({
         door: [0, 1.2], go: [0.9, 2.6], unclamp: [2.5, 2.8], push: [2.7, 4.6], expand: [4.7, 5.4], pull: [5.3, 6.6], back: [6.4, 8.0], shut: [7.8, 9.0],
+        exitTip: [0.2, 1.2],              // 公転で払出側へ来た、巻取り中の軸を支える
         tip: [8.2, 9.2], rise: [8.9, 10.2], hug: [10.2, 11.4]
     });
     const RETURN_SEC = 13;                // 横行台車からコイルカーへ渡し、待機位置へ進むまで（秒）
@@ -126,7 +127,7 @@
                 weld: null, mark: true,               // 溶接点の位置（null=ライン内に無い）、目印を出すか
                 trimSec: null, mill: null,            // トリマー部・圧延部の速度（null=処理部と同じ）
                 notch: 0, knife: 0,                   // ノッチャーの打抜き、トリマー刃の開き 0〜1
-                tr: { angle: 0, belt: 0, tip: 1, frac: [0, 0], expand: [1, 0], sleeve: [true, false], line: 0, head: 1, snub: 0, spin: false },
+                tr: { angle: 0, belt: 0, tip: 1, exitTip: 0, frac: [0, 0], expand: [1, 0], sleeve: [true, false], line: 0, head: 1, snub: 0, spin: false },
                 doors: [0, 0, 0],                     // カローゼルの安全ドア [ラッパー側, コイルカー側, スリーブ用]
                 sleeve: { car: SLEEVE_WAIT, clamp: 1, push: 0, feed: 0, loaded: true },     // スリーブ挿入装置。扉の外で、次の1本を持って待つ
                 shear: 0, shearPinch: 0,
@@ -147,6 +148,7 @@
             const k = function (n) { return ease(s, SLEEVE_IN[n][0], SLEEVE_IN[n][1]); };
             c.angle = ease(t, t0, t1);
             c.tip = t < t0 ? 1 - ease(t, t0 - 0.03, t0) : k('tip');
+            c.exitTip = s > 0 ? k('exitTip') : 0;
             c.belt = 0.5 * k('rise') + 0.5 * k('hug');
             c.expand[1] = k('expand');
             const put = s >= SLEEVE_IN.push[1];                     // 押し切ったスリーブは、マンドレルに残る
@@ -167,7 +169,7 @@
         function emptySleeveCar(p) { p.sleeve.loaded = false; }
         /** 公転を終え、払出側で巻き取りながらラッパーが次の先端を待っている姿勢 */
         function standby(p) {
-            p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1; p.tr.expand = [1, 1]; p.tr.sleeve = [true, true];
+            p.tr.angle = 1; p.tr.belt = 1; p.tr.tip = 1; p.tr.exitTip = 1; p.tr.expand = [1, 1]; p.tr.sleeve = [true, true];
         }
 
         /** 板破断の後の、途中のコイルの払い出しと、ラッパー側への巻き付け */
@@ -416,15 +418,16 @@
                 if (q > 0.40) c.belt = 0.5 * (1 - ease(q, 0.55, 0.60)) + 0.5 * (1 - ease(q, 0.60, 0.68));
                 c.frac = [sec < cut ? woundPart(cyc, f) : 1, q < 0.40 ? 0 : woundPart(cyc, f, true)];
                 p.trB = B.w;
-                // 出側コイルカー：受け → マンドレル縮径 → 操作側へ抜き出し、安全ドアの外まで離れる
+                // 出側コイルカー：受け → コイルカー側の先端支持を開く → マンドレル縮径 → 操作側へ抜き出し、安全ドアの外まで離れる
                 const take = q >= 0.42;
-                c.expand[0] = 1 - ease(q, 0.44, 0.52);
+                c.exitTip = 1 - ease(q, 0.42, 0.48);
+                c.expand[0] = 1 - ease(q, 0.47, 0.53);
                 if (take) { c.frac[0] = 0; c.sleeve[0] = false; }        // スリーブは、コイルと一緒に抜ける
                 p.exitCar = [0.36 * ease(q, 0.54, 0.86), q < 0.42 ? ease(q, 0.26, 0.42) : 1, take];
                 p.exitCarW = A.w;
                 // 安全ドア：コイルを抜き出すコイルカー側だけを開け、公転を始める前に閉める
                 p.doors = [0, pulse(q, 0.45, 0.53, 0.89, 0.97), 0];
-                p.text = q < 0.28 ? 'シャー前ピンチロールで挟み、溶接点を低速のまま切断' : (q < 0.46 ? '待機中のベルトラッパーが新しい先端を巻付け' : 'ラインを増速 → 満巻コイルをコイルカーで払出し → 安全ドア閉');
+                p.text = q < 0.28 ? 'シャー前ピンチロールで挟み、溶接点を低速のまま切断' : (q < 0.46 ? '待機中のベルトラッパーが新しい先端を巻付け' : 'ラインを増速 → 満巻コイルをコイルカーで受ける → 先端支持を開いて払出し → 安全ドア閉');
             } else if (step.type === 'inspect_wb_exit_crane') {
                 lane(fol, true);
                 p.por[fol] = FLOW.coilAfter(cyc, f, true);
@@ -588,6 +591,7 @@
             // スリーブの台車を扉の外へ出した状態で公転の姿勢を決め、その後で台車を進める
             m.setSleevePose({ car: SLEEVE_WAIT, loaded: false });
             m.setCarouselPose(c.angle, c.belt, c.tip);
+            m.setExitTip(c.exitTip);
             m.setSleevePose(p.sleeve);
             m.setTrSnubber(c.snub, rt[0] || R);
             m.setTrLine({ mandrel: c.line, radius: rt[c.line] || TR_CORE, angle: c.angle, head: c.head, tail: c.tail });

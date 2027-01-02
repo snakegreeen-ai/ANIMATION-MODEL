@@ -56,9 +56,9 @@
             if (b.key !== 'turn') {
                 const free = s >= 3.0;                  // コイルはコイルカーの上に移った
                 const n = b.key === 'resume' ? b.k : 0;
-                c.angle = 1; c.tip = 1; c.line = 1; c.head = 1; c.tail = 0;
+                c.angle = 1; c.tip = 1; c.exitTip = 1 - ease(s, 2.2, 2.7); c.line = 1; c.head = 1; c.tail = 0;
                 c.frac = [free ? 0 : full, b.key === 'resume' ? mix(o.CORE, SMALL, n) : 0];
-                c.expand = [1 - ease(s, 2.2, 3.0), 1];
+                c.expand = [1 - ease(s, 2.6, 3.0), 1];
                 c.sleeve = [!free, true];
                 c.belt = 0.5 * (1 - ease(n, 0.35, 0.60)) + 0.5 * (1 - ease(n, 0.60, 0.90));
                 if (!loaded) { if (s > 3 && s < 13) o.refill(p, (s - 3) / 10); else if (s >= 13) p.sleeve = { car: o.WAIT, clamp: 1, push: 0, feed: 0, loaded: true }; }

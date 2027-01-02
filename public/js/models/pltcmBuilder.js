@@ -470,6 +470,8 @@
             setCarPose: ep.setCarPose,
             setWeldLoops: setWeldLoops,
             setCarouselPose: md.setCarouselPose,
+            setExitTip: md.setExitTip,
+            tipSupports: Object.freeze({ wind: md.support, exit: md.exitSupport }),
             setCarouselDoors: md.setCarouselDoors,
             sleeveUnit: md.sleeveUnit,
             setSleevePose: md.setSleevePose,

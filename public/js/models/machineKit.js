@@ -76,20 +76,21 @@
     }
 
     /** 油圧シリンダー。set(p1, p2) で本体側ピンp1・ロッド側ピンp2に合わせて伸縮・首振りする */
-    function createActuator(mats, r, len, bodyMat) {
+    function createActuator(mats, r, len, bodyMat, plain) {
         const g = new THREE.Group();
         const body = new THREE.Group();
         const mat = bodyMat || mats.safetyOrange;
+        const trim = plain ? mat : mats.darkSteel;              // plain：つばと継手を本体・棒と同じ材質にして、描画の部品数を減らす
         body.add(Z.makePost(r, len, mat, 0, len / 2, 0, 22));
-        [0.06, 0.94].forEach(function (k) { body.add(Z.makePost(r * 1.22, r * 0.55, mats.darkSteel, 0, len * k, 0, 22)); });
-        body.add(Z.makeZRoll(r * 0.75, r * 1.9, mats.darkSteel, 0, 0, 0, 16));
+        [0.06, 0.94].forEach(function (k) { body.add(Z.makePost(r * 1.22, r * 0.55, trim, 0, len * k, 0, 22)); });
+        body.add(Z.makeZRoll(r * 0.75, r * 1.9, trim, 0, 0, 0, 16));
         [0.14, 0.86].forEach(function (k) {
-            body.add(Z.makeBox(r * 0.7, r * 0.7, r * 0.7, mats.darkSteel, 0, len * k, r * 1.05));      // 口金は、つばと同じ材質にして部品を1つにまとめる
+            body.add(Z.makeBox(r * 0.7, r * 0.7, r * 0.7, trim, 0, len * k, r * 1.05));      // 口金は、つばと同じ材質にして部品を1つにまとめる
         });
         Z.compactGroup(body);
         const rod = new THREE.Group();
         rod.add(Z.makePost(r * 0.55, len * 0.96, mats.workRoll, 0, -len * 0.48, 0, 18));
-        rod.add(Z.makeZRoll(r * 0.72, r * 1.7, mats.darkSteel, 0, 0, 0, 16));
+        rod.add(Z.makeZRoll(r * 0.72, r * 1.7, plain ? mats.workRoll : mats.darkSteel, 0, 0, 0, 16));
         Z.compactGroup(rod);
         g.add(body, rod);
         const a = new THREE.Vector3();
@@ -230,6 +231,7 @@
      * 拡縮マンドレル（4セグメント＋角錐シャフト＋グリッパー溝）。先端は +Z。
      * z=0 が通板中心、drive側は backLen まで伸びる軸を持つ。
      */
+    const JOURNAL = 0.42;               // 先端支持が受ける軸の太さ（マンドレルの半径に対する割合）
     function createMandrel(mats, o) {
         const r = o.radius;
         const len = o.length;
@@ -242,13 +244,14 @@
         core.add(pyr, Z.makeZRoll(r * 0.50, len + 0.10, mats.galvSteel, 0, 0, 0.02, 24));
         core.add(Z.makeZRoll(r * 1.12, 0.10, mats.galvSteel, 0, 0, -len / 2 - 0.06, 40));
         core.add(Z.makeZRoll(r * 0.86, back, mats.galvSteel, 0, 0, -len / 2 - 0.10 - back / 2, 36));
-        // 先端：端板・ボルト・先端支持軸受へ入るテーパージャーナル
+        // 先端：端板・ボルト・先端支持のくぼみにはまる軸
         core.add(Z.makeZRoll(r * 0.80, 0.045, mats.galvSteel, 0, 0, len / 2 + 0.03, 36));
         for (let i = 0; i < 8; i++) {
             const a = i / 8 * Math.PI * 2 + 0.2;
             core.add(Z.makeZRoll(0.013, 0.03, mats.darkSteel, Math.cos(a) * r * 0.64, Math.sin(a) * r * 0.64, len / 2 + 0.06, 8));
         }
-        const nose = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.34, r * 0.46, 0.20, 28), mats.workRoll);
+        const journalR = r * JOURNAL;
+        const nose = new THREE.Mesh(new THREE.CylinderGeometry(journalR, journalR, 0.20, 28), mats.workRoll);
         nose.rotation.x = Math.PI / 2;
         nose.position.z = len / 2 + 0.15;
         core.add(nose);
@@ -308,6 +311,7 @@
         }
         const api = {
             group: g,
+            journalR: journalR,
             setExpand: function (v) {
                 const d = -0.014 * (1 - clamp01(v));
                 segs.forEach(function (s) { s.g.position.set(s.x * d, s.y * d, 0); });
@@ -366,56 +370,109 @@
         return g;
     }
 
-    /** 先端支持（アウトボードベアリング）。床の軸受台を中心にX方向へ倒れるスイングアーム式。z=0 が軸受中心 */
-    /** pivotX: 支点をリール芯から離す量（省略時 0.76）。低いリールでは、出し入れするコイルに当たらないよう外へ離す */
-    function createOutboardSupport(mats, reelY, dir, reachZ, openAngle, pivotX) {
-        const dz = isFinite(reachZ) ? reachZ : 0;   // 架台を操作側へ離す量（軸受箱はその分長くなる）
+    /**
+     * 先端支持（アウトボードサポート）。上が開いたくぼみ（受け）を、マンドレルの先の軸へ真下から垂直に上げてはめ、支える。z=0 が受けの中心
+     * 開く時は、①受けを真下へ下げて軸から外す → ②腕を縮めて軸の下から横へ退く → ③床の支点まわりに横へ倒す。閉じる時はその逆
+     * pivotX: 支点をリール芯から離す量（省略時 0.76）。低いリールでは、出し入れするコイルに当たらないよう外へ離す
+     * journalR: 受ける軸の半径（createMandrel の journalR と同じ値）
+     */
+    const SUPPORT_PART = Object.freeze({ drop: 0.28, pull: 0.58 });      // 開度のうち、受けを下げ終わる所と、腕を縮め終わる所
+    function createOutboardSupport(
+mats, reelY, dir, reachZ, openAngle, pivotX, journalR) {
+        const dz = isFinite(reachZ) ? reachZ : 0;   // 架台を操作側へ離す量（受けと腕をつなぐ軸がその分長くなる）
         const maxA = openAngle > 0.3 && openAngle < 1.6 ? openAngle : 1.36;   // 全開時の倒れ角（隣の機器に当たる場合は小さくする）
+        const JR = journalR > 0.03 && journalR < 0.3 ? journalR : 0.107;
         const g = new THREE.Group();
         const s = dir < 0 ? -1 : 1;
-        const out = pivotX > 0.76 ? pivotX - 0.76 : 0;
+        const out = pivotX > 0.76 && pivotX < 3 ? pivotX - 0.76 : 0;
         const px = s * (0.76 + out);
-        const py = 0.26;
+        const py = reelY < 0.6 ? 0.16 : 0.26;       // 低いリールでは支点も下げる。腕を縮めた時に、受けが持ち上がって軸へ当たるのを防ぐ
         const base = new THREE.Group();
         base.add(Z.makeBox(1.36, 0.08, 0.66, mats.darkSteel, s * (1.12 + out), 0.04, 0.06));
         [-0.20, 0.32].forEach(function (z) {
-            base.add(makePlate([[-0.17, 0], [0.17, 0], [0.09, 0.31], [-0.09, 0.31]], 0.07, mats.frameTeal, px, 0.06, z));
+            base.add(makePlate([[-0.17, 0], [0.17, 0], [0.09, py + 0.05], [-0.09, py + 0.05]], 0.07, mats.frameTeal, px, 0.06, z));
         });
-        base.add(Z.makeZRoll(0.055, 0.66, mats.galvSteel, px, py, 0.06, 20));
+        base.add(Z.makeZRoll(0.055, 0.66, mats.darkSteel, px, py, 0.06, 20));
         base.add(makePlate([[-0.10, 0], [0.10, 0], [0.05, 0.22], [-0.05, 0.22]], 0.16, mats.frameTeal, s * (1.64 + out), 0.06, 0.06));
         [[0.50, -0.2], [0.50, 0.32], [1.74, -0.2], [1.74, 0.32]].forEach(function (p) {
-            base.add(Z.makePost(0.022, 0.06, mats.galvSteel, s * (p[0] + out), 0.10, p[1], 8));
+            base.add(Z.makePost(0.022, 0.06, mats.darkSteel, s * (p[0] + out), 0.10, p[1], 8));
         });
         Z.compactGroup(base);
         base.position.z = dz;
         g.add(base);
+
+        // 腕（支点まわりに倒れる）。arm の原点は支点、(hx, hy) がマンドレルの芯。腕の先（受けの昇降台）は、軸の真下に来る
         const arm = new THREE.Group();
         arm.position.set(px, py, 0);
         const hx = -px;
         const hy = reelY - py;
-        const plate = makeArmPlate([[0, 0], [hx * 0.35, hy * 0.42], [hx, hy]], 0.30, 0.34, 0.20, mats.frameTeal, 0.06 + dz);
-        arm.add(plate);
-        arm.add(Z.makeZRoll(0.215, 0.26 + dz, mats.frameTeal, hx, hy, 0.05 + dz / 2, 36));
-        arm.add(Z.makeZRoll(0.165, 0.05, mats.brass, hx, hy, -0.095, 32), Z.makeZRoll(0.125, 0.052, mats.hoseRubber, hx, hy, -0.105, 28));
-        const cap = Z.makeBoltedFlange(0.185, 0.04, 8, mats.galvSteel, mats.darkSteel);
-        cap.position.set(hx, hy, 0.20 + dz);
-        arm.add(cap, Z.makeZRoll(0.10, 0.30, mats.frameTeal, 0, 0, 0.06 + dz, 22));
-        arm.add(Z.makeZRoll(0.045, 0.30, mats.darkSteel, hx * 0.30, hy * 0.40, 0.06 + dz, 14));
-        Z.compactGroup(arm);
-        g.add(arm);
-        const cyl = createActuator(mats, 0.062, 0.62, mats.safetyOrange);
-        g.add(cyl.group);
+        const SHELL = JR + 0.078;                   // 受けの外側の半径
+        const BLOCK = 0.10;                         // 昇降台の高さ
+        const drop = Math.max(0.06, Math.min(0.10, reelY - SHELL - BLOCK - 0.005));      // 受けを下げる量。低いリールでは床に当たらない分だけ
+        const ny = hy - SHELL - drop - BLOCK / 2;
+        const len = Math.hypot(hx, ny);
+        const ux = -hx / len;                       // 昇降台から支点へ向かう向き
+        const uy = -ny / len;
+        const at = function (d) { return [hx + ux * d, ny + uy * d]; };      // 昇降台から支点側へ d 離れた点
+        const pull = 0.34;                          // 縮める長さ。倒し始める前に、受けが軸の真下から横へ出る量
+        // 全開の時の腕の向きを、芯と支点を結ぶ線から openAngle 倒した向きにそろえる
+        const swing = maxA + Math.atan2(hy, Math.abs(hx)) - Math.atan2(ny, Math.abs(hx));
+        const body = new THREE.Group();
+        const tip = at(Math.min(len * 0.64, pull + 0.16));
+        [-0.085, 0.085].forEach(function (z) { body.add(makeArmPlate([[0, 0], tip], 0.24, 0.17, 0.04, mats.frameTeal, 0.06 + dz + z)); });
+        body.add(Z.makeZRoll(0.10, 0.30, mats.frameTeal, 0, 0, 0.06 + dz, 22));
         const ax = hx * 0.30;
-        const ay = hy * 0.40;
+        const ay = ny * 0.30;
+        body.add(Z.makeZRoll(0.045, 0.30, mats.frameTeal, ax, ay, 0.06 + dz, 14));
+        const side = 0.06 + dz + 0.16;
+        body.add(Z.makeCylinderBetween([-ux * 0.02, -uy * 0.02, side], [tip[0], tip[1], side], 0.045, mats.safetyOrange, 18));      // 腕を伸び縮みさせるシリンダー
+        Z.compactGroup(body);
+
+        // 伸び縮みする部分：腕の中を滑る棒と、先の昇降台
+        const ram = new THREE.Group();
+        const slide = new THREE.Group();
+        const CUP = Object.freeze({ z: -0.06, len: 0.16 });
+        const z0 = CUP.z - CUP.len / 2 + 0.01;
+        const z1 = 0.105 + dz;
+        slide.add(Z.makeBox(0.19, BLOCK, z1 - z0, mats.frameTeal, hx, ny, (z0 + z1) / 2));
+        slide.add(makeArmPlate([[hx, ny], at(Math.min(len * 0.64, pull + 0.16) + 0.12)], 0.095, 0.12, 0.10, mats.chromeRoll, 0.06 + dz));
+        slide.add(Z.makeBox(0.07, 0.07, 0.16, mats.frameTeal, hx, ny, side - 0.06), Z.makeCylinderBetween([hx, ny, side], [tip[0] + ux * 0.10, tip[1] + uy * 0.10, side], 0.022, mats.chromeRoll, 14));
+        Z.compactGroup(slide);
+
+        // 受け（くぼみ）。昇降台の上で、真上・真下にだけ動く
+        const cup = new THREE.Group();
+        const HALF = 62 * Math.PI / 180;            // 真下から左右へ受ける角度。縁は軸の芯より低く、上は開いている
+        const a0 = -Math.PI / 2 - HALF;
+        const a1 = -Math.PI / 2 + HALF;
+        const ring = function (r0, r1, depth, mat) { const m = arcSegment(r0, r1, a0, a1, depth, mat); m.position.set(hx, hy, CUP.z); cup.add(m); };
+        ring(JR + 0.006, JR + 0.026, CUP.len, mats.brass);                  // 軸に触れる軸受の面
+        ring(JR + 0.022, SHELL, CUP.len - 0.02, mats.frameTeal);
+        const top = hy - SHELL + 0.012;
+        const foot = ny + BLOCK / 2 - 0.004;
+        [-0.05, 0.05].forEach(function (x) { cup.add(Z.makePost(0.020, top - foot + 0.012, mats.frameTeal, hx + x, (top + foot) / 2 + 0.006, CUP.z, 16)); });      // 押し上げる棒
+        Z.compactGroup(cup);
+        ram.add(slide, cup);
+        arm.add(body, ram);
+        g.add(arm);
+        const cyl = createActuator(mats, 0.062, 0.62, mats.safetyOrange, true);
+        g.add(cyl.group);
+        const st = { open: 0, drop: 0, pull: 0, angle: 0 };
         function setOpen(v) {
-            const a = -s * clamp01(v) * maxA;
+            const k = clamp01(v);
+            const P = SUPPORT_PART;
+            const d = Math.min(1, k / P.drop) * drop;
+            const p = clamp01((k - P.drop) / (P.pull - P.drop)) * pull;
+            const a = -s * clamp01((k - P.pull) / (1 - P.pull)) * swing;
+            cup.position.y = -d;
+            ram.position.set(ux * p, uy * p, 0);
             arm.rotation.z = a;
             const c = Math.cos(a);
-            const n = Math.sin(a);
-            cyl.set([s * (1.64 + out), 0.24, 0.24 + dz], [px + ax * c - ay * n, py + ax * n + ay * c, 0.24 + dz]);
+            const q = Math.sin(a);
+            cyl.set([s * (1.64 + out), 0.24, 0.24 + dz], [px + ax * c - ay * q, py + ax * q + ay * c, 0.24 + dz]);
+            st.open = k; st.drop = d; st.pull = p; st.angle = a;
         }
         setOpen(0);
-        return { group: g, arm: arm, setOpen: setOpen };
+        return { group: g, arm: arm, ram: ram, cupGroup: cup, setOpen: setOpen, state: st, cup: { from: a0, to: a1, r: JR + 0.006 }, part: SUPPORT_PART };
     }
 
     /** 外歯車（リングギヤ・ピニオン） */
@@ -448,6 +505,7 @@
     Z.createMandrel = createMandrel;
     Z.buildGearcase = buildGearcase;
     Z.createOutboardSupport = createOutboardSupport;
+    Z.arcSegment = arcSegment;
     Z.makeGear = makeGear;
     Z.addRailWheel = addRailWheel;
 })(window);

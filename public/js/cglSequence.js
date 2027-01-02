@@ -335,7 +335,7 @@
                 p.tr[n] = far < len ? 0 : woundPart(cyc, f, true);
                 // 満巻コイル：受け台上昇 → 先端支持を開く → マンドレル縮径 → 操作側へ抜出し → 横行台車へ降ろす
                 const take = q >= 0.52;
-                p.tip[w] = 1 - ease(q, 0.42, 0.50);
+                p.tip[w] = 1 - ease(q, 0.42, 0.475);
                 p.expandTr[w] = 1 - ease(q, 0.47, 0.52);
                 p.xtransfer = XRN[w] * ease(q, 0.06, 0.36);
                 const landed = q >= 0.90;

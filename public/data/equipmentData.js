@@ -110,13 +110,13 @@
             enName: 'POR Outboard Support Bearing',
             shortName: 'POR先端支持',
             floorContext: '1f',
-            description: '片持ちドラムの操作側（+Z）先端を油圧スイングアームで支持し、大重量コイル積載時のドラムたわみを抑制する軸受ユニットです。コイル挿抜時に開放し、差し込んだ後は、ドラムを拡げる前に閉じてコイルの重さに備えます。',
+            description: '片持ちドラムの操作側（+Z）の先端を支える装置です。重いコイルを載せても、ドラムが垂れるのを防ぎます。腕は水平に動き、リールの正面へ張り出してから、軸の向きにはめ込みます。最後に、スリーブと呼ばれるクランプの爪が軸をつかみ、ドラムと一緒に回ります。コイルを出し入れする時は、爪を開き、軸から抜いて、横へ水平に退きます。コイルを、差し込んだ後は、ドラムを拡げる前に閉じてコイルの重さに備えます。',
             specs: [
-                { label: '開閉方式', value: '油圧スイング＋軸受カップリング嵌合' },
+                { label: '開閉方式', value: '水平に張り出し、軸へはめ込んで、スリーブ（爪）で固定' },
                 { label: '支持荷重', value: '125 kN' }
             ],
             actions: [
-                { key: 'porOutboard', label: '先端支持スイング開閉', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉(圧延)', value: 0 }, { name: '退避開(搬入)', value: 1 }] }
+                { key: 'porOutboard', label: '先端支持の着脱', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉(圧延)', value: 0 }, { name: '退避開(搬入)', value: 1 }] }
             ],
             cameraPos: [-16.25, 2.2, 3.2],
             cameraTarget: [-14.75, 1.0, 1.0],
@@ -235,13 +235,13 @@
             enName: 'LTR Outboard Support Bearing',
             shortName: 'LTR先端支持',
             floorContext: '1f',
-            description: '大張力圧延時にLTRドラム先端を保持する油圧スイング式軸受。スリーブ挿入やコイル抜取時には側面へスイング開放します。',
+            description: 'LTRのドラムの先の軸を支え、大きな張力でも曲がらないようにします。腕は水平に動き、リールの正面へ張り出してから、軸の向きにはめ込みます。最後に、スリーブと呼ばれるクランプの爪が軸をつかみ、ドラムと一緒に回ります。スリーブ（紙管）の挿入やコイル抜取の時は、爪を開き、軸から抜いて、横へ水平に退きます。',
             specs: [
-                { label: '開閉方式', value: '油圧スイング式軸受' },
+                { label: '開閉方式', value: '水平に張り出し、軸へはめ込んで、スリーブ（爪）で固定' },
                 { label: '許容ラジアル荷重', value: '380 kN' }
             ],
             actions: [
-                { key: 'ltrOutboard', label: '先端支持スイング開閉', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉', value: 0 }, { name: '開放', value: 1 }] }
+                { key: 'ltrOutboard', label: '先端支持の着脱', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉', value: 0 }, { name: '開放', value: 1 }] }
             ],
             cameraPos: [-8.0, 2.2, 3.0],
             cameraTarget: [-6.6, 1.0, 1.0],
@@ -793,10 +793,10 @@
             enName: 'RTR Outboard Support Bearing',
             shortName: 'RTR先端支持',
             floorContext: '1f',
-            description: 'RTRドラム先端を支持する油圧スイング式軸受。スリーブ挿入や製品コイル搬出時に開放します。',
-            specs: [{ label: '開閉方式', value: '油圧スイング式軸受' }],
+            description: 'RTRのドラムの先の軸を支え、大きな張力でも曲がらないようにします。腕は水平に動き、リールの正面へ張り出してから、軸の向きにはめ込みます。最後に、スリーブと呼ばれるクランプの爪が軸をつかみ、ドラムと一緒に回ります。スリーブ（紙管）の挿入や製品コイル搬出の時は、爪を開き、軸から抜いて、横へ水平に退きます。',
+            specs: [{ label: '開閉方式', value: '水平に張り出し、軸へはめ込んで、スリーブ（爪）で固定' }],
             actions: [
-                { key: 'rtrOutboard', label: '先端支持スイング開閉', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉', value: 0 }, { name: '開放', value: 1 }] }
+                { key: 'rtrOutboard', label: '先端支持の着脱', min: 0, max: 1, step: 0.05, unit: '状態', presets: [{ name: '支持閉', value: 0 }, { name: '開放', value: 1 }] }
             ],
             cameraPos: [8.0, 2.2, 3.0],
             cameraTarget: [6.6, 1.0, 1.0],

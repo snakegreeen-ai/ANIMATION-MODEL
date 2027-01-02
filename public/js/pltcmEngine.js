@@ -280,6 +280,7 @@
             if (ov.carouselAngle !== undefined || ov.trBeltWrap !== undefined || ov.trTipSupport !== undefined) {
                 model.setCarouselPose(ov.carouselAngle === undefined ? model.getCarouselState().angle : ov.carouselAngle, ov.trBeltWrap, ov.trTipSupport, true);
             }
+            if (ov.trExitTipSupport !== undefined) model.setExitTip(ov.trExitTipSupport);
             // スリーブ挿入装置。リールの正面へ進める時は、巻取側を空にし、先端支持とラッパーを先に退避させる
             if (SLEEVE_KEYS.some(function (key) { return ov[key] !== undefined; })) {
                 const wait = model.sleeveUnit.WAIT;

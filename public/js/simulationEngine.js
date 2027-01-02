@@ -662,7 +662,7 @@
             const under = !models || !models.coilAndStrip || coil !== models.coilAndStrip.porCoil;
             const dA = (under ? 1 : -1) * (speed * dir / r) * simDt;
             coil.rotate(dA);
-            if (reel) reel.drumGroup.rotation.z += dA;
+            if (reel) { reel.drumGroup.rotation.z += dA; reel.outboard.syncSpin(); }
         }
 
         function applyRollingVisuals(simDt) {
